@@ -7,7 +7,7 @@ pv YOUR_INPUT
 ```
 
 A small helper on the computer displaying the terminal temporarily selects the
-bundled geometric font for Braille/octants. Trajectory access, selections, PBC
+bundled geometric font for Braille/octants (including the shaded Braille alias). Trajectory access, selections, PBC
 and rendering stay on the HPC. No new SSH connection or per-run wrapper is needed.
 
 ## One-time setup
@@ -34,8 +34,9 @@ On macOS, `scripts/enable-terminal-font.command` is also a double-click option.
 Setup installs the font in `~/Library/Fonts` and starts a user LaunchAgent.
 Allow Terminal automation if macOS asks. The helper changes the selected tab's
 font and restores its exact previous font/size when you exit, switch renderers
-or leave that tab. It never changes the default profile; a shared-profile change
-is rejected and rolled back. Manual font changes take precedence.
+or leave that tab. It never changes the default profile. Terminal's anonymous per-tab settings are
+handled separately from named shared profiles; the helper verifies that those
+shared profiles remain unchanged and rolls back if they change. Manual font changes take precedence.
 
 ```sh
 python3 "$HOME/Library/Application Support/ProteinView/terminal-helper/bin/pv-font-companion" --status
@@ -48,8 +49,11 @@ stopping. The font stays installed. Diagnostics are in
 `~/Library/Application Support/ProteinView/terminal-helper/companion.log`.
 
 Tests cover installation, title detection, multiple windows, manual overrides,
-timeouts and recovery. Native font switching needs Terminal Automation permission;
-script compilation and a running helper alone do not verify a successful change.
+timeouts and recovery. Native font switching needs Terminal Automation permission. `--status` reports
+fresh appearance checks and how many selected tabs are verified using the font;
+a running helper alone is not treated as proof of successful switching.
+Re-running the installer safely updates an existing helper and waits for its
+previous instance to stop before registering the replacement.
 
 ## GNOME Console (Linux)
 
@@ -88,6 +92,7 @@ bypassed. No accessibility/security settings are silently changed.
 
 ```sh
 systemctl --user status proteinview-font-companion.service
+python3 "$HOME/.local/share/proteinview/terminal-helper/bin/pv-font-companion" --status
 journalctl --user -u proteinview-font-companion.service
 systemctl --user stop proteinview-font-companion.service
 systemctl --user disable --now proteinview-font-companion.service

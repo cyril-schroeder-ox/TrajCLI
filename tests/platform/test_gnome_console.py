@@ -1,11 +1,14 @@
 """Desktop-independent tests for shared Console settings and safe restoration."""
 
+import contextlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +47,25 @@ class ConsoleTests(unittest.TestCase):
     def start(self):
         self.worker.tick({"window-a": title(0)}, 0)
         self.worker.tick({"window-a": title(1)}, 1)
+
+    def test_status_checks_desktop_health_as_well_as_the_systemd_process(self):
+        from font_companion import write_health
+
+        root = Path(self.temp.name)
+        args = SimpleNamespace(install=False, status=True, stop=False, run=False)
+        with (
+            patch.object(
+                console, "locations", return_value=(root, root / "unit", root)
+            ),
+            patch.object(console.subprocess, "run", return_value=Mock(returncode=0)),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            write_health(root, True, 1, None)
+            self.assertEqual(console.main(args), 0)
+            self.assertIn("font transaction(s) verified", output.getvalue())
+            write_health(root, True, 0, "GNOME accessibility bus is unavailable")
+            self.assertEqual(console.main(args), 1)
+            self.assertIn("accessibility bus is unavailable", output.getvalue())
 
     def test_advancing_title_changes_console_only_and_restores_unset_defaults(self):
         self.worker.tick({"window-a": title(0)}, 0)

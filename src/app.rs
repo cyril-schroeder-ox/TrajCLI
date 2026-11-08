@@ -196,8 +196,10 @@ impl App {
         let total_residues = protein.residue_count();
         let radius = protein.bounding_radius().max(1.0);
 
-        let vp_rows = term_rows.saturating_sub(4) as f64;
-        let vp_cols = term_cols as f64;
+        let viewport =
+            crate::ui::layout::screen(ratatui::layout::Rect::new(0, 0, term_cols, term_rows))[1];
+        let vp_rows = f64::from(viewport.height.max(1));
+        let vp_cols = f64::from(viewport.width.max(1));
         let (font_w, font_h) = picker.font_size();
 
         let auto_zoom = match render_mode {
@@ -698,13 +700,26 @@ impl App {
         self.recalculate_zoom(cols, rows);
     }
 
+    /// Scale with the terminal while retaining the user's zoom relative to fit.
+    pub fn resize_viewport(&mut self, old: (u16, u16), new: (u16, u16)) {
+        let zoom = self.camera.zoom;
+        self.recalculate_zoom(old.0, old.1);
+        let old_fit = self.camera.zoom.max(1e-12);
+        self.recalculate_zoom(new.0, new.1);
+        self.camera.zoom *= zoom / old_fit;
+        self.mesh_dirty_flag();
+        self.needs_clear = true;
+    }
+
     /// Recalculate the zoom factor based on current render mode and terminal size.
     /// Call this after changing `render_mode` so the protein fills the viewport
     /// correctly for the new framebuffer dimensions.
     pub fn recalculate_zoom(&mut self, term_cols: u16, term_rows: u16) {
         let radius = self.scene_radius();
-        let vp_rows = term_rows.saturating_sub(4) as f64;
-        let vp_cols = term_cols as f64;
+        let viewport =
+            crate::ui::layout::screen(ratatui::layout::Rect::new(0, 0, term_cols, term_rows))[1];
+        let vp_rows = f64::from(viewport.height.max(1));
+        let vp_cols = f64::from(viewport.width.max(1));
         let (font_w, font_h) = self.picker.font_size();
 
         let (px_w, px_h) = match self.render_mode {
@@ -818,5 +833,12 @@ mod camera_preservation_tests {
             assert_eq!(app.camera.pan_x, camera.pan_x);
             assert_eq!(app.camera.rot_y, camera.rot_y);
         }
+        app.resize_viewport((120, 40), (80, 24));
+        assert!(app.camera.zoom < camera.zoom);
+        assert_eq!(app.camera.pan_x, camera.pan_x);
+        assert_eq!(app.camera.rot_y, camera.rot_y);
+        app.resize_viewport((80, 24), (120, 40));
+        assert!((app.camera.zoom - camera.zoom).abs() < 1e-12);
+        assert!(app.needs_clear);
     }
 }

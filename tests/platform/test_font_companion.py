@@ -1,11 +1,14 @@
 """Exercise the appearance state machine without controlling a real Terminal."""
 
+import contextlib
+import io
 import json
-from pathlib import Path
 import plistlib
 import sys
 import tempfile
+import time
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,18 +20,66 @@ from macos_terminal import FONT_NAME
 def record(
     second=0, *, tty="/dev/ttys001", window=5, font="SFMono-Regular", title=None
 ):
-    return dict(
-        window=window,
-        tty=tty,
-        font=font,
-        size=14,
-        title=title
+    return {
+        "window": window,
+        "tty": tty,
+        "font": font,
+        "size": 14,
+        "title": title
         if title is not None
         else f"shell — ProteinView · Braille · {second // 60:02}:{second % 60:02} — 180x40",
-    )
+    }
 
 
 class FontPresenceTests(unittest.TestCase):
+    def test_status_reports_actual_switching_health_instead_of_only_a_running_process(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            running = Mock(returncode=0, stdout="state = running")
+            with (
+                patch.object(fonts.sys, "platform", "darwin"),
+                patch.object(
+                    fonts, "locations", return_value=(root, root / "agent.plist")
+                ),
+                patch.object(fonts.subprocess, "run", return_value=running),
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                fonts.write_health(root, True, 1, None)
+                self.assertEqual(fonts.main(["--status"]), 0)
+                self.assertIn("1 selected tab(s) verified", output.getvalue())
+                fonts.write_health(root, True, 0, "Terminal permission denied")
+                self.assertEqual(fonts.main(["--status"]), 1)
+                self.assertIn("Terminal permission denied", output.getvalue())
+                data = json.loads((root / "health.json").read_text())
+                self.assertNotIn("tty", data)
+                data["checked_at"] = time.time() - 30
+                (root / "health.json").write_text(json.dumps(data))
+                self.assertEqual(fonts.main(["--status"]), 1)
+                self.assertIn("stale", output.getvalue())
+
+    def test_update_waits_until_the_previous_launchagent_is_unregistered(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(fonts.sys, "platform", "darwin"),
+            patch("terminal_font.sys.platform", "darwin"),
+        ):
+            fonts.install(ROOT, Path(temp), run=Mock())
+            stopping = iter([0, 0, 113])
+
+            def run(command, **_kwargs):
+                return Mock(returncode=next(stopping) if command[1] == "print" else 0)
+
+            calls = Mock(side_effect=run)
+            with patch.object(fonts.time, "sleep") as sleep:
+                fonts.install(ROOT, Path(temp), run=calls)
+            self.assertEqual(sleep.call_count, 2)
+            self.assertEqual(
+                [c.args[0][1] for c in calls.call_args_list],
+                ["bootout", "print", "print", "print", "bootstrap"],
+            )
+
     def test_existing_ssh_title_activates_and_exit_restores_exact_font(self):
         change = Mock()
         worker = fonts.Companion(change)
@@ -93,6 +144,7 @@ class FontPresenceTests(unittest.TestCase):
         ):
             self.assertIsNone(fonts.presence(text))
         self.assertEqual(fonts.presence(record(61)["title"]), ("Braille", 61))
+        self.assertEqual(fonts.presence("ProteinView · Shaded · 00:02"), ("Shaded", 2))
 
     def test_original_font_is_journalled_before_the_change_and_recovered(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -149,7 +201,7 @@ class FontPresenceTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0][:2], ["launchctl", "bootstrap"])
             # Updating from the installed bundle also works; no repository needed.
             fonts.install(root, Path(temp), python=sys.executable, run=run)
-            self.assertEqual(run.call_count, 3)
+            self.assertEqual(run.call_count, 4)
 
     def test_installer_rejects_linux_before_writing_files(self):
         with (

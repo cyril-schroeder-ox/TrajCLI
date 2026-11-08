@@ -102,6 +102,7 @@ impl Controller {
             && let Some(reader) = trajectory.as_ref()
         {
             menu.loading = reader.selecting;
+            menu.progress.clone_from(&reader.progress);
             if let Some(error) = &reader.error {
                 menu.error = error.clone();
             }

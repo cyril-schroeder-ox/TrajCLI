@@ -14,6 +14,7 @@ pub struct Menu {
     pub groups: Vec<SelectionGroup>,
     pub error: String,
     pub loading: bool,
+    pub progress: String,
     selected: usize,
     expression: String,
     edit: Option<String>,
@@ -26,6 +27,7 @@ impl Menu {
             groups,
             error: String::new(),
             loading,
+            progress: String::new(),
             selected: 0,
             expression: String::new(),
             edit: None,
@@ -165,7 +167,11 @@ impl Menu {
         ));
         if self.loading {
             lines.push(Line::styled(
-                "Loading selection; the current view is kept...",
+                if self.progress.is_empty() {
+                    "Loading selection; the current view is kept...".to_owned()
+                } else {
+                    self.progress.clone()
+                },
                 Style::default().fg(Color::Yellow),
             ));
         }

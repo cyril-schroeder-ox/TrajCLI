@@ -115,6 +115,11 @@ python3 -m unittest discover -s tests/trajectory -p 'test_*.py'
 python3 -m unittest discover -s tests/platform -p 'test_*.py'
 ```
 
+The viewport and controls adapt to terminal resizing, including changes caused
+by switching fonts. Resize events trigger a full redraw; a lightweight size check
+also handles missed events while paused. Narrow windows use compact controls.
+Selection-cache progress stays inside the viewer rather than writing over it.
+
 The `?` help screen groups controls by task; arrows/PageUp/PageDown scroll it.
 
 `docs/ci.yml.example` provides a Linux/macOS CI template. Enable it with an account

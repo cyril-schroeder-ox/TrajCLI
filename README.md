@@ -145,6 +145,7 @@ python3 scripts/install.py --terminal-only
 Then keep using `pv` normally inside your existing HPC SSH session.
 The helper switches fonts for Braille/octants and restores the previous setting.
 The normal font returns when the viewer exits or changes renderer.
+The viewer also adapts to terminal resizing and font-size changes while paused.
 macOS Terminal uses per-tab changes; GNOME Console uses its application-wide font
 setting. Other terminals can select the bundled font manually.
 [Setup, dependencies and limitations](docs/TERMINAL_FONT.md).

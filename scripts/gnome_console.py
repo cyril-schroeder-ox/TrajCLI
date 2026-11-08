@@ -279,6 +279,8 @@ def install(
 
 
 def main(args):
+    from font_companion import check_health, write_health
+
     if args.install:
         from install import setup_terminal
 
@@ -288,9 +290,13 @@ def main(args):
         return 0
     if args.status or args.stop:
         command = "is-active" if args.status else "stop"
-        return subprocess.run(
+        code = subprocess.run(
             ["systemctl", "--user", command, SERVICE], check=False
         ).returncode
+        if args.status and code == 0:
+            _, _, root = locations()
+            return check_health(root, "active Console font transaction(s) verified")
+        return code
     if not args.run:
         return 0
     _, _, root = locations()
@@ -313,6 +319,8 @@ def main(args):
         for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(sig, stop)
         last_error = None
+        last_health = None
+        health_written = 0.0
         try:
             worker.recover()
             while not stopping:
@@ -324,6 +332,12 @@ def main(args):
                     if str(error) != last_error:
                         print(str(error), file=sys.stderr, flush=True)
                         last_error = str(error)
+                managed = int(worker.transaction is not None)
+                health = (True, managed, last_error)
+                if health != last_health or time.monotonic() - health_written >= 5:
+                    write_health(root, *health)
+                    last_health = health
+                    health_written = time.monotonic()
                 time.sleep(0.5)
         finally:
             worker.restore()

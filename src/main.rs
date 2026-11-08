@@ -17,6 +17,7 @@ mod selection_menu;
 mod terminal_title;
 mod trajectory;
 mod ui;
+mod worker_diagnostics;
 
 use anyhow::Result;
 use clap::Parser;
@@ -606,7 +607,7 @@ fn main() -> Result<()> {
     }
 
     // Get terminal dimensions before entering alternate screen
-    let (term_cols, term_rows) = crossterm::terminal::size().unwrap_or((80, 24));
+    let (mut term_cols, mut term_rows) = crossterm::terminal::size().unwrap_or((80, 24));
     log!(logfile, "terminal size: {}x{}", term_cols, term_rows);
 
     // Install panic hook that restores the terminal
@@ -745,23 +746,34 @@ fn main() -> Result<()> {
         bindings.label("help")
     );
 
+    let compact_hints = format!(
+        "{}:play  {}:species  {}:colours  {}:help  {}:quit",
+        bindings.label("play_pause"),
+        bindings.label("selection"),
+        bindings.label("appearance"),
+        bindings.label("help"),
+        bindings.label("quit")
+    );
+    let mut size_checked = Instant::now();
     loop {
         let iteration_start = Instant::now();
         font_title.update(app.render_mode);
         let mut recording_changed = recorder.poll() | screenshot.poll();
+        if let Some(reader) = trajectory.as_mut() {
+            recording_changed |= reader.poll_diagnostics();
+        }
         recording_changed |= selections.poll(&mut trajectory);
         if quit_after_recording && !recorder.busy() {
             app.should_quit = true;
         }
         // Drain all queued input from the dedicated input thread
         let mut had_input = false;
+        let mut resized = None;
         while let Ok(app_event) = input_rx.try_recv() {
             had_input = true;
             match app_event {
                 event::AppEvent::Resize(cols, rows) => {
-                    log!(logfile, "resize: {}x{}", cols, rows);
-                    app.recalculate_zoom(cols, rows);
-                    app.mesh_dirty_flag();
+                    resized = Some((cols, rows));
                 }
                 event::AppEvent::Key(key) => {
                     log!(logfile, "key: {:?}", key.code);
@@ -1085,6 +1097,27 @@ fn main() -> Result<()> {
             }
         }
 
+        // A font switch/SSH client may resize the PTY without delivering a
+        // usable resize event. Check four times per second even while paused;
+        // coalesce drag events and force a clear before drawing at the new size.
+        if size_checked.elapsed() >= Duration::from_millis(250) {
+            if let Ok(size) = crossterm::terminal::size() {
+                resized = Some(size);
+            }
+            size_checked = Instant::now();
+        }
+        if let Some((cols, rows)) = resized
+            && cols > 0
+            && rows > 0
+            && (cols, rows) != (term_cols, term_rows)
+        {
+            log!(logfile, "resize: {}x{}", cols, rows);
+            app.resize_viewport((term_cols, term_rows), (cols, rows));
+            (term_cols, term_rows) = (cols, rows);
+            terminal.resize(Rect::new(0, 0, cols, rows))?;
+            had_input = true;
+        }
+
         if app.should_quit {
             if recorder.busy() {
                 if recorder.active() {
@@ -1255,15 +1288,7 @@ fn main() -> Result<()> {
                 frame.area()
             };
 
-            let chunks = Layout::default()
-                .direction(Direction::Vertical)
-                .constraints([
-                    Constraint::Length(1), // Header
-                    Constraint::Min(3),    // Viewport
-                    Constraint::Length(2), // Status bar
-                    Constraint::Length(1), // Help bar
-                ])
-                .split(main_area);
+            let chunks = ui::layout::screen(main_area);
 
             let header = if app.trajectory_mode {
                 trajectory_header.text.as_str()
@@ -1304,7 +1329,11 @@ fn main() -> Result<()> {
                 );
             } else {
                 frame.render_widget(
-                    ratatui::widgets::Paragraph::new(control_hints.as_str()),
+                    ratatui::widgets::Paragraph::new(if chunks[3].width < 170 {
+                        compact_hints.as_str()
+                    } else {
+                        control_hints.as_str()
+                    }),
                     chunks[3],
                 );
             }

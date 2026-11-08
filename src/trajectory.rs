@@ -374,6 +374,9 @@ enum FrameRequest {
 
 pub struct Trajectory {
     child: Child,
+    diagnostics: crate::worker_diagnostics::Diagnostics,
+    diagnostic_revision: u64,
+    pub progress: String,
     requests: Sender<FrameRequest>,
     responses: Receiver<Result<Frame>>,
     pending_response: Option<Result<Frame>>,
@@ -427,9 +430,12 @@ impl Trajectory {
             .arg("--binary")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
+            .stderr(Stdio::piped())
             .spawn()
             .context("Cannot start --python trajectory reader")?;
+        let diagnostics = crate::worker_diagnostics::Diagnostics::capture(
+            child.stderr.take().context("Worker stderr")?,
+        );
         let result = (|| -> Result<_> {
             let mut input = child.stdin.take().context("Worker stdin")?;
             let mut output = BufReader::new(child.stdout.take().context("Worker stdout")?);
@@ -480,12 +486,20 @@ impl Trajectory {
             Err(error) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(error);
+                let detail = diagnostics.final_message();
+                return Err(if detail.is_empty() {
+                    error
+                } else {
+                    error.context(detail)
+                });
             }
         };
         Ok((
             Self {
                 child,
+                diagnostics,
+                diagnostic_revision: 0,
+                progress: String::new(),
                 requests,
                 responses,
                 pending_response: None,
@@ -514,6 +528,18 @@ impl Trajectory {
         ))
     }
 
+    pub fn poll_diagnostics(&mut self) -> bool {
+        if let Some(message) = self
+            .diagnostics
+            .message_since(&mut self.diagnostic_revision)
+        {
+            self.progress = message;
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn is_busy(&self) -> bool {
         self.busy || self.selecting
     }
@@ -529,6 +555,7 @@ impl Trajectory {
             self.frame,
             self.aligned,
         ))?;
+        self.progress.clear();
         self.selecting = true;
         self.busy = true;
         Ok(())

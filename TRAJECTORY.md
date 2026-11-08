@@ -386,6 +386,14 @@ nested topology; a full native XTC/TPR and flat-topology rewrite would require
 additional format/mapping review and validation. No scientific frame tracking is
 silently skipped for speed.
 
+An optional PTY regression check exercises paused resizing and runtime selection
+cache expansion using synthetic periodic inputs. It requires MDAnalysis and pyte
+in the developer Python environment:
+
+```sh
+python3 scripts/check_tui.py --binary target/debug/proteinview
+```
+
 See [Linux installation, colours, recording and optional macOS font helper](docs/LINUX.md).
 
 Runtime species selections, distance units and periodic interface analysis are documented in [SELECTIONS.md](docs/SELECTIONS.md).

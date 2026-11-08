@@ -36,19 +36,30 @@ on run argv
                     end if
                     set oldFont to font name of t
                     set oldSize to font size of t
-                    set sharedProfile to current settings of t
-                    set profileFont to font name of sharedProfile
-                    set profileSize to font size of sharedProfile
+                    -- A tab's current settings can be an anonymous, private
+                    -- profile (not a member of settings sets). Snapshot the
+                    -- named shared profiles as scalar values instead of keeping
+                    -- a reference that follows the tab's changing settings.
+                    set sharedFonts to {}
+                    repeat with p in settings sets
+                        set end of sharedFonts to {name of p as text, font name of p as text, font size of p as integer}
+                    end repeat
                     try
                         set font name of t to requestedFont
                         set font size of t to (requestedSize as integer)
-                        if (font name of sharedProfile is not profileFont) or (font size of sharedProfile is not profileSize) then
-                            error "Terminal would change a shared profile; font switching was undone."
-                        end if
+                        repeat with saved in sharedFonts
+                            set p to settings set (item 1 of saved)
+                            if (font name of p is not item 2 of saved) or (font size of p is not item 3 of saved) then
+                                error "Terminal would change a shared profile; font switching was undone."
+                            end if
+                        end repeat
                     on error messageText number messageNumber
                         try
-                            set font name of sharedProfile to profileFont
-                            set font size of sharedProfile to profileSize
+                            repeat with saved in sharedFonts
+                                set p to settings set (item 1 of saved)
+                                if font name of p is not item 2 of saved then set font name of p to item 2 of saved
+                                if font size of p is not item 3 of saved then set font size of p to item 3 of saved
+                            end repeat
                             set font name of t to oldFont
                             set font size of t to oldSize
                         end try
@@ -95,6 +106,7 @@ def terminal(*args):
     result = subprocess.run(
         ["/usr/bin/osascript", "-e", SCRIPT, "--", *args],
         text=True,
+        check=False,
         capture_output=True,
         timeout=5,
     )
@@ -120,6 +132,7 @@ def selected_tabs():
     result = subprocess.run(
         ["/usr/bin/osascript", "-l", "JavaScript", "-e", TABS_SCRIPT],
         text=True,
+        check=False,
         capture_output=True,
         timeout=5,
     )
@@ -127,5 +140,5 @@ def selected_tabs():
         raise RuntimeError(result.stderr.strip())
     records = json.loads(result.stdout)
     if not isinstance(records, list):
-        raise RuntimeError("Invalid Terminal window response")
+        raise RuntimeError("Invalid Terminal window response")  # noqa: TRY004 - backend protocol failure
     return records

@@ -36,11 +36,13 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
         ),
         Span::styled("\u{2524}", Style::default().fg(Color::DarkGray)),
     ]));
-    frame.render_widget(status, area);
-
-    // Render the actual status info on the next line if area has height > 1
     if area.height > 1 {
-        let info_area = Rect::new(area.x, area.y + 1, area.width, 1);
+        frame.render_widget(status, Rect::new(area.x, area.y, area.width, 1));
+    }
+
+    // Compact windows retain their status without spending a row on a divider.
+    if area.height > 0 {
+        let info_area = Rect::new(area.x, area.y + u16::from(area.height > 1), area.width, 1);
         // Build spans dynamically
         let mut spans = vec![
             Span::styled("\u{2502} ", Style::default().fg(Color::DarkGray)),

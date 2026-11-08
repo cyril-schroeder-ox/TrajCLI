@@ -9,7 +9,6 @@ import argparse
 import fcntl
 import json
 import os
-from pathlib import Path
 import plistlib
 import re
 import shutil
@@ -18,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 from macos_terminal import FONT_NAME, font_available, selected_tabs, terminal
 from terminal_font import install_terminal_font
@@ -25,7 +25,7 @@ from terminal_font import install_terminal_font
 LABEL = "org.proteinview.font-companion"
 # Terminal can surround the application title with its own profile/TTY labels.
 PRESENCE = re.compile(
-    r"ProteinView · (Braille|Octant) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
+    r"ProteinView · (Braille|Octant|Shaded) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
 )
 LEASE_SECONDS = 6.0
 
@@ -160,6 +160,41 @@ def locations(home):
     return root, home / "Library/LaunchAgents" / (LABEL + ".plist")
 
 
+def write_health(root, font_ready, managed_tabs, error):
+    """Expose verified appearance health, without titles, TTYs or screen text."""
+    with tempfile.NamedTemporaryFile(mode="w", dir=root, delete=False) as output:
+        staging = Path(output.name)
+        json.dump(
+            {
+                "checked_at": time.time(),
+                "font_ready": font_ready,
+                "managed_tabs": managed_tabs,
+                "error": error,
+            },
+            output,
+        )
+    try:
+        staging.replace(root / "health.json")
+    finally:
+        staging.unlink(missing_ok=True)
+
+
+def check_health(root, label="selected tab(s) verified using the font"):
+    health = root / "health.json"
+    if not health.is_file():
+        print("Waiting for the first appearance check")
+        return 1
+    data = json.loads(health.read_text())
+    if time.time() - data["checked_at"] > 20:
+        print("Appearance checks are stale; inspect the log")
+        return 1
+    if data["error"]:
+        print("Appearance check failed: " + data["error"])
+        return 1
+    print(f"Automatic switching ready; {data['managed_tabs']} {label}")
+    return 0
+
+
 def install(source, home=None, python=None, run=subprocess.run):
     if sys.platform != "darwin":
         raise RuntimeError(
@@ -194,6 +229,21 @@ def install(source, home=None, python=None, run=subprocess.run):
             check=False,
             capture_output=True,
         )
+        # bootout returns before launchd has finished unregistering the job.
+        # Registering immediately can fail with "Input/output error" (code 5).
+        for _ in range(100):
+            previous = run(
+                ["launchctl", "print", domain + "/" + LABEL],
+                check=False,
+                capture_output=True,
+            )
+            if previous.returncode != 0:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError(
+                "The previous font helper is still stopping; retry setup"
+            )
     (root / "bin").mkdir(parents=True, exist_ok=True)
     for name in names:
         destination = root / "bin" / name
@@ -210,19 +260,19 @@ def install(source, home=None, python=None, run=subprocess.run):
     if font.resolve() != (assets / font.name).resolve():
         shutil.copyfile(font, assets / font.name)
     plist.parent.mkdir(parents=True, exist_ok=True)
-    config = dict(
-        Label=LABEL,
-        ProgramArguments=[
+    config = {
+        "Label": LABEL,
+        "ProgramArguments": [
             str(Path(python or sys.executable).resolve()),
             str(root / "bin/pv-font-companion"),
             "--run",
         ],
-        RunAtLoad=True,
-        ProcessType="Background",
-        ExitTimeOut=10,
-        StandardErrorPath=str(root / "companion.log"),
-        StandardOutPath=str(root / "companion.log"),
-    )
+        "RunAtLoad": True,
+        "ProcessType": "Background",
+        "ExitTimeOut": 10,
+        "StandardErrorPath": str(root / "companion.log"),
+        "StandardOutPath": str(root / "companion.log"),
+    }
     plist.write_bytes(plistlib.dumps(config))
     run(["launchctl", "bootstrap", domain, str(plist)], check=True, capture_output=True)
     return root, plist
@@ -250,10 +300,10 @@ def main(argv=None):
         return gnome_main(args)
     if sys.platform != "darwin":
         parser.error("The companion supports macOS Terminal and GNOME Console")
-    root, plist = locations(Path.home())
+    root, _plist = locations(Path.home())
     service = "gui/" + str(os.getuid()) + "/" + LABEL
     if args.install:
-        root, plist = install(Path(__file__).resolve().parents[1])
+        root, _plist = install(Path(__file__).resolve().parents[1])
         print(
             "Installed the Mac font companion. Allow Terminal automation if macOS asks."
         )
@@ -262,12 +312,12 @@ def main(argv=None):
         return 0
     if args.status:
         result = subprocess.run(
-            ["launchctl", "print", service], text=True, capture_output=True
+            ["launchctl", "print", service], text=True, capture_output=True, check=False
         )
         running = result.returncode == 0 and "state = running" in result.stdout
         print("Running" if running else "Not running; use --install to enable it")
         print("Log: " + str(root / "companion.log"))
-        return 0 if running else 1
+        return check_health(root) if running else 1
     if args.stop:
         subprocess.run(["launchctl", "bootout", service], check=True)
         print("Stopped. The helper leaves your font and Terminal profiles installed.")
@@ -293,8 +343,11 @@ def main(argv=None):
         recovered = False
         font_ready = False
         last_error = None
+        last_health = None
+        health_written = 0.0
         try:
             while not stopping:
+                managed_tabs = 0
                 try:
                     # A freshly installed font can take time to reach CoreText.
                     # Keep the service alive until registration becomes visible.
@@ -307,7 +360,13 @@ def main(argv=None):
                     if not recovered:
                         companion.recover()
                         recovered = True
-                    companion.tick(selected_tabs(), time.monotonic())
+                    records = selected_tabs()
+                    companion.tick(records, time.monotonic())
+                    managed_tabs = sum(
+                        (r["window"], r["tty"]) in companion.active
+                        and r["font"] == FONT_NAME
+                        for r in records
+                    )
                     last_error = None
                 except (
                     RuntimeError,
@@ -321,6 +380,11 @@ def main(argv=None):
                     if message != last_error:
                         print(message, file=sys.stderr, flush=True)
                         last_error = message
+                health = (font_ready, managed_tabs, last_error)
+                if health != last_health or time.monotonic() - health_written >= 5:
+                    write_health(root, *health)
+                    last_health = health
+                    health_written = time.monotonic()
                 time.sleep(0.5)
         finally:
             companion.close()
