@@ -27,7 +27,7 @@ selection language below. Reusing a name updates that group's expression.
 matched when it was created, including when hidden and restored later. Switch it
 **on** for a distance/coordinate selection whose membership should follow each
 displayed frame. The aligned **Recompute** column shows `[ ]` for fixed custom groups and `[x]` for live groups (a dash for built-in groups); `u` or
-Right toggles it for the selected custom group. Turning it off freezes the current
+Right toggles it for the selected custom group. New groups receive focus automatically; a confirmation reports when recomputation is ON or OFF. Turning it off freezes the current
 membership. Selections use original atom indices and the current periodic cell;
 backward seeks re-evaluate the requested frame. Opted-in queries also update while
 their group is hidden, so restoring them uses current membership.

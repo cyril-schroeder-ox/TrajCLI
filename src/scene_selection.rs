@@ -117,7 +117,7 @@ impl Controller {
             match result {
                 Ok((reader, _)) => {
                     if let Some(menu) = self.menu.as_mut() {
-                        menu.groups = reader.topology.catalog.clone();
+                        menu.update_groups(reader.topology.catalog.clone());
                         menu.completion_values = reader.topology.completion_values.clone();
                         menu.loading = false;
                     }
@@ -251,7 +251,7 @@ impl Controller {
             app.replace_visible_atoms(protein);
             reader.mapping = mapping;
             if let Some(menu) = self.menu.as_mut() {
-                menu.groups = topology.catalog.clone();
+                menu.update_groups(topology.catalog.clone());
                 menu.completion_values = topology.completion_values.clone();
                 menu.loading = false;
                 menu.error.clear();

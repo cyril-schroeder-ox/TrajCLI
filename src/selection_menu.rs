@@ -31,6 +31,9 @@ pub struct Menu {
     selected: usize,
     edit: Option<Editor>,
     mode: usize,
+    pending_focus: Option<String>,
+    pending_recompute: Option<(String, bool)>,
+    notice: String,
 }
 impl Menu {
     pub fn new(groups: Vec<SelectionGroup>, loading: bool) -> Self {
@@ -44,9 +47,33 @@ impl Menu {
             selected: 0,
             edit: None,
             mode: 0,
+            pending_focus: None,
+            pending_recompute: None,
+            notice: String::new(),
+        }
+    }
+    pub fn update_groups(&mut self, groups: Vec<SelectionGroup>) {
+        self.groups = groups;
+        if let Some(label) = self.pending_focus.take()
+            && let Some(index) = self.groups.iter().position(|g| g.label == label)
+        {
+            self.selected = index + 1;
+        }
+        self.selected = self.selected.min(self.groups.len());
+        if let Some((label, enabled)) = self.pending_recompute.take()
+            && self
+                .groups
+                .iter()
+                .any(|g| g.label == label && g.recompute == enabled)
+        {
+            self.notice = format!(
+                "Recompute each frame {}: {label}",
+                if enabled { "ON" } else { "OFF" }
+            );
         }
     }
     fn create(&mut self) {
+        self.notice.clear();
         self.edit = Some(Editor {
             expression: String::new(),
             name: String::new(),
@@ -97,6 +124,14 @@ impl Menu {
                         name: Some(edit.name.trim().into()),
                         recompute: Some(edit.recompute),
                     };
+                    self.pending_focus = Some(format!(
+                        "Custom: {}",
+                        if edit.name.trim().is_empty() {
+                            edit.expression.trim()
+                        } else {
+                            edit.name.trim()
+                        }
+                    ));
                     self.edit = None;
                     self.error.clear();
                     return Some(request);
@@ -144,6 +179,9 @@ impl Menu {
                 if let Some(group) = self.groups.get(self.selected.wrapping_sub(1))
                     && group.custom
                 {
+                    self.pending_recompute = Some((group.label.clone(), !group.recompute));
+                    self.notice = format!("Updating recomputation: {}", group.label);
+                    self.error.clear();
                     return Some(Request {
                         expression: group.expression.clone(),
                         mode: "recompute".into(),
@@ -156,6 +194,8 @@ impl Menu {
                         ),
                         recompute: Some(!group.recompute),
                     });
+                } else {
+                    self.notice = if self.selected == 0 { "Choose a custom group first (Up/Down)." } else { "Built-in groups have fixed membership. Create a custom selection to use recomputation." }.into();
                 }
             }
             KeyCode::Enter | KeyCode::Char(' ') if !self.loading => {
@@ -392,6 +432,11 @@ impl Menu {
             footer.push(Line::styled(
                 self.error.clone(),
                 Style::default().fg(Color::LightRed),
+            ));
+        } else if !self.notice.is_empty() {
+            footer.push(Line::styled(
+                self.notice.clone(),
+                Style::default().fg(Color::Yellow),
             ));
         }
         frame.render_widget(Paragraph::new(footer), parts[2]);

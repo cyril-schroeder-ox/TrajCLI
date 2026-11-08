@@ -48,8 +48,13 @@ def main():
         session.send('G');session.wait('Recompute')
         counts={'selections':wraps()}
         assert counts['selections']>2
+        session.send('u');session.wait('Choose a custom group first')
+        session.send(DOWN+'u');session.wait('Built-in groups have fixed membership')
         for name in ('Short','A much longer custom group name'):
-            session.send('eprotein\x0e'+name+'\r');session.wait('Custom: '+name)
+            session.send('eprotein\x0e'+name+'\r');session.wait('> [x] Custom: '+name)
+            # No navigation after creation: both toggle keys must target this group.
+            session.send('u');session.wait('Recompute each frame ON: Custom: '+name)
+            session.send('\x1b[C');session.wait('Recompute each frame OFF: Custom: '+name)
         def group_row(name):
             return next(line for line in session.screen.display if 'Custom: '+name in line)
         short=group_row('Short');long=group_row('A much longer custom group name')
@@ -68,6 +73,10 @@ def main():
         session.send(ESC);session.send('T');session.wait('Representation layers')
         assert wraps()==1 # only the base row
         session.send('nprotein');session.wait('> Expression: protein')
+        lines=session.screen.display
+        def row_of(text):return next(i for i,line in enumerate(lines) if text in line)
+        assert lines[row_of('> Expression: protein')+1][-107:-1].strip()==''
+        assert lines[row_of('Tab: complete expression')+1][-107:-1].strip()==''
         # Six editor fields: move to the first, then wrap both ways.
         session.send(UP);assert wraps()==6
         session.send('\r');session.wait('Sidechains + CA')

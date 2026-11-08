@@ -321,6 +321,9 @@ impl Menu {
                 format!("Colour: {}", edit.colour),
             ];
             for (i, field) in fields.into_iter().enumerate() {
+                if i == 2 {
+                    lines.push(Line::raw(""));
+                }
                 lines.push(Line::styled(
                     format!("{} {field}", if i == edit.row { ">" } else { " " }),
                     Style::default().fg(if i == edit.row {
@@ -334,12 +337,14 @@ impl Menu {
                 Line::raw(""),
                 Line::raw("Up/Down: field   Left/Right: style, preset or opacity   Ctrl+U: clear"),
                 Line::raw("Tab: complete expression   Enter: apply layer   Esc: cancel"),
+                Line::raw(""),
                 Line::raw(
                     "Colour: inherit / element / RRGGBB. Cartoon uses whole touched residues.",
                 ),
                 Line::raw(completion::hint(&edit.layer.expression, &self.values)),
             ]);
-            if height >= 25 {
+            if height >= 27 {
+                lines.push(Line::raw(""));
                 for line in completion::REFERENCE {
                     lines.push(Line::raw(*line));
                 }
@@ -357,7 +362,7 @@ impl Menu {
                     Color::White
                 }),
             ));
-            let rows = usize::from(height).saturating_sub(13).max(1);
+            let rows = usize::from(height).saturating_sub(16).max(1);
             let start = self
                 .selected
                 .saturating_sub(1)
@@ -391,6 +396,7 @@ impl Menu {
                     "n: new   Enter: edit   d: duplicate   Space: show/hide   Delete: remove",
                 ),
                 Line::raw("Esc/T: close. G → choose a group → r creates a layer from that group."),
+                Line::raw(""),
                 Line::raw(
                     "Example: base cartoon + protein surface (35%) + resid 42:45 sidechains.",
                 ),
@@ -399,6 +405,7 @@ impl Menu {
                 ),
             ]);
             if !self.groups.is_empty() {
+                lines.push(Line::raw(""));
                 lines.push(Line::raw(format!(
                     "Available groups: {}",
                     self.groups
