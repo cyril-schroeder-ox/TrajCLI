@@ -42,7 +42,7 @@ execution is permitted by your HPC. See [installation and optional video support
 ## Playback and periodic boundaries
 
 Play forward or backward, loop, seek and skip to every n-th frame. Speed runs
-from 0 to 10; the achieved FPS is shown separately. Whole-molecule reconstruction,
+from 0 to 10. Whole-molecule reconstruction,
 continuous periodic motion and optional alignment share one coordinate frame.
 
 | Key | Action |
@@ -123,6 +123,7 @@ FFmpeg. Files are saved on the machine running the viewer.
 | `H` | Open screenshot export |
 | `W` | Choose viewport / pixel recording |
 | `V` | Start / stop recording, then choose a filename |
+| `D` | Export settings / change the local download folder |
 | `?` | Open controls grouped by task |
 | `q` | Quit |
 
@@ -143,8 +144,8 @@ python3 scripts/install.py --terminal-only
 ```
 
 Then keep using `pv` normally inside your existing HPC SSH session.
-The helper switches fonts for Braille/octants and restores the previous setting.
-The normal font returns when the viewer exits or changes renderer.
+The helper keeps the custom font throughout the viewer, including all renderers
+and menus. The previous font returns when the viewer exits.
 The viewer also adapts to terminal resizing and font-size changes while paused.
 macOS Terminal uses per-tab changes; GNOME Console uses its application-wide font
 setting. Other terminals can select the bundled font manually.

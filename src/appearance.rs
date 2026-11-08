@@ -11,8 +11,21 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph},
 };
+use std::collections::hash_map::RandomState;
 use std::collections::{BTreeMap, BTreeSet};
+use std::hash::BuildHasher;
 use std::sync::Arc;
+
+/// Cosmetic randomness needs no new runtime dependency or cryptographic RNG.
+fn random_color() -> [u8; 3] {
+    let bytes = RandomState::new()
+        .hash_one(std::time::SystemTime::now())
+        .to_le_bytes();
+    // Keep the colour vivid and clear of near-black/near-white extremes.
+    let mut rgb = [bytes[0], bytes[1], bytes[2]].map(|v| 48 + v % 176);
+    rgb[usize::from(bytes[3] % 3)] = 224;
+    rgb
+}
 
 #[derive(Clone, Default, Debug)]
 pub struct EntityColors {
@@ -247,6 +260,14 @@ impl Menu {
                     });
                 }
                 KeyCode::Char('d') => app.set_appearance_color(target, None),
+                KeyCode::Char('r') => {
+                    let current = self.color(app, target);
+                    let mut color = random_color();
+                    if current == Some(color) {
+                        color[0] = if color[0] == 224 { 48 } else { 224 };
+                    }
+                    app.set_appearance_color(target, Some(color));
+                }
                 _ => {}
             }
         }
@@ -301,7 +322,7 @@ impl Menu {
             lines.push(Line::raw("Enter: keep   Esc: undo edit"));
         } else {
             lines.push(Line::raw("Up/Down: choose   Enter: edit hex"));
-            lines.push(Line::raw("d: default   Esc/E: close"));
+            lines.push(Line::raw("r: random colour   d: default   Esc/E: close"));
         }
         lines.push(Line::raw("Preview uses the terminal's supported colours."));
         frame.render_widget(Paragraph::new(lines), inner);
@@ -331,6 +352,24 @@ mod tests {
     }
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent::new(code, KeyModifiers::NONE)
+    }
+    #[test]
+    fn random_colour_changes_only_the_selected_entity_and_updates_its_swatch() {
+        let mut app = app();
+        let mut menu = Menu::new(&app);
+        menu.handle(key(KeyCode::Down), &mut app);
+        menu.handle(key(KeyCode::Char('r')), &mut app);
+        let target = &menu.targets[menu.selected];
+        let first = app.appearance.get(target).unwrap();
+        assert!(first.contains(&224));
+        assert_eq!(app.appearance.background, None);
+        menu.handle(key(KeyCode::Char('r')), &mut app);
+        assert_ne!(
+            app.appearance.get(&menu.targets[menu.selected]),
+            Some(first)
+        );
+        menu.handle(key(KeyCode::Char('d')), &mut app);
+        assert_eq!(app.appearance.get(&menu.targets[menu.selected]), None);
     }
     #[test]
     fn hex_input_is_exact_and_rejects_incomplete_or_non_ascii_values() {

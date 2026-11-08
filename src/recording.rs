@@ -71,6 +71,7 @@ enum State {
     Saving(Receiver<(Clip, PathBuf, Result<()>)>),
 }
 pub struct Recorder {
+    completed: bool,
     pub style: crate::exports::Style,
     directory: Option<PathBuf>,
     state: State,
@@ -80,6 +81,7 @@ pub struct Recorder {
 impl Default for Recorder {
     fn default() -> Self {
         Self {
+            completed: false,
             style: crate::exports::Style::Viewport,
             directory: None,
             state: State::Idle,
@@ -266,6 +268,7 @@ impl Recorder {
                 if let Ok((clip, path, result)) = rx.try_recv() {
                     match result {
                         Ok(()) => {
+                            self.completed = true;
                             self.notice = format!("Saved {}", path.display());
                             self.state = State::Idle;
                         }
@@ -284,6 +287,9 @@ impl Recorder {
             _ => {}
         }
         changed
+    }
+    pub fn take_completed(&mut self) -> bool {
+        std::mem::take(&mut self.completed)
     }
     pub fn handle(&mut self, key: KeyEvent) -> bool {
         let State::Naming {

@@ -41,56 +41,89 @@ use the interactive H menu to capture text cells.
 
 ## Choose an export folder on the viewer host
 
+Interactive exports default to `~/proteinview-exports` on the viewer host.
+Just enter a filename in the H or V menu. Relative names go into that folder;
+absolute paths select an explicit destination. Files appear under their final
+names only after encoding finishes. Existing files are preserved.
+
+Override the viewer-host folder when needed:
+
 ```sh
-pv topology.tpr trajectory.xtc --export-dir "$HOME/proteinview-exports"
+pv topology.tpr trajectory.xtc --export-dir "$HOME/my-exports"
 ```
 
-The directory is created if necessary. Relative screenshot/recording names go
-there; absolute paths still select an explicit destination. Files appear under
-their final names only after encoding finishes. Existing files are preserved.
-The folder is on the remote host when viewing over SSH.
+For headless screenshots, specify a destination explicitly:
 
 ```sh
-pv structure.pdb --export-dir "$HOME/proteinview-exports" --snapshot figure.png
+pv structure.pdb --snapshot figure.png
 ```
 
 ## Automatically copy exports to your computer
 
-Install the small client **locally**, from a Git checkout. This needs Python 3
-and rsync, with no local viewer, Rust build or trajectory environment:
+Install the local companion once on the **computer displaying the terminal**:
+
+```sh
+python3 scripts/install.py --terminal-only
+```
+
+On the first remote viewer session, a local dialog asks where to save images and
+videos (suggested folder: `~/Pictures/ProteinView`). It remembers your choice and
+uses the SSH connection already associated with that terminal when it can be
+identified unambiguously. If it cannot, setup asks for an existing SSH host alias.
+Keep working directly in your HPC session as usual.
+
+To change the local destination later:
+
+| Key | Action |
+| --- | --- |
+| `D` | Open export settings |
+| Enter | Open the local folder setup dialog |
+| Escape | Close settings |
+
+**Transfers start only after an image or video finishes saving.** A separate,
+one-shot local process copies completed exports and then exits. There is no
+remote directory polling during playback, rotation or recording. Consecutive
+saves are grouped if a copy is already running. The copy may finish after closing
+the viewer. A failed copy is logged locally; the next save tries again, or run
+`pv-sync` locally to retry immediately.
+
+The companion reads fixed counters from the viewer title. No local path, SSH
+command or executable text is accepted from the remote viewer. Transfers require
+local setup and SSH access; they do not tunnel media through the renderer.
+Only files in the configured remote export folder are downloaded. If you change
+`--export-dir`, set the matching `--remote-dir` in the advanced setup below.
+
+### Text-only and advanced setup
+
+A local client without desktop integration needs only Python 3 and rsync:
 
 ```sh
 python3 scripts/install.py --sync-only
+pv-sync --configure
 ```
 
-The normal installer and `--terminal-only` also install `pv-sync`. Open a new
-terminal after installation so the command path is available.
+A one-shot download uses the remembered settings:
 
-Configure the host, remote export folder and local destination once:
+```sh
+pv-sync
+```
+
+Explicit configuration remains available:
 
 ```sh
 pv-sync --host USER@HPC --remote-dir '~/proteinview-exports' --local-dir "$HOME/Pictures/ProteinView" --save
 ```
 
-Then leave this running in a local terminal while working inside your existing
-remote SSH session:
-
-```sh
-pv-sync --watch
-```
-
-It checks every five seconds and downloads newly completed PNG/GIF/MP4 exports.
-Ctrl+C stops the watcher. Run `pv-sync` without `--watch` for a single download.
-`--interval 10` changes the polling interval; `--dry-run` previews a transfer.
-The saved configuration is private to your user account under
-`$XDG_CONFIG_HOME/proteinview/sync.json`, normally `~/.config/proteinview/sync.json`.
-No download happens until you configure and run the client.
+`--dry-run` previews a transfer. The optional `pv-sync --watch` command explicitly
+opts into polling; the companion never uses it. Preferences are private to your
+user account under `$XDG_CONFIG_HOME/proteinview/sync.json`, normally
+`~/.config/proteinview/sync.json`.
 
 The host can be an existing SSH alias, including one with a jump host or access
 proxy. `--ssh-config /path/to/config` selects an existing configuration. SSH
 credentials stay in your SSH agent/configuration; no password is stored by the
-viewer. Complete any required interactive sign-in first; the watcher uses SSH
-BatchMode and retries failed connections rather than prompting inside the viewer.
+viewer. Complete any required interactive sign-in first; transfers use SSH
+BatchMode rather than prompting inside the viewer.
 
 Only regular media files directly in the chosen export folder are copied.
 Subdirectories, symlinks, hidden temporary files and trajectory inputs are excluded.

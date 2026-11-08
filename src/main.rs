@@ -14,6 +14,7 @@ mod render;
 mod scene_selection;
 mod screenshot;
 mod selection_menu;
+mod settings;
 mod terminal_title;
 mod trajectory;
 mod ui;
@@ -272,7 +273,13 @@ fn main() -> Result<()> {
         cli.snapshot.is_none() || cli.screenshot_style == exports::Style::Pixels,
         "Headless --snapshot uses pixels; use the H menu for current-viewport export"
     );
-    let export_dir = exports::directory(cli.export_dir.as_deref())?;
+    let default_export_dir = (!cli.panel_server && cli.snapshot.is_none() && !cli.trajectory_info)
+        .then(|| {
+            std::env::var_os("HOME").map(|home| PathBuf::from(home).join("proteinview-exports"))
+        })
+        .flatten();
+    let export_dir =
+        exports::directory(cli.export_dir.as_deref().or(default_export_dir.as_deref()))?;
     let render_options = render::hd::RenderOptions {
         hydrogens: cli.hydrogens,
         bond_scale: cli.bond_scale,
@@ -322,6 +329,13 @@ fn main() -> Result<()> {
         eprintln!("Error: provide a file path or use --fetch <PDB_ID>");
         std::process::exit(1);
     };
+
+    let title_loading = terminal_title::Loading::new(
+        !cli.no_terminal_title
+            && !cli.panel_server
+            && cli.snapshot.is_none()
+            && !cli.trajectory_info,
+    );
 
     // Load protein structure (dispatch by file extension)
     let lower = file_path.to_lowercase();
@@ -606,6 +620,8 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
+    let mut font_title = title_loading.finish();
+
     // Get terminal dimensions before entering alternate screen
     let (mut term_cols, mut term_rows) = crossterm::terminal::size().unwrap_or((80, 24));
     log!(logfile, "terminal size: {}x{}", term_cols, term_rows);
@@ -700,12 +716,13 @@ fn main() -> Result<()> {
     // when rendering is too slow (prevents PTY buffer saturation & freezes).
     let mut last_draw_duration = Duration::ZERO;
     let mut appearance_menu: Option<appearance::Menu> = None;
+    let mut settings_open = false;
+    let mut downloads_requested = false;
     let mut selections =
         scene_selection::Controller::new(cli.python.clone(), file_path.clone(), native_origin);
     let mut seek_input: Option<String> = None;
     let mut stride_input = false;
     let mut resume_after_stride = false;
-    let mut font_title = terminal_title::Session::new(io::stdout(), !cli.no_terminal_title);
     let mut previous_render_mode = render_mode;
     let mut trajectory_header = ui::header::TrajectoryHeader::default();
     let mut geometry_version = 0u64;
@@ -717,7 +734,7 @@ fn main() -> Result<()> {
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let control_hints = format!(
-        "{}/{}/{}: spin  {}/{}/{}: reverse spin  {}/{}: speed  {}: stop  {}: colours  {}: species  {}: record  {}: box  {}: fit  {}: centre  {}: play  {}: seek  {}: stride  {}: help  {}: quit",
+        "{}/{}/{}: spin  {}/{}/{}: reverse spin  {}/{}: speed  {}: stop  {}: colours  {}: species  {}: record  {}: exports  {}: box  {}: fit  {}: centre  {}: play  {}: seek  {}: stride  {}: help  {}: quit",
         bindings.label("auto_rotate_x"),
         bindings.label("auto_rotate_y"),
         bindings.label("auto_rotate_z"),
@@ -730,6 +747,7 @@ fn main() -> Result<()> {
         bindings.label("appearance"),
         bindings.label("selection"),
         bindings.label("record"),
+        bindings.label("settings"),
         bindings.label("box"),
         bindings.label("center_fit"),
         bindings.label("follow_center"),
@@ -747,18 +765,20 @@ fn main() -> Result<()> {
     );
 
     let compact_hints = format!(
-        "{}:play  {}:species  {}:colours  {}:help  {}:quit",
+        "{}:play  {}:exports  {}:help  {}:quit",
         bindings.label("play_pause"),
-        bindings.label("selection"),
-        bindings.label("appearance"),
+        bindings.label("settings"),
         bindings.label("help"),
         bindings.label("quit")
     );
     let mut size_checked = Instant::now();
     loop {
         let iteration_start = Instant::now();
-        font_title.update(app.render_mode);
         let mut recording_changed = recorder.poll() | screenshot.poll();
+        if recorder.take_completed() | screenshot.take_completed() {
+            font_title.export_saved();
+        }
+        font_title.update(app.render_mode);
         if let Some(reader) = trajectory.as_mut() {
             recording_changed |= reader.poll_diagnostics();
         }
@@ -806,6 +826,24 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
+                        }
+                        continue;
+                    }
+                    if settings_open {
+                        if key
+                            .modifiers
+                            .contains(crossterm::event::KeyModifiers::CONTROL)
+                            && key.code == KeyCode::Char('c')
+                        {
+                            app.should_quit = true;
+                        }
+                        match key.code {
+                            KeyCode::Esc | KeyCode::Char('D') => settings_open = false,
+                            KeyCode::Enter => {
+                                font_title.configure_downloads();
+                                downloads_requested = true;
+                            }
+                            _ => {}
                         }
                         continue;
                     }
@@ -1032,6 +1070,11 @@ fn main() -> Result<()> {
                         KeyCode::Char('G') => {
                             appearance_menu = None;
                             selections.open(&mut trajectory);
+                        }
+                        KeyCode::Char('D') => {
+                            settings_open = true;
+                            downloads_requested = false;
+                            app.show_help = false;
                         }
                         KeyCode::Char('E') => {
                             appearance_menu = Some(appearance::Menu::new(&app));
@@ -1329,11 +1372,13 @@ fn main() -> Result<()> {
                 );
             } else {
                 frame.render_widget(
-                    ratatui::widgets::Paragraph::new(if chunks[3].width < 170 {
-                        compact_hints.as_str()
-                    } else {
-                        control_hints.as_str()
-                    }),
+                    ratatui::widgets::Paragraph::new(
+                        if usize::from(chunks[3].width) < control_hints.chars().count() {
+                            compact_hints.as_str()
+                        } else {
+                            control_hints.as_str()
+                        },
+                    ),
                     chunks[3],
                 );
             }
@@ -1346,6 +1391,9 @@ fn main() -> Result<()> {
             selections.render(frame);
             if let Some(menu) = &appearance_menu {
                 menu.render(frame, &app);
+            }
+            if settings_open {
+                settings::render(frame, export_dir.as_deref(), downloads_requested);
             }
             if let Some([r, g, b]) = app.appearance.background {
                 for cell in &mut frame.buffer_mut().content {
@@ -1387,9 +1435,6 @@ fn main() -> Result<()> {
             );
         }
         last_draw_duration = draw_start.elapsed();
-        if new_frame {
-            trajectory_header.presented();
-        }
 
         // Sleep for the remaining requested tick period; real throughput is hardware-limited.
         // Account for the time already spent drawing so the frame rate stays

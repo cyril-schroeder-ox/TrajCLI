@@ -32,6 +32,31 @@ def record(
 
 
 class FontPresenceTests(unittest.TestCase):
+    def test_font_stays_selected_across_every_renderer_and_inactive_tabs(self):
+        change = Mock()
+        worker = fonts.Companion(change)
+        worker.tick([record(0)], 0)
+        worker.tick([record(1)], 1)
+        for second, mode in enumerate(
+            ("ASCII", "Blocks", "FullHD", "Shaded", "Octant", "Braille"), 2
+        ):
+            worker.tick(
+                [
+                    record(
+                        second,
+                        font=FONT_NAME,
+                        title=f"ProteinView · {mode} · 00:{second:02}",
+                    )
+                ],
+                second,
+            )
+        inactive = record(font=FONT_NAME, title="")
+        inactive["selected"] = False
+        worker.tick([inactive], 30)
+        self.assertEqual(change.call_count, 1)
+        worker.tick([record(title="shell", font=FONT_NAME)], 31)
+        self.assertEqual(change.call_args.args[1:], ("SFMono-Regular", 14))
+
     def test_status_reports_actual_switching_health_instead_of_only_a_running_process(
         self,
     ):
@@ -137,7 +162,7 @@ class FontPresenceTests(unittest.TestCase):
     def test_remote_titles_are_data_and_cannot_choose_fonts_or_execute_commands(self):
         for text in (
             "pv path",
-            "ProteinView · FullHD · 00:01",
+            "ProteinView · stopped",
             "$(osascript injected)",
             "ProteinView · Braille · 00:99",
             "ProteinView · EvilFont · 00:01",

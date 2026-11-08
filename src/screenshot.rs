@@ -136,6 +136,7 @@ struct Menu {
 }
 #[derive(Default)]
 pub struct Capture {
+    completed: bool,
     directory: Option<PathBuf>,
     style: Option<crate::exports::Style>,
     menu: Option<Menu>,
@@ -170,6 +171,7 @@ impl Capture {
             _ => return false,
         };
         self.worker = None;
+        self.completed |= result.is_ok();
         if let Some(menu) = self.menu.as_mut() {
             menu.message = match result {
                 Ok(s) => s,
@@ -177,6 +179,9 @@ impl Capture {
             };
         }
         true
+    }
+    pub fn take_completed(&mut self) -> bool {
+        std::mem::take(&mut self.completed)
     }
     pub fn handle(
         &mut self,

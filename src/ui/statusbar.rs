@@ -60,7 +60,15 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
                 Style::default().fg(Color::DarkGray),
             ));
             spans.push(Span::styled(
-                format!("{} ligands ", app.protein.ligand_count()),
+                format!(
+                    "{} {} ",
+                    app.protein.ligand_count(),
+                    if app.protein.ligand_count() == 1 {
+                        "ligand"
+                    } else {
+                        "ligands"
+                    }
+                ),
                 Style::default().fg(Color::Rgb(255, 0, 255)),
             ));
         }

@@ -54,6 +54,7 @@ def command(
     ssh_config=None,
     rsync="rsync",
     transport=None,
+    ssh_args=None,
 ):
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.@-]*", host):
         raise ValueError(
@@ -67,6 +68,12 @@ def command(
         "-oConnectTimeout=10",
         "-oServerAliveInterval=15",
     ]
+    if ssh_args:
+        if not isinstance(ssh_args, list) or any(
+            not isinstance(v, str) or "\x00" in v for v in ssh_args
+        ):
+            raise ValueError("Invalid saved SSH connection options")
+        ssh += ssh_args
     if ssh_config:
         ssh += ["-F", str(Path(ssh_config).expanduser().resolve())]
     options = base64.urlsafe_b64encode(
@@ -117,6 +124,16 @@ def main(argv=None):
         ssh_transport(raw[1], raw[2:])
         return 0
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--configure",
+        action="store_true",
+        help="Choose/change the remembered local download folder",
+    )
+    parser.add_argument(
+        "--gui", action="store_true", help="Use a local desktop setup dialog"
+    )
+    parser.add_argument("--tty", help=argparse.SUPPRESS)
+    parser.add_argument("--pid", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--host", help="SSH host alias, optionally USER@HOST")
     parser.add_argument(
         "--remote-dir", help="Dedicated export folder on the viewer host"
@@ -145,13 +162,23 @@ def main(argv=None):
     saved = json.loads(config_path().read_text()) if config_path().exists() else {}
     values = {
         name: str(value) if isinstance(value, Path) else value
-        for name in ("host", "remote_dir", "local_dir", "ssh_config")
-        if (value := getattr(args, name) or saved.get(name)) is not None
+        for name in ("host", "remote_dir", "local_dir", "ssh_config", "ssh_args")
+        if (value := getattr(args, name, None) or saved.get(name)) is not None
     }
-    if any(not values.get(name) for name in ("host", "remote_dir", "local_dir")):
-        parser.error(
-            "First use needs --host, --remote-dir and --local-dir; add --save to remember them"
-        )
+    if args.configure or any(
+        not values.get(name) for name in ("host", "remote_dir", "local_dir")
+    ):
+        from download_setup import Cancelled, configure
+
+        try:
+            values = configure(values, gui=args.gui, tty=args.tty, pid=args.pid)
+        except Cancelled:
+            return 0
+        if args.configure:
+            print(
+                "Download preferences saved. The local companion applies them after each completed export."
+            )
+            return 0
     executable = shutil.which("rsync")
     if not executable:
         parser.error(
@@ -210,6 +237,6 @@ if __name__ == "__main__":
         sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(0)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RuntimeError) as error:
         print("pv-sync: " + str(error), file=sys.stderr)
         sys.exit(1)

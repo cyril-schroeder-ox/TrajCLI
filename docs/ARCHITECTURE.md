@@ -34,9 +34,14 @@ state lives in modules so loading, rendering and menu code have distinct owners:
 - `scripts/terminal_font.py`: opt-in local font installation using macOS or XDG
   Linux user directories. Fontconfig refresh is independent of distribution.
 - `macos_terminal.py` contains the local appearance API shared by `pv-terminal` and the optional
-  `font_companion.py` background process. The companion observes selected-tab
+  `font_companion.py` background process. The companion observes tab
   titles, scopes changes to window ID plus TTY, journals the original appearance
   and expires frozen signals. It has no network listener or MD dependencies.
+
+- `settings.rs`: export settings, requesting local setup through a fixed title token.
+- `scripts/download_setup.py`: local folder onboarding and SSH route discovery.
+  Fixed completed-export counters launch a bounded, one-shot `pv_sync.py` child.
+  There is no remote polling or transfer work in the renderer.
 
 ## Coordinate contract
 

@@ -48,6 +48,26 @@ class ConsoleTests(unittest.TestCase):
         self.worker.tick({"window-a": title(0)}, 0)
         self.worker.tick({"window-a": title(1)}, 1)
 
+    def test_fontconfig_must_resolve_our_font_instead_of_a_silent_fallback(self):
+        run = Mock(
+            return_value=Mock(returncode=0, stdout="ProteinViewGeometry-Regular")
+        )
+        console.verify_font(run=run, which=lambda _: "/usr/bin/fc-match")
+        self.assertEqual(run.call_args.args[0][-1], "ProteinView Geometry")
+        run.return_value.stdout = "DejaVuSansMono"
+        with self.assertRaisesRegex(RuntimeError, "not selected by Fontconfig"):
+            console.verify_font(run=run, which=lambda _: "/usr/bin/fc-match")
+        with self.assertRaisesRegex(RuntimeError, "needs Fontconfig"):
+            console.verify_font(run=run, which=lambda _: None)
+
+    def test_refused_console_setting_is_reported_and_keeps_rollback_journal(self):
+        self.worker.tick({"window-a": title(0)}, 0)
+        self.desktop.write = Mock()  # Desktop refuses the requested preference.
+        with self.assertRaisesRegex(RuntimeError, "did not select"):
+            self.worker.tick({"window-a": title(1)}, 1)
+        saved = json.loads(self.state.read_text())
+        self.assertEqual(saved["original"], self.desktop.snapshot())
+
     def test_status_checks_desktop_health_as_well_as_the_systemd_process(self):
         from font_companion import write_health
 
@@ -78,6 +98,16 @@ class ConsoleTests(unittest.TestCase):
         )
         self.worker.tick({"window-a": "SSH shell"}, 2)
         self.assertEqual(self.desktop.snapshot(), saved["original"])
+
+    def test_all_renderers_keep_one_console_font_transaction(self):
+        self.start()
+        for second, mode in enumerate(
+            ("ASCII", "Blocks", "FullHD", "Shaded", "Braille"), 2
+        ):
+            self.worker.tick({"window-a": title(second, mode)}, second)
+        self.assertEqual(len(self.desktop.writes), 1)
+        self.worker.tick({"window-a": "shell"}, 8)
+        self.assertEqual(len(self.desktop.writes), 2)
 
     def test_parallel_windows_keep_font_until_last_viewer_stops(self):
         self.start()
@@ -136,7 +166,7 @@ class ConsoleTests(unittest.TestCase):
         self.assertIsNotNone(json.loads(self.state.read_text()))
 
     def test_other_modes_and_spoofed_commands_never_activate(self):
-        for mode in ("FullHD", "Blocks", "$(injected)"):
+        for mode in ("stopped", "EvilFont", "$(injected)"):
             self.worker.tick({"w": title(0, mode)}, 0)
             self.worker.tick({"w": title(1, mode)}, 1)
         self.assertEqual(self.desktop.writes, [])

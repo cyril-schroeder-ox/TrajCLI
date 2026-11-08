@@ -1,7 +1,7 @@
 """macOS Terminal appearance API, shared by the launcher and optional companion.
 
 Remote titles are data. Neither titles nor terminal contents enter script source.
-The companion only reads selected-tab identities/titles, never screen text/history.
+The companion only reads tab identities/titles, never screen text/history.
 """
 
 import ctypes as C
@@ -120,15 +120,19 @@ const app = Application('com.apple.Terminal');
 if (!app.running()) {
     JSON.stringify([]);
 } else {
-    JSON.stringify(app.windows().map(function (w) {
-        const t = w.selectedTab();
-        return {window: w.id(), tty: t.tty(), title: w.name(), font: t.fontName(), size: t.fontSize()};
+    JSON.stringify(app.windows().flatMap(function (w) {
+        const selected = w.selectedTab().tty();
+        return w.tabs().map(function (t) {
+            const current = t.tty() === selected;
+            return {window: w.id(), tty: t.tty(), selected: current,
+                    title: current ? w.name() : t.customTitle(), font: t.fontName(), size: t.fontSize()};
+        });
     }));
 }
 """
 
 
-def selected_tabs():
+def terminal_tabs():
     result = subprocess.run(
         ["/usr/bin/osascript", "-l", "JavaScript", "-e", TABS_SCRIPT],
         text=True,

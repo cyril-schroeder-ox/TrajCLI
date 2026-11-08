@@ -41,8 +41,7 @@ The reader streams/indexes frames; simulation files stay on the host running `pv
 | `4` | Double the stride |
 | `A` | Toggle alignment when available |
 
-Speed is bounded from 0 to 10. Ten is the fastest available, with achieved FPS
-reported separately. Stride displays every n-th saved frame; intermediate PBC
+Speed is bounded from 0 to 10. Ten is the fastest available. Stride displays every n-th saved frame; intermediate PBC
 states are still tracked. Camera motion is independent of trajectory playback.
 
 ```sh
@@ -168,6 +167,7 @@ pv structure.pdb --color bfactor
 | Up arrow | Previous entity |
 | Down arrow | Next entity |
 | Enter | Edit the selected hex code / keep the edit |
+| `r` | Give the selected group / background a random colour |
 | `d` | Restore the selected default |
 | Escape | Cancel the current edit / close the menu |
 

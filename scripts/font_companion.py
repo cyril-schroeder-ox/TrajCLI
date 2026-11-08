@@ -1,6 +1,6 @@
 """Optional Mac appearance companion for a viewer running in an existing SSH tab.
 
-Only selected-tab identities, titles and font settings are read. The process has
+Only tab identities, titles and font settings are read. The process has
 no network listener and never reads terminal text/history or simulation data.
 Remote titles select a fixed bundled font; they cannot supply commands or paths.
 """
@@ -19,13 +19,13 @@ import tempfile
 import time
 from pathlib import Path
 
-from macos_terminal import FONT_NAME, font_available, selected_tabs, terminal
+from macos_terminal import FONT_NAME, font_available, terminal, terminal_tabs
 from terminal_font import install_terminal_font
 
 LABEL = "org.proteinview.font-companion"
 # Terminal can surround the application title with its own profile/TTY labels.
 PRESENCE = re.compile(
-    r"ProteinView · (Braille|Octant|Shaded) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
+    r"ProteinView · (ASCII|Braille|Octant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
 )
 LEASE_SECONDS = 6.0
 
@@ -40,7 +40,7 @@ class Companion:
 
     Observe a clock advance before activating: a stale title left by a crashed
     viewer cannot acquire the font. Frozen clocks expire, even if SSH stays up.
-    Changing tabs restores the previous tab; returning reacquires its lease.
+    Inactive viewer tabs retain their font; returning checks the lease again.
     """
 
     def __init__(self, change, state=None):
@@ -100,6 +100,10 @@ class Companion:
             elif record and record["font"] != FONT_NAME:
                 self.blocked.add(key)
                 self.release(key, record)
+            elif record and not record.get("selected", True):
+                # Keep an inactive viewer tab stable. Some Terminal versions do
+                # not expose its advancing OSC title until it is selected again.
+                continue
             elif marker is None:
                 self.release(key, record)
             elif marker != tuple(saved["marker"]):
@@ -211,6 +215,8 @@ def install(source, home=None, python=None, run=subprocess.run):
         "font_companion.py",
         "macos_terminal.py",
         "terminal_font.py",
+        "pv_sync.py",
+        "download_setup.py",
     )
     for name in names:
         if not (script_dir / name).is_file():
@@ -331,6 +337,9 @@ def main(argv=None):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("The font companion is already running") from None
+        from download_setup import Downloads
+
+        downloads = Downloads(root)
         companion = Companion(change_font, root / "appearance.json")
         stopping = False
 
@@ -360,8 +369,9 @@ def main(argv=None):
                     if not recovered:
                         companion.recover()
                         recovered = True
-                    records = selected_tabs()
+                    records = terminal_tabs()
                     companion.tick(records, time.monotonic())
+                    downloads.tick(records, time.monotonic())
                     managed_tabs = sum(
                         (r["window"], r["tty"]) in companion.active
                         and r["font"] == FONT_NAME
@@ -387,5 +397,6 @@ def main(argv=None):
                     health_written = time.monotonic()
                 time.sleep(0.5)
         finally:
+            downloads.close()
             companion.close()
     return 0

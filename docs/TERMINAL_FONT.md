@@ -7,7 +7,7 @@ pv YOUR_INPUT
 ```
 
 A small helper on the computer displaying the terminal temporarily selects the
-bundled geometric font for Braille/octants (including the shaded Braille alias). Trajectory access, selections, PBC
+bundled geometric font throughout startup, every renderer and all menus. Trajectory access, selections, PBC
 and rendering stay on the HPC. No new SSH connection or per-run wrapper is needed.
 
 ## One-time setup
@@ -23,7 +23,7 @@ python3 scripts/install.py --terminal-only
 An existing checkout only needs updating before running the Python command.
 This installs no local viewer, Rust toolchain, MDAnalysis or video tools. A full
 viewer installation can include the helper with `--with-terminal-font`.
-The HPC viewer must be 0.6.1 or newer to publish the title signal.
+Use viewer 0.6.4 or newer for full-session font control and automatic export signals.
 
 Paste the Python command, rather than a script's contents. An interactive zsh
 session can interpret the `!` in a pasted `#!/bin/sh` as history expansion.
@@ -33,8 +33,8 @@ On macOS, `scripts/enable-terminal-font.command` is also a double-click option.
 
 Setup installs the font in `~/Library/Fonts` and starts a user LaunchAgent.
 Allow Terminal automation if macOS asks. The helper changes the selected tab's
-font and restores its exact previous font/size when you exit, switch renderers
-or leave that tab. It never changes the default profile. Terminal's anonymous per-tab settings are
+font and restores its exact previous font/size when you exit. Inactive viewer
+tabs retain the custom font; switching renderers does not change it. It never changes the default profile. Terminal's anonymous per-tab settings are
 handled separately from named shared profiles; the helper verifies that those
 shared profiles remain unchanged and rolls back if they change. Manual font changes take precedence.
 
@@ -66,9 +66,14 @@ setup and report missing dependencies as an error:
 python3 scripts/install.py --terminal-only --terminal-app gnome-console
 ```
 
-Requires a native GNOME Console installation exposing `custom-font` and
+The helper verifies that [Fontconfig resolves the bundled PostScript font](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-devel/),
+and reads back Console's settings after applying them. A silent fallback is
+reported as a setup error. This check runs locally at setup/service startup.
+
+Requires Fontconfig (`fc-match`) and a native GNOME Console installation exposing `custom-font` and
 `use-system-font`, system Python with PyGObject and the AT-SPI 2/Pango introspection
-bindings, and a running systemd user session. These desktop libraries may need
+bindings, and a running systemd user session. The optional download-folder dialog
+also uses GTK 4 Python bindings; `pv-sync --configure` offers text-only setup. These desktop libraries may need
 installing if your distribution omits the Python bindings. The installer itself
 uses no package manager and requires no root access. It checks APIs rather than
 distro names. Flatpak-only installations and other terminal apps are not covered
@@ -78,7 +83,7 @@ Console exposes [one application-wide font setting](https://github.com/GNOME/con
 **All Console tabs/windows temporarily use the geometric font** while a selected
 viewer tab has an advancing title. The helper preserves the previous custom font,
 size and system-font preference, including whether each setting was unset.
-It restores them after the last visible viewer ends or changes renderer. It does
+It restores them after the last visible viewer ends. It does
 not modify GNOME's desktop-wide monospace font or settings in other terminal apps.
 A deliberate font preference change suspends automatic switching until the viewer
 titles disappear.
@@ -127,8 +132,9 @@ window title changes during `pv`. Custom title overrides, tmux and screen may
 suppress the signal and require their own title-forwarding configuration. Never
 install the helper on a headless HPC login node: it cannot control your local font.
 
-Helpers have no network listener. Remote titles can request only the fixed bundled
-font, never a command, path or arbitrary font. Original settings are journalled
+Helpers have no network listener. Appearance requests select only the fixed bundled
+font. Settings/export counters use the locally configured download client; no
+command, path or arbitrary font comes from a title. Original settings are journalled
 before changes so a restarted helper can restore them after a crash. Neither the
 Mac nor GNOME helper reads molecular data. Text GIF/MP4 exports include the glyph
 atlas directly and need no installed font.

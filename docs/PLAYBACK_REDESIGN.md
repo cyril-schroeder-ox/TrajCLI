@@ -9,7 +9,7 @@ profiling, but they do not establish an end-to-end terminal refresh rate.
 Ratatui already [diffs terminal cells](https://ratatui.rs/concepts/rendering/under-the-hood/).
 Unchanged labels are not retransmitted. Fixed-width counters also keep the labels
 from moving when the frame number grows. Brief worker-loading transitions are
-suppressed. An `achieved fps` counter measures completed frame writes, not the Mac's
+suppressed. Completed frame writes do not measure the Mac's
 actual screen refresh or paint rate.
 
 ## Implemented changes

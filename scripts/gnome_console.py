@@ -8,6 +8,7 @@ viewer tab has an advancing title. Never inspect terminal text or widget childre
 import fcntl
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -50,6 +51,33 @@ def is_console_process(pid, proc=Path("/proc")):
         return False
 
 
+def verify_font(run=subprocess.run, which=shutil.which):
+    """Reject silent Fontconfig fallback before touching Console preferences.
+
+    A valid family name in GSettings alone does not prove the font is installed.
+    This runs on setup/service startup, never in the viewer or per-frame loop.
+    """
+    matcher = which("fc-match")
+    if not matcher:
+        raise RuntimeError(
+            "GNOME Console font verification needs Fontconfig (fc-match)"
+        )
+    try:
+        result = run(
+            [matcher, "--format=%{postscriptname}", FONT_FAMILY],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise RuntimeError("Cannot verify the installed ProteinView font") from error
+    if result.returncode or result.stdout.strip() != "ProteinViewGeometry-Regular":
+        raise RuntimeError(
+            "ProteinView Geometry is not selected by Fontconfig; rerun --terminal-only setup"
+        )
+
+
 class Desktop:
     """Lazy GI import keeps headless viewers and macOS independent of GNOME."""
 
@@ -75,6 +103,7 @@ class Desktop:
         self.settings = Gio.Settings.new_full(schema, None, None)
         if any(not self.settings.is_writable(key) for key in KEYS):
             raise RuntimeError("GNOME Console font settings are locked by policy")
+        verify_font()
         Atspi.set_timeout(800, 1000)
 
     def snapshot(self):
@@ -242,6 +271,8 @@ def install(
         "macos_terminal.py",
         "terminal_font.py",
         "install.py",
+        "pv_sync.py",
+        "download_setup.py",
     )
     for name in names:
         if not (script_dir / name).is_file():
@@ -309,6 +340,9 @@ def main(args):
                 "The GNOME Console companion is already running"
             ) from None
         desktop = Desktop()
+        from download_setup import Downloads
+
+        downloads = Downloads(root)
         worker = ConsoleCompanion(desktop, root / "appearance.json")
         stopping = False
 
@@ -325,7 +359,19 @@ def main(args):
             worker.recover()
             while not stopping:
                 try:
-                    worker.tick(desktop.windows(), time.monotonic())
+                    windows = desktop.windows()
+                    worker.tick(windows, time.monotonic())
+                    downloads.tick(
+                        [
+                            {
+                                "window": key,
+                                "pid": int(key.split(":", 1)[0]),
+                                "title": title,
+                            }
+                            for key, title in windows.items()
+                        ],
+                        time.monotonic(),
+                    )
                     last_error = None
                 except (RuntimeError, OSError, ValueError, desktop.GLib.Error) as error:
                     worker.restore()
@@ -340,5 +386,6 @@ def main(args):
                     health_written = time.monotonic()
                 time.sleep(0.5)
         finally:
+            downloads.close()
             worker.restore()
     return 0

@@ -15,9 +15,6 @@ pub struct TrajectoryHeader {
     frame: usize,
     last_refresh: Option<Instant>,
     error: Option<String>,
-    present_window: Option<Instant>,
-    presented: usize,
-    sent_fps: f64,
 }
 
 impl TrajectoryHeader {
@@ -42,16 +39,7 @@ impl TrajectoryHeader {
             || ((reader.playing || reader.frame != self.frame)
                 && elapsed >= Duration::from_millis(100))
         {
-            if self.key.map(|k| k[0]) != Some(reader.playing as u64) {
-                self.present_window = None;
-                self.presented = 0;
-                self.sent_fps = 0.0;
-            }
-            self.text = format!(
-                "{} | achieved {:.0} fps",
-                reader.status(),
-                if reader.playing { self.sent_fps } else { 0.0 }
-            );
+            self.text = reader.status();
             self.key = Some(key);
             self.frame = reader.frame;
             self.last_refresh = Some(Instant::now());
@@ -59,18 +47,6 @@ impl TrajectoryHeader {
             true
         } else {
             false
-        }
-    }
-
-    /// Measures completed terminal writes, not the remote terminal's paint rate.
-    pub fn presented(&mut self) {
-        let now = Instant::now();
-        let start = self.present_window.get_or_insert(now);
-        self.presented += 1;
-        if start.elapsed() >= Duration::from_millis(500) {
-            self.sent_fps = self.presented as f64 / start.elapsed().as_secs_f64();
-            self.presented = 0;
-            self.present_window = Some(now);
         }
     }
 }

@@ -141,7 +141,7 @@ class TerminalSetupTests(unittest.TestCase):
             patch.object(
                 font_companion, "font_available", side_effect=[False, True]
             ) as available,
-            patch.object(font_companion, "selected_tabs", return_value=[]) as tabs,
+            patch.object(font_companion, "terminal_tabs", return_value=[]) as tabs,
         ):
             handlers = {}
             sleeps = []

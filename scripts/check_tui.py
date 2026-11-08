@@ -38,6 +38,8 @@ class Session:
                 trajectory,
                 "--python",
                 os.sys.executable,
+                "--export-dir",
+                str(Path(topology).parent),
                 "--select",
                 "segid A",
                 "--render",
@@ -50,7 +52,7 @@ class Session:
             env=dict(os.environ, TERM="xterm-256color", PYTHONWARNINGS="ignore"),
         )
         os.close(slave)
-        self.wait("achieved")
+        self.wait("stride")
 
     def resize(self, columns, rows):
         fcntl.ioctl(
@@ -128,14 +130,40 @@ def main():
         session.send("e")
         session.wait("REPLACE expression")
         # Expands the cached atom subset and emits real Python cache diagnostics.
-        session.send("segid A B\r")
+        session.send("segid A B L\r")
         session.wait("[x] Chain B")
         session.pump(0.3)
         assert b"\nProteinView:" not in session.raw, "Child stderr escaped into the TUI"
         session.send("\x1b")
         session.wait("quit")
         session.chrome()
+        assert "1 ligand " in "\n".join(session.screen.display)
+        assert "1 ligands" not in "\n".join(session.screen.display)
+        assert "achieved" not in "\n".join(session.screen.display)
+        session.send("D")
+        session.wait("Export settings")
+        session.send("\r")
+        session.wait("Setup requested")
+        session.send("\x1b")
+        session.wait("quit")
         assert "preparing selection cache" not in "\n".join(session.screen.display)
+        session.send("H")
+        session.wait("High-resolution screenshot")
+        session.raw.clear()
+        destination = Path(fixture.ReaderTests.top).parent / "tui-export.png"
+        session.send(str(destination) + "\r")
+        session.wait("Saved ")
+        session.pump(0.2)
+        assert destination.is_file(), "Saved notification precedes the finished export"
+        assert " · export 1".encode() in session.raw, "No completed-export signal"
+        session.raw.clear()
+        session.send("\r")
+        session.wait("File exists")
+        assert " · export 2".encode() not in session.raw, (
+            "Failed save signalled a download"
+        )
+        session.send("\x1b")
+
         print(
             json.dumps(
                 {
@@ -145,6 +173,9 @@ def main():
                         "header and footer remain visible at 207x49, 80x24, 50x8 and 120x36",
                         "real synthetic selection-cache expansion stays inside the TUI",
                         "closing the selection menu leaves no diagnostic text on the viewport",
+                        "ligand count uses singular and achieved FPS is absent",
+                        "export settings emit a fixed local setup request",
+                        "only a successful completed screenshot emits the export signal",
                     ],
                 }
             )

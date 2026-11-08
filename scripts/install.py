@@ -159,7 +159,7 @@ def setup_sync(source, prefix=None, update_path=True, home=None, environ=None):
         not link.is_symlink() or link.resolve() != (root / "pv-sync").resolve()
     ):
         raise RuntimeError(str(link) + " belongs to another command")
-    for name in ("pv-sync", "pv_sync.py"):
+    for name in ("pv-sync", "pv_sync.py", "download_setup.py"):
         copy_atomic(Path(source) / "scripts" / name, root / name, name == "pv-sync")
     link.parent.mkdir(parents=True, exist_ok=True)
     if not link.is_symlink():
@@ -167,7 +167,7 @@ def setup_sync(source, prefix=None, update_path=True, home=None, environ=None):
     if update_path:
         setup_shell_path(prefix / "bin", home, environ)
     print(
-        "Installed pv-sync; configure a remote export folder and local destination with --save."
+        "Installed pv-sync; the local companion offers download setup on first use. Run pv-sync --configure to change it later."
     )
     return link
 
@@ -303,6 +303,8 @@ def main(argv=None):
         "macos_terminal.py",
         "font_companion.py",
         "gnome_console.py",
+        "pv_sync.py",
+        "download_setup.py",
         "install.py",
         "pv-font-companion",
     ):
