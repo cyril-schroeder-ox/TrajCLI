@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use crate::model::protein::Protein;
 use crate::model::selection::format_residue_id;
+use crate::periodic::Cell;
 
 /// Classification of inter-residue interactions at a chain interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +82,19 @@ fn dist_sq(ax: f64, ay: f64, az: f64, bx: f64, by: f64, bz: f64) -> f64 {
     dx * dx + dy * dy + dz * dz
 }
 
+fn atom_distance_sq(
+    a: &crate::model::protein::Atom,
+    b: &crate::model::protein::Atom,
+    cell: Option<&Cell>,
+) -> f64 {
+    if let Some(cell) = cell {
+        let d = cell.displacement([a.x - b.x, a.y - b.y, a.z - b.z]);
+        d.iter().map(|v| v * v).sum()
+    } else {
+        dist_sq(a.x, a.y, a.z, b.x, b.y, b.z)
+    }
+}
+
 /// Returns true if the atom is part of the positively-charged group
 /// (ARG guanidinium NE/NH1/NH2, LYS ammonium NZ).
 fn is_charged_positive(res_name: &str, atom_name: &str) -> bool {
@@ -127,7 +141,15 @@ fn is_hydrophobic_residue(name: &str) -> bool {
 /// **Limitation:** classification is based on the single closest heavy-atom
 /// pair per contact, which may miss secondary interactions (e.g. a salt bridge
 /// at 3.8 A when a closer C–C pair exists at 3.5 A).
+#[cfg(test)]
 fn classify_interactions(protein: &Protein, contacts: &[Contact]) -> Vec<Interaction> {
+    classify_interactions_with_cell(protein, contacts, None)
+}
+fn classify_interactions_with_cell(
+    protein: &Protein,
+    contacts: &[Contact],
+    cell: Option<&Cell>,
+) -> Vec<Interaction> {
     let mut interactions = Vec::with_capacity(contacts.len());
 
     for contact in contacts {
@@ -157,7 +179,7 @@ fn classify_interactions(protein: &Protein, contacts: &[Contact]) -> Vec<Interac
                 if atom_b.element.trim() == "H" {
                     continue;
                 }
-                let d_sq = dist_sq(atom_a.x, atom_a.y, atom_a.z, atom_b.x, atom_b.y, atom_b.z);
+                let d_sq = atom_distance_sq(atom_a, atom_b, cell);
                 if d_sq < best_dist_sq {
                     best_dist_sq = d_sq;
                     best_a = Some(atom_a);
@@ -211,7 +233,16 @@ fn classify_interactions(protein: &Protein, contacts: &[Contact]) -> Vec<Interac
         interactions.push(Interaction {
             interaction_type,
             atom_a: [atom_a.x, atom_a.y, atom_a.z],
-            atom_b: [atom_b.x, atom_b.y, atom_b.z],
+            atom_b: {
+                let a = [atom_a.x, atom_a.y, atom_a.z];
+                let d = [
+                    atom_b.x - atom_a.x,
+                    atom_b.y - atom_a.y,
+                    atom_b.z - atom_a.z,
+                ];
+                let d = cell.map(|c| c.displacement(d)).unwrap_or(d);
+                std::array::from_fn(|i| a[i] + d[i])
+            },
             distance,
         });
     }
@@ -226,6 +257,7 @@ fn collect_chain_pair_contacts(
     cutoff_sq: f64,
     contacts: &mut Vec<Contact>,
     interface_residues: &mut HashSet<(usize, usize)>,
+    cell: Option<&Cell>,
 ) {
     let first = &protein.chains[chain_a];
     let second = &protein.chains[chain_b];
@@ -243,8 +275,7 @@ fn collect_chain_pair_contacts(
                     if atom_b.element.trim() == "H" {
                         continue;
                     }
-                    let distance_sq =
-                        dist_sq(atom_a.x, atom_a.y, atom_a.z, atom_b.x, atom_b.y, atom_b.z);
+                    let distance_sq = atom_distance_sq(atom_a, atom_b, cell);
                     min_d_sq = min_d_sq.min(distance_sq);
                     found_contact |= distance_sq <= cutoff_sq;
                 }
@@ -269,6 +300,7 @@ fn finish_interface_analysis(
     protein: &Protein,
     mut contacts: Vec<Contact>,
     interface_residues: HashSet<(usize, usize)>,
+    cell: Option<&Cell>,
 ) -> InterfaceAnalysis {
     contacts.sort_by(|a, b| {
         a.min_distance
@@ -281,7 +313,7 @@ fn finish_interface_analysis(
         chain_interface_counts[chain_index] += 1;
     }
     let total_interface_residues = interface_residues.len();
-    let interactions = classify_interactions(protein, &contacts);
+    let interactions = classify_interactions_with_cell(protein, &contacts, cell);
 
     InterfaceAnalysis {
         contacts,
@@ -293,6 +325,16 @@ fn finish_interface_analysis(
     }
 }
 
+/// One shared analysis entry point for interactive scenes and saved views.
+/// A supplied cell is used for contacts, classification AND ligand pockets.
+pub fn analyze_scene(protein: &Protein, cutoff: f64, cell: Option<&Cell>) -> InterfaceAnalysis {
+    let mut analysis = analyze_interface_with_cell(protein, cutoff, cell);
+    if !protein.ligands.is_empty() {
+        analysis.binding_pockets = Some(analyze_binding_pockets_with_cell(protein, cutoff, cell));
+    }
+    analysis
+}
+
 /// Analyze the interface between all chain pairs in a protein.
 ///
 /// A contact exists when any heavy atom (non-hydrogen) of residue A is within
@@ -300,7 +342,15 @@ fn finish_interface_analysis(
 /// different chains.
 ///
 /// The default cutoff used in most structural biology tools is 4.5 A.
+#[cfg(test)]
 pub fn analyze_interface(protein: &Protein, cutoff: f64) -> InterfaceAnalysis {
+    analyze_interface_with_cell(protein, cutoff, None)
+}
+pub fn analyze_interface_with_cell(
+    protein: &Protein,
+    cutoff: f64,
+    cell: Option<&Cell>,
+) -> InterfaceAnalysis {
     let cutoff_sq = cutoff * cutoff;
     let num_chains = protein.chains.len();
 
@@ -317,26 +367,36 @@ pub fn analyze_interface(protein: &Protein, cutoff: f64) -> InterfaceAnalysis {
                 cutoff_sq,
                 &mut contacts,
                 &mut interface_residues,
+                cell,
             );
         }
     }
 
-    finish_interface_analysis(protein, contacts, interface_residues)
+    finish_interface_analysis(protein, contacts, interface_residues, cell)
 }
 
 /// Analyze only contacts involving one focus chain.
 ///
 /// This is used by headless agent views so a request for chain A does not
 /// highlight or draw unrelated contacts between other chains.
+#[cfg(test)]
 pub fn analyze_interface_for_chain(
     protein: &Protein,
     cutoff: f64,
     focus_chain: usize,
 ) -> InterfaceAnalysis {
+    analyze_interface_for_chain_with_cell(protein, cutoff, focus_chain, None)
+}
+pub fn analyze_interface_for_chain_with_cell(
+    protein: &Protein,
+    cutoff: f64,
+    focus_chain: usize,
+    cell: Option<&Cell>,
+) -> InterfaceAnalysis {
     let mut contacts = Vec::new();
     let mut interface_residues = HashSet::new();
     if focus_chain >= protein.chains.len() {
-        return finish_interface_analysis(protein, contacts, interface_residues);
+        return finish_interface_analysis(protein, contacts, interface_residues, cell);
     }
 
     let cutoff_sq = cutoff * cutoff;
@@ -356,14 +416,23 @@ pub fn analyze_interface_for_chain(
             cutoff_sq,
             &mut contacts,
             &mut interface_residues,
+            cell,
         );
     }
 
-    finish_interface_analysis(protein, contacts, interface_residues)
+    finish_interface_analysis(protein, contacts, interface_residues, cell)
 }
 
 /// Analyze ligand binding pockets: find polymer residues within cutoff of each ligand.
+#[cfg(test)]
 pub fn analyze_binding_pockets(protein: &Protein, cutoff: f64) -> BindingPocketAnalysis {
+    analyze_binding_pockets_with_cell(protein, cutoff, None)
+}
+pub fn analyze_binding_pockets_with_cell(
+    protein: &Protein,
+    cutoff: f64,
+    cell: Option<&Cell>,
+) -> BindingPocketAnalysis {
     let cutoff_sq = cutoff * cutoff;
     let mut contacts: Vec<LigandContact> = Vec::new();
     let mut pockets: Vec<HashSet<(usize, usize)>> = vec![HashSet::new(); protein.ligands.len()];
@@ -382,7 +451,7 @@ pub fn analyze_binding_pockets(protein: &Protein, cutoff: f64) -> BindingPocketA
                         if ratom.element.trim() == "H" {
                             continue;
                         }
-                        let d = dist_sq(latom.x, latom.y, latom.z, ratom.x, ratom.y, ratom.z);
+                        let d = atom_distance_sq(latom, ratom, cell);
                         if d < min_d_sq {
                             min_d_sq = d;
                         }
@@ -439,14 +508,14 @@ impl InterfaceAnalysis {
     ) -> HashSet<(String, i32, Option<String>)> {
         let mut set = HashSet::new();
         for &(chain_idx, res_idx) in &self.interface_residues {
-            if let Some(chain) = protein.chains.get(chain_idx) {
-                if let Some(residue) = chain.residues.get(res_idx) {
-                    set.insert((
-                        chain.id.clone(),
-                        residue.seq_num,
-                        residue.insertion_code.clone(),
-                    ));
-                }
+            if let Some(chain) = protein.chains.get(chain_idx)
+                && let Some(residue) = chain.residues.get(res_idx)
+            {
+                set.insert((
+                    chain.id.clone(),
+                    residue.seq_num,
+                    residue.insertion_code.clone(),
+                ));
             }
         }
         set
@@ -550,64 +619,60 @@ impl InterfaceAnalysis {
         }
 
         // Ligand binding pocket summary.
-        if let Some(ref bp) = self.binding_pockets {
-            if !bp.contacts.is_empty() {
-                lines.push(String::new());
-                lines.push("Ligand Contacts".to_string());
+        if let Some(ref bp) = self.binding_pockets
+            && !bp.contacts.is_empty()
+        {
+            lines.push(String::new());
+            lines.push("Ligand Contacts".to_string());
 
-                for (li, ligand) in protein.ligands.iter().enumerate() {
-                    let pocket_size = bp.pockets.get(li).map(|p| p.len()).unwrap_or(0);
-                    if pocket_size == 0 {
-                        continue;
-                    }
+            for (li, ligand) in protein.ligands.iter().enumerate() {
+                let pocket_size = bp.pockets.get(li).map(|p| p.len()).unwrap_or(0);
+                if pocket_size == 0 {
+                    continue;
+                }
 
-                    let min_dist = bp
-                        .contacts
-                        .iter()
-                        .filter(|c| c.ligand_idx == li)
-                        .map(|c| c.min_distance)
-                        .fold(f64::MAX, f64::min);
+                let min_dist = bp
+                    .contacts
+                    .iter()
+                    .filter(|c| c.ligand_idx == li)
+                    .map(|c| c.min_distance)
+                    .fold(f64::MAX, f64::min);
 
-                    let type_label = match ligand.ligand_type {
-                        crate::model::protein::LigandType::Ion => "Ion",
-                        crate::model::protein::LigandType::Ligand => "Ligand",
-                    };
+                let type_label = match ligand.ligand_type {
+                    crate::model::protein::LigandType::Ion
+                    | crate::model::protein::LigandType::NearbyIon => "Ion",
+                    crate::model::protein::LigandType::Ligand => "Ligand",
+                };
 
-                    lines.push(format!(
-                        "{} {} ({}:{}): {} res, min {:.1}\u{00C5}",
-                        type_label,
-                        ligand.name,
-                        ligand.chain_id,
-                        ligand.seq_num,
-                        pocket_size,
-                        min_dist,
-                    ));
+                lines.push(format!(
+                    "{} {} ({}:{}): {} res, min {:.1}\u{00C5}",
+                    type_label, ligand.name, ligand.chain_id, ligand.seq_num, pocket_size, min_dist,
+                ));
 
-                    // Top 3 closest residues
-                    let mut pocket_contacts: Vec<_> =
-                        bp.contacts.iter().filter(|c| c.ligand_idx == li).collect();
-                    pocket_contacts.sort_by(|a, b| {
-                        a.min_distance
-                            .partial_cmp(&b.min_distance)
-                            .unwrap_or(std::cmp::Ordering::Equal)
-                    });
-                    let top_n = 3.min(pocket_contacts.len());
-                    let labels: Vec<String> = pocket_contacts[..top_n]
-                        .iter()
-                        .map(|c| {
-                            let res = &protein.chains[c.chain_idx].residues[c.residue_idx];
-                            format!(
-                                "{}:{}{} ({:.1}\u{00C5})",
-                                protein.chains[c.chain_idx].id,
-                                res.name,
-                                format_residue_id(res.seq_num, res.insertion_code.as_deref()),
-                                c.min_distance
-                            )
-                        })
-                        .collect();
-                    if !labels.is_empty() {
-                        lines.push(format!("  {}", labels.join(", ")));
-                    }
+                // Top 3 closest residues
+                let mut pocket_contacts: Vec<_> =
+                    bp.contacts.iter().filter(|c| c.ligand_idx == li).collect();
+                pocket_contacts.sort_by(|a, b| {
+                    a.min_distance
+                        .partial_cmp(&b.min_distance)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+                let top_n = 3.min(pocket_contacts.len());
+                let labels: Vec<String> = pocket_contacts[..top_n]
+                    .iter()
+                    .map(|c| {
+                        let res = &protein.chains[c.chain_idx].residues[c.residue_idx];
+                        format!(
+                            "{}:{}{} ({:.1}\u{00C5})",
+                            protein.chains[c.chain_idx].id,
+                            res.name,
+                            format_residue_id(res.seq_num, res.insertion_code.as_deref()),
+                            c.min_distance
+                        )
+                    })
+                    .collect();
+                if !labels.is_empty() {
+                    lines.push(format!("  {}", labels.join(", ")));
                 }
             }
         }
@@ -639,6 +704,42 @@ mod tests {
             }],
             secondary_structure: SecondaryStructure::Coil,
         }
+    }
+
+    #[test]
+    fn periodic_contacts_pockets_and_interaction_lines_use_the_same_minimum_image() {
+        let mut protein = two_chain_protein();
+        protein.chains[0].residues = vec![make_residue("ALA", 1, 0.3, 0.0, 0.0)];
+        protein.chains[1].residues = vec![make_residue("LEU", 1, 9.5, 0.0, 0.0)];
+        protein.ligands = vec![crate::model::protein::Ligand {
+            name: "LIG".into(),
+            chain_id: "L".into(),
+            seq_num: 1,
+            atoms: make_residue("LIG", 1, 9.3, 0.0, 0.0).atoms,
+            ligand_type: crate::model::protein::LigandType::Ligand,
+        }];
+        let corners = std::array::from_fn(|k| {
+            [
+                (if k & 4 != 0 { 10.0 } else { 0.0 }),
+                (if k & 2 != 0 { 10.0 } else { 0.0 }),
+                (if k & 1 != 0 { 10.0 } else { 0.0 }),
+            ]
+        });
+        let cell = Cell::from_corners(&corners).unwrap();
+        assert!(analyze_scene(&protein, 1.5, None).contacts.is_empty());
+        let analysis = analyze_scene(&protein, 1.5, Some(&cell));
+        assert_eq!(analysis.contacts.len(), 1);
+        assert!((analysis.contacts[0].min_distance - 0.8).abs() < 1e-10);
+        let line = &analysis.interactions[0];
+        let length = line
+            .atom_a
+            .iter()
+            .zip(line.atom_b)
+            .map(|(a, b)| (a - b).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!((length - 0.8).abs() < 1e-10);
+        assert_eq!(analysis.binding_pockets.as_ref().unwrap().contacts.len(), 2);
     }
 
     fn two_chain_protein() -> Protein {

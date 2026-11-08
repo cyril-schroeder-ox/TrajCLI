@@ -55,12 +55,14 @@ impl ColorSchemeType {
 pub struct ColorScheme {
     pub scheme_type: ColorSchemeType,
     total_residues: usize,
+    chain_palette: usize,
     /// For Interface mode: chain ID of the "focus" (antibody) chain
     focus_chain_id: String,
     /// For Interface mode: exact (chain, sequence number, insertion code) IDs.
     interface_residues_by_id: HashSet<(String, i32, Option<String>)>,
     /// Exact residue colors layered above every regular and interface scheme.
     residue_colors: ResidueColorOverrides,
+    entity_colors: crate::appearance::EntityColors,
 }
 
 impl ColorScheme {
@@ -68,9 +70,11 @@ impl ColorScheme {
         Self {
             scheme_type,
             total_residues,
+            chain_palette: 0,
             focus_chain_id: String::new(),
             interface_residues_by_id: HashSet::new(),
             residue_colors: ResidueColorOverrides::default(),
+            entity_colors: crate::appearance::EntityColors::default(),
         }
     }
 
@@ -88,10 +92,21 @@ impl ColorScheme {
         Self {
             scheme_type: ColorSchemeType::Interface,
             total_residues,
+            chain_palette: 0,
             focus_chain_id,
             interface_residues_by_id: analysis.interface_residues_by_id_with_protein(protein),
             residue_colors: ResidueColorOverrides::default(),
+            entity_colors: crate::appearance::EntityColors::default(),
         }
+    }
+
+    pub fn chain_palette(&self) -> usize {
+        self.chain_palette
+    }
+
+    pub fn with_chain_palette(mut self, palette: usize) -> Self {
+        self.chain_palette = palette % 7;
+        self
     }
 
     pub fn with_residue_colors(mut self, residue_colors: ResidueColorOverrides) -> Self {
@@ -99,10 +114,18 @@ impl ColorScheme {
         self
     }
 
+    pub fn with_entity_colors(mut self, colors: crate::appearance::EntityColors) -> Self {
+        self.entity_colors = colors;
+        self
+    }
+
     /// Get color for a residue based on current scheme
     pub fn residue_color(&self, residue: &Residue, chain: &Chain) -> Color {
         if let Some([red, green, blue]) = self.residue_colors.color_for(residue, chain) {
             return Color::Rgb(red, green, blue);
+        }
+        if let Some([r, g, b]) = self.entity_colors.chains.get(&chain.id) {
+            return Color::Rgb(*r, *g, *b);
         }
         match self.scheme_type {
             ColorSchemeType::Structure => self.structure_color(residue),
@@ -117,6 +140,9 @@ impl ColorScheme {
 
     /// Get color for an individual atom, respecting the current scheme.
     pub fn atom_color(&self, atom: &Atom, residue: &Residue, chain: &Chain) -> Color {
+        if self.entity_colors.chains.contains_key(&chain.id) {
+            return self.residue_color(residue, chain);
+        }
         if let Some([red, green, blue]) = self.residue_colors.color_for(residue, chain) {
             return Color::Rgb(red, green, blue);
         }
@@ -174,10 +200,13 @@ impl ColorScheme {
 
     /// Get base color for a ligand based on current scheme.
     pub fn ligand_color(&self, ligand: &Ligand) -> Color {
+        if let Some([r, g, b]) = self.entity_colors.ligand(ligand) {
+            return Color::Rgb(r, g, b);
+        }
         match self.scheme_type {
             ColorSchemeType::Structure => match ligand.ligand_type {
                 LigandType::Ligand => Color::Rgb(255, 0, 255), // magenta for ligands
-                LigandType::Ion => Color::Rgb(0, 255, 255),    // cyan for ions
+                LigandType::Ion | LigandType::NearbyIon => Color::Rgb(0, 255, 255), // cyan for ions
             },
             ColorSchemeType::Element => Color::Rgb(144, 144, 144), // overridden per-atom
             ColorSchemeType::BFactor => {
@@ -191,34 +220,36 @@ impl ColorScheme {
                 let b = ((1.0 - t) * 255.0) as u8;
                 Color::Rgb(r, 0, b)
             }
-            ColorSchemeType::Chain => {
-                // Match parent chain's color using chain_id
-                let chain_colors = [
-                    Color::Rgb(0, 180, 255),
-                    Color::Rgb(255, 100, 0),
-                    Color::Rgb(0, 220, 100),
-                    Color::Rgb(255, 50, 150),
-                    Color::Rgb(180, 100, 255),
-                    Color::Rgb(255, 220, 0),
-                    Color::Rgb(0, 200, 200),
-                    Color::Rgb(255, 150, 150),
-                ];
-                let idx =
-                    ligand.chain_id.bytes().next().unwrap_or(b'A') as usize % chain_colors.len();
-                chain_colors[idx]
-            }
+            ColorSchemeType::Chain => chain_palette_color(
+                &if matches!(ligand.ligand_type, LigandType::Ion | LigandType::NearbyIon) {
+                    format!(
+                        "species:{}",
+                        ligand
+                            .atoms
+                            .first()
+                            .map(|a| a.element.to_ascii_uppercase())
+                            .unwrap_or_else(|| ligand.name.clone())
+                    )
+                } else {
+                    ligand.chain_id.clone()
+                },
+                self.chain_palette,
+            ),
             ColorSchemeType::Rainbow => Color::Rgb(255, 0, 255),
             ColorSchemeType::Interface => Color::Rgb(255, 255, 255), // bright white to stand out
             // pLDDT mode: fall back to Structure-mode colors for ligands
             ColorSchemeType::Plddt => match ligand.ligand_type {
                 LigandType::Ligand => Color::Rgb(255, 0, 255), // magenta for ligands
-                LigandType::Ion => Color::Rgb(0, 255, 255),    // cyan for ions
+                LigandType::Ion | LigandType::NearbyIon => Color::Rgb(0, 255, 255), // cyan for ions
             },
         }
     }
 
     /// Get color for a specific atom within a ligand.
     pub fn ligand_atom_color(&self, atom: &Atom, ligand: &Ligand) -> Color {
+        if let Some([r, g, b]) = self.entity_colors.ligand(ligand) {
+            return Color::Rgb(r, g, b);
+        }
         match self.scheme_type {
             ColorSchemeType::Element => Self::element_color(atom),
             // pLDDT mode: fall back to Element-mode (CPK) colors for ligand atoms
@@ -242,18 +273,7 @@ impl ColorScheme {
     }
 
     fn chain_color(&self, chain: &Chain) -> Color {
-        let chain_colors = [
-            Color::Rgb(0, 180, 255),
-            Color::Rgb(255, 100, 0),
-            Color::Rgb(0, 220, 100),
-            Color::Rgb(255, 50, 150),
-            Color::Rgb(180, 100, 255),
-            Color::Rgb(255, 220, 0),
-            Color::Rgb(0, 200, 200),
-            Color::Rgb(255, 150, 150),
-        ];
-        let idx = chain.id.bytes().next().unwrap_or(b'A') as usize % chain_colors.len();
-        chain_colors[idx]
+        chain_palette_color(&chain.id, self.chain_palette)
     }
 
     fn bfactor_color(&self, residue: &Residue) -> Color {
@@ -306,6 +326,34 @@ impl ColorScheme {
         };
         Self::plddt_color(avg_b)
     }
+}
+
+/// Prefer the topology molecule number when present; otherwise use the full
+/// identifier. The first-letter rule makes PROA and PROB indistinguishable.
+fn chain_palette_color(id: &str, palette: usize) -> Color {
+    // Wong (2011), crediting Okabe & Ito; black omitted for dark terminals.
+    // https://doi.org/10.1038/nmeth.1618 (attribution correction 2023)
+    let colors = [
+        Color::Rgb(230, 159, 0),   // orange #E69F00
+        Color::Rgb(86, 180, 233),  // sky blue #56B4E9
+        Color::Rgb(0, 158, 115),   // bluish green #009E73
+        Color::Rgb(240, 228, 66),  // yellow #F0E442
+        Color::Rgb(0, 114, 178),   // blue #0072B2
+        Color::Rgb(213, 94, 0),    // vermilion #D55E00
+        Color::Rgb(204, 121, 167), // reddish purple #CC79A7
+    ];
+    let index = id
+        .rsplit_once(':')
+        .and_then(|(_, n)| n.parse::<usize>().ok())
+        .unwrap_or_else(|| {
+            if id.len() == 1 && id.as_bytes()[0].is_ascii_alphabetic() {
+                (id.as_bytes()[0].to_ascii_uppercase() - b'A') as usize
+            } else {
+                id.bytes()
+                    .fold(0usize, |n, b| n.wrapping_mul(31).wrapping_add(b as usize))
+            }
+        });
+    colors[(index % colors.len() + palette % colors.len()) % colors.len()]
 }
 
 /// Returns a base-type color for nucleotide residues, or `None` for non-nucleotides.
@@ -371,6 +419,26 @@ mod tests {
     }
 
     // ---- is_nucleotide helper ----
+
+    #[test]
+    fn multichar_chain_ids_and_palette_choices_remain_distinct() {
+        assert_eq!(chain_palette_color("PROA:0", 0), Color::Rgb(230, 159, 0));
+        assert_eq!(chain_palette_color("PROB:1", 0), Color::Rgb(86, 180, 233));
+        assert_ne!(
+            chain_palette_color("PROA", 0),
+            chain_palette_color("PROB", 0)
+        );
+        for palette in 0..8 {
+            assert_ne!(
+                chain_palette_color("PROA:0", palette),
+                chain_palette_color("PROB:1", palette)
+            );
+        }
+        assert_ne!(
+            chain_palette_color("PROA:0", 0),
+            chain_palette_color("PROA:0", 1)
+        );
+    }
 
     #[test]
     fn is_nucleotide_rna_bases() {
@@ -794,6 +862,22 @@ mod tests {
         assert_eq!(
             scheme.residue_color(&protein.chains[0].residues[1], &protein.chains[0]),
             Color::Rgb(255, 200, 0)
+        );
+    }
+}
+
+#[cfg(test)]
+mod wong_tests {
+    use super::*;
+    #[test]
+    fn seven_wong_colours_remain_distinct_in_ansi256() {
+        let colours: HashSet<_> = (0..7)
+            .map(|i| crate::ui::palette::ansi256(chain_palette_color(&format!("chain:{i}"), 0)))
+            .collect();
+        assert_eq!(colours.len(), 7);
+        assert_eq!(
+            chain_palette_color("chain:0", 7),
+            chain_palette_color("chain:0", 0)
         );
     }
 }

@@ -7,8 +7,23 @@ use crate::model::secondary::{
 };
 use anyhow::Result;
 
-/// Load a protein structure from a PDB or mmCIF file
+/// Convenience wrapper for geometry-only regression fixtures.
+#[cfg(test)]
 pub fn load_structure(path: &str) -> Result<Protein> {
+    load_structure_with_cell(path).map(|(protein, _)| protein)
+}
+
+/// Keep the cell alongside coordinates for both native PDB and mmCIF readers.
+/// The cell uses the same raw coordinate frame; centring happens in the caller.
+pub fn load_structure_with_cell(
+    path: &str,
+) -> Result<(Protein, Option<crate::periodic::BoxCorners>)> {
+    let lower = path.to_lowercase();
+    let header_cell = if lower.ends_with(".cif") || lower.ends_with(".mmcif") {
+        None
+    } else {
+        crate::periodic::from_pdb(std::path::Path::new(path))?
+    };
     // Try default strictness first, fall back to loose + atomic-coords-only
     // for files like AlphaFold3 output that have non-standard metadata.
     // Both paths use only_first_model to avoid NMR multi-model duplication.
@@ -24,6 +39,21 @@ pub fn load_structure(path: &str) -> Result<Protein> {
         })
         .map_err(|e| anyhow::anyhow!("Failed to open structure file: {:?}", e))?;
 
+    let cell = pdb
+        .unit_cell
+        .as_ref()
+        .map(|cell| {
+            crate::periodic::from_dimensions([
+                cell.a(),
+                cell.b(),
+                cell.c(),
+                cell.alpha(),
+                cell.beta(),
+                cell.gamma(),
+            ])
+        })
+        .transpose()?
+        .or(header_cell);
     let mut chains = Vec::new();
     let mut ligands: Vec<Ligand> = Vec::new();
 
@@ -118,7 +148,7 @@ pub fn load_structure(path: &str) -> Result<Protein> {
     // that still lack SS annotations (e.g. AlphaFold PDBs without HELIX/SHEET records).
     infer_secondary_structure(&mut protein.chains);
 
-    Ok(protein)
+    Ok((protein, cell))
 }
 
 /// Classify a chain's molecule type from its residue names.
@@ -153,6 +183,19 @@ fn classify_chain_type(residues: &[Residue]) -> MoleculeType {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn native_readers_retain_pdb_and_mmcif_cells() {
+        for (path, a, c) in [
+            ("examples/1UBQ.pdb", 50.84, 28.95),
+            ("examples/1ZVH.cif", 114.782, 33.273),
+        ] {
+            let (_, cell) = load_structure_with_cell(path).unwrap();
+            let cell = cell.expect("native cell metadata");
+            assert!((cell[4][0] - a).abs() < 1e-6, "{path}");
+            assert!((cell[1][2] - c).abs() < 1e-6, "{path}");
+        }
+    }
 
     #[test]
     fn test_classify_chain_type_protein() {
@@ -413,7 +456,7 @@ mod tests {
 
         let residue_count = protein.residue_count();
         assert!(
-            residue_count >= 70 && residue_count <= 80,
+            (70..=80).contains(&residue_count),
             "Expected ~76 residues after water filtering, got {}",
             residue_count
         );

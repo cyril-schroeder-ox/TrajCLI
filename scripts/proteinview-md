@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Local-only launcher: inspect small headers, size a CPU job, retain the TTY."""
+
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+
+def option_value(args, flag):
+    for i, arg in enumerate(args):
+        if arg == flag:
+            if i + 1 == len(args):
+                raise ValueError(flag + " needs a value")
+            return args[i + 1]
+        if arg.startswith(flag + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def split_options(args):
+    options = dict(
+        partition="cpu", time="01:00:00", cpus=None, mem=None, plan=False, local=False
+    )
+    rest = []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        name, sep, inline = arg.partition("=")
+        if name in ("--partition", "--time", "--cpus", "--mem"):
+            if sep:
+                value = inline
+            else:
+                i += 1
+                if i == len(args):
+                    raise ValueError(name + " needs a value")
+                value = args[i]
+            options[name[2:]] = value
+        elif arg in ("--plan", "--local"):
+            options[arg[2:]] = True
+        else:
+            rest.append(arg)
+        i += 1
+    return options, rest
+
+
+def topology_for(trajectory):
+    same = trajectory.with_suffix(".tpr")
+    if same.is_file():
+        return same
+    choices = sorted(trajectory.parent.glob("*.tpr"))
+    if len(choices) == 1:
+        return choices[0]
+    raise ValueError(
+        "Cannot choose a unique full topology. Use: pv topology.tpr --trajectory trajectory.xtc"
+    )
+
+
+def resolve_input(args):
+    if not args or args[0].startswith("-"):
+        raise ValueError(
+            "Put the input first: pv trajectory.xtc, pv simulation_directory/, or pv topology.tpr --trajectory trajectory.xtc"
+        )
+    first = Path(args[0]).expanduser().resolve()
+    remaining = args[1:]
+    if remaining and not remaining[0].startswith("-"):
+        if option_value(remaining, "--trajectory"):
+            raise ValueError("Supply the trajectory once")
+        remaining = ["--trajectory", remaining[0]] + remaining[1:]
+    trajectory_arg = option_value(remaining, "--trajectory")
+    if first.is_dir():
+        if trajectory_arg:
+            raise ValueError(
+                "Pass a topology file with --trajectory, or just a directory"
+            )
+        choices = sorted(first.glob("*.xtc"))
+        production = first / "production.xtc"
+        if production in choices and production.with_suffix(".tpr").is_file():
+            trajectory = production
+        elif len(choices) != 1:
+            paired = [item for item in choices if item.with_suffix(".tpr").is_file()]
+            if len(paired) != 1:
+                raise ValueError(
+                    "Directory has no unique XTC/TPR pair; specify the trajectory file explicitly"
+                )
+            trajectory = paired[0]
+        else:
+            trajectory = choices[0]
+        topology = topology_for(trajectory)
+        return (
+            [str(topology), "--trajectory", str(trajectory)] + remaining,
+            topology,
+            trajectory,
+        )
+    if not first.is_file():
+        raise ValueError("Input does not exist: " + str(first))
+    if first.suffix.lower() == ".xtc":
+        if trajectory_arg:
+            raise ValueError("Do not combine an XTC positional input with --trajectory")
+        topology = topology_for(first)
+        return [str(topology), "--trajectory", str(first)] + remaining, topology, first
+    if trajectory_arg:
+        trajectory = Path(trajectory_arg).expanduser().resolve()
+        if not trajectory.is_file():
+            raise ValueError("Trajectory does not exist: " + str(trajectory))
+        remaining = [
+            ("--trajectory=" + str(trajectory)) if x.startswith("--trajectory=") else x
+            for x in remaining
+        ]
+        if "--trajectory" in remaining:
+            remaining[remaining.index("--trajectory") + 1] = str(trajectory)
+        return [str(first)] + remaining, first, trajectory
+    return [str(first)] + remaining, first, None
+
+
+def xtc_atoms(path):
+    # XTC magic and atom count only. No topology parsing, frame indexing,
+    # coordinate decoding or analysis occurs on the login node.
+    with path.open("rb") as handle:
+        header = handle.read(12)
+    if len(header) != 12:
+        raise ValueError("Incomplete XTC header")
+    magic, count, _ = struct.unpack(">iii", header)
+    if magic != 1995 or not 0 < count <= 100000000:
+        raise ValueError("Invalid XTC header/atom count")
+    return count
+
+
+def make_plan(args, options, install_dir, environ=None):
+    environ = os.environ if environ is None else environ
+    viewer, topology, trajectory = resolve_input(args)
+    if trajectory is not None and trajectory.suffix.lower() != ".xtc":
+        raise ValueError("Automatic sizing currently supports XTC; use an XTC input")
+    atoms = (
+        xtc_atoms(trajectory) if trajectory else max(1, topology.stat().st_size // 50)
+    )
+    requested_threads = option_value(viewer, "--threads")
+    cpus = int(options["cpus"] or requested_threads or (4 if atoms > 500000 else 2))
+    if not 1 <= cpus <= 256:
+        raise ValueError("--cpus/--threads must be between 1 and 256")
+    # Bounded streaming working set, not the XTC file size. Baseline measured
+    # with 80k atoms: leave headroom for Python topology objects and meshes.
+    memory_gib = max(1, math.ceil(1.3 * (512 * 1024**2 + atoms * 2048) / 1024**3))
+    if memory_gib > 64 and not options["mem"] and not options["plan"]:
+        raise ValueError("Large input: inspect --plan and specify --mem explicitly")
+    memory = options["mem"] or str(memory_gib) + "G"
+    if not re.fullmatch(r"[1-9][0-9]*[KMGT]?", str(memory), re.I):
+        raise ValueError("--mem must be a positive Slurm size, e.g. 2G or 2048M")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", options["partition"]):
+        raise ValueError("Invalid partition name")
+    if not re.fullmatch(r"(?:[0-9]+-)?[0-9]+:[0-9]{2}(?::[0-9]{2})?", options["time"]):
+        raise ValueError("--time must be HH:MM[:SS] or D-HH:MM:SS")
+    if options["local"]:
+        mode = "local"
+    elif environ.get("SLURM_JOB_ID"):
+        mode = (
+            "existing-allocation"
+            if environ.get("SLURM_STEP_ID") or environ.get("SLURMD_NODENAME")
+            else "existing-allocation-step"
+        )
+        available = environ.get(
+            "SLURM_CPUS_PER_TASK", environ.get("SLURM_CPUS_ON_NODE", str(cpus))
+        )
+        match = re.match(r"[0-9]+", available)
+        if match:
+            cpus = min(cpus, max(1, int(match.group())))
+    elif shutil.which("srun") and shutil.which("sinfo"):
+        mode = "new-allocation"
+    else:
+        mode = "local"
+    # Clamp render threads to what is actually allocated; decoding stays in
+    # its own process. Explicit --threads was accounted for above.
+    clean = []
+    skip = False
+    for arg in viewer:
+        if skip:
+            skip = False
+            continue
+        if arg == "--threads":
+            skip = True
+        elif not arg.startswith("--threads="):
+            clean.append(arg)
+    if not any(
+        arg.split("=")[0] in ("--render", "--hd", "--fullhd", "--pixel")
+        for arg in clean
+    ):
+        clean.extend(["--render", "ascii"])
+    clean.extend(["--threads", str(cpus)])
+    command = [str(install_dir / "bin/proteinview")]
+    if option_value(clean, "--python") is None:
+        command += ["--python", str(install_dir / ".venv/bin/python")]
+    command += clean
+    headless = any(
+        arg.split("=")[0] in ("--trajectory-info", "--snapshot", "--panel-server")
+        for arg in clean
+    )
+    scheduler = [
+        "srun",
+        "--job-name=proteinview",
+        "--partition=" + options["partition"],
+        "--ntasks=1",
+        "--cpus-per-task=" + str(cpus),
+        "--mem=" + str(memory),
+        "--time=" + options["time"],
+    ]
+    if mode == "existing-allocation-step":
+        scheduler = [
+            "srun",
+            "--jobid=" + environ["SLURM_JOB_ID"],
+            "--ntasks=1",
+            "--cpus-per-task=" + str(cpus),
+        ]
+    if sys.stdin.isatty() and sys.stdout.isatty() and not headless:
+        scheduler.append("--pty")
+    return dict(
+        mode=mode,
+        atoms=atoms,
+        trajectory_bytes=trajectory.stat().st_size if trajectory else None,
+        cpus=cpus,
+        memory=str(memory),
+        time=options["time"],
+        partition=options["partition"],
+        topology=str(topology),
+        trajectory=str(trajectory) if trajectory else None,
+        command=(
+            scheduler + command
+            if mode in ("new-allocation", "existing-allocation-step")
+            else command
+        ),
+    )
+
+
+def main(args=None):
+    args = sys.argv[1:] if args is None else args
+    install_dir = Path(__file__).resolve().parent.parent
+    options, viewer = split_options(args)
+    binary = install_dir / "bin/proteinview"
+    headless = any(
+        arg.split("=")[0]
+        in (
+            "--trajectory-info",
+            "--snapshot",
+            "--panel-server",
+            "--help",
+            "-h",
+            "--version",
+            "-V",
+        )
+        for arg in viewer
+    )
+    if (
+        (install_dir / "use-terminal-font").is_file()
+        and os.environ.get("TERM_PROGRAM") == "Apple_Terminal"
+        and not os.environ.get("PROTEINVIEW_FONT_ACTIVE")
+        and not headless
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+    ):
+        helper = install_dir / "bin/pv-terminal"
+        os.execv(
+            sys.executable,
+            [
+                sys.executable,
+                str(helper),
+                "--",
+                sys.executable,
+                str(Path(__file__).resolve()),
+                *args,
+            ],
+        )
+    if not os.environ.get("PROTEINVIEW_FFMPEG") and not shutil.which("ffmpeg"):
+        for candidate in sorted(
+            (install_dir / ".venv/lib").glob(
+                "python*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*"
+            )
+        ):
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                os.environ["PROTEINVIEW_FFMPEG"] = str(candidate)
+                break
+
+    if not viewer or any(arg in ("--help", "-h", "--version", "-V") for arg in viewer):
+        if not viewer or "--help" in viewer or "-h" in viewer:
+            print(
+                "Usage: pv trajectory.xtc [viewer options]\n       pv simulation_directory/\n       pv structure.pdb\n       pv topology.tpr\n       pv topology.tpr trajectory.xtc\n       pv topology.pdb --trajectory trajectory.xtc\n"
+                "Allocation options: --cpus N --mem 2G --time 01:00:00 --partition cpu\n"
+                "--plan: print sizing/command without allocating; --local: explicitly bypass Slurm.\n",
+                flush=True,
+            )
+        os.execv(str(binary), [str(binary)] + (viewer or ["--help"]))
+    if not os.environ.get("PROTEINVIEW_FFMPEG") and not shutil.which("ffmpeg"):
+        for candidate in sorted(
+            (install_dir / "video-tools/imageio_ffmpeg/binaries").glob("ffmpeg-*")
+        ):
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                os.environ["PROTEINVIEW_FFMPEG"] = str(candidate)
+                break
+    plan = make_plan(viewer, options, install_dir)
+    if options["plan"]:
+        print(json.dumps(plan, indent=2))
+        return
+    if plan["mode"] == "new-allocation":
+        capacity = subprocess.run(
+            ["sinfo", "-h", "-p", plan["partition"], "-o", "%a|%l|%C"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        if not any(line.startswith("up|") for line in capacity.stdout.splitlines()):
+            raise ValueError(
+                "Requested CPU partition is not available; no job submitted"
+            )
+        print(
+            "ProteinView: {} | {:,} atoms; requesting {} CPUs, {}, {}. Files remain here.".format(
+                Path(plan["trajectory"] or plan["topology"]).name,
+                plan["atoms"],
+                plan["cpus"],
+                plan["memory"],
+                plan["time"],
+            ),
+            file=sys.stderr,
+            flush=True,
+        )
+    elif plan["mode"].startswith("existing-allocation"):
+        print(
+            "ProteinView: using existing allocation " + os.environ["SLURM_JOB_ID"],
+            file=sys.stderr,
+            flush=True,
+        )
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ.setdefault(name, "1")
+    os.execvp(plan["command"][0], plan["command"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        print("ProteinView: " + str(error), file=sys.stderr)
+        sys.exit(2)

@@ -1,9 +1,21 @@
 mod app;
+mod appearance;
 mod event;
+mod exports;
+mod keybindings;
 mod model;
 mod panel_server;
 mod parser;
+mod periodic;
+#[cfg(test)]
+mod playback_benchmark;
+mod recording;
 mod render;
+mod scene_selection;
+mod screenshot;
+mod selection_menu;
+mod terminal_title;
+mod trajectory;
 mod ui;
 
 use anyhow::Result;
@@ -37,10 +49,106 @@ macro_rules! log {
 #[derive(Parser)]
 #[command(name = "proteinview", version, about = "TUI protein structure viewer")]
 struct Cli {
-    /// Path to PDB, mmCIF, or XYZ file
+    /// Structure file; with --trajectory supply the full simulation topology (preferably TPR)
     file: Option<String>,
 
-    /// Use HD rendering (HalfBlock over SSH, FullHD locally)
+    /// Indexed trajectory (XTC initially); positional FILE is the full topology, preferably TPR
+    #[arg(long, requires = "file", conflicts_with_all = ["fetch", "panel_server", "snapshot_interface_chain"])]
+    trajectory: Option<String>,
+
+    /// Python with MDAnalysis==2.11.0, on the same host as the viewer
+    #[arg(long, default_value = "python3")]
+    python: String,
+
+    /// MDAnalysis atom selection; hidden atoms retain original trajectory indices
+    #[arg(long, default_value = "protein or nucleic")]
+    select: String,
+
+    /// Fit this selection to frame 0; one rigid transform is applied to the entire scene
+    #[arg(long)]
+    align: Option<String>,
+
+    /// PBC: continuous (whole + temporal no-jump), whole, or none
+    #[arg(long, default_value = "continuous", value_parser = ["continuous", "whole", "none"])]
+    pbc: String,
+
+    /// Show the simulation cell (B toggles it; O fits the current scene)
+    #[arg(long = "box")]
+    show_box: bool,
+
+    /// Optional frame-0 image anchor. Places other molecules near this selection ONCE
+    #[arg(long)]
+    image_reference: Option<String>,
+
+    /// Optional first contact group (MDAnalysis selection; choose heavy atoms if desired)
+    #[arg(long, requires = "contact_b")]
+    contact_a: Option<String>,
+
+    /// Optional second contact group, disjoint from the first
+    #[arg(long, requires = "contact_a")]
+    contact_b: Option<String>,
+
+    /// Pair-contact cutoff in angstroms
+    #[arg(long, default_value_t = 4.5)]
+    contact_cutoff: f64,
+
+    /// Playback speed 0-10: 0 holds, 10 is fastest available (starts paused)
+    #[arg(long, default_value_t = trajectory::DEFAULT_SPEED, value_parser = clap::value_parser!(u8).range(0..=10))]
+    speed: u8,
+
+    /// Legacy FPS argument, translated to the nearest playback speed
+    #[arg(long, hide = true, conflicts_with = "speed")]
+    fps: Option<f64>,
+
+    /// Saved frames per displayed frame; all intermediate PBC states are still tracked
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
+    stride: u32,
+
+    /// Disable the reusable water-free XTC cache (original files are never modified)
+    #[arg(long)]
+    no_water_cache: bool,
+
+    /// Key bindings JSON; defaults to $XDG_CONFIG_HOME/proteinview/keys.json
+    #[arg(long)]
+    keys: Option<PathBuf>,
+
+    /// Override a key action, e.g. --bind zoom_in=y --bind zoom_out=x
+    #[arg(long, action = clap::ArgAction::Append)]
+    bind: Vec<String>,
+
+    /// Camera projection (o toggles interactively)
+    #[arg(long, default_value = "orthographic", value_parser = ["orthographic", "perspective"])]
+    projection: String,
+
+    /// Show monatomic non-water ions within this distance of the selection (angstroms)
+    #[arg(long)]
+    ions_cutoff: Option<f64>,
+
+    /// Optional reference selection for nearby ions; defaults to --select
+    #[arg(long, requires = "ions_cutoff")]
+    ions_around: Option<String>,
+
+    /// Initial playback direction; starts paused as usual
+    #[arg(long)]
+    reverse: bool,
+
+    /// Stop at the end instead of looping (looping is the default)
+    #[arg(long)]
+    no_loop: bool,
+
+    /// Initial zero-based trajectory frame (also used for --snapshot)
+    #[arg(long, default_value_t = 0)]
+    frame: usize,
+
+    /// Print topology mapping and selected frame metrics as JSON, then exit
+    #[arg(long, requires = "trajectory", conflicts_with = "snapshot")]
+    trajectory_info: bool,
+
+    /// Cartoon geometry: auto adapts detail to text-cell resolution and zoom
+    #[arg(long, default_value="auto", value_parser=["auto","full"])]
+    detail: String,
+
+    /// Use shaded text rendering (no graphics protocol required)
     #[arg(long)]
     hd: bool,
 
@@ -48,9 +156,17 @@ struct Cli {
     #[arg(long, alias = "pixel")]
     fullhd: bool,
 
-    /// Render mode: braille, halfblock (or hd), fullhd (or pixel)
+    /// Preserve a terminal/multiplexer title instead of publishing viewer presence
+    #[arg(long)]
+    no_terminal_title: bool,
+
+    /// Render mode: ascii, braille, octant (font required), blocks, halfblock (hd), fullhd (pixel)
     #[arg(long = "render", value_name = "MODE")]
     render_mode: Option<String>,
+
+    /// Send 24-bit RGB colors instead of the default terminal-safe ANSI-256 palette
+    #[arg(long)]
+    truecolor: bool,
 
     /// Color scheme: structure, element, chain, plddt, bfactor, rainbow
     #[arg(long, default_value = "structure")]
@@ -88,6 +204,22 @@ struct Cli {
     #[arg(long, value_name = "PNG", conflicts_with = "panel_server")]
     snapshot: Option<PathBuf>,
 
+    /// Default directory for screenshots and recordings (created if needed)
+    #[arg(long)]
+    export_dir: Option<PathBuf>,
+    /// Screenshot appearance; Ctrl+R switches it in the H menu
+    #[arg(long, value_enum, default_value_t = exports::Style::Pixels)]
+    screenshot_style: exports::Style,
+    /// Recording appearance; W switches it before starting a recording
+    #[arg(long, value_enum, default_value_t = exports::Style::Viewport)]
+    record_style: exports::Style,
+    /// Show hydrogen/deuterium/tritium atoms in atomistic representations (J toggles)
+    #[arg(long)]
+    hydrogens: bool,
+    /// Bond thickness multiplier, 0.1 to 3.0; atom spheres retain their size
+    #[arg(long, default_value_t = 0.8)]
+    bond_scale: f64,
+
     /// Snapshot width in pixels
     #[arg(
         long,
@@ -103,6 +235,10 @@ struct Cli {
         value_name = "PX"
     )]
     snapshot_height: u32,
+
+    /// Transparent PNG with white/light grey geometry converted to black
+    #[arg(long, requires = "snapshot")]
+    snapshot_transparent: bool,
 
     /// Highlight the interface for this focus-chain ID in a snapshot
     #[arg(long, value_name = "CHAIN", requires = "snapshot")]
@@ -120,18 +256,44 @@ struct Cli {
     #[arg(long)]
     log: Option<String>,
 
-    /// Number of render threads (default: 4)
-    #[arg(long, default_value = "4")]
-    threads: usize,
+    /// Render threads; defaults to available CPUs, capped at 4
+    #[arg(long)]
+    threads: Option<usize>,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    anyhow::ensure!(
+        cli.bond_scale.is_finite() && (0.1..=3.0).contains(&cli.bond_scale),
+        "--bond-scale must be between 0.1 and 3.0"
+    );
+    anyhow::ensure!(
+        cli.snapshot.is_none() || cli.screenshot_style == exports::Style::Pixels,
+        "Headless --snapshot uses pixels; use the H menu for current-viewport export"
+    );
+    let export_dir = exports::directory(cli.export_dir.as_deref())?;
+    let render_options = render::hd::RenderOptions {
+        hydrogens: cli.hydrogens,
+        bond_scale: cli.bond_scale,
+    };
+    let bindings = keybindings::KeyBindings::load(cli.keys.as_deref(), &cli.bind)?;
 
     // Cap rayon thread pool. 4 threads is the sweet spot: the framebuffer
     // only has ~60 tiles (64x64) so more threads hit diminishing returns,
     // and 4 leaves cores free for the terminal emulator and OS.
-    let num_threads = cli.threads.max(1);
+    let num_threads = cli
+        .threads
+        .unwrap_or_else(|| {
+            let available = std::thread::available_parallelism()
+                .map(usize::from)
+                .unwrap_or(1);
+            let allocated = std::env::var("SLURM_CPUS_PER_TASK")
+                .ok()
+                .and_then(|value| value.parse::<usize>().ok())
+                .unwrap_or(available);
+            available.min(allocated).min(4)
+        })
+        .max(1);
     match rayon::ThreadPoolBuilder::new()
         .num_threads(num_threads)
         .build_global()
@@ -140,12 +302,16 @@ fn main() -> Result<()> {
         Err(e) => eprintln!("Warning: failed to initialize rayon thread pool: {e}"),
     }
 
-    // Determine the file path. Fetched structures are temporary inputs and are
-    // removed immediately after parsing, including when parsing fails.
+    // Keep fetched input alive for lazy selection loading. RAII cleanup covers
+    // normal exit, early headless returns and parser failures.
     let fetched_path = cli
         .fetch
         .as_deref()
         .map(parser::fetch::fetch_pdb)
+        .transpose()?;
+    let _fetched_cleanup = fetched_path
+        .as_ref()
+        .map(|path| tempfile::TempPath::try_from_path(PathBuf::from(path)))
         .transpose()?;
     let file_path = if let Some(path) = fetched_path.as_ref() {
         path.clone()
@@ -159,20 +325,101 @@ fn main() -> Result<()> {
     // Load protein structure (dispatch by file extension)
     let lower = file_path.to_lowercase();
     let is_xyz = lower.ends_with(".xyz");
-    let protein_result = if is_xyz {
+    let mut trajectory = None;
+    let mut raw_static_box = None;
+    let protein_result = if cli.trajectory.is_some()
+        || lower.ends_with(".tpr")
+        || cli.ions_cutoff.is_some()
+    {
+        let static_tpr = cli.trajectory.is_none();
+        let path = cli.trajectory.as_deref().unwrap_or("-");
+        let mut args = vec![
+            file_path.clone(),
+            path.to_string(),
+            "--select".into(),
+            cli.select.clone(),
+            "--pbc".into(),
+            if static_tpr {
+                "none".into()
+            } else {
+                cli.pbc.clone()
+            },
+            "--cutoff".into(),
+            cli.contact_cutoff.to_string(),
+        ];
+        if let Some(cutoff) = cli.ions_cutoff {
+            args.extend(["--ions-cutoff".into(), cutoff.to_string()]);
+        }
+        if let Some(around) = &cli.ions_around {
+            args.extend(["--ions-around".into(), around.clone()]);
+        }
+        if cli.no_water_cache || static_tpr {
+            args.push("--no-water-cache".into());
+        }
+        for (flag, value) in [
+            ("--fit", &cli.align),
+            ("--group-a", &cli.contact_a),
+            ("--group-b", &cli.contact_b),
+            ("--image-reference", &cli.image_reference),
+        ] {
+            if let Some(value) = value {
+                args.extend([flag.into(), value.clone()]);
+            }
+        }
+        let (mut reader, protein) = trajectory::Trajectory::open(
+            &cli.python,
+            &args,
+            cli.fps
+                .map(trajectory::speed_from_legacy_fps)
+                .transpose()?
+                .unwrap_or(cli.speed),
+            cli.frame,
+            cli.align.is_some(),
+        )?;
+        reader.stride = cli.stride as usize;
+        reader.reverse = cli.reverse;
+        reader.looping = !cli.no_loop;
+        if cli.trajectory_info {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "topology_atoms":reader.topology.atom_count, "rendered_atoms":reader.topology.atoms.len(),
+                    "decoded_atoms":reader.topology.decoded_atoms, "selection":reader.topology.selection, "water_cache":reader.topology.water_cache,
+                    "original_indices_1based":reader.topology.atoms.iter().map(|a| a.index+1).collect::<Vec<_>>(),
+                    "segments":reader.topology.segments, "frames":reader.topology.frames,
+                    "frame":reader.frame, "time_ps":reader.time_ps, "metrics":reader.metrics,
+                    "units":"angstrom", "pbc":cli.pbc,
+                    "mapping_note":"XTC contains no atom identities; full topology order must match the trajectory"
+                }))?
+            );
+            return Ok(());
+        }
+        trajectory = Some(reader);
+        Ok(protein)
+    } else if is_xyz {
         parser::xyz::load_xyz(&file_path)
     } else {
-        parser::pdb::load_structure(&file_path)
+        parser::pdb::load_structure_with_cell(&file_path).map(|(protein, cell)| {
+            raw_static_box = cell;
+            protein
+        })
     };
-    if let Some(path) = fetched_path {
-        if let Err(error) = std::fs::remove_file(&path) {
-            eprintln!(
-                "Warning: failed to remove temporary fetched structure '{}': {error}",
-                path
-            );
-        }
+    let mut protein = protein_result?;
+    if cli.trajectory.is_none() && cli.ions_cutoff.is_none() {
+        protein
+            .ligands
+            .retain(|l| l.ligand_type != model::protein::LigandType::Ion);
     }
-    let protein = protein_result?;
+    let native_origin = periodic::geometry_center(&protein, true);
+    let static_box = raw_static_box.map(|mut corners| {
+        let center = periodic::geometry_center(&protein, true);
+        for point in &mut corners {
+            for i in 0..3 {
+                point[i] -= center[i];
+            }
+        }
+        corners
+    });
     let residue_colors = resolve_residue_colors(&protein, &cli.residue_color)?;
     eprintln!(
         "Loaded: {} ({} chains, {} residues, {} atoms{})",
@@ -204,7 +451,10 @@ fn main() -> Result<()> {
     // Determine render mode from CLI flags
     let render_mode = if let Some(mode_str) = &cli.render_mode {
         match mode_str.to_ascii_lowercase().as_str() {
+            "ascii" => RenderMode::Ascii,
             "braille" => RenderMode::Braille,
+            "octant" | "octants" => RenderMode::Octant,
+            "blocks" | "quadrant" => RenderMode::Blocks,
             "halfblock" | "hd" | "half-block" => RenderMode::HalfBlock,
             "fullhd" | "pixel" | "full-hd" => RenderMode::FullHD,
             _ => {
@@ -216,11 +466,9 @@ fn main() -> Result<()> {
         // --fullhd / --pixel always forces FullHD regardless of SSH
         RenderMode::FullHD
     } else if cli.hd {
-        // --hd is SSH-aware: FullHD locally, HalfBlock over SSH
-        match connection_type {
-            ConnectionType::Local => RenderMode::FullHD,
-            ConnectionType::Ssh => RenderMode::HalfBlock,
-        }
+        RenderMode::HalfBlock
+    } else if trajectory.is_some() {
+        RenderMode::Ascii
     } else {
         RenderMode::Braille
     };
@@ -229,7 +477,7 @@ fn main() -> Result<()> {
         std::env::args().any(|argument| argument == "--color" || argument.starts_with("--color="));
 
     // Parse CLI color scheme override.
-    let color_override = match cli.color.to_ascii_lowercase().as_str() {
+    let mut color_override = match cli.color.to_ascii_lowercase().as_str() {
         "structure" => None, // default, no override needed
         "element" => Some(render::color::ColorSchemeType::Element),
         "chain" => Some(render::color::ColorSchemeType::Chain),
@@ -245,10 +493,14 @@ fn main() -> Result<()> {
         }
     };
 
+    if !is_xyz && !user_explicit_color && !protein.has_plddt() {
+        color_override = Some(render::color::ColorSchemeType::Chain);
+    }
+
     // Parse CLI visualization mode override.
     let user_explicit_mode = !cli.mode.eq_ignore_ascii_case("cartoon")
         || std::env::args().any(|a| a == "--mode" || a.starts_with("--mode="));
-    let viz_mode = match cli.mode.to_ascii_lowercase().as_str() {
+    let mut viz_mode = match cli.mode.to_ascii_lowercase().as_str() {
         "cartoon" => VizMode::Cartoon,
         "backbone" => VizMode::Backbone,
         "wireframe" => VizMode::Wireframe,
@@ -260,6 +512,10 @@ fn main() -> Result<()> {
             VizMode::Cartoon
         }
     };
+
+    if trajectory.is_some() && protein.chains.is_empty() && !user_explicit_mode {
+        viz_mode = VizMode::Wireframe;
+    }
 
     // XYZ files default to Element coloring + Wireframe mode unless overridden.
     let (color_override, viz_mode) = if is_xyz {
@@ -292,6 +548,8 @@ fn main() -> Result<()> {
             protein,
             output_path,
             panel_server::PanelServerOptions {
+                render_options,
+                analysis_box: raw_static_box,
                 width: cli.panel_width,
                 height: cli.panel_height,
                 color_override,
@@ -308,7 +566,8 @@ fn main() -> Result<()> {
     // A snapshot is the non-interactive form of ProteinView's FullHD pixel
     // renderer. Exit before raw mode, terminal probing, or alternate-screen
     // setup so it is safe to call from an agent tool running inside a TUI.
-    if let Some(snapshot_path) = cli.snapshot.as_deref() {
+    if let Some(snapshot_name) = cli.snapshot.as_deref() {
+        let snapshot_path = exports::path(&snapshot_name.to_string_lossy(), export_dir.as_deref())?;
         if cli.snapshot_interface_chain.is_some() && user_explicit_color {
             anyhow::bail!(
                 "--snapshot-interface-chain uses ProteinView's interface palette and cannot be combined with --color"
@@ -316,8 +575,9 @@ fn main() -> Result<()> {
         }
         render::snapshot::save_png(
             protein,
-            snapshot_path,
+            &snapshot_path,
             render::snapshot::SnapshotOptions {
+                render_options,
                 width: cli.snapshot_width,
                 height: cli.snapshot_height,
                 color_override,
@@ -327,6 +587,13 @@ fn main() -> Result<()> {
                 show_ligands: !cli.snapshot_hide_ligands,
                 interface_chain: cli.snapshot_interface_chain.clone(),
                 show_interactions: cli.snapshot_interactions,
+                transparent_contrast: cli.snapshot_transparent,
+                projection: render::camera::Projection::from_name(&cli.projection),
+                box_geometry: trajectory
+                    .as_ref()
+                    .and_then(|r| r.display_box)
+                    .or(raw_static_box),
+                show_box: cli.show_box,
             },
         )?;
         eprintln!(
@@ -350,18 +617,32 @@ fn main() -> Result<()> {
         original_hook(info);
     }));
 
+    struct TerminalGuard;
+    impl Drop for TerminalGuard {
+        fn drop(&mut self) {
+            let _ = disable_raw_mode();
+            let _ = execute!(io::stderr(), LeaveAlternateScreen);
+        }
+    }
+    let _terminal_guard = TerminalGuard;
+
     // Setup terminal — must happen before Picker::from_query_stdio()
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen)?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
+    terminal.clear()?;
 
     // Detect terminal graphics protocol (Sixel/Kitty/iTerm2) and font size.
     // Must be called after entering alternate screen but before spawning the
     // input thread (which reads from stdin).
-    let picker = ratatui_image::picker::Picker::from_query_stdio()
-        .unwrap_or_else(|_| ratatui_image::picker::Picker::halfblocks());
+    let picker = if render_mode == RenderMode::FullHD {
+        ratatui_image::picker::Picker::from_query_stdio()
+            .unwrap_or_else(|_| ratatui_image::picker::Picker::halfblocks())
+    } else {
+        ratatui_image::picker::Picker::halfblocks()
+    };
     log!(
         logfile,
         "picker: protocol={:?} font_size={:?}",
@@ -373,6 +654,10 @@ fn main() -> Result<()> {
     let mut app = App::new(
         protein,
         AppConfig {
+            analysis_box: trajectory
+                .as_ref()
+                .and_then(|r| r.display_box)
+                .or(static_box),
             render_mode,
             viz_mode,
             user_explicit_mode,
@@ -382,7 +667,14 @@ fn main() -> Result<()> {
         term_cols,
         term_rows,
         picker,
+        trajectory.is_some(),
     );
+    app.render_options = render_options;
+    app.full_detail = cli.detail == "full";
+    app.show_box = cli.show_box;
+
+    app.camera.projection = render::camera::Projection::from_name(&cli.projection);
+    app.camera.distance = (app.protein.bounding_radius() * 3.0).max(10.0);
     log!(
         logfile,
         "app created: render_mode={:?} chains={} zoom={:.2}",
@@ -391,19 +683,76 @@ fn main() -> Result<()> {
         app.camera.zoom
     );
 
+    if let Some(reader) = trajectory.as_mut() {
+        // Keep the worker's fixed frame-0 scene transform and stable camera.
+        reader.playing = false;
+        app.invalidate_trajectory_caches();
+    }
+
     // Spawn dedicated input thread — decouples input from rendering so
     // quit always works even when HD rendering is slow
     let (input_rx, quit_flag) = event::spawn_input_thread();
 
     // Main loop
-    let tick_rate = Duration::from_millis(33); // ~30 FPS
     let mut frame_count: u64 = 0;
     // Track how long the previous terminal.draw() took so we can skip frames
     // when rendering is too slow (prevents PTY buffer saturation & freezes).
     let mut last_draw_duration = Duration::ZERO;
-    let mut frames_to_skip: u32 = 0;
+    let mut appearance_menu: Option<appearance::Menu> = None;
+    let mut selections =
+        scene_selection::Controller::new(cli.python.clone(), file_path.clone(), native_origin);
+    let mut seek_input: Option<String> = None;
+    let mut stride_input = false;
+    let mut resume_after_stride = false;
+    let mut font_title = terminal_title::Session::new(io::stdout(), !cli.no_terminal_title);
+    let mut previous_render_mode = render_mode;
+    let mut trajectory_header = ui::header::TrajectoryHeader::default();
+    let mut geometry_version = 0u64;
+    let mut recorder = recording::Recorder::new(export_dir.clone(), cli.record_style);
+    let mut screenshot = screenshot::Capture::new(export_dir.clone(), cli.screenshot_style);
+    let mut last_viewport = ratatui::layout::Rect::default();
+    let mut quit_after_recording = false;
+    let mut help_scroll = 0u16;
+    let mut pending_analysis: Option<bool> = None;
+    let mut viewport_cache = ui::viewport::TextViewportCache::default();
+    let control_hints = format!(
+        "{}/{}/{}: spin  {}/{}/{}: reverse spin  {}/{}: speed  {}: stop  {}: colours  {}: species  {}: record  {}: box  {}: fit  {}: centre  {}: play  {}: seek  {}: stride  {}: help  {}: quit",
+        bindings.label("auto_rotate_x"),
+        bindings.label("auto_rotate_y"),
+        bindings.label("auto_rotate_z"),
+        bindings.label("reverse_rotate_x"),
+        bindings.label("reverse_rotate_y"),
+        bindings.label("reverse_rotate_z"),
+        bindings.label("rotation_slower"),
+        bindings.label("rotation_faster"),
+        bindings.label("stop_rotation"),
+        bindings.label("appearance"),
+        bindings.label("selection"),
+        bindings.label("record"),
+        bindings.label("box"),
+        bindings.label("center_fit"),
+        bindings.label("follow_center"),
+        bindings.label("play_pause"),
+        bindings.label("seek"),
+        bindings.label("set_stride"),
+        bindings.label("help"),
+        bindings.label("quit")
+    );
+    let record_hints = format!(
+        "{}: record/stop  {}: colours  {}: help",
+        bindings.label("record"),
+        bindings.label("appearance"),
+        bindings.label("help")
+    );
 
     loop {
+        let iteration_start = Instant::now();
+        font_title.update(app.render_mode);
+        let mut recording_changed = recorder.poll() | screenshot.poll();
+        recording_changed |= selections.poll(&mut trajectory);
+        if quit_after_recording && !recorder.busy() {
+            app.should_quit = true;
+        }
         // Drain all queued input from the dedicated input thread
         let mut had_input = false;
         while let Ok(app_event) = input_rx.try_recv() {
@@ -416,6 +765,204 @@ fn main() -> Result<()> {
                 }
                 event::AppEvent::Key(key) => {
                     log!(logfile, "key: {:?}", key.code);
+                    if app.show_help {
+                        match key.code {
+                            KeyCode::Up => help_scroll = help_scroll.saturating_sub(1),
+                            KeyCode::Down => help_scroll = help_scroll.saturating_add(1),
+                            KeyCode::PageUp => help_scroll = help_scroll.saturating_sub(10),
+                            KeyCode::PageDown => help_scroll = help_scroll.saturating_add(10),
+                            KeyCode::Home => help_scroll = 0,
+                            KeyCode::End => help_scroll = u16::MAX,
+                            KeyCode::Esc => app.show_help = false,
+                            _ => {
+                                if let Some(translated) = bindings.translate(key) {
+                                    match translated.code {
+                                        KeyCode::Char('?') | KeyCode::Esc => app.show_help = false,
+                                        KeyCode::Char('q') => {
+                                            app.show_help = false;
+                                            app.should_quit = true;
+                                        }
+                                        KeyCode::Char('c')
+                                            if translated.modifiers.contains(
+                                                crossterm::event::KeyModifiers::CONTROL,
+                                            ) =>
+                                        {
+                                            app.show_help = false;
+                                            app.should_quit = true;
+                                        }
+                                        _ => {}
+                                    }
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                    if screenshot.handle(key, &app, last_viewport, &viewport_cache) {
+                        continue;
+                    }
+                    if recorder.handle(key) {
+                        continue;
+                    }
+                    if let Some(menu) = appearance_menu.as_mut()
+                        && menu.handle(key, &mut app)
+                    {
+                        if !menu.open {
+                            appearance_menu = None;
+                        }
+                        continue;
+                    }
+                    if selections.handle(key, &mut trajectory) {
+                        continue;
+                    }
+                    if let Some(reader) = trajectory.as_mut() {
+                        if let Some(value) = seek_input.as_mut() {
+                            match key.code {
+                                KeyCode::Char('c')
+                                    if key
+                                        .modifiers
+                                        .contains(crossterm::event::KeyModifiers::CONTROL) =>
+                                {
+                                    app.should_quit = true
+                                }
+                                KeyCode::Esc => {
+                                    if stride_input {
+                                        reader.playing = resume_after_stride;
+                                    }
+                                    seek_input = None;
+                                }
+                                KeyCode::Enter => {
+                                    if let Ok(frame) = value.parse::<usize>() {
+                                        if stride_input {
+                                            if frame > 0 {
+                                                reader.stride = frame;
+                                            }
+                                            reader.playing = resume_after_stride;
+                                        } else {
+                                            reader.seek(frame);
+                                        }
+                                    }
+                                    seek_input = None;
+                                }
+                                KeyCode::Backspace => {
+                                    value.pop();
+                                }
+                                KeyCode::Char(c) if c.is_ascii_digit() && value.len() < 20 => {
+                                    value.push(c)
+                                }
+                                _ => {}
+                            }
+                            continue;
+                        }
+                        let Some(key) = bindings.translate(key) else {
+                            continue;
+                        };
+                        let handled = match key.code {
+                            KeyCode::Char(' ') | KeyCode::Char('p') => {
+                                if reader.playing {
+                                    reader.playing = false;
+                                } else {
+                                    reader.play();
+                                }
+                                true
+                            }
+                            KeyCode::Char(',') | KeyCode::Char('b') => {
+                                reader.step(-1);
+                                true
+                            }
+                            KeyCode::Char('.') | KeyCode::Char('n') => {
+                                reader.step(1);
+                                true
+                            }
+                            KeyCode::PageUp => {
+                                reader.step(-10);
+                                true
+                            }
+                            KeyCode::PageDown => {
+                                reader.step(10);
+                                true
+                            }
+                            KeyCode::Home => {
+                                reader.seek(0);
+                                true
+                            }
+                            KeyCode::End => {
+                                reader.seek(reader.topology.frames - 1);
+                                true
+                            }
+                            KeyCode::Char('<') | KeyCode::Char('1') => {
+                                reader.set_speed(reader.speed.saturating_sub(1));
+                                true
+                            }
+                            KeyCode::Char('>') | KeyCode::Char('2') => {
+                                reader.set_speed(reader.speed.saturating_add(1));
+                                true
+                            }
+                            KeyCode::Char('0') => {
+                                reader.set_speed(0);
+                                true
+                            }
+                            KeyCode::Char('S') => {
+                                resume_after_stride = reader.playing;
+                                stride_input = true;
+                                reader.playing = false;
+                                seek_input = Some(String::new());
+                                true
+                            }
+                            KeyCode::Char('R') => {
+                                reader.reverse = !reader.reverse;
+                                reader.play();
+                                true
+                            }
+                            KeyCode::Char('F') => {
+                                reader.reverse = false;
+                                reader.play();
+                                true
+                            }
+                            KeyCode::Char('L') => {
+                                reader.looping = !reader.looping;
+                                true
+                            }
+                            KeyCode::Char('3') => {
+                                reader.stride = (reader.stride / 2).max(1);
+                                true
+                            }
+                            KeyCode::Char('4') => {
+                                reader.stride = reader
+                                    .stride
+                                    .saturating_mul(2)
+                                    .min(reader.topology.frames.max(1));
+                                true
+                            }
+                            KeyCode::Char(':') | KeyCode::Char('t') => {
+                                stride_input = false;
+                                reader.playing = false;
+                                seek_input = Some(String::new());
+                                true
+                            }
+                            KeyCode::Char('A') => {
+                                reader.toggle_alignment();
+                                true
+                            }
+                            // Legacy Cartesian interface heuristics are not MD metrics.
+                            KeyCode::Char('f') => {
+                                reader.playing = false;
+                                pending_analysis = Some(false);
+                                true
+                            }
+                            KeyCode::Char('I') => {
+                                reader.playing = false;
+                                pending_analysis = Some(true);
+                                true
+                            }
+                            _ => false,
+                        };
+                        if handled {
+                            continue;
+                        }
+                    }
+                    let Some(key) = bindings.translate(key) else {
+                        continue;
+                    };
                     match key.code {
                         KeyCode::Char('q') => app.should_quit = true,
                         KeyCode::Char('c')
@@ -431,19 +978,86 @@ fn main() -> Result<()> {
                         KeyCode::Char('k') | KeyCode::Up => app.camera.rotate_x(-1.0),
                         KeyCode::Char('u') => app.camera.rotate_z(-1.0),
                         KeyCode::Char('i') => app.camera.rotate_z(1.0),
-                        KeyCode::Char('+') | KeyCode::Char('=') => app.camera.zoom_in(),
-                        KeyCode::Char('-') => app.camera.zoom_out(),
-                        KeyCode::Char('w') => app.camera.pan(0.0, 1.0),
-                        KeyCode::Char('s') => app.camera.pan(0.0, -1.0),
-                        KeyCode::Char('a') => app.camera.pan(-1.0, 0.0),
-                        KeyCode::Char('d') => app.camera.pan(1.0, 0.0),
+                        KeyCode::Char('X') => app
+                            .camera
+                            .toggle_auto_rotate(render::camera::RotationAxis::X),
+                        KeyCode::Char('Y') => app
+                            .camera
+                            .toggle_auto_rotate(render::camera::RotationAxis::Y),
+                        KeyCode::Char('Z') => app
+                            .camera
+                            .toggle_auto_rotate(render::camera::RotationAxis::Z),
+                        KeyCode::Char('z') => app.camera.stop_auto_rotate(),
+                        KeyCode::Char('7') => app
+                            .camera
+                            .toggle_rotation_direction(render::camera::RotationAxis::X, -1.0),
+                        KeyCode::Char('8') => app
+                            .camera
+                            .toggle_rotation_direction(render::camera::RotationAxis::Y, -1.0),
+                        KeyCode::Char('9') => app
+                            .camera
+                            .toggle_rotation_direction(render::camera::RotationAxis::Z, -1.0),
+                        KeyCode::Char('J') => {
+                            app.render_options.hydrogens = !app.render_options.hydrogens
+                        }
+                        KeyCode::Char('W') => recorder.toggle_style(),
+                        KeyCode::Char('V') => recorder.toggle(last_viewport),
+                        KeyCode::Char('H') => screenshot.open(),
+                        KeyCode::Char('B') => {
+                            app.show_box = !app.show_box;
+                        }
+                        KeyCode::Char('O') => {
+                            let (cols, rows) =
+                                crossterm::terminal::size().unwrap_or((term_cols, term_rows));
+                            app.fit_current_scene(cols, rows);
+                        }
+                        KeyCode::Char('P') => {
+                            app.follow_center = !app.follow_center;
+                            if app.follow_center {
+                                app.update_geometry_center();
+                            }
+                        }
+                        KeyCode::Char('G') => {
+                            appearance_menu = None;
+                            selections.open(&mut trajectory);
+                        }
+                        KeyCode::Char('E') => {
+                            appearance_menu = Some(appearance::Menu::new(&app));
+                            app.show_help = false;
+                        }
+                        KeyCode::Char('5') => app.camera.scale_rotation_speed(0.5),
+                        KeyCode::Char('6') => app.camera.scale_rotation_speed(2.0),
+                        KeyCode::Char('y') => app.camera.zoom_in(),
+                        KeyCode::Char('-') | KeyCode::Char('x') => app.camera.zoom_out(),
+                        KeyCode::Char('w') => {
+                            app.follow_center = false;
+                            app.camera.pan(0.0, 1.0);
+                        }
+                        KeyCode::Char('s') => {
+                            app.follow_center = false;
+                            app.camera.pan(0.0, -1.0);
+                        }
+                        KeyCode::Char('a') => {
+                            app.follow_center = false;
+                            app.camera.pan(-1.0, 0.0);
+                        }
+                        KeyCode::Char('d') => {
+                            app.follow_center = false;
+                            app.camera.pan(1.0, 0.0);
+                        }
                         KeyCode::Char('r') => {
                             let (cols, rows) =
                                 crossterm::terminal::size().unwrap_or((term_cols, term_rows));
+                            let projection = app.camera.projection;
                             app.camera.reset();
-                            app.recalculate_zoom(cols, rows);
+                            app.follow_center = false;
+                            app.camera.projection = projection;
+                            app.camera.distance = (app.protein.bounding_radius() * 3.0).max(10.0);
+                            app.fit_current_scene(cols, rows);
                         }
                         KeyCode::Char('c') => app.cycle_color(),
+                        KeyCode::Char('C') => app.cycle_chain_palette(),
+                        KeyCode::Char('o') => app.camera.toggle_projection(),
                         KeyCode::Char('v') => app.cycle_viz_mode(),
                         KeyCode::Char('m') => {
                             let (cols, rows) =
@@ -457,16 +1071,14 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('[') => app.prev_chain(),
                         KeyCode::Char(']') => app.next_chain(),
-                        KeyCode::Char(' ') => app.camera.auto_rotate = !app.camera.auto_rotate,
-                        KeyCode::Char('f') => app.toggle_interface(),
-                        KeyCode::Char('I') => app.toggle_interactions(),
+                        KeyCode::Char(' ') => app
+                            .camera
+                            .toggle_auto_rotate(render::camera::RotationAxis::Y),
+                        KeyCode::Char('f') => app.request_interface(false),
+                        KeyCode::Char('I') => app.request_interface(true),
                         KeyCode::Char('g') => app.toggle_ligands(),
                         KeyCode::Char('?') => app.show_help = !app.show_help,
-                        KeyCode::Esc => {
-                            if app.show_help {
-                                app.show_help = false;
-                            }
-                        }
+                        KeyCode::Esc if app.show_help => app.show_help = false,
                         _ => {}
                     }
                 }
@@ -474,42 +1086,115 @@ fn main() -> Result<()> {
         }
 
         if app.should_quit {
-            break;
+            if recorder.busy() {
+                if recorder.active() {
+                    recorder.stop();
+                }
+                quit_after_recording = true;
+                app.should_quit = false;
+            } else {
+                break;
+            }
         }
 
+        let animation_fps = if app.camera.is_auto_rotating() {
+            60.0
+        } else {
+            30.0
+        };
+        let mut tick_rate = Duration::from_secs_f64(1.0 / animation_fps);
+        let mut new_frame = false;
+        if let Some(reader) = trajectory.as_mut() {
+            if reader.playing
+                && let Some(interval) = trajectory::playback_interval(reader.speed)
+            {
+                tick_rate = tick_rate.min(interval);
+            }
+            if let Some(frame) = reader.poll() {
+                new_frame = true;
+                geometry_version = geometry_version.wrapping_add(1);
+                let mut frame = frame;
+                if let Err(error) = selections.apply(&mut app, reader, &mut frame) {
+                    reader.error = Some(error.to_string());
+                    reader.playing = false;
+                }
+                reader.recycle_positions(frame.positions);
+            }
+        }
+
+        if trajectory.as_ref().is_some_and(|r| !r.is_busy())
+            && let Some(interactions) = pending_analysis.take()
+        {
+            if app.trajectory_mode && app.box_geometry.is_none() {
+                app.analysis_error =
+                    Some("Periodic trajectory analysis requires a valid cell".into());
+            }
+            app.request_interface(interactions);
+            had_input = true;
+        }
+        let analysis_before = (
+            app.interface_computed,
+            app.show_interface,
+            app.interface_requested,
+        );
+        app.poll_background_interface();
+        recording_changed |= analysis_before
+            != (
+                app.interface_computed,
+                app.show_interface,
+                app.interface_requested,
+            );
+        let status_changed = trajectory
+            .as_ref()
+            .is_some_and(|r| trajectory_header.update(r, had_input));
+        if trajectory.is_some()
+            && !had_input
+            && !new_frame
+            && !app.camera.is_auto_rotating()
+            && !recorder.active()
+            && !recording_changed
+            && !app.needs_clear
+            && !status_changed
+            && !app.ssh_hd_warning
+        {
+            // Preserve the previous terminal buffer and geometry while idle.
+            app.camera.reset_tick_timer();
+            if let Some(reader) = trajectory.as_mut() {
+                reader.wait_ready(if tick_rate.is_zero() {
+                    Duration::from_millis(2)
+                } else {
+                    tick_rate.min(Duration::from_millis(10))
+                });
+            }
+            continue;
+        }
+
+        if app.follow_center && (new_frame || had_input) {
+            app.update_geometry_center();
+        }
+        app.tick();
+
+        // Absorb newly computed colors before generating/caching the mesh.
+        if (!app.show_help || recorder.active())
+            && app.secondary_dirty
+            && (app.viz_mode == VizMode::Cartoon
+                || app.color_scheme.scheme_type == render::color::ColorSchemeType::Structure)
+        {
+            trajectory::update_secondary(&mut app.protein);
+            app.secondary_dirty = false;
+        }
         // Ensure ribbon mesh cache is fresh (rebuilds only when color scheme changes).
         // Must happen outside terminal.draw() since ribbon_mesh() needs &mut self.
         // Only rebuild when in Cartoon mode — Backbone/Wireframe don't use the
         // ribbon mesh, so skipping this preserves the lazy-mesh optimization for
         // large structures that start in a non-Cartoon mode.
-        if app.viz_mode == VizMode::Cartoon {
+        if app.viz_mode == VizMode::Cartoon && (!app.show_help || recorder.active()) {
             app.ribbon_mesh();
-        }
-
-        // Always poll the background interface thread, even during skipped
-        // frames, so the result is absorbed as soon as it's available.
-        app.poll_background_interface();
-
-        // Adaptive frame skipping: if the previous draw took longer than the
-        // tick rate, skip frames proportionally.  User input always forces a
-        // redraw so the UI stays responsive.
-        //
-        // Do NOT call app.tick() during skipped frames — that would advance
-        // auto-rotate without a corresponding render, causing the protein to
-        // "jump" when rendering resumes.  Instead we just sleep and let the
-        // camera's dt-clamping handle the gap.
-        if frames_to_skip > 0 && !had_input {
-            frames_to_skip -= 1;
-            // Reset the camera's tick timer so the next real tick doesn't see
-            // a huge accumulated dt from the skipped frames.
-            app.camera.reset_tick_timer();
-            std::thread::sleep(tick_rate);
-            continue;
         }
 
         // Render
         frame_count += 1;
-        if frame_count <= 3 || frame_count % 300 == 0 {
+        if frame_count <= 3 || frame_count.is_multiple_of(300) {
             log!(
                 logfile,
                 "frame {} render start (render_mode={:?} viz={:?} interface={} last_draw={:?})",
@@ -527,14 +1212,22 @@ fn main() -> Result<()> {
         if app.needs_clear {
             // Delete any Kitty graphics images that may be lingering from
             // a previous FullHD session.  Harmless no-op if there are none.
-            let cleanup = render::kitty_png::KittyPngImage::cleanup_escape();
-            execute!(terminal.backend_mut(), crossterm::style::Print(&cleanup))?;
+            if previous_render_mode == RenderMode::FullHD {
+                let cleanup = render::kitty_png::KittyPngImage::cleanup_escape();
+                execute!(terminal.backend_mut(), crossterm::style::Print(&cleanup))?;
+            }
+            previous_render_mode = app.render_mode;
             terminal.clear()?;
             app.needs_clear = false;
         }
 
         let draw_start = Instant::now();
+        viewport_cache.capture_requested = recorder.due();
         terminal.draw(|frame| {
+            if app.show_help && !recorder.active() {
+                ui::help_overlay::render_configured_help(frame, &bindings, &mut help_scroll);
+                return;
+            }
             // If interface is active, split horizontally: sidebar | main
             let main_area = if app.show_interface {
                 let horiz = Layout::default()
@@ -572,33 +1265,115 @@ fn main() -> Result<()> {
                 ])
                 .split(main_area);
 
-            ui::header::render_header(frame, chunks[0], &app.protein.name);
-            ui::viewport::render_viewport(frame, chunks[1], &app);
+            let header = if app.trajectory_mode {
+                trajectory_header.text.as_str()
+            } else {
+                app.protein.name.as_str()
+            };
+            last_viewport = chunks[1];
+            ui::header::render_header(frame, chunks[0], header);
+            ui::viewport::render_viewport_cached(
+                frame,
+                chunks[1],
+                &app,
+                &mut viewport_cache,
+                geometry_version,
+                cli.truecolor,
+            );
             ui::statusbar::render_statusbar(frame, chunks[2], &app);
-            ui::helpbar::render_helpbar(frame, chunks[3]);
+            if let Some(value) = &seek_input {
+                let prompt = if stride_input {
+                    "Show every N-th frame (N >= 1)"
+                } else {
+                    "Go to frame (zero-based)"
+                };
+                frame.render_widget(
+                    ratatui::widgets::Paragraph::new(format!(
+                        "{prompt}: {value}_   Enter: apply   Esc: cancel"
+                    )),
+                    chunks[3],
+                );
+            } else if !recorder.notice.is_empty() {
+                frame.render_widget(
+                    ratatui::widgets::Paragraph::new(ratatui::text::Line::from(vec![
+                        ratatui::text::Span::raw(recorder.notice.as_str()),
+                        ratatui::text::Span::raw(" | "),
+                        ratatui::text::Span::raw(record_hints.as_str()),
+                    ])),
+                    chunks[3],
+                );
+            } else {
+                frame.render_widget(
+                    ratatui::widgets::Paragraph::new(control_hints.as_str()),
+                    chunks[3],
+                );
+            }
 
             if app.show_help {
-                ui::help_overlay::render_help_overlay(frame, frame.area());
+                ui::help_overlay::render_configured_help(frame, &bindings, &mut help_scroll);
+            }
+            recorder.render(frame);
+            screenshot.render(frame);
+            selections.render(frame);
+            if let Some(menu) = &appearance_menu {
+                menu.render(frame, &app);
+            }
+            if let Some([r, g, b]) = app.appearance.background {
+                for cell in &mut frame.buffer_mut().content {
+                    if cell.bg == ratatui::style::Color::Reset {
+                        cell.bg = ratatui::style::Color::Rgb(r, g, b);
+                    }
+                }
+            }
+            if !cli.truecolor {
+                for cell in &mut frame.buffer_mut().content {
+                    cell.fg = ui::palette::ansi256(cell.fg);
+                    cell.bg = ui::palette::ansi256(cell.bg);
+                }
             }
         })?;
+        if viewport_cache.capture_requested {
+            let pixel_override = (recorder.style == exports::Style::Pixels
+                && app.render_mode != RenderMode::FullHD)
+                .then(|| {
+                    screenshot::render_current_pixels(
+                        &app,
+                        last_viewport,
+                        u32::from(last_viewport.width) * 8,
+                        u32::from(last_viewport.height) * 16,
+                        false,
+                    )
+                    .into_rgb8()
+                });
+            recorder.capture(
+                viewport_cache.recording_cells(),
+                if let Some(image) = pixel_override.as_ref() {
+                    Some(image)
+                } else if app.render_mode == RenderMode::FullHD {
+                    viewport_cache.recording_pixels.as_ref()
+                } else {
+                    None
+                },
+                app.appearance.background,
+            );
+        }
         last_draw_duration = draw_start.elapsed();
-
-        // If the draw took longer than two tick periods, skip some frames to
-        // let the terminal catch up and avoid saturating the PTY write buffer.
-        if last_draw_duration > tick_rate * 2 {
-            // Skip 1-3 frames depending on how slow the draw was.
-            frames_to_skip = ((last_draw_duration.as_millis() / tick_rate.as_millis()) as u32)
-                .saturating_sub(1)
-                .min(3);
+        if new_frame {
+            trajectory_header.presented();
         }
 
-        app.tick();
-
-        // Sleep for the remainder of the tick period to cap at ~30 FPS.
+        // Sleep for the remaining requested tick period; real throughput is hardware-limited.
         // Account for the time already spent drawing so the frame rate stays
         // consistent regardless of render cost.
-        let elapsed = draw_start.elapsed();
-        if let Some(remaining) = tick_rate.checked_sub(elapsed) {
+        let elapsed = iteration_start.elapsed();
+        if let Some(reader) = trajectory.as_mut() {
+            let wait = if tick_rate.is_zero() {
+                Duration::from_millis(2)
+            } else {
+                tick_rate.saturating_sub(elapsed)
+            };
+            reader.wait_ready(wait.min(Duration::from_millis(10)));
+        } else if let Some(remaining) = tick_rate.checked_sub(elapsed) {
             std::thread::sleep(remaining);
         }
     }

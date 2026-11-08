@@ -1,0 +1,87 @@
+# Species and atom selections
+
+Press **Shift+G** for the topology-backed selection menu. Arrows choose a group;
+Space adds/removes the whole group. Partial selections show `[-]`. The list includes
+protein, nucleic acids, water, available chains/segments/molecule types, and
+non-polymer residue names such as POPC, LIG, NA or CL. Groups are resolved against
+the full original topology, including atoms absent from the initial render cache.
+
+Enter or `e` opens a custom expression. Tab chooses **replace**, **add** or
+**remove**; Enter applies. Invalid expressions keep the existing scene and show
+an error. An empty result is allowed. Escape closes the menu. Playback pauses
+while editing; press `p` afterward to resume.
+
+Examples (names are case sensitive and must exist in your topology):
+
+```text
+resname POPC
+resname NA CL
+(protein or resname LIG) and not name H*
+segid PROA
+chainID A
+moltype Protein_A
+bynum 1:100
+index 0:99
+water and within 5 of (protein)
+resname POPC and within 0.5 nm of (protein)
+```
+
+The expression language is [MDAnalysis selection syntax](https://docs.mdanalysis.org/2.11.0/documentation_pages/selections.html),
+with an added `within` convenience form. It is not the complete GROMACS selection
+language. `bynum` uses **one-based original topology positions**; `index` is
+zero-based. Neither renumbers atoms after hiding water. PDB atom serial numbers
+can differ from these positions. `resname` means residue/species name; `moltype`
+is the molecule-type attribute supplied by a topology such as TPR. Unavailable
+attributes produce an error, not guessed identities.
+
+## Distances and periodicity
+
+Distances default to **angstroms**. `within 5 of (protein)` and
+`within 0.5 nm of (protein)` are equivalent. `A`, `Å` and `angstrom` are accepted.
+`within` includes the reference atoms; add `and not protein` or restrict to
+`water`/a `resname` to exclude them. Native MDAnalysis `around` excludes the
+reference atoms and retains its usual angstrom semantics.
+
+Spatial queries use minimum-image distances in the **current frame's periodic
+cell**, including triclinic cells. They evaluate once when applied, then retain
+that atom set during playback; they are not an automatically changing distance
+selection. A spatial trajectory selection without a valid cell fails explicitly.
+Native PDB CRYST1 and mmCIF cell metadata are retained independently of box
+visibility. Invalid cell dimensions fail explicitly. A static file with no cell
+describes a non-periodic scene.
+
+## Coordinates, camera and performance
+
+A selection change retains the frame, camera angles, zoom, pan and original
+coordinate origin. It releases geometry-centre tracking so new species do not
+pull the camera toward a new centre. `O` explicitly centres/fits; Shift+P explicitly
+re-enables tracking. The `B` box toggle is also visual only and never fits.
+
+Existing cached atoms can be hidden/restored without rebuilding the trajectory.
+Adding atoms outside that cache creates a suitable reader/cache in the background;
+the current scene remains visible until the new topology and frame both validate.
+All added bonded fragments use the same whole/no-jump reconstruction, initial
+image anchor and global alignment reference. Original files are preserved. First
+loading a large solvent/lipid selection can take time and reduces render speed.
+
+For static PDB files the Python backend starts only when this menu is opened,
+so ordinary static viewing retains its dependency-free Rust path. Advanced
+selection requires the optional MDAnalysis environment (`--with-trajectories`
+in the installer). Static TPR also needs GROMACS; mmCIF/XYZ availability in this
+menu depends on MDAnalysis's reader support and topology attributes. The native
+viewer continues to support these files independently.
+
+## Interface analysis
+
+`f` analyses the current frame; `I` requests interaction lines. Trajectory playback
+pauses first. Analysis runs in the background and uses the same periodic metric
+for inter-chain contacts, ligand pockets and closest atom pairs, whether or not
+the box overlay is visible. Interaction segments end at the closest periodic
+image of the partner, which may differ from its displayed no-jump image.
+
+Changing frames/selections discards stale analyses and restores normal colours.
+A missing/invalid trajectory cell prevents analysis. Static cells, including PDB
+CRYST1, are used when supplied; no cell is invented for non-periodic structures.
+This implements translational periodicity, not crystallographic space-group mates.
+Hydrogen-bond/salt-bridge/hydrophobic labels remain the inherited distance/element
+heuristics; PBC-correct distances do not add angular or protonation validation.

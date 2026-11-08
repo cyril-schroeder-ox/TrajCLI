@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use image::{DynamicImage, ImageFormat};
 
 use crate::app::{LARGE_STRUCTURE_THRESHOLD, VizMode};
-use crate::model::interface::{Interaction, analyze_interface_for_chain};
+use crate::model::interface::{Interaction, analyze_interface_for_chain_with_cell};
 use crate::model::protein::Protein;
 use crate::model::selection::ResidueColorOverrides;
 use crate::render::camera::Camera;
@@ -26,6 +26,8 @@ static TEMP_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// Options for a single non-interactive FullHD pixel render.
 #[derive(Debug, Clone)]
 pub struct SnapshotOptions {
+    pub render_options: hd::RenderOptions,
+    pub transparent_contrast: bool,
     pub width: u32,
     pub height: u32,
     pub color_override: Option<ColorSchemeType>,
@@ -35,6 +37,9 @@ pub struct SnapshotOptions {
     pub show_ligands: bool,
     pub interface_chain: Option<String>,
     pub show_interactions: bool,
+    pub projection: crate::render::camera::Projection,
+    pub show_box: bool,
+    pub box_geometry: Option<crate::periodic::BoxCorners>,
 }
 
 /// Rasterize one ProteinView FullHD frame and write it as a PNG.
@@ -48,8 +53,17 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
         bail!("snapshot interactions require an interface focus chain");
     }
 
+    let center = crate::periodic::geometry_center(&protein, true);
     protein.center();
-    let radius = protein.bounding_radius().max(1.0);
+    let box_geometry = options
+        .box_geometry
+        .map(|corners| corners.map(|p| std::array::from_fn(|i| p[i] - center[i])));
+    let radius = box_geometry
+        .iter()
+        .filter(|_| options.show_box)
+        .flatten()
+        .map(|p| p.iter().map(|v| v * v).sum::<f64>().sqrt())
+        .fold(protein.bounding_radius().max(1.0), f64::max);
     let total_residues = protein.residue_count();
     let viz_mode = if total_residues > LARGE_STRUCTURE_THRESHOLD
         && !options.user_explicit_mode
@@ -81,8 +95,12 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
                 })
         })
         .transpose()?;
-    let interface_analysis =
-        focus_chain.map(|chain| analyze_interface_for_chain(&protein, 4.5, chain));
+    let cell = box_geometry
+        .as_ref()
+        .map(crate::periodic::Cell::from_corners)
+        .transpose()?;
+    let interface_analysis = focus_chain
+        .map(|chain| analyze_interface_for_chain_with_cell(&protein, 4.5, chain, cell.as_ref()));
     let color_scheme =
         if let (Some(focus_chain), Some(analysis)) = (focus_chain, interface_analysis.as_ref()) {
             ColorScheme::new_interface(total_residues, focus_chain, analysis, &protein)
@@ -100,6 +118,8 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
     };
 
     let mut camera = Camera::default();
+    camera.projection = options.projection;
+    camera.distance = (radius * 3.0).max(10.0);
     camera.zoom = 0.9 * f64::from(options.width.min(options.height)) / (2.0 * radius);
 
     let interactions: &[Interaction] = if options.show_interactions {
@@ -110,7 +130,7 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
     } else {
         &[]
     };
-    let framebuffer = hd::render_hd_framebuffer(
+    let mut framebuffer = hd::render_hd_framebuffer(
         &protein,
         &camera,
         &color_scheme,
@@ -120,8 +140,18 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
         &mesh,
         options.show_ligands,
         interactions,
+        options.render_options,
     );
-    let image = DynamicImage::ImageRgba8(framebuffer.to_rgba_image());
+    if options.show_box
+        && let Some(corners) = box_geometry
+    {
+        crate::periodic::draw(&mut framebuffer, &camera, &corners, [150, 170, 190]);
+    }
+    let image = DynamicImage::ImageRgba8(crate::screenshot::export_image(
+        &framebuffer,
+        None,
+        options.transparent_contrast,
+    ));
     write_png_atomically(&image, output_path)
 }
 

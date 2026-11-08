@@ -46,6 +46,8 @@ fn fixture_protein() -> Protein {
 
 fn options(width: u32, height: u32) -> PanelServerOptions {
     PanelServerOptions {
+        render_options: Default::default(),
+        analysis_box: None,
         width,
         height,
         color_override: None,

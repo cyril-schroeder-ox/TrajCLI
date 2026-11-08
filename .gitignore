@@ -1,4 +1,5 @@
 /target
+/outputs/
 __pycache__/
 *.py[cod]
 *.swp
@@ -8,3 +9,16 @@ __pycache__/
 debug.log
 DESIGN_RESEARCH.md
 assets/demo.mov
+
+.venv/
+__pycache__/
+*.pyc
+
+# Keep local exports, validation inputs and environment details outside Git.
+/.private/
+/local-validation/
+/proteinview-exports/
+*.xtc
+*.trr
+*.tpr
+*.cpt

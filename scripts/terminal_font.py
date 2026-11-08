@@ -1,0 +1,63 @@
+"""Optional local font setup; never edits a Terminal profile.
+
+The geometric font is an original project asset. Install it on the computer
+hosting the terminal window, even when the viewer runs elsewhere over SSH.
+Linux uses Fontconfig's XDG user-font directory; no distribution tools are needed.
+"""
+
+from pathlib import Path
+import hashlib
+import os
+import shutil
+import sys
+import tempfile
+
+FONT_FILE = "ProteinViewGeometry-Regular.ttf"
+
+
+def user_font_directory(home=None, environ=None):
+    """Use platform standards; relative XDG paths are invalid and ignored."""
+    home = Path(home) if home is not None else Path.home()
+    environ = os.environ if environ is None else environ
+    if sys.platform == "darwin":
+        return home / "Library/Fonts"
+    if sys.platform == "linux":
+        data = Path(environ.get("XDG_DATA_HOME") or "")
+        if not data.is_absolute():
+            data = home / ".local/share"
+        return data / "fonts/ProteinView"
+    raise RuntimeError("Terminal font setup supports macOS and Linux")
+
+
+def install_terminal_font(source, directory=None):
+    """Install the bundled asset for this account; preserve conflicting files.
+
+    ``directory`` allows isolated installer tests. It is not exposed as a user
+    option, so normal installations have one predictable, removable location.
+    """
+    if sys.platform not in ("darwin", "linux"):
+        raise RuntimeError("Terminal font setup supports macOS and Linux")
+    source = Path(source)
+    directory = Path(directory) if directory is not None else user_font_directory()
+    destination = directory / FONT_FILE
+    if destination.exists():
+        if (
+            hashlib.sha256(destination.read_bytes()).digest()
+            != hashlib.sha256(source.read_bytes()).digest()
+        ):
+            raise RuntimeError(
+                f"{destination} already contains a different font. Move it aside before installing this version."
+            )
+        return destination
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=".proteinview-font-", dir=directory)
+    staging = Path(name)
+    try:
+        os.close(fd)
+        shutil.copyfile(source, staging)
+        staging.chmod(0o644)
+        # A hard link publishes atomically without replacing an existing file.
+        os.link(staging, destination)
+    finally:
+        staging.unlink(missing_ok=True)
+    return destination

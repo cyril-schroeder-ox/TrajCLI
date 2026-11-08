@@ -31,13 +31,28 @@ const LARGE_COIL_SEGMENTS: usize = 6;
 /// Level-of-detail configuration for ribbon mesh generation.
 /// Large structures use reduced subdivision counts to cut triangle count
 /// with zero visible difference at terminal resolution.
-#[derive(Debug, Clone, Copy)]
-struct LodConfig {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RibbonLod {
     spline_subdivisions: usize,
     coil_segments: usize,
 }
 
-impl LodConfig {
+impl RibbonLod {
+    /// Aim for about two screen pixels between spline samples in text mode.
+    pub fn for_text(zoom: f64) -> Self {
+        Self {
+            spline_subdivisions: ((zoom * 4.0 / 2.0).ceil() as usize)
+                .clamp(2, DEFAULT_SPLINE_SUBDIVISIONS),
+            coil_segments: if zoom * COIL_RADIUS < 1.5 {
+                6
+            } else if zoom * COIL_RADIUS < 3.0 {
+                8
+            } else {
+                12
+            },
+        }
+    }
+
     fn normal() -> Self {
         Self {
             spline_subdivisions: DEFAULT_SPLINE_SUBDIVISIONS,
@@ -53,12 +68,42 @@ impl LodConfig {
     }
 
     /// Pick the appropriate LOD based on residue count.
-    fn for_residue_count(residue_count: usize) -> Self {
+    pub fn for_residue_count(residue_count: usize) -> Self {
         if residue_count > crate::app::LARGE_STRUCTURE_THRESHOLD {
             Self::large()
         } else {
             Self::normal()
         }
+    }
+}
+
+#[cfg(test)]
+mod text_lod_tests {
+    use super::*;
+    #[test]
+    fn text_detail_scales_up_with_zoom_and_keeps_full_export_detail() {
+        let low = RibbonLod::for_text(0.5);
+        let high = RibbonLod::for_text(20.0);
+        assert_eq!(low.spline_subdivisions, 2);
+        assert_eq!(low.coil_segments, 6);
+        assert_eq!(high.spline_subdivisions, DEFAULT_SPLINE_SUBDIVISIONS);
+        assert_eq!(high.coil_segments, DEFAULT_COIL_SEGMENTS);
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colors = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            protein.residue_count(),
+        );
+        let full = generate_ribbon_mesh(&protein, &colors);
+        let mut reduced = vec![];
+        generate_ribbon_mesh_with_lod(&protein, &colors, low, &mut reduced);
+        assert!(!reduced.is_empty());
+        assert!(reduced.len() * 3 < full.len());
+        assert!(
+            reduced
+                .iter()
+                .flat_map(|t| t.verts.iter().flatten())
+                .all(|v| v.is_finite())
+        );
     }
 }
 
@@ -235,10 +280,10 @@ fn apply_sheet_frame_guides(spline_points: &mut [SplinePoint]) {
             };
 
             // Align sign with previous hint to avoid flipping.
-            if let Some(prev) = prev_hint_perp {
-                if v3_dot(hint_perp, prev) < 0.0 {
-                    hint_perp = v3_scale(hint_perp, -1.0);
-                }
+            if let Some(prev) = prev_hint_perp
+                && v3_dot(hint_perp, prev) < 0.0
+            {
+                hint_perp = v3_scale(hint_perp, -1.0);
             }
             prev_hint_perp = Some(hint_perp);
 
@@ -310,7 +355,7 @@ struct SplinePoint {
 /// For ribbons (helix/sheet) we return 2 points (left, right) so that the
 /// surface is a flat band.  For coils we return `COIL_SEGMENTS` points in a
 /// circle.
-fn cross_section(sp: &SplinePoint, lod: &LodConfig) -> Vec<V3> {
+fn cross_section(sp: &SplinePoint, lod: &RibbonLod) -> Vec<V3> {
     match sp.ss {
         SecondaryStructure::Helix => ribbon_cross_section(sp, HELIX_HALF_WIDTH, HELIX_HALF_HEIGHT),
         SecondaryStructure::Sheet => {
@@ -344,7 +389,7 @@ fn ribbon_cross_section(sp: &SplinePoint, half_w: f64, half_h: f64) -> Vec<V3> {
 }
 
 /// Circular tube cross-section for coil/turn regions.
-fn coil_cross_section(sp: &SplinePoint, lod: &LodConfig) -> Vec<V3> {
+fn coil_cross_section(sp: &SplinePoint, lod: &RibbonLod) -> Vec<V3> {
     let n = sp.normal;
     let b = sp.binormal;
     let segs = lod.coil_segments;
@@ -483,24 +528,41 @@ fn resample_ring(ring: &[V3], target_count: usize) -> Vec<V3> {
 /// The returned triangles are in world space.  The caller should project each
 /// vertex through the camera and then rasterize.
 pub fn generate_ribbon_mesh(protein: &Protein, color_scheme: &ColorScheme) -> Vec<RibbonTriangle> {
-    let mut triangles: Vec<RibbonTriangle> = Vec::new();
-    let lod = LodConfig::for_residue_count(protein.residue_count());
+    let mut triangles = Vec::new();
+    generate_ribbon_mesh_into(protein, color_scheme, &mut triangles);
+    triangles
+}
 
+/// Rebuild geometry while retaining triangle storage across trajectory frames.
+pub fn generate_ribbon_mesh_into(
+    protein: &Protein,
+    color_scheme: &ColorScheme,
+    triangles: &mut Vec<RibbonTriangle>,
+) {
+    let lod = RibbonLod::for_residue_count(protein.residue_count());
+    generate_ribbon_mesh_with_lod(protein, color_scheme, lod, triangles);
+}
+
+pub fn generate_ribbon_mesh_with_lod(
+    protein: &Protein,
+    color_scheme: &ColorScheme,
+    lod: RibbonLod,
+    triangles: &mut Vec<RibbonTriangle>,
+) {
+    triangles.clear();
     for chain in &protein.chains {
         match chain.molecule_type {
             MoleculeType::Protein => {
-                generate_chain_ribbon(chain, color_scheme, &lod, &mut triangles);
+                generate_chain_ribbon(chain, color_scheme, &lod, triangles);
             }
             MoleculeType::RNA | MoleculeType::DNA => {
-                generate_nucleic_acid_ribbon(chain, color_scheme, &lod, &mut triangles);
+                generate_nucleic_acid_ribbon(chain, color_scheme, &lod, triangles);
             }
             MoleculeType::SmallMolecule => {
                 // Small molecule rendering handled separately; skip in ribbon pass
             }
         }
     }
-
-    triangles
 }
 
 // ---------------------------------------------------------------------------
@@ -531,7 +593,7 @@ struct CaRecord {
 ///
 /// The `arrow_t` field on every generated `SplinePoint` is set to `None`;
 /// arrowhead logic is protein-specific and lives in `generate_chain_ribbon`.
-fn build_spline_tube(records: &[CaRecord], lod: &LodConfig, out: &mut Vec<RibbonTriangle>) {
+fn build_spline_tube(records: &[CaRecord], lod: &RibbonLod, out: &mut Vec<RibbonTriangle>) {
     let n = records.len();
     if n < 2 {
         return;
@@ -680,7 +742,7 @@ fn build_spline_tube(records: &[CaRecord], lod: &LodConfig, out: &mut Vec<Ribbon
 fn generate_chain_ribbon(
     chain: &crate::model::protein::Chain,
     color_scheme: &ColorScheme,
-    lod: &LodConfig,
+    lod: &RibbonLod,
     out: &mut Vec<RibbonTriangle>,
 ) {
     // 1. Collect C-alpha positions, SS types, colors, and frame hints.
@@ -935,7 +997,7 @@ const PURINE_ATOMS: &[&str] = &["N1", "C2", "N3", "C4", "C5", "C6", "N7", "C8", 
 fn generate_nucleic_acid_ribbon(
     chain: &crate::model::protein::Chain,
     color_scheme: &ColorScheme,
-    lod: &LodConfig,
+    lod: &RibbonLod,
     out: &mut Vec<RibbonTriangle>,
 ) {
     // ----- Part 1: backbone tube through C4' atoms -----

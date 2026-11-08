@@ -4,7 +4,7 @@ use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use crate::app::{App, ConnectionType, RenderMode, VizMode};
+use crate::app::{App, ConnectionType};
 
 /// Render the status bar showing current mode and info
 pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
@@ -14,6 +14,16 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
         "No chains ".to_string()
     };
 
+    let chain_color = app
+        .protein
+        .chains
+        .get(app.current_chain)
+        .and_then(|c| {
+            c.residues
+                .first()
+                .map(|r| app.color_scheme.residue_color(r, c))
+        })
+        .unwrap_or(Color::Cyan);
     let res_count = app.protein.residue_count();
     let render_mode_name = app.render_mode.name();
 
@@ -34,7 +44,7 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
         // Build spans dynamically
         let mut spans = vec![
             Span::styled("\u{2502} ", Style::default().fg(Color::DarkGray)),
-            Span::styled(&chain_info, Style::default().fg(Color::Cyan)),
+            Span::styled(&chain_info, Style::default().fg(chain_color)),
             Span::styled("\u{2502} ", Style::default().fg(Color::DarkGray)),
             Span::styled(
                 format!("{} res ", res_count),
@@ -53,15 +63,7 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
             ));
         }
 
-        // In Braille mode, Cartoon is silently degraded to Backbone rendering
-        // (the basic braille renderer has no triangle mesh support).  Show this
-        // honestly so the user isn't confused.
-        let viz_label =
-            if app.render_mode == RenderMode::Braille && app.viz_mode == VizMode::Cartoon {
-                "Backbone*"
-            } else {
-                app.viz_mode.name()
-            };
+        let viz_label = app.viz_mode.name();
 
         spans.extend_from_slice(&[
             Span::styled("\u{2502} ", Style::default().fg(Color::DarkGray)),
@@ -73,9 +75,34 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
             ),
             Span::styled(" \u{2502} ", Style::default().fg(Color::DarkGray)),
             Span::styled(render_mode_name, Style::default().fg(Color::Magenta)),
+            Span::raw(" | spin: "),
+            Span::styled(
+                app.camera.auto_rotation_label(),
+                Style::default().fg(Color::Cyan),
+            ),
+            Span::raw(format!(" {:.3} rad/s", app.camera.rotation_speed)),
             Span::raw(" "),
         ]);
 
+        if app.show_box {
+            spans.push(Span::raw(if app.box_geometry.is_some() {
+                " | box:on"
+            } else {
+                " | box:n/a"
+            }));
+        }
+        if app.follow_center {
+            spans.push(Span::raw(" | center:follow"));
+        }
+        if app.interface_requested {
+            spans.push(Span::raw(" | analysing frame..."));
+        }
+        if let Some(error) = &app.analysis_error {
+            spans.push(Span::styled(
+                format!(" | {error}"),
+                Style::default().fg(Color::Yellow),
+            ));
+        }
         // Show SSH indicator
         if app.connection_type == ConnectionType::Ssh {
             spans.push(Span::styled(
@@ -115,6 +142,17 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
             spans.push(Span::raw(" "));
         }
 
+        spans.push(Span::styled(
+            format!(
+                " H:{}",
+                if app.render_options.hydrogens {
+                    "on"
+                } else {
+                    "off"
+                }
+            ),
+            Style::default().fg(Color::DarkGray),
+        ));
         let info = Paragraph::new(Line::from(spans));
         frame.render_widget(info, info_area);
     }

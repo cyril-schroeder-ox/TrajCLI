@@ -1,7 +1,14 @@
 use image::{RgbImage, RgbaImage};
-use ratatui::style::{Color, Style};
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::Color;
+#[cfg(test)]
+use ratatui::style::Style;
+#[cfg(test)]
 use ratatui::text::{Line, Span};
+#[cfg(test)]
 use ratatui::widgets::Paragraph;
+use ratatui::widgets::Widget;
 
 /// RGB pixel framebuffer with z-buffer for software rasterization.
 ///
@@ -50,14 +57,18 @@ impl Framebuffer {
     }
 
     /// Reset the framebuffer to black pixels and infinite depth.
-    #[cfg(test)]
     pub fn clear(&mut self) {
-        for c in self.color.iter_mut() {
-            *c = [0, 0, 0];
-        }
-        for d in self.depth.iter_mut() {
-            *d = f32::INFINITY;
-        }
+        self.color.fill([0, 0, 0]);
+        self.depth.fill(f32::INFINITY);
+    }
+
+    /// Reuse allocated pixel/depth storage when the viewport dimensions change.
+    pub fn resize_and_clear(&mut self, width: usize, height: usize) {
+        self.width = width.max(1);
+        self.height = height.max(1);
+        self.color.resize(self.width * self.height, [0, 0, 0]);
+        self.depth.resize(self.width * self.height, f32::INFINITY);
+        self.clear();
     }
 
     /// Set a single pixel if it passes the z-buffer test.
@@ -86,6 +97,9 @@ impl Framebuffer {
     /// Depth fog is handled separately via [`apply_depth_tint`] as a post-pass.
     #[allow(dead_code)]
     pub fn rasterize_triangle_depth(&mut self, tri: &Triangle, light_dir: [f64; 3]) {
+        if !tri.verts.iter().flatten().all(|x| x.is_finite()) {
+            return;
+        }
         const AMBIENT: f64 = 0.55;
 
         // --- Two-sided Lambert shading with wrap lighting ---
@@ -324,6 +338,9 @@ impl Framebuffer {
     /// Uses Cohen-Sutherland clipping to avoid long Bresenham walks for
     /// mostly off-screen lines.
     pub fn draw_line_3d(&mut self, p1: [f64; 3], p2: [f64; 3], color: [u8; 3]) {
+        if !p1.iter().chain(p2.iter()).all(|x| x.is_finite()) {
+            return;
+        }
         // Clip the line to framebuffer bounds before rasterizing.
         let (cp1, cp2) = match self.clip_line_3d(p1, p2) {
             Some(clipped) => clipped,
@@ -485,6 +502,9 @@ impl Framebuffer {
         color: [u8; 3],
         thickness: f64,
     ) {
+        if !p1.iter().chain(p2.iter()).all(|x| x.is_finite()) {
+            return;
+        }
         if thickness <= 1.0 {
             self.draw_line_3d(p1, p2, color);
             return;
@@ -533,6 +553,16 @@ impl Framebuffer {
     /// with each pixel's RGB channels copied directly.  This is used by the
     /// ratatui-image integration to send the framebuffer to the terminal via
     /// Sixel, Kitty, or other graphics protocols.
+    pub fn to_rgb_image_with_background(&self, background: [u8; 3]) -> RgbImage {
+        let mut image = self.to_rgb_image();
+        for (i, pixel) in image.pixels_mut().enumerate() {
+            if !self.depth[i].is_finite() {
+                pixel.0 = background;
+            }
+        }
+        image
+    }
+
     pub fn to_rgb_image(&self) -> RgbImage {
         let mut img = RgbImage::new(self.width as u32, self.height as u32);
         for y in 0..self.height {
@@ -571,6 +601,9 @@ impl Framebuffer {
     /// edge are also written at `z` (flat disk). For a sphere-like appearance,
     /// callers can submit multiple concentric circles with varying z.
     pub fn draw_circle_z(&mut self, cx: f64, cy: f64, z: f64, radius: f64, color: [u8; 3]) {
+        if ![cx, cy, z, radius].iter().all(|x| x.is_finite()) {
+            return;
+        }
         let ix_min = ((cx - radius).floor() as isize).max(0) as usize;
         let ix_max = ((cx + radius).ceil() as isize)
             .max(0)
@@ -613,6 +646,7 @@ impl Framebuffer {
 /// levels to 32 distinct values -- visually almost imperceptible but can cut
 /// the span count (and therefore terminal output size) by 3-5x.
 #[inline]
+#[cfg(test)]
 fn quantize_channel(v: u8, step: u8) -> u8 {
     if step <= 1 {
         return v;
@@ -626,6 +660,7 @@ fn quantize_channel(v: u8, step: u8) -> u8 {
 /// Quantize an RGB triple.  Black `[0,0,0]` is kept exactly black so that the
 /// blank-cell optimisation still fires.
 #[inline]
+#[cfg(test)]
 fn quantize_color(c: [u8; 3], step: u8) -> [u8; 3] {
     if c == [0, 0, 0] {
         return c;
@@ -664,7 +699,7 @@ pub fn framebuffer_to_widget(fb: &Framebuffer) -> Paragraph<'static> {
     // for tiny framebuffers where output is already small.
     let quant_step: u8 = 1;
 
-    let term_rows = (fb.height + 1) / 2;
+    let term_rows = fb.height.div_ceil(2);
     let mut lines: Vec<Line<'static>> = Vec::with_capacity(term_rows);
 
     for tr in 0..term_rows {
@@ -768,13 +803,153 @@ pub fn framebuffer_to_widget(fb: &Framebuffer) -> Paragraph<'static> {
 /// This gives 4x the spatial resolution of half-block rendering at the cost of
 /// per-cell (rather than per-pixel) coloring.
 ///
-/// Consecutive cells with the same foreground color are merged into a single
-/// [`Span`] for performance (run-length encoding).  Color quantization is
-/// available via `quant_step` but currently disabled (`quant_step = 1`, a
-/// no-op).  Set it to e.g. 4 or 8 to reduce distinct colors and increase
-/// run-length merging at the expense of color precision.
+/// Writes directly to terminal cells, avoiding per-run strings and Paragraph
+/// layout. Ratatui still diffs the complete buffer before writing to the terminal.
+pub fn framebuffer_to_braille_widget(fb: &Framebuffer, depth_window: f32) -> TextWidget<'_> {
+    TextWidget {
+        fb,
+        glyph: TextGlyph::Braille,
+        depth_window,
+        truecolor: true,
+    }
+}
+
+/// ASCII molecular viewport. Geometry coverage chooses the density character;
+/// shading/color come from the same software framebuffer as the Braille path.
+pub fn framebuffer_to_ascii_widget(fb: &Framebuffer, depth_window: f32) -> TextWidget<'_> {
+    TextWidget {
+        fb,
+        glyph: TextGlyph::Ascii,
+        depth_window,
+        truecolor: true,
+    }
+}
+
+pub fn framebuffer_to_blocks_widget(fb: &Framebuffer, depth_window: f32) -> TextWidget<'_> {
+    TextWidget {
+        fb,
+        glyph: TextGlyph::Blocks,
+        depth_window,
+        truecolor: true,
+    }
+}
+
+pub fn framebuffer_to_octant_widget(fb: &Framebuffer, depth_window: f32) -> TextWidget<'_> {
+    TextWidget {
+        fb,
+        glyph: TextGlyph::Octant,
+        depth_window,
+        truecolor: true,
+    }
+}
+
+#[derive(Clone, Copy)]
+enum TextGlyph {
+    Braille,
+    Octant,
+    Ascii,
+    Blocks,
+}
+
+pub struct TextWidget<'a> {
+    fb: &'a Framebuffer,
+    glyph: TextGlyph,
+    depth_window: f32,
+    pub truecolor: bool,
+}
+
+fn block_character(bits: u8) -> char {
+    // Two raster rows per quadrant retain the same camera scale as Braille.
+    const QUADRANTS: [char; 16] = [
+        ' ', '▘', '▝', '▀', '▖', '▌', '▞', '▛', '▗', '▚', '▐', '▜', '▄', '▙', '▟', '█',
+    ];
+    let mask = usize::from(bits & 0x03 != 0)
+        | (usize::from(bits & 0x18 != 0) << 1)
+        | (usize::from(bits & 0x44 != 0) << 2)
+        | (usize::from(bits & 0xa0 != 0) << 3);
+    QUADRANTS[mask]
+}
+
+impl Widget for TextWidget<'_> {
+    fn render(self, area: Rect, buffer: &mut Buffer) {
+        let fb = self.fb;
+        let clipped = area.intersection(buffer.area);
+        const BITS: [[u8; 2]; 4] = [[1, 8], [2, 16], [4, 32], [64, 128]];
+        for y in clipped.y..clipped.bottom() {
+            let py = usize::from(y - area.y) * 4;
+            for x in clipped.x..clipped.right() {
+                let px = usize::from(x - area.x) * 2;
+                let cell = &mut buffer[(x, y)];
+                cell.reset();
+                if px >= fb.width || py >= fb.height {
+                    continue;
+                }
+                let rows = 4.min(fb.height - py);
+                let cols = 2.min(fb.width - px);
+                let mut nearest = f32::INFINITY;
+                for dy in 0..rows {
+                    let start = (py + dy) * fb.width + px;
+                    for &depth in &fb.depth[start..start + cols] {
+                        nearest = nearest.min(depth);
+                    }
+                }
+                if !nearest.is_finite() {
+                    continue;
+                }
+                let far = nearest + self.depth_window.max(0.001);
+                let mut bits = 0;
+                let mut sum = [0u32; 3];
+                let mut count = 0;
+                for (dy, row_bits) in BITS.iter().enumerate().take(rows) {
+                    let start = (py + dy) * fb.width + px;
+                    for (dx, &bit) in row_bits.iter().enumerate().take(cols) {
+                        let i = start + dx;
+                        let rgb = fb.color[i];
+                        if fb.depth[i].is_finite() && fb.depth[i] <= far {
+                            bits |= bit;
+                            for c in 0..3 {
+                                sum[c] += u32::from(rgb[c]);
+                            }
+                            count += 1;
+                        }
+                    }
+                }
+                if count == 0 {
+                    continue;
+                }
+                let glyph = match self.glyph {
+                    TextGlyph::Braille => char::from_u32(0x2800 + u32::from(bits)).unwrap(),
+                    TextGlyph::Ascii => b" .:-=+*#%@"[(count as usize * 9) / 8] as char,
+                    TextGlyph::Blocks => block_character(bits),
+                    TextGlyph::Octant => {
+                        let pattern = (bits & 0xe1)
+                            | ((bits & 8) >> 2)
+                            | ((bits & 2) << 1)
+                            | ((bits & 16) >> 1)
+                            | ((bits & 4) << 2);
+                        crate::render::octant::OCTANTS[pattern as usize]
+                    }
+                };
+                let rgb = sum.map(|c| (c / count) as u8);
+                let color = Color::Rgb(rgb[0], rgb[1], rgb[2]);
+                cell.set_char(glyph).set_fg(if self.truecolor {
+                    color
+                } else {
+                    crate::ui::palette::ansi256(color)
+                });
+            }
+        }
+    }
+}
+
+/// Original allocation-heavy conversion retained only as an equivalence oracle.
+#[cfg(test)]
 #[allow(clippy::needless_range_loop)]
-pub fn framebuffer_to_braille_widget(fb: &Framebuffer) -> Paragraph<'static> {
+fn framebuffer_to_text_widget_reference(
+    fb: &Framebuffer,
+    ascii: bool,
+    depth_window: f32,
+) -> Paragraph<'static> {
     // Terminal cell grid dimensions derived from the framebuffer.
     let term_cols = fb.width.div_ceil(2);
     let term_rows = fb.height.div_ceil(4);
@@ -822,6 +997,16 @@ pub fn framebuffer_to_braille_widget(fb: &Framebuffer) -> Paragraph<'static> {
         for tc in 0..term_cols {
             let px_base = tc * 2;
 
+            // A character can carry only one foreground colour. Select the
+            // nearest surface band before merging subpixels; averaging rear
+            // surfaces into the same character creates false transparency.
+            let nearest = (0..2)
+                .flat_map(|dx| (0..4).map(move |dy| (px_base + dx, py_base + dy)))
+                .filter(|&(x, y)| x < fb.width && y < fb.height)
+                .map(|(x, y)| fb.depth[y * fb.width + x])
+                .fold(f32::INFINITY, f32::min);
+            let far_limit = nearest + depth_window.max(0.001);
+
             // Build braille bit pattern and accumulate color of "on" dots.
             let mut bits: u8 = 0;
             let mut r_sum: u32 = 0;
@@ -840,7 +1025,10 @@ pub fn framebuffer_to_braille_widget(fb: &Framebuffer) -> Paragraph<'static> {
                         continue;
                     }
                     let c = fb.color[py * fb.width + px];
-                    if c != [0, 0, 0] {
+                    if c != [0, 0, 0]
+                        && fb.depth[py * fb.width + px].is_finite()
+                        && fb.depth[py * fb.width + px] <= far_limit
+                    {
                         bits |= bit;
                         r_sum += c[0] as u32;
                         g_sum += c[1] as u32;
@@ -876,7 +1064,11 @@ pub fn framebuffer_to_braille_widget(fb: &Framebuffer) -> Paragraph<'static> {
                 );
                 let cell_color = Some(avg);
 
-                let braille_char = char::from_u32(0x2800u32 + bits as u32).unwrap_or(' ');
+                let braille_char = if ascii {
+                    b" .:-=+*#%@"[(on_count as usize * 9) / 8] as char
+                } else {
+                    char::from_u32(0x2800u32 + bits as u32).unwrap_or(' ')
+                };
 
                 if run_started && run_color == cell_color {
                     run_text.push(braille_char);
@@ -927,6 +1119,148 @@ mod tests {
     use super::*;
 
     #[test]
+    fn direct_text_matches_original_for_all_braille_patterns_and_odd_sizes() {
+        for (width, height) in [(32, 64), (31, 63), (1, 1), (7, 9)] {
+            let mut fb = Framebuffer::new(width, height);
+            let bit = [[1, 8], [2, 16], [4, 32], [64, 128]];
+            for y in 0..height {
+                for x in 0..width {
+                    let pattern = ((y / 4) * 16 + x / 2) as u8;
+                    if pattern & bit[y % 4][x % 2] != 0 {
+                        let i = y * width + x;
+                        fb.color[i] = [(x * 11 + 1) as u8, (y * 7 + 1) as u8, 200];
+                        fb.depth[i] = (i % 5) as f32;
+                    }
+                }
+            }
+            let area = Rect::new(3, 2, width.div_ceil(2) as u16, height.div_ceil(4) as u16);
+            for ascii in [true, false] {
+                for window in [0.001, 1.0, f32::INFINITY] {
+                    let mut expected = Buffer::empty(area);
+                    let mut actual = Buffer::empty(area);
+                    framebuffer_to_text_widget_reference(&fb, ascii, window)
+                        .render(area, &mut expected);
+                    let widget = if ascii {
+                        framebuffer_to_ascii_widget(&fb, window)
+                    } else {
+                        framebuffer_to_braille_widget(&fb, window)
+                    };
+                    widget.render(area, &mut actual);
+                    assert_eq!(actual, expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn solid_blocks_fill_cells_without_adding_terminal_rows() {
+        let mut fb = Framebuffer::new(4, 8);
+        fb.color.fill([40, 120, 240]);
+        fb.depth.fill(0.0);
+        let area = Rect::new(0, 0, 2, 2);
+        let mut buffer = Buffer::empty(area);
+        framebuffer_to_blocks_widget(&fb, 1.0).render(area, &mut buffer);
+        assert!(buffer.content.iter().all(|c| c.symbol() == "█"));
+        assert_eq!(block_character(0x01), '▘');
+        assert_eq!(block_character(0x08), '▝');
+        assert_eq!(block_character(0x04), '▖');
+        assert_eq!(block_character(0x80), '▗');
+        assert_eq!(block_character(0x1b), '▀');
+        assert_eq!(block_character(0xe4), '▄');
+        fb.clear();
+        framebuffer_to_blocks_widget(&fb, 1.0).render(area, &mut buffer);
+        assert!(
+            buffer
+                .content
+                .iter()
+                .all(|c| c.symbol() == " " && c.fg == Color::Reset)
+        );
+    }
+
+    #[test]
+    #[ignore = "release component benchmark; run explicitly with --ignored --nocapture"]
+    fn benchmark_text_conversion() {
+        use std::{hint::black_box, time::Instant};
+        let mut fb = Framebuffer::new(320, 160);
+        for i in 0..fb.color.len() {
+            if (i * 17 % 23) < 14 {
+                fb.color[i] = [(i * 7) as u8, (i * 11) as u8, 180];
+                fb.depth[i] = (i % 13) as f32;
+            }
+        }
+        let area = Rect::new(0, 0, 160, 40);
+        let mut buffer = Buffer::empty(area);
+        for original in [true, false] {
+            let start = Instant::now();
+            for _ in 0..500 {
+                if original {
+                    framebuffer_to_text_widget_reference(black_box(&fb), false, 1.0)
+                        .render(area, &mut buffer);
+                } else {
+                    framebuffer_to_braille_widget(black_box(&fb), 1.0).render(area, &mut buffer);
+                }
+                black_box(&buffer);
+            }
+            println!(
+                "text conversion {}: {:.3} us/frame",
+                if original { "original" } else { "direct" },
+                start.elapsed().as_secs_f64() * 1e6 / 500.0
+            );
+        }
+    }
+
+    #[test]
+    fn text_cells_do_not_blend_distant_surfaces() {
+        use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
+        let area = Rect::new(0, 0, 1, 1);
+        for ascii in [true, false] {
+            for front in [[255, 0, 0], [0, 0, 255]] {
+                let rear = if front[0] == 255 {
+                    [0, 0, 255]
+                } else {
+                    [255, 0, 0]
+                };
+                let mut fb = Framebuffer::new(2, 4);
+                fb.color.fill(rear);
+                fb.depth.fill(20.0);
+                fb.color[0] = front;
+                fb.depth[0] = 0.0;
+                let mut buffer = Buffer::empty(area);
+                let widget = if ascii {
+                    framebuffer_to_ascii_widget(&fb, 1.0)
+                } else {
+                    framebuffer_to_braille_widget(&fb, 1.0)
+                };
+                widget.render(area, &mut buffer);
+                assert_eq!(buffer[(0, 0)].fg, Color::Rgb(front[0], front[1], front[2]));
+                assert_eq!(
+                    buffer[(0, 0)].symbol(),
+                    if ascii { "." } else { "\u{2801}" }
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn ascii_viewport_has_only_ascii_glyphs_and_retains_color() {
+        use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
+        let mut fb = Framebuffer::new(4, 4);
+        for y in 0..4 {
+            for x in 0..2 {
+                fb.color[y * 4 + x] = [0, 180, 255];
+                fb.depth[y * 4 + x] = 0.0;
+            }
+        }
+        let area = Rect::new(0, 0, 2, 1);
+        let mut buffer = Buffer::empty(area);
+        framebuffer_to_ascii_widget(&fb, 1.0).render(area, &mut buffer);
+        assert_eq!(buffer[(0, 0)].symbol(), "@");
+        assert_eq!(buffer[(0, 0)].fg, Color::Rgb(0, 180, 255));
+        assert_eq!(buffer[(1, 0)].symbol(), " ");
+        assert!(buffer.content.iter().all(|cell| cell.symbol().is_ascii()));
+    }
+
+    #[test]
     fn test_new_and_clear() {
         let mut fb = Framebuffer::new(4, 4);
         assert_eq!(fb.color.len(), 16);
@@ -946,15 +1280,15 @@ mod tests {
     fn test_zbuffer() {
         let mut fb = Framebuffer::new(4, 4);
         fb.set_pixel(1, 1, 5.0, [255, 0, 0]);
-        assert_eq!(fb.color[1 * 4 + 1], [255, 0, 0]);
+        assert_eq!(fb.color[5], [255, 0, 0]);
 
         // Closer fragment wins
         fb.set_pixel(1, 1, 3.0, [0, 255, 0]);
-        assert_eq!(fb.color[1 * 4 + 1], [0, 255, 0]);
+        assert_eq!(fb.color[5], [0, 255, 0]);
 
         // Farther fragment is rejected
         fb.set_pixel(1, 1, 4.0, [0, 0, 255]);
-        assert_eq!(fb.color[1 * 4 + 1], [0, 255, 0]);
+        assert_eq!(fb.color[5], [0, 255, 0]);
     }
 
     #[test]
@@ -1266,5 +1600,23 @@ mod tests {
             "negative dash_len should draw solid (got {} pixels)",
             drawn
         );
+    }
+}
+
+#[cfg(test)]
+mod custom_background_tests {
+    use super::*;
+    #[test]
+    fn black_geometry_stays_visible_on_a_custom_background() {
+        let mut fb = Framebuffer::new(2, 4);
+        fb.depth[0] = 0.0;
+        let area = ratatui::layout::Rect::new(0, 0, 1, 1);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        framebuffer_to_braille_widget(&fb, 1.0).render(area, &mut buffer);
+        assert_eq!(buffer[(0, 0)].symbol(), "⠁");
+        assert_eq!(buffer[(0, 0)].fg, Color::Rgb(0, 0, 0));
+        let image = fb.to_rgb_image_with_background([255, 255, 255]);
+        assert_eq!(image.get_pixel(0, 0).0, [0, 0, 0]);
+        assert_eq!(image.get_pixel(1, 0).0, [255, 255, 255]);
     }
 }

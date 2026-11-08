@@ -35,10 +35,8 @@ pub fn spawn_input_thread() -> (mpsc::Receiver<AppEvent>, Arc<AtomicBool>) {
                             break; // receiver dropped
                         }
                     }
-                    Ok(Event::Resize(w, h)) => {
-                        if tx.send(AppEvent::Resize(w, h)).is_err() {
-                            break; // receiver dropped
-                        }
+                    Ok(Event::Resize(w, h)) if tx.send(AppEvent::Resize(w, h)).is_err() => {
+                        break; // receiver dropped
                     }
                     _ => {}
                 }

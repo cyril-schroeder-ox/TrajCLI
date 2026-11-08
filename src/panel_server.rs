@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::app::{LARGE_STRUCTURE_THRESHOLD, VizMode};
-use crate::model::interface::{InterfaceAnalysis, analyze_interface_for_chain};
+use crate::model::interface::{InterfaceAnalysis, analyze_interface_for_chain_with_cell};
 use crate::model::protein::Protein;
 use crate::model::selection::{
     MAX_RESIDUE_COLORS, ResidueColorOverrides, ResidueColorSpec, format_rgb, parse_rgb,
@@ -41,6 +41,8 @@ const MAX_ERROR_MESSAGE_BYTES: usize = 512;
 
 #[derive(Debug, Clone)]
 pub struct PanelServerOptions {
+    pub render_options: hd::RenderOptions,
+    pub analysis_box: Option<crate::periodic::BoxCorners>,
     pub width: u32,
     pub height: u32,
     pub color_override: Option<ColorSchemeType>,
@@ -51,6 +53,7 @@ pub struct PanelServerOptions {
 
 #[derive(Debug, Clone)]
 struct PanelSettings {
+    render_options: hd::RenderOptions,
     camera: Camera,
     width: u32,
     height: u32,
@@ -64,6 +67,7 @@ struct PanelSettings {
 }
 
 struct PanelSession {
+    analysis_cell: Option<crate::periodic::Cell>,
     protein: Protein,
     settings: PanelSettings,
     interface_cache: Vec<Option<InterfaceAnalysis>>,
@@ -88,6 +92,11 @@ impl PanelSession {
             );
         }
 
+        let analysis_cell = options
+            .analysis_box
+            .as_ref()
+            .map(crate::periodic::Cell::from_corners)
+            .transpose()?;
         protein.center();
         let total_residues = protein.residue_count();
         let has_plddt =
@@ -119,8 +128,10 @@ impl PanelSession {
         };
 
         Ok(Self {
+            analysis_cell,
             protein,
             settings: PanelSettings {
+                render_options: options.render_options,
                 camera,
                 width: options.width,
                 height: options.height,
@@ -160,6 +171,7 @@ impl PanelSession {
             &self.mesh_cache,
             self.settings.show_ligands,
             interactions,
+            self.settings.render_options,
         );
         let image = DynamicImage::ImageRgba8(framebuffer.to_rgba_image());
         write_png_atomically(&image, &self.output_path)?;
@@ -206,8 +218,12 @@ impl PanelSession {
             .current_chain
             .min(self.interface_cache.len().saturating_sub(1));
         if self.interface_cache[index].is_none() {
-            self.interface_cache[index] =
-                Some(analyze_interface_for_chain(&self.protein, 4.5, index));
+            self.interface_cache[index] = Some(analyze_interface_for_chain_with_cell(
+                &self.protein,
+                4.5,
+                index,
+                self.analysis_cell.as_ref(),
+            ));
         }
     }
 
@@ -527,7 +543,7 @@ fn apply_command(
 ) -> std::result::Result<CommandOutcome, ProtocolError> {
     match command {
         PanelCommand::Render => {
-            if session.settings.camera.auto_rotate {
+            if session.settings.camera.is_auto_rotating() {
                 session.settings.camera.tick();
             }
             Ok(CommandOutcome::Render)
@@ -1110,20 +1126,20 @@ pub fn serve(
             continue;
         }
 
-        if matches!(outcome, CommandOutcome::Render) {
-            if let Err(error) = session.render_next_revision() {
-                session.restore_after_render_failure(previous_settings);
-                write_record(
-                    &mut output,
-                    &error_record(
-                        session.revision,
-                        request.id,
-                        "render_failed",
-                        error.to_string(),
-                    ),
-                )?;
-                continue;
-            }
+        if matches!(outcome, CommandOutcome::Render)
+            && let Err(error) = session.render_next_revision()
+        {
+            session.restore_after_render_failure(previous_settings);
+            write_record(
+                &mut output,
+                &error_record(
+                    session.revision,
+                    request.id,
+                    "render_failed",
+                    error.to_string(),
+                ),
+            )?;
+            continue;
         }
 
         let should_shutdown = matches!(outcome, CommandOutcome::Shutdown);

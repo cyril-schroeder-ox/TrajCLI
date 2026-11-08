@@ -1,4 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+#[cfg(test)]
+#[path = "secondary_reference.rs"]
+mod dense_reference;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
@@ -536,48 +540,55 @@ fn compute_torsion_angles(residues: &[Residue]) -> Vec<Option<(f64, f64)>> {
 /// Uses the DSSP energy formula (Kabsch & Sander, 1983):
 ///   E = 27.888 * (1/r_ON + 1/r_CH - 1/r_OH - 1/r_CN)
 /// with threshold E < -0.5 kcal/mol.
-fn compute_hbond_map(residues: &[Residue]) -> Vec<Vec<bool>> {
-    let n = residues.len();
-    let mut hbonds = vec![vec![false; n]; n];
+type HbondMap = HashSet<(usize, usize)>;
 
-    // Pre-extract backbone atom positions for efficiency
-    let c_atoms: Vec<Option<[f64; 3]>> = residues.iter().map(|r| atom_pos(r, "C")).collect();
-    let o_atoms: Vec<Option<[f64; 3]>> = residues.iter().map(|r| atom_pos(r, "O")).collect();
-    let n_atoms: Vec<Option<[f64; 3]>> = residues.iter().map(|r| atom_pos(r, "N")).collect();
-    let ca_atoms: Vec<Option<[f64; 3]>> = residues.iter().map(|r| atom_pos(r, "CA")).collect();
-
-    for acceptor in 0..n {
-        let (Some(c_acc), Some(o_acc)) = (c_atoms[acceptor], o_atoms[acceptor]) else {
+fn compute_hbond_map(residues: &[Residue]) -> HbondMap {
+    let c: Vec<_> = residues.iter().map(|r| atom_pos(r, "C")).collect();
+    let o: Vec<_> = residues.iter().map(|r| atom_pos(r, "O")).collect();
+    let n: Vec<_> = residues.iter().map(|r| atom_pos(r, "N")).collect();
+    let h: Vec<_> = residues
+        .iter()
+        .enumerate()
+        .map(|(i, r)| estimate_amide_h(&c, n[i]?, atom_pos(r, "CA")?, i))
+        .collect();
+    let cell = |p: [f64; 3]| p.map(|v| (v / 5.2).floor() as i64);
+    let mut grid: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
+    for (i, position) in n.iter().enumerate() {
+        if let Some(position) = position
+            && h[i].is_some()
+        {
+            grid.entry(cell(*position)).or_default().push(i);
+        }
+    }
+    let mut bonds = HbondMap::new();
+    for acceptor in 0..residues.len() {
+        let (Some(ca), Some(oa)) = (c[acceptor], o[acceptor]) else {
             continue;
         };
-
-        for donor in 0..n {
-            // Skip self and immediate neighbors
-            if donor == acceptor || donor.abs_diff(acceptor) <= 1 {
-                continue;
-            }
-
-            let (Some(n_don), Some(ca_don)) = (n_atoms[donor], ca_atoms[donor]) else {
-                continue;
-            };
-
-            // N...O distance pre-filter: skip pairs where N...O > 5.2 A
-            if distance(n_don, o_acc) > 5.2 {
-                continue;
-            }
-
-            let Some(h_don) = estimate_amide_h(&c_atoms, n_don, ca_don, donor) else {
-                continue;
-            };
-
-            let energy = hbond_energy(o_acc, c_acc, n_don, h_don);
-            if energy < -0.5 {
-                hbonds[acceptor][donor] = true;
+        let origin = cell(oa);
+        for x in -1..=1 {
+            for y in -1..=1 {
+                for z in -1..=1 {
+                    if let Some(donors) = grid.get(&[origin[0] + x, origin[1] + y, origin[2] + z]) {
+                        for &donor in donors {
+                            if donor.abs_diff(acceptor) <= 1 {
+                                continue;
+                            }
+                            let nd = n[donor].unwrap();
+                            let d = sub(nd, oa);
+                            if d.iter().map(|v| v * v).sum::<f64>() > 5.2 * 5.2 {
+                                continue;
+                            }
+                            if hbond_energy(oa, ca, nd, h[donor].unwrap()) < -0.5 {
+                                bonds.insert((acceptor, donor));
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-
-    hbonds
+    bonds
 }
 
 /// Estimate amide hydrogen position using the bisector method.
@@ -621,7 +632,7 @@ fn hbond_energy(o: [f64; 3], c: [f64; 3], n: [f64; 3], h: [f64; 3]) -> f64 {
 /// turns that have compatible torsion angles are assigned as Helix.
 fn assign_helices(
     assignments: &mut [SecondaryStructure],
-    hbonds: &[Vec<bool>],
+    hbonds: &HbondMap,
     torsions: &[Option<(f64, f64)>],
 ) {
     let n = assignments.len();
@@ -630,7 +641,7 @@ fn assign_helices(
     // Check alpha (i->i+4), 3_10 (i->i+3), and pi (i->i+5) turns
     for turn in [4usize, 3, 5] {
         for i in 0..n.saturating_sub(turn) {
-            if !hbonds[i][i + turn] {
+            if !hbonds.contains(&(i, i + turn)) {
                 continue;
             }
 
@@ -660,36 +671,45 @@ fn assign_helices(
 
 /// Detect beta-sheets from parallel and antiparallel H-bond bridge patterns.
 ///
-/// Antiparallel bridge: (hbonds[i][j] && hbonds[j][i]) or
+/// Antiparallel bridge: (hbonds.contains(&(i,j)) && hbonds.contains(&(j,i))) or
 ///                      (hbonds[i-1][j+1] && hbonds[j-1][i+1])
 /// Parallel bridge:     (hbonds[i-1][j] && hbonds[j][i+1]) or
 ///                      (hbonds[j-1][i] && hbonds[i][j+1])
 fn assign_sheets(
     assignments: &mut [SecondaryStructure],
-    hbonds: &[Vec<bool>],
+    hbonds: &HbondMap,
     torsions: &[Option<(f64, f64)>],
 ) {
     let n = assignments.len();
     let mut support = vec![0usize; n];
 
-    for i in 1..n.saturating_sub(1) {
-        for j in (i + 2)..n.saturating_sub(1) {
-            // Both residues should have sheet-compatible torsion angles
-            if !torsions_match(torsions[i], SecondaryStructure::Sheet)
-                || !torsions_match(torsions[j], SecondaryStructure::Sheet)
-            {
-                continue;
+    // Every supported bridge contains at least one of these four bonds.
+    // Generate only its possible residue pair; don't scan all N squared pairs.
+    let mut candidates = HashSet::new();
+    for &(a, d) in hbonds {
+        for (i, j) in [(a, d), (a + 1, d.saturating_sub(1)), (a + 1, d), (d, a + 1)] {
+            let (i, j) = (i.min(j), i.max(j));
+            if i >= 1 && j >= i + 2 && j + 1 < n {
+                candidates.insert((i, j));
             }
+        }
+    }
+    for (i, j) in candidates {
+        // Both residues should have sheet-compatible torsion angles
+        if !torsions_match(torsions[i], SecondaryStructure::Sheet)
+            || !torsions_match(torsions[j], SecondaryStructure::Sheet)
+        {
+            continue;
+        }
 
-            let antiparallel =
-                (hbonds[i][j] && hbonds[j][i]) || (hbonds[i - 1][j + 1] && hbonds[j - 1][i + 1]);
-            let parallel =
-                (hbonds[i - 1][j] && hbonds[j][i + 1]) || (hbonds[j - 1][i] && hbonds[i][j + 1]);
+        let antiparallel = (hbonds.contains(&(i, j)) && hbonds.contains(&(j, i)))
+            || (hbonds.contains(&(i - 1, j + 1)) && hbonds.contains(&(j - 1, i + 1)));
+        let parallel = (hbonds.contains(&(i - 1, j)) && hbonds.contains(&(j, i + 1)))
+            || (hbonds.contains(&(j - 1, i)) && hbonds.contains(&(i, j + 1)));
 
-            if antiparallel || parallel {
-                support[i] += 1;
-                support[j] += 1;
-            }
+        if antiparallel || parallel {
+            support[i] += 1;
+            support[j] += 1;
         }
     }
 
@@ -1526,7 +1546,7 @@ mod tests {
 
         let helix_compatible = helix_residues
             .iter()
-            .filter(|(i, _)| torsions[*i].map_or(false, |(phi, psi)| is_helix_torsion(phi, psi)))
+            .filter(|(i, _)| torsions[*i].is_some_and(|(phi, psi)| is_helix_torsion(phi, psi)))
             .count();
 
         assert!(
@@ -1535,5 +1555,88 @@ mod tests {
             helix_compatible,
             helix_residues.len()
         );
+    }
+}
+
+#[cfg(test)]
+mod sparse_tests {
+    use super::*;
+    fn fixture(copies: usize) -> Vec<Residue> {
+        let p = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let source = &p.chains[0].residues;
+        (0..copies)
+            .flat_map(|k| {
+                source.iter().cloned().map(move |mut r| {
+                    let offset = [
+                        (k % 8) as f64 * 35.0,
+                        ((k / 8) % 8) as f64 * 35.0,
+                        (k / 64) as f64 * 35.0,
+                    ];
+                    for a in &mut r.atoms {
+                        a.x += offset[0];
+                        a.y += offset[1];
+                        a.z += offset[2];
+                    }
+                    r
+                })
+            })
+            .collect()
+    }
+    #[test]
+    fn sparse_matches_dense_geometry_and_bridge_patterns() {
+        let residues = fixture(4);
+        let sparse = compute_hbond_map(&residues);
+        let dense = dense_reference::compute_hbond_map(&residues);
+        for (i, row) in dense.iter().enumerate() {
+            for (j, &yes) in row.iter().enumerate() {
+                assert_eq!(sparse.contains(&(i, j)), yes);
+            }
+        }
+        assert_eq!(
+            infer_chain_ss(&residues),
+            dense_reference::infer_chain_ss(&residues)
+        );
+        // Exercise every bridge form with arbitrary sparse graphs independently
+        // of whether a particular PDB fixture contains the relevant geometry.
+        for seed in 0..30 {
+            let n = 64;
+            let mut sparse = HbondMap::new();
+            let mut dense = vec![vec![false; n]; n];
+            for (i, row) in dense.iter_mut().enumerate() {
+                for (j, value) in row.iter_mut().enumerate() {
+                    if (i * 37 + j * 19 + seed * 7) % 17 == 0 {
+                        sparse.insert((i, j));
+                        *value = true;
+                    }
+                }
+            }
+            let torsions = vec![Some((-120.0, 130.0)); n];
+            let mut a = vec![SecondaryStructure::Coil; n];
+            let mut b = a.clone();
+            assign_sheets(&mut a, &sparse, &torsions);
+            dense_reference::assign_sheets(&mut b, &dense, &torsions);
+            assert_eq!(a, b);
+        }
+    }
+    #[test]
+    #[ignore = "release performance diagnostic"]
+    fn benchmark_sparse_secondary_structure() {
+        for copies in [8, 32, 128] {
+            let residues = fixture(copies);
+            let begin = std::time::Instant::now();
+            let dense = dense_reference::infer_chain_ss(&residues);
+            let old = begin.elapsed();
+            let begin = std::time::Instant::now();
+            let sparse = infer_chain_ss(&residues);
+            let new = begin.elapsed();
+            assert_eq!(dense, sparse);
+            println!(
+                "SS_BENCH residues={} dense_ms={:.3} sparse_ms={:.3} speedup={:.2}",
+                residues.len(),
+                old.as_secs_f64() * 1000.0,
+                new.as_secs_f64() * 1000.0,
+                old.as_secs_f64() / new.as_secs_f64()
+            );
+        }
     }
 }

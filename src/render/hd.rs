@@ -8,6 +8,28 @@ use crate::render::framebuffer::{Framebuffer, default_light_dir};
 use crate::render::ribbon::RibbonTriangle;
 use rayon::prelude::*;
 
+/// Visual-only atom/bond controls; topology and periodic analysis stay intact.
+#[derive(Clone, Copy, Debug)]
+pub struct RenderOptions {
+    pub hydrogens: bool,
+    pub bond_scale: f64,
+}
+impl Default for RenderOptions {
+    fn default() -> Self {
+        Self {
+            hydrogens: false,
+            bond_scale: 0.8,
+        }
+    }
+}
+fn visible(element: &str, options: RenderOptions) -> bool {
+    let element = element.trim();
+    options.hydrogens
+        || !(element.eq_ignore_ascii_case("H")
+            || element.eq_ignore_ascii_case("D")
+            || element.eq_ignore_ascii_case("T"))
+}
+
 /// Render the protein into a raw [`Framebuffer`] at the given pixel dimensions.
 ///
 /// This is the core rasterization entry-point.  Callers decide how to present
@@ -24,6 +46,7 @@ pub fn render_hd_framebuffer(
     mesh: &[RibbonTriangle],
     show_ligands: bool,
     interactions: &[Interaction],
+    options: RenderOptions,
 ) -> Framebuffer {
     let px_w = width as usize;
     let px_h = height as usize;
@@ -31,7 +54,44 @@ pub fn render_hd_framebuffer(
         return Framebuffer::new(1, 1);
     }
 
-    let mut fb = Framebuffer::new(px_w, px_h);
+    let mut fb = Framebuffer::new(1, 1);
+    render_hd_framebuffer_into(
+        &mut fb,
+        protein,
+        camera,
+        color_scheme,
+        viz_mode,
+        width,
+        height,
+        mesh,
+        show_ligands,
+        interactions,
+        options,
+    );
+    fb
+}
+
+/// Rasterize into reusable storage instead of allocating two pixel arrays per frame.
+#[allow(clippy::too_many_arguments)]
+pub fn render_hd_framebuffer_into(
+    fb: &mut Framebuffer,
+    protein: &Protein,
+    camera: &Camera,
+    color_scheme: &ColorScheme,
+    viz_mode: VizMode,
+    width: f64,
+    height: f64,
+    mesh: &[RibbonTriangle],
+    show_ligands: bool,
+    interactions: &[Interaction],
+    options: RenderOptions,
+) {
+    let px_w = width as usize;
+    let px_h = height as usize;
+    fb.resize_and_clear(px_w, px_h);
+    if px_w == 0 || px_h == 0 {
+        return;
+    }
     let light_dir = default_light_dir();
     let half_w = px_w as f64 / 2.0;
     let half_h = px_h as f64 / 2.0;
@@ -55,19 +115,35 @@ pub fn render_hd_framebuffer(
                 px_h,
                 light_dir,
             };
-            render_cartoon_tiled(&mut fb, mesh, &cache, &ctx);
+            render_cartoon_tiled(fb, mesh, &cache, &ctx);
         }
         VizMode::Backbone => {
-            render_backbone_fb(&mut fb, protein, camera, color_scheme, half_w, half_h, ts);
+            render_backbone_fb(fb, protein, &cache, color_scheme, half_w, half_h, ts);
         }
         VizMode::Wireframe => {
-            render_wireframe_fb(&mut fb, protein, camera, color_scheme, half_w, half_h, ts);
+            render_wireframe_fb(
+                fb,
+                protein,
+                &cache,
+                color_scheme,
+                [half_w, half_h],
+                ts,
+                options,
+            );
         }
     }
 
     // Render small molecules as ball-and-stick overlay
     if show_ligands {
-        render_ligands_fb(&mut fb, protein, camera, color_scheme, half_w, half_h, ts);
+        render_ligands_fb(
+            fb,
+            protein,
+            &cache,
+            color_scheme,
+            [half_w, half_h],
+            ts,
+            options,
+        );
     }
 
     // Post-pass: blend all rasterized pixels toward a cool blue-gray fog color
@@ -77,10 +153,8 @@ pub fn render_hd_framebuffer(
 
     // Render interaction lines AFTER depth tint so their color coding stays vivid.
     if !interactions.is_empty() {
-        render_interactions_fb(&mut fb, interactions, camera, half_w, half_h);
+        render_interactions_fb(fb, interactions, &cache, half_w, half_h);
     }
-
-    fb
 }
 
 /// Convert projected coords (centered at origin) to pixel coords (top-left origin).
@@ -159,6 +233,12 @@ fn render_cartoon_tiled(
             let v1 = cache.project(tri.verts[1][0], tri.verts[1][1], tri.verts[1][2]);
             let v2 = cache.project(tri.verts[2][0], tri.verts[2][1], tri.verts[2][2]);
 
+            if ![v0, v1, v2]
+                .iter()
+                .all(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite())
+            {
+                return None;
+            }
             let sv0 = to_pixel(v0.x, v0.y, v0.z, half_w, half_h);
             let sv1 = to_pixel(v1.x, v1.y, v1.z, half_w, half_h);
             let sv2 = to_pixel(v2.x, v2.y, v2.z, half_w, half_h);
@@ -231,6 +311,7 @@ fn render_cartoon_tiled(
     let tiles: Vec<RenderedTile> = tile_triangles
         .into_par_iter()
         .enumerate()
+        .filter(|(_, triangles)| !triangles.is_empty())
         .map(|(tile_idx, tri_indices)| {
             let tx = (tile_idx % cols) * TILE_SIZE;
             let ty = (tile_idx / cols) * TILE_SIZE;
@@ -261,14 +342,11 @@ fn render_cartoon_tiled(
     // ------------------------------------------------------------------
     for tile in &tiles {
         for ly in 0..tile.h {
-            for lx in 0..tile.w {
-                let ti = ly * tile.w + lx;
-                let fi = (tile.y + ly) * px_w + (tile.x + lx);
-                if tile.depth[ti] < fb.depth[fi] {
-                    fb.color[fi] = tile.color[ti];
-                    fb.depth[fi] = tile.depth[ti];
-                }
-            }
+            let ti = ly * tile.w;
+            let fi = (tile.y + ly) * px_w + tile.x;
+            // Tiles are disjoint and the destination was cleared before rendering.
+            fb.color[fi..fi + tile.w].copy_from_slice(&tile.color[ti..ti + tile.w]);
+            fb.depth[fi..fi + tile.w].copy_from_slice(&tile.depth[ti..ti + tile.w]);
         }
     }
 }
@@ -344,7 +422,7 @@ fn rasterize_into_tile(
 fn render_backbone_fb(
     fb: &mut Framebuffer,
     protein: &Protein,
-    camera: &Camera,
+    camera: &crate::render::camera::ProjectionCache,
     color_scheme: &ColorScheme,
     half_w: f64,
     half_h: f64,
@@ -376,17 +454,19 @@ fn render_backbone_fb(
 fn render_wireframe_fb(
     fb: &mut Framebuffer,
     protein: &Protein,
-    camera: &Camera,
+    camera: &crate::render::camera::ProjectionCache,
     color_scheme: &ColorScheme,
-    half_w: f64,
-    half_h: f64,
+    half: [f64; 2],
     ts: f64,
+    options: RenderOptions,
 ) {
+    let [half_w, half_h] = half;
     for chain in &protein.chains {
         for residue in &chain.residues {
             let projected: Vec<_> = residue
                 .atoms
                 .iter()
+                .filter(|a| visible(&a.element, options))
                 .map(|a| {
                     let p = camera.project(a.x, a.y, a.z);
                     let px = to_pixel(p.x, p.y, p.z, half_w, half_h);
@@ -407,7 +487,7 @@ fn render_wireframe_fb(
                     let (a1, p1, c1) = &projected[i];
                     let (a2, p2, _) = &projected[j];
                     if atoms_bonded(&a1.element, a1.x, a1.y, a1.z, &a2.element, a2.x, a2.y, a2.z) {
-                        fb.draw_thick_line_3d(*p1, *p2, *c1, 1.5 * ts);
+                        fb.draw_thick_line_3d(*p1, *p2, *c1, 1.5 * ts * options.bond_scale);
                     }
                 }
             }
@@ -439,7 +519,7 @@ fn render_wireframe_fb(
                 let px1 = to_pixel(p1.x, p1.y, p1.z, half_w, half_h);
                 let px2 = to_pixel(p2.x, p2.y, p2.z, half_w, half_h);
                 let color = color_to_rgb(color_scheme.atom_color(a1, res_curr, chain));
-                fb.draw_thick_line_3d(px1, px2, color, 1.5 * ts);
+                fb.draw_thick_line_3d(px1, px2, color, 1.5 * ts * options.bond_scale);
             }
         }
     }
@@ -449,17 +529,22 @@ fn render_wireframe_fb(
 fn render_ligands_fb(
     fb: &mut Framebuffer,
     protein: &Protein,
-    camera: &Camera,
+    camera: &crate::render::camera::ProjectionCache,
     color_scheme: &ColorScheme,
-    half_w: f64,
-    half_h: f64,
+    half: [f64; 2],
     ts: f64,
+    options: RenderOptions,
 ) {
+    let [half_w, half_h] = half;
     for ligand in &protein.ligands {
         match ligand.ligand_type {
-            LigandType::Ion => {
+            LigandType::Ion | LigandType::NearbyIon => {
                 // Single sphere for ions (larger radius)
-                if let Some(atom) = ligand.atoms.first() {
+                if let Some(atom) = ligand
+                    .atoms
+                    .first()
+                    .filter(|a| visible(&a.element, options))
+                {
                     let p = camera.project(atom.x, atom.y, atom.z);
                     let px = to_pixel(p.x, p.y, p.z, half_w, half_h);
                     let color = color_to_rgb(color_scheme.ligand_atom_color(atom, ligand));
@@ -471,6 +556,7 @@ fn render_ligands_fb(
                 let projected: Vec<_> = ligand
                     .atoms
                     .iter()
+                    .filter(|a| visible(&a.element, options))
                     .map(|a| {
                         let p = camera.project(a.x, a.y, a.z);
                         let px = to_pixel(p.x, p.y, p.z, half_w, half_h);
@@ -507,7 +593,7 @@ fn render_ligands_fb(
                             a2.y,
                             a2.z,
                         ) {
-                            fb.draw_thick_line_3d(*p1, *p2, *c1, 1.5 * ts);
+                            fb.draw_thick_line_3d(*p1, *p2, *c1, 1.5 * ts * options.bond_scale);
                         }
                     }
                 }
@@ -520,7 +606,7 @@ fn render_ligands_fb(
 fn render_interactions_fb(
     fb: &mut Framebuffer,
     interactions: &[Interaction],
-    camera: &Camera,
+    camera: &crate::render::camera::ProjectionCache,
     half_w: f64,
     half_h: f64,
 ) {
@@ -549,5 +635,190 @@ fn interaction_color(t: InteractionType) -> [u8; 3] {
         InteractionType::SaltBridge => [255, 80, 80],   // red
         InteractionType::HydrophobicContact => [220, 200, 60], // yellow
         InteractionType::Other => [160, 160, 160],      // gray
+    }
+}
+
+#[cfg(test)]
+mod occlusion_tests {
+    use super::*;
+
+    fn square(z: f64, color: [u8; 3]) -> Vec<RibbonTriangle> {
+        vec![
+            RibbonTriangle {
+                verts: [[-4.0, -4.0, z], [4.0, -4.0, z], [4.0, 4.0, z]],
+                color,
+                normal: [0.0, 0.0, 1.0],
+            },
+            RibbonTriangle {
+                verts: [[-4.0, -4.0, z], [4.0, 4.0, z], [-4.0, 4.0, z]],
+                color,
+                normal: [0.0, 0.0, 1.0],
+            },
+        ]
+    }
+
+    #[test]
+    fn atom_visibility_and_bond_width_are_visual_controls() {
+        let mut protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        protein.chains.truncate(1);
+        protein.chains[0].residues.truncate(1);
+        protein.ligands.clear();
+        let residue = &mut protein.chains[0].residues[0];
+        let mut carbon = residue
+            .atoms
+            .iter()
+            .find(|a| a.element == "C")
+            .unwrap()
+            .clone();
+        carbon.x = 0.0;
+        carbon.y = 0.0;
+        carbon.z = 0.0;
+        let mut hydrogen = carbon.clone();
+        hydrogen.element = "H".into();
+        hydrogen.name = "H".into();
+        hydrogen.x = 1.09;
+        residue.atoms = vec![carbon, hydrogen];
+        let mut camera = Camera::default();
+        camera.zoom = 15.0;
+        let colors = ColorScheme::new(crate::render::color::ColorSchemeType::Element, 1);
+        let draw = |options| {
+            render_hd_framebuffer(
+                &protein,
+                &camera,
+                &colors,
+                VizMode::Wireframe,
+                80.0,
+                80.0,
+                &[],
+                false,
+                &[],
+                options,
+            )
+        };
+        let hidden = draw(RenderOptions::default());
+        let shown = draw(RenderOptions {
+            hydrogens: true,
+            bond_scale: 0.8,
+        });
+        let wide = draw(RenderOptions {
+            hydrogens: true,
+            bond_scale: 2.0,
+        });
+        let coverage = |fb: &Framebuffer| fb.depth.iter().filter(|d| d.is_finite()).count();
+        assert!(coverage(&shown) > coverage(&hidden));
+        assert!(coverage(&wide) > coverage(&shown));
+        assert_eq!(protein.chains[0].residues[0].atoms.len(), 2);
+        assert_eq!(protein.chains[0].residues[0].atoms[1].x, 1.09);
+        assert!(!visible("D", RenderOptions::default()));
+        assert!(!visible("t", RenderOptions::default()));
+    }
+
+    #[test]
+    fn sparse_tiles_match_scalar_raster_and_reused_pixels_are_cleared() {
+        let protein = Protein {
+            name: "tiles".into(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let colors = ColorScheme::new(crate::render::color::ColorSchemeType::Chain, 0);
+        let camera = Camera::default();
+        let cache = camera.projection_cache();
+        let mut mesh = square(0.0, [200, 50, 100]);
+        mesh.extend(square(3.0, [0, 100, 255]).into_iter().map(|mut tri| {
+            for vertex in &mut tri.verts {
+                vertex[0] += 60.0;
+                vertex[1] -= 35.0;
+            }
+            tri
+        }));
+        let mut expected = Framebuffer::new(257, 131);
+        for tri in &mesh {
+            let verts = tri.verts.map(|v| {
+                let p = cache.project(v[0], v[1], v[2]);
+                to_pixel(p.x, p.y, p.z, 128.5, 65.5)
+            });
+            expected.rasterize_triangle_depth(
+                &crate::render::framebuffer::Triangle {
+                    verts,
+                    color: tri.color,
+                    normal: cache.rotate_normal(tri.normal[0], tri.normal[1], tri.normal[2]),
+                },
+                default_light_dir(),
+            );
+        }
+        expected.apply_depth_tint([40, 50, 70], 0.35);
+        let mut actual = Framebuffer::new(1, 1);
+        render_hd_framebuffer_into(
+            &mut actual,
+            &protein,
+            &camera,
+            &colors,
+            VizMode::Cartoon,
+            257.0,
+            131.0,
+            &mesh,
+            false,
+            &[],
+            RenderOptions::default(),
+        );
+        assert_eq!(actual.color, expected.color);
+        assert_eq!(actual.depth, expected.depth);
+        render_hd_framebuffer_into(
+            &mut actual,
+            &protein,
+            &camera,
+            &colors,
+            VizMode::Cartoon,
+            257.0,
+            131.0,
+            &[],
+            false,
+            &[],
+            RenderOptions::default(),
+        );
+        assert!(actual.color.iter().all(|c| *c == [0, 0, 0]));
+        assert!(actual.depth.iter().all(|d| *d == f32::INFINITY));
+    }
+
+    #[test]
+    fn opaque_chains_occlude_in_both_draw_orders_and_reverse_when_rotated() {
+        let protein = Protein {
+            name: "overlap".into(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let colors = ColorScheme::new(crate::render::color::ColorSchemeType::Chain, 0);
+        for reversed in [false, true] {
+            let mut mesh = square(-5.0, [255, 0, 0]);
+            mesh.extend(square(5.0, [0, 0, 255]));
+            if reversed {
+                mesh.reverse();
+            }
+            for rotated in [false, true] {
+                let mut camera = Camera::default();
+                if rotated {
+                    camera.rot_y = std::f64::consts::PI;
+                }
+                let fb = render_hd_framebuffer(
+                    &protein,
+                    &camera,
+                    &colors,
+                    VizMode::Cartoon,
+                    16.0,
+                    16.0,
+                    &mesh,
+                    false,
+                    &[],
+                    RenderOptions::default(),
+                );
+                let color = fb.color[8 * 16 + 8];
+                assert!(fb.depth[8 * 16 + 8] < 0.0);
+                if rotated {
+                    assert!(color[2] > color[0]);
+                } else {
+                    assert!(color[0] > color[2]);
+                }
+            }
+        }
     }
 }

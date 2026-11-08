@@ -1,0 +1,327 @@
+"""Optional Mac appearance companion for a viewer running in an existing SSH tab.
+
+Only selected-tab identities, titles and font settings are read. The process has
+no network listener and never reads terminal text/history or simulation data.
+Remote titles select a fixed bundled font; they cannot supply commands or paths.
+"""
+
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+from macos_terminal import FONT_NAME, font_available, selected_tabs, terminal
+from terminal_font import install_terminal_font
+
+LABEL = "org.proteinview.font-companion"
+# Terminal can surround the application title with its own profile/TTY labels.
+PRESENCE = re.compile(
+    r"ProteinView · (Braille|Octant) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
+)
+LEASE_SECONDS = 6.0
+
+
+def presence(title):
+    match = PRESENCE.search(title)
+    return None if not match else (match[1], int(match[2]) * 60 + int(match[3]))
+
+
+class Companion:
+    """Font changes are transactions tied to one window/TTY, never a profile.
+
+    Observe a clock advance before activating: a stale title left by a crashed
+    viewer cannot acquire the font. Frozen clocks expire, even if SSH stays up.
+    Changing tabs restores the previous tab; returning reacquires its lease.
+    """
+
+    def __init__(self, change, state=None):
+        self.change = change
+        self.state = Path(state) if state else None
+        self.active = {}
+        self.pending = {}
+        self.blocked = set()
+
+    def save(self, records=None):
+        if self.state is None:
+            return
+        self.state.parent.mkdir(parents=True, exist_ok=True)
+        fd, name = tempfile.mkstemp(prefix=".font-state-", dir=self.state.parent)
+        try:
+            with os.fdopen(fd, "w") as output:
+                json.dump(
+                    list(self.active.values()) if records is None else records, output
+                )
+            os.replace(name, self.state)
+        finally:
+            Path(name).unlink(missing_ok=True)
+
+    def release(self, key, record=None):
+        saved = self.active[key]
+        # Respect a deliberate user font change during the viewer session.
+        if record is None or record["font"] == FONT_NAME:
+            self.change(saved, saved["font"], saved["size"])
+        del self.active[key]
+        self.save()
+
+    def recover(self):
+        if self.state and self.state.exists():
+            data = json.loads(self.state.read_text())
+            # Recovery passes expected window+TTY and checks the current font
+            # natively before changing anything. A recycled/closed tab is ignored.
+            pending = []
+            for saved in data:
+                try:
+                    self.change(saved, saved["font"], saved["size"], recover=True)
+                except RuntimeError:
+                    pending.append(saved)
+            self.save(pending)
+            if pending:
+                raise RuntimeError(
+                    "Waiting for Terminal permission to restore the saved font"
+                )
+
+    def tick(self, records, now):
+        current = {(r["window"], r["tty"]): r for r in records}
+        for key in list(self.active):
+            record = current.get(key)
+            marker = presence(record["title"]) if record else None
+            saved = self.active[key]
+            if key in self.blocked:
+                self.release(key, record)
+            elif record and record["font"] != FONT_NAME:
+                self.blocked.add(key)
+                self.release(key, record)
+            elif marker is None:
+                self.release(key, record)
+            elif marker != tuple(saved["marker"]):
+                saved.update(marker=marker, advanced=now)
+            elif now - saved["advanced"] > LEASE_SECONDS:
+                self.release(key, record)
+                self.pending[key] = marker
+        for key, record in current.items():
+            marker = presence(record["title"])
+            if marker is None:
+                self.pending.pop(key, None)
+                self.blocked.discard(key)
+                continue
+            if key in self.active or key in self.blocked:
+                continue
+            previous = self.pending.get(key)
+            self.pending[key] = marker
+            if previous is None or previous == marker:
+                continue
+            saved = {k: record[k] for k in ("window", "tty", "font", "size")}
+            saved.update(marker=marker, advanced=now)
+            # Journal the original appearance before attempting the change.
+            self.active[key] = saved
+            self.save()
+            try:
+                self.change(saved, FONT_NAME, record["size"])
+            except RuntimeError:
+                # Keep the journal until the next observation confirms rollback
+                # or restores a change that completed before the API failed.
+                self.blocked.add(key)
+                raise
+        self.pending = {k: v for k, v in self.pending.items() if k in current}
+
+    def close(self):
+        for key in list(self.active):
+            try:
+                self.release(key)
+            except RuntimeError:
+                # Leave the journal for a later recovery if Terminal refuses.
+                pass
+
+
+def change_font(saved, name, size, recover=False):
+    # A closed tab must never turn into "whichever tab is now frontmost".
+    if recover or name != FONT_NAME:
+        result = terminal(
+            saved["tty"], "--recover", name, str(saved["window"]), str(size)
+        )
+    else:
+        result = terminal(saved["tty"], name, str(size), str(saved["window"]))
+    if not recover and name == FONT_NAME and result != name:
+        raise RuntimeError("Terminal did not select the requested font")
+
+
+def locations(home):
+    home = Path(home)
+    root = home / "Library/Application Support/ProteinView/terminal-helper"
+    return root, home / "Library/LaunchAgents" / (LABEL + ".plist")
+
+
+def install(source, home=None, python=None, run=subprocess.run):
+    if sys.platform != "darwin":
+        raise RuntimeError(
+            "The font companion is macOS-only; the HPC viewer stays on Linux"
+        )
+    home = Path(home) if home else Path.home()
+    source = Path(source)
+    root, plist = locations(home)
+    font = source / "assets/fonts/ProteinViewGeometry-Regular.ttf"
+    # Preflight all files before touching an existing installation.
+    script_dir = source / "scripts" if (source / "scripts").is_dir() else source / "bin"
+    names = (
+        "pv-font-companion",
+        "font_companion.py",
+        "macos_terminal.py",
+        "terminal_font.py",
+    )
+    for name in names:
+        if not (script_dir / name).is_file():
+            raise RuntimeError("Incomplete font companion package: " + name)
+    if not font.is_file():
+        raise RuntimeError("Bundled ProteinView font is missing")
+    install_terminal_font(font, home / "Library/Fonts")
+    domain = "gui/" + str(os.getuid())
+    if plist.exists():
+        # Only our own service is stopped; its SIGTERM handler restores fonts.
+        old = plistlib.loads(plist.read_bytes())
+        if old.get("Label") != LABEL:
+            raise RuntimeError("LaunchAgent path belongs to another service")
+        run(
+            ["launchctl", "bootout", domain + "/" + LABEL],
+            check=False,
+            capture_output=True,
+        )
+    (root / "bin").mkdir(parents=True, exist_ok=True)
+    for name in names:
+        destination = root / "bin" / name
+        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as stage:
+            staging = Path(stage.name)
+        try:
+            shutil.copyfile(script_dir / name, staging)
+            staging.chmod(0o755 if name == "pv-font-companion" else 0o644)
+            staging.replace(destination)
+        finally:
+            staging.unlink(missing_ok=True)
+    assets = root / "assets/fonts"
+    assets.mkdir(parents=True, exist_ok=True)
+    if font.resolve() != (assets / font.name).resolve():
+        shutil.copyfile(font, assets / font.name)
+    plist.parent.mkdir(parents=True, exist_ok=True)
+    config = dict(
+        Label=LABEL,
+        ProgramArguments=[
+            str(Path(python or sys.executable).resolve()),
+            str(root / "bin/pv-font-companion"),
+            "--run",
+        ],
+        RunAtLoad=True,
+        ProcessType="Background",
+        ExitTimeOut=10,
+        StandardErrorPath=str(root / "companion.log"),
+        StandardOutPath=str(root / "companion.log"),
+    )
+    plist.write_bytes(plistlib.dumps(config))
+    run(["launchctl", "bootstrap", domain, str(plist)], check=True, capture_output=True)
+    return root, plist
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument(
+        "--install",
+        action="store_true",
+        help="one-time terminal setup; no Rust build or SSH changes",
+    )
+    action.add_argument(
+        "--stop",
+        action="store_true",
+        help="stop the companion and restore managed tabs",
+    )
+    action.add_argument("--status", action="store_true")
+    action.add_argument("--run", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if sys.platform == "linux":
+        from gnome_console import main as gnome_main
+
+        return gnome_main(args)
+    if sys.platform != "darwin":
+        parser.error("The companion supports macOS Terminal and GNOME Console")
+    root, plist = locations(Path.home())
+    service = "gui/" + str(os.getuid()) + "/" + LABEL
+    if args.install:
+        root, plist = install(Path(__file__).resolve().parents[1])
+        print(
+            "Installed the Mac font companion. Allow Terminal automation if macOS asks."
+        )
+        print("Keep working in your existing HPC SSH session: pv YOUR_INPUT")
+        print("Status: python3 " + str(root / "bin/pv-font-companion") + " --status")
+        return 0
+    if args.status:
+        result = subprocess.run(
+            ["launchctl", "print", service], text=True, capture_output=True
+        )
+        running = result.returncode == 0 and "state = running" in result.stdout
+        print("Running" if running else "Not running; use --install to enable it")
+        print("Log: " + str(root / "companion.log"))
+        return 0 if running else 1
+    if args.stop:
+        subprocess.run(["launchctl", "bootout", service], check=True)
+        print("Stopped. The helper leaves your font and Terminal profiles installed.")
+        return 0
+    if not args.run:
+        parser.print_help()
+        return 0
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / "companion.lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("The font companion is already running") from None
+        companion = Companion(change_font, root / "appearance.json")
+        stopping = False
+
+        def stop(_signal, _frame):
+            nonlocal stopping
+            stopping = True
+
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(sig, stop)
+        recovered = False
+        font_ready = False
+        last_error = None
+        try:
+            while not stopping:
+                try:
+                    # A freshly installed font can take time to reach CoreText.
+                    # Keep the service alive until registration becomes visible.
+                    if not font_ready:
+                        font_ready = font_available()
+                        if not font_ready:
+                            raise RuntimeError(
+                                "Waiting for the installed ProteinView font to become available"
+                            )
+                    if not recovered:
+                        companion.recover()
+                        recovered = True
+                    companion.tick(selected_tabs(), time.monotonic())
+                    last_error = None
+                except (
+                    RuntimeError,
+                    OSError,
+                    ValueError,
+                    subprocess.TimeoutExpired,
+                ) as error:
+                    # Failures never enable arbitrary fonts or block the viewer.
+                    # Deduplicate messages; don't log titles or terminal text.
+                    message = str(error)
+                    if message != last_error:
+                        print(message, file=sys.stderr, flush=True)
+                        last_error = message
+                time.sleep(0.5)
+        finally:
+            companion.close()
+    return 0

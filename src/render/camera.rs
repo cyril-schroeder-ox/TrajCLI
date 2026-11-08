@@ -1,5 +1,28 @@
 use std::time::Instant;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Projection {
+    Orthographic,
+    Perspective,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum RotationAxis {
+    X,
+    Y,
+    Z,
+}
+
+impl Projection {
+    pub fn from_name(name: &str) -> Self {
+        if name == "perspective" {
+            Self::Perspective
+        } else {
+            Self::Orthographic
+        }
+    }
+}
+
 /// 3D camera for viewing protein structures
 #[derive(Debug, Clone)]
 pub struct Camera {
@@ -9,7 +32,15 @@ pub struct Camera {
     pub zoom: f64,
     pub pan_x: f64,
     pub pan_y: f64,
+    pub target: [f64; 3],
+    /// Legacy Y-axis flag, also used by the panel protocol.
     pub auto_rotate: bool,
+    pub auto_rotate_x: bool,
+    pub auto_rotate_z: bool,
+    pub rotation_speed: f64,
+    rotation_directions: [f64; 3],
+    pub projection: Projection,
+    pub distance: f64,
     last_tick: Instant,
 }
 
@@ -22,7 +53,14 @@ impl Default for Camera {
             zoom: 1.0,
             pan_x: 0.0,
             pan_y: 0.0,
+            target: [0.0; 3],
             auto_rotate: false,
+            auto_rotate_x: false,
+            auto_rotate_z: false,
+            rotation_speed: Self::AUTO_ROTATE_SPEED,
+            rotation_directions: [1.0; 3],
+            projection: Projection::Orthographic,
+            distance: 200.0,
             last_tick: Instant::now(),
         }
     }
@@ -53,6 +91,9 @@ pub struct ProjectionCache {
     zoom: f64,
     pan_x: f64,
     pan_y: f64,
+    target: [f64; 3],
+    projection: Projection,
+    distance: f64,
 }
 
 impl ProjectionCache {
@@ -62,6 +103,7 @@ impl ProjectionCache {
     /// `sin_cos()` evaluations.
     #[inline]
     pub fn project(&self, x: f64, y: f64, z: f64) -> Projected {
+        let [x, y, z] = [x - self.target[0], y - self.target[1], z - self.target[2]];
         // Rotation around X axis
         let y1 = y * self.cos_x - z * self.sin_x;
         let z1 = y * self.sin_x + z * self.cos_x;
@@ -74,10 +116,24 @@ impl ProjectionCache {
         let x3 = x2 * self.cos_z - y1 * self.sin_z;
         let y3 = x2 * self.sin_z + y1 * self.cos_z;
 
+        let scale = if self.projection == Projection::Perspective {
+            let denominator = self.distance + z2;
+            if denominator <= self.distance * 0.01 {
+                return Projected {
+                    x: f64::NAN,
+                    y: f64::NAN,
+                    z: f64::NAN,
+                };
+            }
+            self.distance / denominator
+        } else {
+            1.0
+        };
         Projected {
-            x: -x3 * self.zoom + self.pan_x,
-            y: y3 * self.zoom + self.pan_y,
-            z: z2,
+            x: -x3 * self.zoom * scale + self.pan_x,
+            y: y3 * self.zoom * scale + self.pan_y,
+            // Affine in reciprocal eye depth: correct barycentric interpolation.
+            z: z2 * scale,
         }
     }
 
@@ -135,15 +191,79 @@ impl Camera {
     /// still clamping large gaps.
     const MAX_DT: f64 = 0.066;
 
+    pub fn toggle_auto_rotate(&mut self, axis: RotationAxis) {
+        self.toggle_rotation_direction(axis, 1.0);
+    }
+
+    /// The same direction key stops its axis; the opposite key reverses it.
+    pub fn toggle_rotation_direction(&mut self, axis: RotationAxis, direction: f64) {
+        let index = match axis {
+            RotationAxis::X => 0,
+            RotationAxis::Y => 1,
+            RotationAxis::Z => 2,
+        };
+        let enabled = match axis {
+            RotationAxis::X => &mut self.auto_rotate_x,
+            RotationAxis::Y => &mut self.auto_rotate,
+            RotationAxis::Z => &mut self.auto_rotate_z,
+        };
+        *enabled = !(*enabled && self.rotation_directions[index] == direction);
+        self.rotation_directions[index] = direction;
+        self.reset_tick_timer();
+    }
+
+    pub fn scale_rotation_speed(&mut self, factor: f64) {
+        if factor.is_finite() && factor > 0.0 {
+            self.rotation_speed = (self.rotation_speed * factor).clamp(0.0001, 100.0);
+        }
+    }
+
+    pub fn is_auto_rotating(&self) -> bool {
+        self.auto_rotate_x || self.auto_rotate || self.auto_rotate_z
+    }
+
+    pub fn stop_auto_rotate(&mut self) {
+        self.auto_rotate_x = false;
+        self.auto_rotate = false;
+        self.auto_rotate_z = false;
+        self.reset_tick_timer();
+    }
+
+    /// Fixed-width status; only changes when an axis is toggled.
+    pub fn auto_rotation_label(&self) -> String {
+        [self.auto_rotate_x, self.auto_rotate, self.auto_rotate_z]
+            .into_iter()
+            .enumerate()
+            .map(|(i, enabled)| {
+                if !enabled {
+                    '-'
+                } else if self.rotation_directions[i] < 0.0 {
+                    ['x', 'y', 'z'][i]
+                } else {
+                    ['X', 'Y', 'Z'][i]
+                }
+            })
+            .collect()
+    }
+
     pub fn tick(&mut self) {
-        let now = Instant::now();
+        self.tick_at(Instant::now());
+    }
+
+    fn tick_at(&mut self, now: Instant) {
         let raw_dt = now.duration_since(self.last_tick).as_secs_f64();
         self.last_tick = now;
         // Clamp dt so that a long gap (frame skip, slow draw, debugger pause)
         // never produces a visible jump in auto-rotation.
         let dt = raw_dt.min(Self::MAX_DT);
+        if self.auto_rotate_x {
+            self.rot_x += self.rotation_speed * self.rotation_directions[0] * dt;
+        }
         if self.auto_rotate {
-            self.rot_y -= Self::AUTO_ROTATE_SPEED * dt;
+            self.rot_y -= self.rotation_speed * self.rotation_directions[1] * dt;
+        }
+        if self.auto_rotate_z {
+            self.rot_z -= self.rotation_speed * self.rotation_directions[2] * dt;
         }
     }
 
@@ -155,28 +275,16 @@ impl Camera {
     }
 
     /// Project a 3D point to 2D using rotation matrices + orthographic projection
+    #[cfg(test)]
     pub fn project(&self, x: f64, y: f64, z: f64) -> Projected {
-        // Rotation around X axis
-        let (sin_x, cos_x) = self.rot_x.sin_cos();
-        let y1 = y * cos_x - z * sin_x;
-        let z1 = y * sin_x + z * cos_x;
+        self.projection_cache().project(x, y, z)
+    }
 
-        // Rotation around Y axis
-        let (sin_y, cos_y) = self.rot_y.sin_cos();
-        let x2 = x * cos_y + z1 * sin_y;
-        let z2 = -x * sin_y + z1 * cos_y;
-
-        // Rotation around Z axis
-        let (sin_z, cos_z) = self.rot_z.sin_cos();
-        let x3 = x2 * cos_z - y1 * sin_z;
-        let y3 = x2 * sin_z + y1 * cos_z;
-
-        // Apply zoom and pan (orthographic projection)
-        Projected {
-            x: -x3 * self.zoom + self.pan_x,
-            y: y3 * self.zoom + self.pan_y,
-            z: z2,
-        }
+    pub fn toggle_projection(&mut self) {
+        self.projection = match self.projection {
+            Projection::Orthographic => Projection::Perspective,
+            Projection::Perspective => Projection::Orthographic,
+        };
     }
 
     /// Pre-compute sin/cos for the current rotation angles.
@@ -197,6 +305,9 @@ impl Camera {
             zoom: self.zoom,
             pan_x: self.pan_x,
             pan_y: self.pan_y,
+            target: self.target,
+            projection: self.projection,
+            distance: self.distance,
         }
     }
 }
@@ -204,6 +315,98 @@ impl Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_auto_rotation_axis_toggles_and_stops_independently() {
+        for (axis, expected, label) in [
+            (RotationAxis::X, [0.012, 0.0, 0.0], "X--"),
+            (RotationAxis::Y, [0.0, -0.012, 0.0], "-Y-"),
+            (RotationAxis::Z, [0.0, 0.0, -0.012], "--Z"),
+        ] {
+            let mut camera = Camera::default();
+            camera.toggle_auto_rotate(axis);
+            assert!(camera.is_auto_rotating());
+            assert_eq!(camera.auto_rotation_label(), label);
+            camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+            let angles = [camera.rot_x, camera.rot_y, camera.rot_z];
+            for (actual, expected) in angles.into_iter().zip(expected) {
+                assert!((actual - expected).abs() < 1e-12);
+            }
+            camera.toggle_auto_rotate(axis);
+            camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+            assert_eq!([camera.rot_x, camera.rot_y, camera.rot_z], angles);
+            assert!(!camera.is_auto_rotating());
+            assert_eq!(camera.auto_rotation_label(), "---");
+        }
+    }
+
+    #[test]
+    fn auto_rotation_axes_combine_and_reset_clears_all() {
+        let mut camera = Camera::default();
+        for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
+            camera.toggle_auto_rotate(axis);
+        }
+        assert_eq!(camera.auto_rotation_label(), "XYZ");
+        camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+        let x = camera.rot_x;
+        let y = camera.rot_y;
+        let z = camera.rot_z;
+        camera.toggle_auto_rotate(RotationAxis::Y);
+        assert_eq!(camera.auto_rotation_label(), "X-Z");
+        camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+        assert!(camera.rot_x > x);
+        assert_eq!(camera.rot_y, y);
+        assert!(camera.rot_z < z);
+        camera.reset();
+        assert!(!camera.is_auto_rotating());
+        assert_eq!([camera.rot_x, camera.rot_y, camera.rot_z], [0.0; 3]);
+    }
+
+    #[test]
+    fn auto_rotation_speed_is_independent_of_tick_frequency() {
+        let mut slow = Camera::default();
+        for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
+            slow.toggle_auto_rotate(axis);
+        }
+        let mut fast = slow.clone();
+        slow.tick_at(slow.last_tick + std::time::Duration::from_millis(60));
+        for _ in 0..3 {
+            fast.tick_at(fast.last_tick + std::time::Duration::from_millis(20));
+        }
+        for (slow, fast) in [slow.rot_x, slow.rot_y, slow.rot_z]
+            .into_iter()
+            .zip([fast.rot_x, fast.rot_y, fast.rot_z])
+        {
+            assert!((slow - fast).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn stopping_all_axes_preserves_the_current_view() {
+        let mut camera = Camera {
+            rot_x: 0.2,
+            rot_y: -0.4,
+            rot_z: 0.7,
+            zoom: 2.0,
+            pan_x: 3.0,
+            pan_y: -5.0,
+            ..Camera::default()
+        };
+        for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
+            camera.toggle_auto_rotate(axis);
+        }
+        let before = camera.clone();
+        camera.stop_auto_rotate();
+        camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+        assert!(!camera.is_auto_rotating());
+        assert_eq!(camera.auto_rotation_label(), "---");
+        assert_eq!(camera.rot_x, before.rot_x);
+        assert_eq!(camera.rot_y, before.rot_y);
+        assert_eq!(camera.rot_z, before.rot_z);
+        assert_eq!(camera.zoom, before.zoom);
+        assert_eq!(camera.pan_x, before.pan_x);
+        assert_eq!(camera.pan_y, before.pan_y);
+    }
 
     #[test]
     fn project_identity_negates_x() {
@@ -242,10 +445,12 @@ mod tests {
 
     #[test]
     fn project_respects_zoom_and_pan() {
-        let mut cam = Camera::default();
-        cam.zoom = 2.0;
-        cam.pan_x = 5.0;
-        cam.pan_y = 3.0;
+        let cam = Camera {
+            zoom: 2.0,
+            pan_x: 5.0,
+            pan_y: 3.0,
+            ..Camera::default()
+        };
         let p = cam.project(1.0, 1.0, 0.0);
         // x = -1.0 * 2.0 + 5.0 = 3.0
         assert!((p.x - 3.0).abs() < 1e-12, "expected x=3.0, got {}", p.x);
@@ -280,10 +485,12 @@ mod tests {
         // Simulate a long gap (e.g. frame skip) by creating a camera whose
         // last_tick is far in the past, then calling tick().  The rotation
         // should be clamped to MAX_DT worth of movement.
-        let mut cam = Camera::default();
-        cam.auto_rotate = true;
         // Manually set last_tick 500ms in the past (way more than MAX_DT)
-        cam.last_tick = Instant::now() - std::time::Duration::from_millis(500);
+        let mut cam = Camera {
+            auto_rotate: true,
+            last_tick: Instant::now() - std::time::Duration::from_millis(500),
+            ..Camera::default()
+        };
         cam.tick();
         // Expected rotation ≈ -AUTO_ROTATE_SPEED * MAX_DT = -0.6 * 0.066 = -0.0396
         // Without clamping it would be -0.6 * 0.5 = -0.3
@@ -300,11 +507,13 @@ mod tests {
     fn reset_tick_timer_prevents_jump() {
         // After reset_tick_timer(), the next tick() should see near-zero dt
         // and apply negligible rotation.
-        let mut cam = Camera::default();
-        cam.auto_rotate = true;
         // Set last_tick far in the past
-        cam.last_tick = Instant::now() - std::time::Duration::from_secs(2);
         // Reset timer (as the main loop does during frame skips)
+        let mut cam = Camera {
+            auto_rotate: true,
+            last_tick: Instant::now() - std::time::Duration::from_secs(2),
+            ..Camera::default()
+        };
         cam.reset_tick_timer();
         // Immediately tick — dt should be ~0
         cam.tick();
@@ -319,13 +528,15 @@ mod tests {
     fn projection_cache_matches_camera_project() {
         // ProjectionCache::project() must produce identical results to
         // Camera::project() for any rotation/zoom/pan combination.
-        let mut cam = Camera::default();
-        cam.rot_x = 0.7;
-        cam.rot_y = -1.2;
-        cam.rot_z = 0.3;
-        cam.zoom = 2.5;
-        cam.pan_x = 10.0;
-        cam.pan_y = -5.0;
+        let cam = Camera {
+            rot_x: 0.7,
+            rot_y: -1.2,
+            rot_z: 0.3,
+            zoom: 2.5,
+            pan_x: 10.0,
+            pan_y: -5.0,
+            ..Camera::default()
+        };
 
         let cache = cam.projection_cache();
         let points = [
@@ -346,10 +557,12 @@ mod tests {
     #[test]
     fn projection_cache_rotate_normal_matches() {
         // Verify rotate_normal matches the standalone rotate_normal logic.
-        let mut cam = Camera::default();
-        cam.rot_x = 0.5;
-        cam.rot_y = -0.8;
-        cam.rot_z = 1.1;
+        let cam = Camera {
+            rot_x: 0.5,
+            rot_y: -0.8,
+            rot_z: 1.1,
+            ..Camera::default()
+        };
 
         let cache = cam.projection_cache();
 
@@ -378,6 +591,68 @@ mod tests {
             assert!((result[0] - x3).abs() < 1e-12, "nx mismatch");
             assert!((result[1] - y3).abs() < 1e-12, "ny mismatch");
             assert!((result[2] - z2).abs() < 1e-12, "nz mismatch");
+        }
+    }
+}
+
+#[cfg(test)]
+mod perspective_tests {
+    use super::*;
+    #[test]
+    fn perspective_foreshortens_and_depth_is_monotonic() {
+        let mut c = Camera {
+            distance: 100.0,
+            ..Camera::default()
+        };
+        assert_eq!(c.project(5.0, 0.0, -20.0).x, c.project(5.0, 0.0, 20.0).x);
+        c.toggle_projection();
+        let near = c.project(5.0, 0.0, -20.0);
+        let far = c.project(5.0, 0.0, 20.0);
+        assert!(near.x.abs() > far.x.abs());
+        assert!(near.z < far.z);
+        assert!(!c.project(0.0, 0.0, -101.0).x.is_finite());
+        let zoom = c.zoom;
+        c.toggle_projection();
+        assert_eq!(zoom, c.zoom);
+    }
+}
+
+#[cfg(test)]
+mod rotation_control_tests {
+    use super::*;
+    #[test]
+    fn reverse_keys_reverse_an_active_axis_and_toggle_off() {
+        for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
+            let mut camera = Camera::default();
+            camera.toggle_auto_rotate(axis);
+            camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+            let forward = [camera.rot_x, camera.rot_y, camera.rot_z];
+            camera.toggle_rotation_direction(axis, -1.0);
+            assert!(camera.is_auto_rotating());
+            camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+            assert!(
+                [camera.rot_x, camera.rot_y, camera.rot_z]
+                    .iter()
+                    .all(|v| v.abs() < 1e-12)
+            );
+            assert!(forward.iter().any(|v| v.abs() > 0.0));
+            camera.toggle_rotation_direction(axis, -1.0);
+            assert!(!camera.is_auto_rotating());
+        }
+    }
+    #[test]
+    fn speed_controls_scale_elapsed_time_motion() {
+        let mut camera = Camera::default();
+        camera.toggle_auto_rotate(RotationAxis::X);
+        camera.scale_rotation_speed(0.5);
+        camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+        assert!((camera.rot_x - 0.006).abs() < 1e-12);
+        camera.scale_rotation_speed(2.0);
+        camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
+        assert!((camera.rot_x - 0.018).abs() < 1e-12);
+        for factor in [f64::NAN, f64::INFINITY, 0.0, -1.0] {
+            camera.scale_rotation_speed(factor);
+            assert_eq!(camera.rotation_speed, 0.6);
         }
     }
 }

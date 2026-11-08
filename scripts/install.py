@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Install ProteinView for this user on Linux or macOS; no administrator access."""
+
+import argparse
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from terminal_font import install_terminal_font
+
+
+def copy_atomic(source, destination, executable=False):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as handle:
+        staging = Path(handle.name)
+    try:
+        shutil.copyfile(source, staging)
+        staging.chmod(0o755 if executable else 0o644)
+        staging.replace(destination)
+    finally:
+        staging.unlink(missing_ok=True)
+
+
+def validate_terminal_setup(environ=None):
+    environ = os.environ if environ is None else environ
+    if sys.platform not in ("darwin", "linux"):
+        raise RuntimeError("Terminal setup supports macOS and Linux")
+    if any(environ.get(name) for name in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY")):
+        raise RuntimeError(
+            "Run terminal setup on the computer hosting the terminal window, outside SSH. "
+            "Keep running pv itself on the HPC."
+        )
+
+
+def setup_terminal(
+    source,
+    home=None,
+    environ=None,
+    run=subprocess.run,
+    which=shutil.which,
+    terminal_app="auto",
+):
+    """Client setup only: no viewer build, trajectory dependencies or SSH wrapper."""
+    validate_terminal_setup(environ)
+    if terminal_app == "gnome-console" and sys.platform != "linux":
+        raise RuntimeError("GNOME Console setup must run on the Linux desktop")
+    source = Path(source)
+    if sys.platform == "darwin":
+        from font_companion import install as install_companion
+
+        root, _ = install_companion(source, home=home, run=run)
+        print(
+            "Installed the Mac font companion; allow Terminal automation if requested."
+        )
+        print("Native font switching still needs verification in your Terminal.")
+        print("Status: python3 " + str(root / "bin/pv-font-companion") + " --status")
+    else:
+        from terminal_font import user_font_directory
+
+        directory = user_font_directory(home, environ)
+        font = install_terminal_font(
+            source / "assets/fonts/ProteinViewGeometry-Regular.ttf", directory
+        )
+        cache = which("fc-cache")
+        if cache:
+            result = run([cache, "-f", str(directory)], capture_output=True, text=True)
+            if result.returncode:
+                raise RuntimeError(
+                    f"Font installed at {font}, but fc-cache failed: {result.stderr.strip()}"
+                )
+        else:
+            print(
+                "fc-cache is unavailable; restart your terminal after selecting the font."
+            )
+        print(f"Installed font: {font}")
+        from gnome_console import install as install_console
+
+        try:
+            if not which("systemctl"):
+                raise RuntimeError(
+                    "GNOME Console automatic switching needs a systemd user session"
+                )
+            root, _ = install_console(source, home=home, environ=environ, run=run)
+            print("Enabled GNOME Console automatic font switching (all Console tabs).")
+            print(
+                "Status: python3 " + str(root / "bin/pv-font-companion") + " --status"
+            )
+        except RuntimeError as error:
+            if terminal_app == "gnome-console":
+                raise
+            print("GNOME Console automatic setup unavailable: " + str(error))
+            print(
+                "Select ProteinView Geometry in your terminal's font settings instead."
+            )
+    print("Continue using pv normally inside your existing HPC SSH session.")
+
+
+def setup_shell_path(directory, home=None, environ=None):
+    """Configure future interactive/login shells without changing existing lines."""
+    home = Path(home) if home is not None else Path.home()
+    environ = os.environ if environ is None else environ
+    directory = Path(directory).resolve()
+    shell = Path(environ.get("SHELL", "/bin/sh")).name
+    quoted = shlex.quote(str(directory))
+    if shell == "zsh":
+        # ZDOTDIR is allowed to be relative to the shell's home directory.
+        zdot = Path(environ.get("ZDOTDIR") or home).expanduser()
+        if not zdot.is_absolute():
+            zdot = home / zdot
+        files = [zdot / ".zshrc"]
+    elif shell == "bash":
+        login = next(
+            (
+                home / name
+                for name in (".bash_profile", ".bash_login", ".profile")
+                if (home / name).exists()
+            ),
+            home / ".profile",
+        )
+        files = [home / ".bashrc", login]
+    elif shell in ("sh", "dash", "ksh"):
+        files = [home / ".profile"]
+    else:
+        raise RuntimeError(
+            "Automatic PATH setup supports bash, zsh and POSIX shells; use --no-path-update for other shells"
+        )
+    # Quote the pattern too: spaces, wildcard characters, $, and backticks in a
+    # custom prefix must remain literal shell data.
+    pattern = shlex.quote(":" + str(directory) + ":")
+    snippet = (
+        f'case ":$PATH:" in *{pattern}*) ;; *) export PATH={quoted}:"$PATH" ;; esac'
+    )
+    for path in files:
+        text = path.read_text() if path.exists() else ""
+        if snippet not in text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a") as output:
+                output.write(
+                    ("\n" if text and not text.endswith("\n") else "")
+                    + "\n# ProteinView command\n"
+                    + snippet
+                    + "\n"
+                )
+    return files
+
+
+def setup_sync(source, prefix=None, update_path=True, home=None, environ=None):
+    """Install the optional download client without building a local viewer."""
+    home = Path(home) if home else Path.home()
+    prefix = Path(prefix) if prefix else home / ".local"
+    root = prefix / "lib/proteinview-sync/bin"
+    link = prefix / "bin/pv-sync"
+    if (link.exists() or link.is_symlink()) and (
+        not link.is_symlink() or link.resolve() != (root / "pv-sync").resolve()
+    ):
+        raise RuntimeError(str(link) + " belongs to another command")
+    for name in ("pv-sync", "pv_sync.py"):
+        copy_atomic(Path(source) / "scripts" / name, root / name, name == "pv-sync")
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if not link.is_symlink():
+        link.symlink_to(root / "pv-sync")
+    if update_path:
+        setup_shell_path(prefix / "bin", home, environ)
+    print(
+        "Installed pv-sync; configure a remote export folder and local destination with --save."
+    )
+    return link
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--sync-only",
+        action="store_true",
+        help="install only the local export downloader; no viewer build",
+    )
+    parser.add_argument("--prefix", type=Path, default=Path.home() / ".local")
+    parser.add_argument(
+        "--terminal-app",
+        choices=("auto", "gnome-console"),
+        default="auto",
+        help="require GNOME Console setup instead of falling back to manual font selection",
+    )
+    parser.add_argument(
+        "--terminal-only",
+        action="store_true",
+        help="one-time local terminal setup; no Rust build, local viewer or MDAnalysis",
+    )
+    parser.add_argument(
+        "--with-trajectories",
+        action="store_true",
+        help="install MDAnalysis into a dedicated virtual environment",
+    )
+    parser.add_argument(
+        "--with-terminal-font",
+        action="store_true",
+        help="also set up the local terminal font and supported appearance companion",
+    )
+    parser.add_argument(
+        "--with-video",
+        action="store_true",
+        help="install an optional FFmpeg binary for MP4 export",
+    )
+    short = parser.add_mutually_exclusive_group()
+    short.add_argument(
+        "--short-name", dest="short_name", action="store_true", help=argparse.SUPPRESS
+    )
+    short.add_argument(
+        "--no-short-name",
+        dest="short_name",
+        action="store_false",
+        help="omit pv if that name belongs to another command",
+    )
+    parser.set_defaults(short_name=True)
+    parser.add_argument(
+        "--no-path-update",
+        action="store_true",
+        help="leave shell startup files unchanged",
+    )
+    parser.add_argument("--python", default=sys.executable)
+    parser.add_argument(
+        "--binary",
+        type=Path,
+        help="install an existing compiled binary instead of building",
+    )
+    args = parser.parse_args(argv)
+    source = Path(__file__).resolve().parents[1]
+    if args.terminal_only or args.with_terminal_font or args.sync_only:
+        try:
+            validate_terminal_setup()
+        except RuntimeError as error:
+            parser.error(str(error))
+    if args.sync_only:
+        if (
+            args.binary
+            or args.with_trajectories
+            or args.with_video
+            or args.terminal_only
+        ):
+            parser.error("--sync-only cannot be combined with other installation modes")
+        setup_sync(source, args.prefix, not args.no_path_update)
+        return
+    if args.terminal_only:
+        if args.with_trajectories or args.with_video or args.binary:
+            parser.error(
+                "--terminal-only cannot be combined with viewer installation options"
+            )
+        if args.terminal_app == "auto":
+            setup_terminal(source)
+        else:
+            setup_terminal(source, terminal_app=args.terminal_app)
+        setup_sync(source, args.prefix, not args.no_path_update)
+        return
+    prefix = args.prefix.expanduser().resolve()
+    install = prefix / "lib/proteinview"
+    names = {
+        "proteinview-md": install / "bin/proteinview-md",
+        "proteinview": install / "bin/proteinview",
+    }
+    if args.short_name:
+        names["pv"] = install / "bin/proteinview-md"
+        existing = shutil.which("pv")
+        if existing and Path(existing).resolve() != names["pv"].resolve():
+            parser.error(
+                "pv already belongs to another command; use --no-short-name to preserve it"
+            )
+    if sys.platform == "darwin":
+        names["pv-terminal"] = install / "bin/pv-terminal"
+    for name, target in names.items():
+        link = prefix / "bin" / name
+        if (link.exists() or link.is_symlink()) and (
+            not link.is_symlink() or link.resolve() != target
+        ):
+            parser.error(
+                f"{link} already belongs to another command; choose another prefix or use --no-short-name for pv."
+            )
+    if args.binary:
+        binary = args.binary.expanduser().resolve()
+        if not binary.is_file():
+            parser.error("--binary does not exist")
+    else:
+        subprocess.run(
+            ["cargo", "build", "--release", "--locked"], cwd=source, check=True
+        )
+        metadata = json.loads(
+            subprocess.check_output(
+                ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+                cwd=source,
+                text=True,
+            )
+        )
+        binary = Path(metadata["target_directory"]) / "release/proteinview"
+    copy_atomic(binary, install / "bin/proteinview", True)
+    copy_atomic(source / "scripts/proteinview-md", install / "bin/proteinview-md", True)
+    copy_atomic(source / "scripts/pv-terminal", install / "bin/pv-terminal", True)
+    for module in (
+        "terminal_font.py",
+        "macos_terminal.py",
+        "font_companion.py",
+        "gnome_console.py",
+        "install.py",
+        "pv-font-companion",
+    ):
+        copy_atomic(
+            source / "scripts" / module,
+            install / "bin" / module,
+            module == "pv-font-companion",
+        )
+    copy_atomic(
+        source / "assets/fonts/ProteinViewGeometry-Regular.ttf",
+        install / "assets/fonts/ProteinViewGeometry-Regular.ttf",
+    )
+    if args.with_terminal_font:
+        setup_terminal(source, terminal_app=args.terminal_app)
+        # The companion handles both local and remote viewers. Retire the older
+        # local-only wrapper hook after successful setup so there is one owner.
+        (install / "use-terminal-font").unlink(missing_ok=True)
+    if args.with_trajectories or args.with_video:
+        subprocess.run([args.python, "-m", "venv", str(install / ".venv")], check=True)
+        python = install / ".venv/bin/python"
+        if args.with_trajectories:
+            subprocess.run(
+                [
+                    str(python),
+                    "-m",
+                    "pip",
+                    "install",
+                    "-r",
+                    str(source / "requirements.txt"),
+                ],
+                check=True,
+            )
+        if args.with_video:
+            subprocess.run(
+                [
+                    str(python),
+                    "-m",
+                    "pip",
+                    "install",
+                    "-r",
+                    str(source / "requirements-video.txt"),
+                ],
+                check=True,
+            )
+    (prefix / "bin").mkdir(parents=True, exist_ok=True)
+    for name, target in names.items():
+        link = prefix / "bin" / name
+        if not link.is_symlink():
+            link.symlink_to(target)
+    setup_sync(source, prefix, False)
+    if not args.no_path_update:
+        files = setup_shell_path(prefix / "bin")
+        print("Command path configured in " + ", ".join(map(str, files)))
+    command = "pv" if args.short_name else "proteinview-md"
+    print(
+        f"Installed in {install}\nOpen a new terminal, then run: {command} structure.pdb"
+    )
+    print(
+        "GIF recording is built in. MP4 uses FFmpeg on PATH or --with-video. Terminal font setup is optional; --terminal-only needs no local viewer."
+    )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"ProteinView installation failed: {error}", file=sys.stderr)
+        sys.exit(1)

@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Local appearance companion for macOS Terminal and GNOME Console SSH tabs."""
+
+import sys
+import subprocess
+from font_companion import main
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print("pv-font-companion: " + str(error), file=sys.stderr)
+        sys.exit(1)

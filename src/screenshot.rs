@@ -1,0 +1,452 @@
+//! Capture a frozen current scene at export resolution without changing the view.
+use crate::{
+    app::{App, RenderMode},
+    render::{hd, ribbon::generate_ribbon_mesh, snapshot::validate_dimensions},
+};
+use anyhow::{Context, Result, ensure};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use image::{DynamicImage, ImageFormat, RgbaImage};
+use ratatui::{
+    Frame,
+    layout::Rect,
+    style::{Color, Style},
+    widgets::{Block, Borders, Clear, Paragraph},
+};
+use std::{
+    io::BufWriter,
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
+
+pub fn export_image(
+    fb: &crate::render::framebuffer::Framebuffer,
+    background: Option<[u8; 3]>,
+    contrast: bool,
+) -> RgbaImage {
+    let mut image = fb.to_rgba_image();
+    for (i, p) in image.pixels_mut().enumerate() {
+        if !fb.depth[i].is_finite() {
+            if let Some([r, g, b]) = background {
+                *p = image::Rgba([r, g, b, 255]);
+            }
+        } else if contrast {
+            let rgb = [p[0], p[1], p[2]];
+            let low = *rgb.iter().min().unwrap();
+            let high = *rgb.iter().max().unwrap();
+            if low >= 210 && high - low <= 16 {
+                p[0] = 0;
+                p[1] = 0;
+                p[2] = 0;
+            }
+        }
+    }
+    image
+}
+struct Scene {
+    protein: crate::model::protein::Protein,
+    camera: crate::render::camera::Camera,
+    colours: crate::render::color::ColorScheme,
+    mode: crate::app::VizMode,
+    ligands: bool,
+    cell: Option<crate::periodic::BoxCorners>,
+    interactions: Vec<crate::model::interface::Interaction>,
+    render_options: hd::RenderOptions,
+    source: [f64; 2],
+    background: [u8; 3],
+}
+impl Scene {
+    fn capture(app: &App, area: Rect) -> Self {
+        let (fw, fh) = app.picker.font_size();
+        let graphics = app.render_mode == RenderMode::FullHD
+            && app.picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks
+            && fw > 0
+            && fh > 0;
+        let source = if graphics {
+            [
+                f64::from(area.width) * f64::from(fw),
+                f64::from(area.height) * f64::from(fh),
+            ]
+        } else {
+            [f64::from(area.width) * 2.0, f64::from(area.height) * 4.0]
+        };
+        Self {
+            render_options: app.render_options,
+            protein: app.protein.clone(),
+            camera: app.camera.clone(),
+            colours: app.color_scheme.clone(),
+            mode: app.viz_mode,
+            ligands: app.show_ligands,
+            cell: app.box_geometry.filter(|_| app.show_box),
+            interactions: if app.show_interface && app.show_interactions {
+                app.interface_analysis.interactions.clone()
+            } else {
+                Vec::new()
+            },
+            source,
+            background: app.appearance.background.unwrap_or([16, 24, 32]),
+        }
+    }
+    fn save(mut self, path: &Path, width: u32, height: u32, transparent: bool) -> Result<()> {
+        validate_dimensions(width, height)?;
+        ensure!(!path.exists(), "File exists; choose another name");
+        let scale = (f64::from(width) / self.source[0].max(1.0))
+            .min(f64::from(height) / self.source[1].max(1.0));
+        self.camera.zoom *= scale;
+        self.camera.pan_x *= scale;
+        self.camera.pan_y *= scale;
+        let mesh = if self.mode == crate::app::VizMode::Cartoon {
+            generate_ribbon_mesh(&self.protein, &self.colours)
+        } else {
+            Vec::new()
+        };
+        let mut fb = hd::render_hd_framebuffer(
+            &self.protein,
+            &self.camera,
+            &self.colours,
+            self.mode,
+            f64::from(width),
+            f64::from(height),
+            &mesh,
+            self.ligands,
+            &self.interactions,
+            self.render_options,
+        );
+        if let Some(corners) = self.cell {
+            crate::periodic::draw(&mut fb, &self.camera, &corners, [150, 170, 190]);
+        }
+        let image = DynamicImage::ImageRgba8(export_image(
+            &fb,
+            if transparent {
+                None
+            } else {
+                Some(self.background)
+            },
+            transparent,
+        ));
+        save_image(path, &image)
+    }
+}
+
+struct Menu {
+    path: String,
+    transparent: bool,
+    preset: usize,
+    style: crate::exports::Style,
+    message: String,
+}
+#[derive(Default)]
+pub struct Capture {
+    directory: Option<PathBuf>,
+    style: Option<crate::exports::Style>,
+    menu: Option<Menu>,
+    worker: Option<Receiver<Result<String>>>,
+}
+impl Capture {
+    pub fn new(directory: Option<PathBuf>, style: crate::exports::Style) -> Self {
+        Self {
+            directory,
+            style: Some(style),
+            ..Self::default()
+        }
+    }
+
+    pub fn open(&mut self) {
+        if self.menu.is_none() {
+            self.menu = Some(Menu {
+                path: String::new(),
+                transparent: false,
+                preset: 0,
+                style: self.style.unwrap_or(crate::exports::Style::Pixels),
+                message: String::new(),
+            });
+        }
+    }
+    pub fn poll(&mut self) -> bool {
+        let result = match self.worker.as_ref().map(Receiver::try_recv) {
+            Some(Ok(result)) => result,
+            Some(Err(TryRecvError::Disconnected)) => {
+                Err(anyhow::anyhow!("Screenshot worker stopped before saving"))
+            }
+            _ => return false,
+        };
+        self.worker = None;
+        if let Some(menu) = self.menu.as_mut() {
+            menu.message = match result {
+                Ok(s) => s,
+                Err(e) => format!("{e:#}"),
+            };
+        }
+        true
+    }
+    pub fn handle(
+        &mut self,
+        key: KeyEvent,
+        app: &App,
+        area: Rect,
+        cache: &crate::ui::viewport::TextViewportCache,
+    ) -> bool {
+        let Some(menu) = self.menu.as_mut() else {
+            return false;
+        };
+        if key.code == KeyCode::Esc {
+            self.menu = None;
+            return true;
+        }
+        if self.worker.is_some() {
+            return true;
+        }
+        match key.code {
+            KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                menu.style = menu.style.other();
+                self.style = Some(menu.style);
+            }
+            KeyCode::Tab => menu.preset = (menu.preset + 1) % 3,
+            KeyCode::Char('t') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                menu.transparent = !menu.transparent
+            }
+            KeyCode::Backspace => {
+                menu.path.pop();
+            }
+            KeyCode::Enter => {
+                let path = menu.path.trim();
+                if path.is_empty() {
+                    menu.message = "Enter a file name or full path".into();
+                    return true;
+                }
+                let expanded = match crate::exports::path(path, self.directory.as_deref()) {
+                    Ok(path) => path,
+                    Err(error) => {
+                        menu.message = error.to_string();
+                        return true;
+                    }
+                };
+                let path = if expanded.extension().is_none() {
+                    expanded.with_extension("png")
+                } else {
+                    expanded
+                };
+                if !path
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("png"))
+                {
+                    menu.message = "Use a .png file name".into();
+                    return true;
+                }
+                let (width, height) = [(1920, 1080), (2560, 1440), (3840, 2160)][menu.preset];
+                let transparent = menu.transparent;
+                if menu.style == crate::exports::Style::Viewport
+                    && u64::from(area.width) * u64::from(area.height) * 128 > 8_388_608
+                {
+                    menu.message = "Viewport exceeds the export pixel limit; resize the terminal or choose pixels".into();
+                    return true;
+                }
+                let scene = Scene::capture(app, area);
+                let viewport = if menu.style == crate::exports::Style::Viewport {
+                    if app.render_mode != RenderMode::FullHD {
+                        cache.recording_cells().map(|cells| {
+                            crate::recording::text_image(
+                                cells,
+                                app.appearance.background,
+                                transparent,
+                            )
+                        })
+                    } else {
+                        Some(
+                            render_current_pixels(
+                                app,
+                                area,
+                                u32::from(area.width) * 8,
+                                u32::from(area.height) * 16,
+                                transparent,
+                            )
+                            .into_rgba8(),
+                        )
+                    }
+                } else {
+                    None
+                };
+                let (tx, rx) = mpsc::channel();
+                self.worker = Some(rx);
+                menu.message = "Rendering PNG...".into();
+                std::thread::spawn(move || {
+                    let result = if let Some(image) = viewport {
+                        save_viewport(image, &path, width, height, transparent)
+                    } else {
+                        scene.save(&path, width, height, transparent)
+                    }
+                    .map(|()| format!("Saved {} ({width}x{height})", path.display()));
+                    let _ = tx.send(result);
+                });
+            }
+            KeyCode::Char(c)
+                if !c.is_control()
+                    && !key.modifiers.intersects(
+                        KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
+                    )
+                    && menu.path.len() < 4096 =>
+            {
+                menu.path.push(c)
+            }
+            _ => {}
+        }
+        true
+    }
+    pub fn render(&self, frame: &mut Frame) {
+        let Some(menu) = &self.menu else {
+            return;
+        };
+        let whole = frame.area();
+        let w = 100.min(whole.width);
+        let h = 13.min(whole.height);
+        if w < 20 || h < 8 {
+            return;
+        }
+        let area = Rect::new(
+            whole.x + (whole.width - w) / 2,
+            whole.y + (whole.height - h) / 2,
+            w,
+            h,
+        );
+        frame.render_widget(Clear, area);
+        let resolution = ["1920x1080", "2560x1440", "3840x2160"][menu.preset];
+        let text = format!(
+            "Current frame, camera, colours and visible species\n\nPNG path: {}_\nResolution: {resolution}  (Tab changes)\nAppearance: {} (Ctrl+R changes)\nTransparent: {}  (Ctrl+T toggles)\nWhite/light grey geometry becomes black for transparency.\n\nEnter: capture  Esc: close\n{}",
+            menu.path,
+            menu.style.label(),
+            if menu.transparent { "yes" } else { "no" },
+            menu.message
+        );
+        frame.render_widget(
+            Paragraph::new(text)
+                .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))
+                .block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .title(" High-resolution screenshot "),
+                ),
+            area,
+        );
+    }
+}
+
+fn save_image(path: &Path, image: &DynamicImage) -> Result<()> {
+    ensure!(!path.exists(), "File exists; choose another name");
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut temp =
+        tempfile::NamedTempFile::new_in(parent).context("Create PNG beside destination")?;
+    {
+        let mut writer = BufWriter::new(temp.as_file_mut());
+        image.write_to(&mut writer, ImageFormat::Png)?;
+        std::io::Write::flush(&mut writer)?;
+    }
+    temp.persist_noclobber(path)
+        .map_err(|e| e.error)
+        .context("Save PNG without overwriting an existing file")?;
+    Ok(())
+}
+fn save_viewport(
+    image: RgbaImage,
+    path: &Path,
+    width: u32,
+    height: u32,
+    transparent: bool,
+) -> Result<()> {
+    let image = DynamicImage::ImageRgba8(image)
+        .resize(width, height, image::imageops::FilterType::Nearest)
+        .into_rgba8();
+    let mut canvas = RgbaImage::from_pixel(
+        width,
+        height,
+        image::Rgba(if transparent {
+            [0, 0, 0, 0]
+        } else {
+            [16, 24, 32, 255]
+        }),
+    );
+    image::imageops::overlay(
+        &mut canvas,
+        &image,
+        i64::from((width - image.width()) / 2),
+        i64::from((height - image.height()) / 2),
+    );
+    save_image(path, &DynamicImage::ImageRgba8(canvas))
+}
+
+/// Borrow the current scene for optional pixel video capture; no topology copies.
+pub fn render_current_pixels(
+    app: &App,
+    area: Rect,
+    width: u32,
+    height: u32,
+    transparent: bool,
+) -> DynamicImage {
+    let mut camera = app.camera.clone();
+    let (fw, fh) = app.picker.font_size();
+    let graphics = app.render_mode == RenderMode::FullHD
+        && app.picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks
+        && fw > 0
+        && fh > 0;
+    let source = if graphics {
+        [
+            f64::from(area.width) * f64::from(fw),
+            f64::from(area.height) * f64::from(fh),
+        ]
+    } else {
+        [f64::from(area.width) * 2.0, f64::from(area.height) * 4.0]
+    };
+    let scale = (f64::from(width) / source[0].max(1.0)).min(f64::from(height) / source[1].max(1.0));
+    camera.zoom *= scale;
+    camera.pan_x *= scale;
+    camera.pan_y *= scale;
+    let interactions = if app.show_interface && app.show_interactions {
+        app.interface_analysis.interactions.as_slice()
+    } else {
+        &[]
+    };
+    let mut fb = hd::render_hd_framebuffer(
+        &app.protein,
+        &camera,
+        &app.color_scheme,
+        app.viz_mode,
+        f64::from(width),
+        f64::from(height),
+        &app.mesh_cache,
+        app.show_ligands,
+        interactions,
+        app.render_options,
+    );
+    if let Some(corners) = app.box_geometry.filter(|_| app.show_box) {
+        crate::periodic::draw(&mut fb, &camera, &corners, [150, 170, 190]);
+    }
+    DynamicImage::ImageRgba8(export_image(
+        &fb,
+        if transparent {
+            None
+        } else {
+            Some(app.appearance.background.unwrap_or([16, 24, 32]))
+        },
+        transparent,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn transparent_export_keeps_black_geometry_and_recolours_white_without_erasing_colours() {
+        let mut fb = crate::render::framebuffer::Framebuffer::new(4, 1);
+        fb.color = vec![[255, 255, 255], [0, 0, 0], [220, 30, 90], [0, 0, 0]];
+        fb.depth = vec![0.0, 0.0, 0.0, f32::INFINITY];
+        let image = export_image(&fb, None, true);
+        assert_eq!(image.get_pixel(0, 0).0, [0, 0, 0, 255]);
+        assert_eq!(image.get_pixel(1, 0).0, [0, 0, 0, 255]);
+        assert_eq!(image.get_pixel(2, 0).0, [220, 30, 90, 255]);
+        assert_eq!(image.get_pixel(3, 0)[3], 0);
+        let opaque = export_image(&fb, Some([20, 40, 60]), false);
+        assert_eq!(opaque.get_pixel(3, 0).0, [20, 40, 60, 255]);
+        assert_eq!(opaque.get_pixel(0, 0).0, [255, 255, 255, 255]);
+    }
+}

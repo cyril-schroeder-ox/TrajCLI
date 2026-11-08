@@ -12,7 +12,7 @@ pub fn covalent_radius(element: &str) -> f64 {
     let e = element.trim();
     match e {
         // Period 1
-        "H" | "h" => 0.31,
+        "H" | "h" | "D" | "d" | "T" | "t" => 0.31,
         "He" | "HE" | "he" => 0.28,
         // Period 2
         "Li" | "LI" | "li" => 1.28,

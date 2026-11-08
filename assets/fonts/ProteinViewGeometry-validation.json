@@ -1,0 +1,16 @@
+{
+  "font": "ProteinViewGeometry-Regular.ttf",
+  "source_font": null,
+  "construction": "circles and rectangles; text uses a geometric 5x7 grid",
+  "ascii_glyphs": 95,
+  "braille_patterns": 256,
+  "octant_patterns": 256,
+  "monospace_advance": 600,
+  "units_per_em": 1000,
+  "ascent": 900,
+  "descent": -300,
+  "line_gap": 0,
+  "vertical_dot_pitch": 300,
+  "font_version": "1.001",
+  "rasterized_subcell_checks_passed": 4096
+}

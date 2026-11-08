@@ -2,7 +2,7 @@ use std::sync::mpsc;
 
 use ratatui_image::picker::Picker;
 
-use crate::model::interface::{InterfaceAnalysis, analyze_binding_pockets, analyze_interface};
+use crate::model::interface::{InterfaceAnalysis, analyze_scene};
 use crate::model::protein::Protein;
 use crate::model::selection::ResidueColorOverrides;
 use crate::render::camera::Camera;
@@ -42,8 +42,14 @@ impl VizMode {
 /// Rendering mode for the 3D viewport
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RenderMode {
+    /// Colored ASCII density characters, no Braille glyphs.
+    Ascii,
     /// Braille dots - highest text-mode spatial resolution, monochrome per cell
     Braille,
+    /// Solid 2x4 octants; requires a font supporting Unicode 16 octants.
+    Octant,
+    /// Solid Unicode quadrants, without Braille's gaps between dot rows.
+    Blocks,
     /// HD-quality colored braille via software rasterizer (Lambert shading,
     /// z-buffer, depth fog).  Fast everywhere including SSH.
     HalfBlock,
@@ -54,7 +60,10 @@ pub enum RenderMode {
 impl RenderMode {
     pub fn name(&self) -> &str {
         match self {
+            Self::Ascii => "ASCII",
             Self::Braille => "Braille",
+            Self::Octant => "Octant",
+            Self::Blocks => "Blocks",
             Self::HalfBlock => "HD",
             Self::FullHD => "FullHD",
         }
@@ -91,6 +100,7 @@ impl ConnectionType {
 /// Configuration bundle for [`App::new`], replacing individual parameters
 /// to avoid too_many_arguments.
 pub struct AppConfig {
+    pub analysis_box: Option<crate::periodic::BoxCorners>,
     pub render_mode: RenderMode,
     pub viz_mode: VizMode,
     pub user_explicit_mode: bool,
@@ -100,7 +110,18 @@ pub struct AppConfig {
 
 /// Main application state
 pub struct App {
+    pub render_options: crate::render::hd::RenderOptions,
     pub protein: Protein,
+    pub appearance: crate::appearance::Appearance,
+    pub box_geometry: Option<crate::periodic::BoxCorners>,
+    pub show_box: bool,
+    pub follow_center: bool,
+    pub trajectory_mode: bool,
+    pub analysis_error: Option<String>,
+    pub interface_requested: bool,
+    interactions_requested: bool,
+    analysis_cell: Option<crate::periodic::Cell>,
+    pub secondary_dirty: bool,
     pub camera: Camera,
     pub color_scheme: ColorScheme,
     pub viz_mode: VizMode,
@@ -117,6 +138,8 @@ pub struct App {
     /// Cached ribbon mesh — regenerated only when color scheme changes.
     pub mesh_cache: Vec<RibbonTriangle>,
     mesh_dirty: bool,
+    mesh_lod: Option<crate::render::ribbon::RibbonLod>,
+    pub full_detail: bool,
     /// ratatui-image protocol picker for Sixel/Kitty/iTerm2 graphics.
     pub picker: Picker,
     /// Detected connection type (local vs SSH).
@@ -139,7 +162,7 @@ pub struct App {
     /// background thread at startup and completes before the user needs it.
     /// If the user requests interface mode before computation completes,
     /// the toggle is a no-op until the next frame.
-    interface_computed: bool,
+    pub(crate) interface_computed: bool,
     /// Receiver for background interface analysis (large structures only).
     interface_rx: Option<mpsc::Receiver<InterfaceAnalysis>>,
     /// Cached result of `total_residues > LARGE_STRUCTURE_THRESHOLD`, set once
@@ -154,15 +177,19 @@ impl App {
         term_cols: u16,
         term_rows: u16,
         picker: Picker,
+        trajectory_mode: bool,
     ) -> Self {
         let AppConfig {
+            analysis_box,
             render_mode,
             viz_mode,
             user_explicit_mode,
             color_override,
             residue_colors,
         } = config;
-        protein.center();
+        if !trajectory_mode {
+            protein.center();
+        }
         // If user explicitly requested pLDDT via CLI, trust that even if
         // the heuristic disagrees.
         let has_plddt = protein.has_plddt() || color_override == Some(ColorSchemeType::Plddt);
@@ -187,12 +214,12 @@ impl App {
                 };
                 0.9 * px_w.min(px_h) / (2.0 * radius)
             }
-            RenderMode::HalfBlock => {
+            RenderMode::Ascii | RenderMode::Blocks | RenderMode::HalfBlock => {
                 let px_w = vp_cols * 2.0;
                 let px_h = vp_rows * 4.0;
                 0.9 * px_w.min(px_h) / (2.0 * radius)
             }
-            RenderMode::Braille => {
+            RenderMode::Braille | RenderMode::Octant => {
                 let px_w = vp_cols * 2.0;
                 let px_h = vp_rows * 4.0;
                 0.9 * px_w.min(px_h) / (2.0 * radius)
@@ -202,17 +229,21 @@ impl App {
         camera.zoom = auto_zoom;
 
         let is_large = total_residues > LARGE_STRUCTURE_THRESHOLD;
+        let validation = analysis_box
+            .as_ref()
+            .map(crate::periodic::Cell::from_corners)
+            .transpose();
+        let analysis_error = validation.as_ref().err().map(ToString::to_string);
+        let analysis_cell = validation.ok().flatten();
 
         // For large structures, start interface analysis on a background thread
         // so it's ready by the time the user presses 'f'.
-        let interface_rx = if is_large {
+        let interface_rx = if is_large && !trajectory_mode && analysis_error.is_none() {
             let bg_protein = protein.clone();
+            let bg_cell = analysis_cell.clone();
             let (tx, rx) = mpsc::channel();
             std::thread::spawn(move || {
-                let mut ia = analyze_interface(&bg_protein, 4.5);
-                if !bg_protein.ligands.is_empty() {
-                    ia.binding_pockets = Some(analyze_binding_pockets(&bg_protein, 4.5));
-                }
+                let ia = analyze_scene(&bg_protein, 4.5, bg_cell.as_ref());
                 let _ = tx.send(ia);
             });
             // Interface analysis is running in the background — it'll be ready
@@ -222,23 +253,21 @@ impl App {
             None
         };
 
-        let (interface_analysis, interface_computed) = if is_large {
-            let empty = InterfaceAnalysis {
-                contacts: Vec::new(),
-                interface_residues: std::collections::HashSet::new(),
-                chain_interface_counts: vec![0; protein.chains.len()],
-                total_interface_residues: 0,
-                binding_pockets: None,
-                interactions: Vec::new(),
+        let (interface_analysis, interface_computed) =
+            if is_large || trajectory_mode || analysis_error.is_some() {
+                let empty = InterfaceAnalysis {
+                    contacts: Vec::new(),
+                    interface_residues: std::collections::HashSet::new(),
+                    chain_interface_counts: vec![0; protein.chains.len()],
+                    total_interface_residues: 0,
+                    binding_pockets: None,
+                    interactions: Vec::new(),
+                };
+                (empty, false)
+            } else {
+                let ia = analyze_scene(&protein, 4.5, analysis_cell.as_ref());
+                (ia, true)
             };
-            (empty, false)
-        } else {
-            let mut ia = analyze_interface(&protein, 4.5);
-            if !protein.ligands.is_empty() {
-                ia.binding_pockets = Some(analyze_binding_pockets(&protein, 4.5));
-            }
-            (ia, true)
-        };
 
         // For large structures, default to Backbone mode for instant
         // interactivity — but only if the user didn't explicitly choose a mode.
@@ -248,7 +277,11 @@ impl App {
             viz_mode
         };
 
-        let initial_scheme = color_override.unwrap_or(ColorSchemeType::Structure);
+        let initial_scheme = color_override.unwrap_or(if has_plddt {
+            ColorSchemeType::Plddt
+        } else {
+            ColorSchemeType::Structure
+        });
         let color_scheme = ColorScheme::new(initial_scheme, total_residues)
             .with_residue_colors(residue_colors.clone());
         // Only build ribbon mesh eagerly if we're actually in Cartoon mode.
@@ -262,7 +295,18 @@ impl App {
         let connection_type = ConnectionType::detect();
 
         Self {
+            render_options: Default::default(),
+            appearance: crate::appearance::Appearance::default(),
+            box_geometry: analysis_box,
+            show_box: false,
+            follow_center: false,
             protein,
+            trajectory_mode,
+            analysis_cell,
+            analysis_error,
+            interface_requested: false,
+            interactions_requested: false,
+            secondary_dirty: false,
             camera,
             color_scheme,
             viz_mode,
@@ -277,6 +321,8 @@ impl App {
             has_plddt,
             mesh_cache,
             mesh_dirty,
+            mesh_lod: None,
+            full_detail: false,
             picker,
             connection_type,
             ssh_hd_warning: false,
@@ -290,6 +336,78 @@ impl App {
         }
     }
 
+    pub fn set_appearance_color(
+        &mut self,
+        target: &crate::appearance::Target,
+        color: Option<[u8; 3]>,
+    ) {
+        let previous = self.appearance.revision;
+        self.appearance.set(target, color);
+        if self.appearance.revision != previous {
+            self.color_scheme = self
+                .color_scheme
+                .clone()
+                .with_entity_colors(self.appearance.entities.clone());
+            self.mesh_dirty = true;
+        }
+    }
+
+    pub fn replace_visible_atoms(&mut self, mut protein: Protein) {
+        protein.name = self.protein.name.clone();
+        self.has_plddt |= protein.has_plddt();
+        self.protein = protein;
+        self.current_chain = self
+            .current_chain
+            .min(self.protein.chains.len().saturating_sub(1));
+        let scheme = if self.color_scheme.scheme_type == ColorSchemeType::Interface {
+            self.saved_color_scheme_type
+        } else {
+            self.color_scheme.scheme_type
+        };
+        self.color_scheme = ColorScheme::new(scheme, self.protein.residue_count())
+            .with_residue_colors(self.residue_colors.clone())
+            .with_entity_colors(self.appearance.entities.clone())
+            .with_chain_palette(self.color_scheme.chain_palette());
+        self.follow_center = false;
+        self.show_ligands = true;
+        self.invalidate_trajectory_caches();
+    }
+
+    pub fn invalidate_trajectory_caches(&mut self) {
+        self.interface_requested = false;
+        self.interactions_requested = false;
+        if self.show_interface {
+            self.toggle_interface();
+        }
+        self.secondary_dirty = true;
+        self.mesh_dirty = true;
+        self.mesh_cache.clear();
+        // Dropping the receiver prevents an old frame's background result from
+        // replacing the current frame. Static Cartesian contacts are not PBC-safe.
+        self.interface_rx = None;
+        self.interface_computed = false;
+        self.show_interface = false;
+        self.show_interactions = false;
+        self.interface_analysis.contacts.clear();
+        self.interface_analysis.interface_residues.clear();
+        self.interface_analysis.chain_interface_counts.fill(0);
+        self.interface_analysis.total_interface_residues = 0;
+        self.interface_analysis.binding_pockets = None;
+        self.interface_analysis.interactions.clear();
+    }
+
+    pub fn cycle_chain_palette(&mut self) {
+        let palette = self.color_scheme.chain_palette() + 1;
+        self.show_interface = false;
+        self.show_interactions = false;
+        self.saved_color_scheme_type = ColorSchemeType::Chain;
+        self.color_scheme = ColorScheme::new(ColorSchemeType::Chain, self.protein.residue_count())
+            .with_residue_colors(self.residue_colors.clone())
+            .with_entity_colors(self.appearance.entities.clone())
+            .with_chain_palette(palette);
+        self.mesh_dirty = true;
+    }
+
     pub fn cycle_color(&mut self) {
         if self.show_interface {
             // While interface mode is active, cycle the saved scheme so the
@@ -298,15 +416,50 @@ impl App {
         } else {
             let next = self.color_scheme.scheme_type.next(self.has_plddt);
             self.color_scheme = ColorScheme::new(next, self.protein.residue_count())
-                .with_residue_colors(self.residue_colors.clone());
+                .with_residue_colors(self.residue_colors.clone())
+                .with_entity_colors(self.appearance.entities.clone())
+                .with_chain_palette(self.color_scheme.chain_palette());
             self.mesh_dirty = true;
         }
     }
 
     /// Poll the background interface analysis thread (non-blocking).
     /// Called each frame so results are absorbed as soon as they're ready.
+    /// Analyse a frozen current frame off the UI thread. The caller pauses
+    /// trajectory playback first; frame/selection changes discard this receiver.
+    pub fn request_interface(&mut self, interactions: bool) {
+        if self.analysis_error.is_some() {
+            return;
+        }
+        if self.show_interface {
+            if interactions {
+                self.toggle_interactions();
+            } else {
+                self.toggle_interface();
+            }
+            return;
+        }
+        if self.interface_requested {
+            self.interface_requested = false;
+            return;
+        }
+        self.interface_requested = true;
+        self.interactions_requested = interactions;
+        if !self.interface_computed && self.interface_rx.is_none() {
+            let protein = self.protein.clone();
+            let cell = self.analysis_cell.clone();
+            let (tx, rx) = mpsc::channel();
+            self.interface_rx = Some(rx);
+            std::thread::spawn(move || {
+                let _ = tx.send(analyze_scene(&protein, 4.5, cell.as_ref()));
+            });
+        }
+        self.poll_background_interface();
+    }
+
     pub fn poll_background_interface(&mut self) {
         if self.interface_computed {
+            self.activate_requested_interface();
             return;
         }
         if let Some(rx) = &self.interface_rx {
@@ -323,14 +476,21 @@ impl App {
                     // Background thread panicked or dropped the sender.
                     // Drop the rx and fall back to synchronous computation.
                     self.interface_rx = None;
-                    let mut ia = analyze_interface(&self.protein, 4.5);
-                    if !self.protein.ligands.is_empty() {
-                        ia.binding_pockets = Some(analyze_binding_pockets(&self.protein, 4.5));
-                    }
+                    let ia = analyze_scene(&self.protein, 4.5, self.analysis_cell.as_ref());
                     self.interface_analysis = ia;
                     self.interface_computed = true;
                 }
             }
+        }
+        self.activate_requested_interface();
+    }
+
+    fn activate_requested_interface(&mut self) {
+        if self.interface_computed && self.interface_requested {
+            self.interface_requested = false;
+            self.toggle_interface();
+            self.show_interactions = self.show_interface && self.interactions_requested;
+            self.interactions_requested = false;
         }
     }
 
@@ -345,11 +505,38 @@ impl App {
             &self.interface_analysis,
             &self.protein,
         )
-        .with_residue_colors(self.residue_colors.clone());
+        .with_residue_colors(self.residue_colors.clone())
+        .with_entity_colors(self.appearance.entities.clone())
+        .with_chain_palette(self.color_scheme.chain_palette());
         self.mesh_dirty = true;
     }
 
+    pub fn set_periodic_box(&mut self, corners: Option<crate::periodic::BoxCorners>) {
+        if self.box_geometry == corners {
+            return;
+        }
+        self.box_geometry = corners;
+        match corners
+            .as_ref()
+            .map(crate::periodic::Cell::from_corners)
+            .transpose()
+        {
+            Ok(cell) => {
+                self.analysis_cell = cell;
+                self.analysis_error = None;
+            }
+            Err(error) => {
+                self.analysis_cell = None;
+                self.analysis_error = Some(error.to_string());
+            }
+        }
+        self.invalidate_trajectory_caches();
+    }
+
     pub fn toggle_interface(&mut self) {
+        if self.analysis_error.is_some() {
+            return;
+        }
         self.show_interface = !self.show_interface;
         if self.show_interface {
             // Check if background analysis is ready, otherwise compute synchronously.
@@ -381,10 +568,7 @@ impl App {
                 }
                 // If we still don't have it (no rx, or disconnected), compute synchronously.
                 if !self.interface_computed {
-                    let mut ia = analyze_interface(&self.protein, 4.5);
-                    if !self.protein.ligands.is_empty() {
-                        ia.binding_pockets = Some(analyze_binding_pockets(&self.protein, 4.5));
-                    }
+                    let ia = analyze_scene(&self.protein, 4.5, self.analysis_cell.as_ref());
                     self.interface_analysis = ia;
                     self.interface_computed = true;
                 }
@@ -397,7 +581,9 @@ impl App {
             // Restore the user's saved color scheme instead of hardcoding Structure
             self.color_scheme =
                 ColorScheme::new(self.saved_color_scheme_type, self.protein.residue_count())
-                    .with_residue_colors(self.residue_colors.clone());
+                    .with_residue_colors(self.residue_colors.clone())
+                    .with_entity_colors(self.appearance.entities.clone())
+                    .with_chain_palette(self.color_scheme.chain_palette());
             self.mesh_dirty = true;
         }
     }
@@ -414,8 +600,19 @@ impl App {
 
     /// Get the cached ribbon mesh, regenerating if dirty.
     pub fn ribbon_mesh(&mut self) -> &[RibbonTriangle] {
-        if self.mesh_dirty {
-            self.mesh_cache = generate_ribbon_mesh(&self.protein, &self.color_scheme);
+        let lod = if self.full_detail || self.render_mode == RenderMode::FullHD {
+            crate::render::ribbon::RibbonLod::for_residue_count(self.protein.residue_count())
+        } else {
+            crate::render::ribbon::RibbonLod::for_text(self.camera.zoom)
+        };
+        if self.mesh_dirty || self.mesh_lod != Some(lod) {
+            crate::render::ribbon::generate_ribbon_mesh_with_lod(
+                &self.protein,
+                &self.color_scheme,
+                lod,
+                &mut self.mesh_cache,
+            );
+            self.mesh_lod = Some(lod);
             self.mesh_dirty = false;
         }
         &self.mesh_cache
@@ -451,7 +648,7 @@ impl App {
     /// Used to trigger half-resolution rendering in FullHD mode for smoother
     /// frame rates on large structures.
     pub fn is_interacting(&self) -> bool {
-        self.camera.auto_rotate
+        self.camera.is_auto_rotating()
     }
 
     pub fn tick(&mut self) {
@@ -472,11 +669,40 @@ impl App {
         self.mesh_dirty = true;
     }
 
+    pub fn update_geometry_center(&mut self) {
+        self.camera.target = crate::periodic::geometry_center(&self.protein, self.show_ligands);
+        self.camera.pan_x = 0.0;
+        self.camera.pan_y = 0.0;
+    }
+    fn scene_radius(&self) -> f64 {
+        let center = self.camera.target;
+        let points = crate::periodic::visible_points(&self.protein, self.show_ligands).chain(
+            self.box_geometry
+                .iter()
+                .filter(|_| self.show_box)
+                .flat_map(|b| b.iter().copied()),
+        );
+        points
+            .map(|p| {
+                p.iter()
+                    .zip(center)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f64>()
+                    .sqrt()
+            })
+            .fold(1.0, f64::max)
+    }
+    pub fn fit_current_scene(&mut self, cols: u16, rows: u16) {
+        self.update_geometry_center();
+        self.camera.distance = (self.scene_radius() * 3.0).max(10.0);
+        self.recalculate_zoom(cols, rows);
+    }
+
     /// Recalculate the zoom factor based on current render mode and terminal size.
     /// Call this after changing `render_mode` so the protein fills the viewport
     /// correctly for the new framebuffer dimensions.
     pub fn recalculate_zoom(&mut self, term_cols: u16, term_rows: u16) {
-        let radius = self.protein.bounding_radius().max(1.0);
+        let radius = self.scene_radius();
         let vp_rows = term_rows.saturating_sub(4) as f64;
         let vp_cols = term_cols as f64;
         let (font_w, font_h) = self.picker.font_size();
@@ -493,31 +719,52 @@ impl App {
                     (vp_cols * 2.0, vp_rows * 4.0)
                 }
             }
-            RenderMode::HalfBlock => (vp_cols * 2.0, vp_rows * 4.0),
-            RenderMode::Braille => (vp_cols * 2.0, vp_rows * 4.0),
+            RenderMode::Ascii | RenderMode::Blocks | RenderMode::HalfBlock => {
+                (vp_cols * 2.0, vp_rows * 4.0)
+            }
+            RenderMode::Braille | RenderMode::Octant => (vp_cols * 2.0, vp_rows * 4.0),
         };
         self.camera.zoom = 0.9 * px_w.min(px_h) / (2.0 * radius);
     }
 
-    /// Cycle lower render tiers: Braille -> HalfBlock -> Braille.
+    /// Cycle text renderers: ASCII -> Braille -> blocks -> shaded text -> ASCII.
     /// From FullHD, steps down to HalfBlock (next lower tier).
     /// Bound to `m`.
     pub fn toggle_hd(&mut self, term_cols: u16, term_rows: u16) {
+        let zoom = self.camera.zoom;
+        let old_fit = if self.render_mode == RenderMode::FullHD {
+            self.recalculate_zoom(term_cols, term_rows);
+            let fit = self.camera.zoom;
+            self.camera.zoom = zoom;
+            Some(fit)
+        } else {
+            None
+        };
         self.render_mode = match self.render_mode {
-            RenderMode::Braille => RenderMode::HalfBlock,
-            RenderMode::HalfBlock => RenderMode::Braille,
+            RenderMode::Ascii => RenderMode::Braille,
+            RenderMode::Braille => RenderMode::Blocks,
+            RenderMode::Octant => RenderMode::Blocks,
+            RenderMode::Blocks => RenderMode::HalfBlock,
+            RenderMode::HalfBlock => RenderMode::Ascii,
             RenderMode::FullHD => RenderMode::HalfBlock,
         };
         // Dismiss any stale SSH warning (no longer in FullHD)
         self.ssh_hd_warning = false;
         self.ssh_hd_warning_frames = 0;
         self.needs_clear = true;
-        self.recalculate_zoom(term_cols, term_rows);
+        if let Some(old_fit) = old_fit {
+            self.recalculate_zoom(term_cols, term_rows);
+            self.camera.zoom *= zoom / old_fit.max(1e-12);
+        }
     }
 
     /// Upgrade to FullHD (Sixel/Kitty) or back to HalfBlock.
     /// Bound to `M` (Shift+M).  Warns when entering FullHD over SSH.
     pub fn toggle_fullhd(&mut self, term_cols: u16, term_rows: u16) {
+        let zoom = self.camera.zoom;
+        self.recalculate_zoom(term_cols, term_rows);
+        let old_fit = self.camera.zoom;
+        self.camera.zoom = zoom;
         self.render_mode = match self.render_mode {
             RenderMode::FullHD => RenderMode::HalfBlock,
             _ => RenderMode::FullHD,
@@ -535,5 +782,41 @@ impl App {
         }
 
         self.recalculate_zoom(term_cols, term_rows);
+        self.camera.zoom *= zoom / old_fit.max(1e-12);
+    }
+}
+
+#[cfg(test)]
+mod camera_preservation_tests {
+    use super::*;
+    #[test]
+    fn text_modes_and_representations_preserve_user_camera() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Ascii,
+                viz_mode: VizMode::Cartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            120,
+            40,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        app.camera.zoom *= 2.7;
+        app.camera.pan_x = 7.0;
+        app.camera.rot_y = 0.8;
+        let camera = app.camera.clone();
+        for _ in 0..6 {
+            app.toggle_hd(120, 40);
+            app.cycle_viz_mode();
+            assert_eq!(app.camera.zoom, camera.zoom);
+            assert_eq!(app.camera.pan_x, camera.pan_x);
+            assert_eq!(app.camera.rot_y, camera.rot_y);
+        }
     }
 }

@@ -1,0 +1,47 @@
+{
+  "scope": "synthetic component benchmarks, not end-to-end terminal fps",
+  "forest": [
+    {
+      "atoms": 8192,
+      "fragments": 128,
+      "fragment_loop_ms": 1.7514158971607685,
+      "batched_ms": 0.6581249181181192,
+      "speedup": 2.6612210675275283,
+      "coordinates_equivalent": true
+    },
+    {
+      "atoms": 65536,
+      "fragments": 1024,
+      "fragment_loop_ms": 13.62866593990475,
+      "batched_ms": 4.919499973766506,
+      "speedup": 2.7703356057689468,
+      "coordinates_equivalent": true
+    }
+  ],
+  "coordinate_encoding": [
+    {
+      "atoms": 1000,
+      "json_ms": 0.6949580274522305,
+      "binary_ms": 0.001625041477382183,
+      "json_bytes": 60870,
+      "binary_bytes": 12000,
+      "byte_reduction": 5.0725
+    },
+    {
+      "atoms": 10000,
+      "json_ms": 6.968542002141476,
+      "binary_ms": 0.005917041562497616,
+      "json_bytes": 608972,
+      "binary_bytes": 120000,
+      "byte_reduction": 5.074766666666667
+    },
+    {
+      "atoms": 100000,
+      "json_ms": 70.66729199141264,
+      "binary_ms": 0.06358395330607891,
+      "json_bytes": 6089930,
+      "binary_bytes": 1200000,
+      "byte_reduction": 5.074941666666667
+    }
+  ]
+}

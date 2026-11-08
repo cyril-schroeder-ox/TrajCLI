@@ -1,0 +1,129 @@
+# Automatic terminal font
+
+Keep working directly on the HPC:
+
+```sh
+pv YOUR_INPUT
+```
+
+A small helper on the computer displaying the terminal temporarily selects the
+bundled geometric font for Braille/octants. Trajectory access, selections, PBC
+and rendering stay on the HPC. No new SSH connection or per-run wrapper is needed.
+
+## One-time setup
+
+From a Git checkout **on the computer displaying the terminal**, outside SSH:
+
+```sh
+git clone https://github.com/cyril-schroeder-ox/ProteinView-MD.git
+cd ProteinView-MD
+python3 scripts/install.py --terminal-only
+```
+
+An existing checkout only needs updating before running the Python command.
+This installs no local viewer, Rust toolchain, MDAnalysis or video tools. A full
+viewer installation can include the helper with `--with-terminal-font`.
+The HPC viewer must be 0.6.1 or newer to publish the title signal.
+
+Paste the Python command, rather than a script's contents. An interactive zsh
+session can interpret the `!` in a pasted `#!/bin/sh` as history expansion.
+On macOS, `scripts/enable-terminal-font.command` is also a double-click option.
+
+## macOS Terminal
+
+Setup installs the font in `~/Library/Fonts` and starts a user LaunchAgent.
+Allow Terminal automation if macOS asks. The helper changes the selected tab's
+font and restores its exact previous font/size when you exit, switch renderers
+or leave that tab. It never changes the default profile; a shared-profile change
+is rejected and rolled back. Manual font changes take precedence.
+
+```sh
+python3 "$HOME/Library/Application Support/ProteinView/terminal-helper/bin/pv-font-companion" --status
+python3 "$HOME/Library/Application Support/ProteinView/terminal-helper/bin/pv-font-companion" --stop
+```
+
+`--stop` restores managed tabs and stops this login's helper. To disable future
+starts, remove `~/Library/LaunchAgents/org.proteinview.font-companion.plist` after
+stopping. The font stays installed. Diagnostics are in
+`~/Library/Application Support/ProteinView/terminal-helper/companion.log`.
+
+Tests cover installation, title detection, multiple windows, manual overrides,
+timeouts and recovery. Native font switching needs Terminal Automation permission;
+script compilation and a running helper alone do not verify a successful change.
+
+## GNOME Console (Linux)
+
+This means **Console (`kgx`)**, rather than the separate GNOME Terminal app.
+The same setup command installs the font, refreshes Fontconfig and starts the
+GNOME Console helper when its desktop APIs are available. To require automatic
+setup and report missing dependencies as an error:
+
+```sh
+python3 scripts/install.py --terminal-only --terminal-app gnome-console
+```
+
+Requires a native GNOME Console installation exposing `custom-font` and
+`use-system-font`, system Python with PyGObject and the AT-SPI 2/Pango introspection
+bindings, and a running systemd user session. These desktop libraries may need
+installing if your distribution omits the Python bindings. The installer itself
+uses no package manager and requires no root access. It checks APIs rather than
+distro names. Flatpak-only installations and other terminal apps are not covered
+by automatic switching.
+
+Console exposes [one application-wide font setting](https://github.com/GNOME/console/blob/main/data/org.gnome.Console.gschema.xml.in).
+**All Console tabs/windows temporarily use the geometric font** while a selected
+viewer tab has an advancing title. The helper preserves the previous custom font,
+size and system-font preference, including whether each setting was unset.
+It restores them after the last visible viewer ends or changes renderer. It does
+not modify GNOME's desktop-wide monospace font or settings in other terminal apps.
+A deliberate font preference change suspends automatic switching until the viewer
+titles disappear.
+
+Window names are read through [GNOME AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/method.Accessible.get_name.html),
+which avoids X11-only window tools and GNOME Shell extensions. The helper reads
+only top-level windows belonging to the local `kgx` executable. It never requests
+terminal text, command history or widget text. The desktop accessibility bridge
+must expose Console's window names; disabled accessibility bridges cannot be
+bypassed. No accessibility/security settings are silently changed.
+
+```sh
+systemctl --user status proteinview-font-companion.service
+journalctl --user -u proteinview-font-companion.service
+systemctl --user stop proteinview-font-companion.service
+systemctl --user disable --now proteinview-font-companion.service
+```
+
+Paths follow XDG standards: helper files under `$XDG_DATA_HOME/proteinview`,
+settings journal under `$XDG_STATE_HOME/proteinview`, and the user service under
+`$XDG_CONFIG_HOME/systemd/user`. Defaults are `~/.local/share`, `~/.local/state`
+and `~/.config`. The font is installed in `$XDG_DATA_HOME/fonts/ProteinView`.
+Empty/relative XDG values use the standard fallback.
+
+**Validation:** automated tests cover leases, multiple windows, preference
+restoration, manual overrides, crash recovery and service installation. The
+backend follows the upstream Console schema and AT-SPI API. A live GNOME desktop
+was unavailable for this round, so native Console switching on X11/Wayland remains
+to be checked; headless Linux tests do not establish that result.
+
+## Other terminals and troubleshooting
+
+On an unsupported desktop, setup installs the font and explains manual selection.
+Choose **ProteinView Geometry** in that terminal's font preferences. This depends
+on the terminal application, rather than the Linux distro. Supported Kitty/Sixel
+pixel graphics provide another font-independent option.
+
+The viewer publishes a renderer/runtime title once per second, even when paused.
+The helper waits for a clock advance before switching; frozen titles release the
+font after six seconds. A stale title must advance again before reacquisition.
+Normal exit restores the preceding title. `--no-terminal-title` disables the signal.
+
+If switching does not happen, check helper status/permissions and whether the
+window title changes during `pv`. Custom title overrides, tmux and screen may
+suppress the signal and require their own title-forwarding configuration. Never
+install the helper on a headless HPC login node: it cannot control your local font.
+
+Helpers have no network listener. Remote titles can request only the fixed bundled
+font, never a command, path or arbitrary font. Original settings are journalled
+before changes so a restarted helper can restore them after a crash. Neither the
+Mac nor GNOME helper reads molecular data. Text GIF/MP4 exports include the glyph
+atlas directly and need no installed font.

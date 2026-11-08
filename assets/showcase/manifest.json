@@ -1,0 +1,106 @@
+{
+  "version": "proteinview 0.6.2",
+  "captures": [
+    {
+      "file": "braille.png",
+      "structure": "4HHB.pdb",
+      "render": "braille",
+      "representation": "cartoon",
+      "color": "chain",
+      "camera_keys": "lllljj",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "octant.png",
+      "structure": "4HHB.pdb",
+      "render": "octant",
+      "representation": "cartoon",
+      "color": "chain",
+      "camera_keys": "lllljj",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "blocks.png",
+      "structure": "4HHB.pdb",
+      "render": "blocks",
+      "representation": "cartoon",
+      "color": "chain",
+      "camera_keys": "lllljj",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "ascii.png",
+      "structure": "4HHB.pdb",
+      "render": "ascii",
+      "representation": "cartoon",
+      "color": "chain",
+      "camera_keys": "lllljj",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "halfblock.png",
+      "structure": "4HHB.pdb",
+      "render": "halfblock",
+      "representation": "cartoon",
+      "color": "chain",
+      "camera_keys": "lllljj",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "colours.png",
+      "structure": "4HHB.pdb",
+      "keys": "E",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "selections.png",
+      "structure": "4HHB.pdb",
+      "keys": "G",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "help.png",
+      "structure": "1UBQ.pdb",
+      "keys": "?",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "periodic-box.png",
+      "structure": "1UBQ.pdb",
+      "keys": "BO",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "interactions.png",
+      "structure": "1ZVH.cif",
+      "keys": "fI",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "nucleosome.png",
+      "structure": "1AOI.pdb",
+      "options": [
+        "--color",
+        "chain"
+      ],
+      "capture": "headless FullHD PNG"
+    },
+    {
+      "file": "plddt.png",
+      "structure": "AF3_TNFa.pdb",
+      "options": [
+        "--color",
+        "plddt"
+      ],
+      "capture": "headless FullHD PNG"
+    },
+    {
+      "file": "transparent.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-transparent"
+      ],
+      "capture": "headless FullHD PNG"
+    }
+  ]
+}

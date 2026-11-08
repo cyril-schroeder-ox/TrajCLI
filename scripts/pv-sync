@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Download finished ProteinView exports to this computer."""
+
+import sys
+
+from pv_sync import main
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)
+    except (OSError, ValueError) as error:
+        print("pv-sync: " + str(error), file=sys.stderr)
+        sys.exit(1)

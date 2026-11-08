@@ -1,0 +1,969 @@
+"""Cluster-local trajectory worker. stdout is strictly NDJSON; no network APIs.
+
+Coordinates and boxes are converted by MDAnalysis from native XTC nm to A once.
+The protocol carries only the selected coordinates over a local anonymous pipe.
+"""
+
+import argparse
+from collections import OrderedDict
+import contextlib
+import fcntl
+import hashlib
+import os
+import re
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import json
+import sys
+
+import MDAnalysis as mda
+import numpy as np
+from MDAnalysis.lib.distances import capped_distance, distance_array, minimize_vectors
+from MDAnalysis.lib.mdamath import make_whole
+
+
+def emit(value):
+    print(json.dumps(value, allow_nan=False, separators=(",", ":")), flush=True)
+
+
+def rotation(mobile, reference):
+    """Proper row-vector Kabsch rotation; reject underdetermined fits."""
+    x = mobile - mobile.mean(axis=0)
+    y = reference - reference.mean(axis=0)
+    if len(x) < 3 or np.linalg.matrix_rank(x, tol=1e-5) < 2:
+        raise ValueError("Alignment needs at least three non-collinear atoms")
+    u, _, vt = np.linalg.svd(x.T @ y)
+    correction = np.eye(3)
+    correction[2, 2] = np.linalg.det(u @ vt)
+    return u @ correction @ vt
+
+
+def pair_blocks(a, b, max_pairs=2_000_000):
+    """Bound temporary dense/pair arrays independently of either group size."""
+    columns = min(len(b), 16384)
+    rows = max(1, min(len(a), max_pairs // max(1, columns)))
+    for i in range(0, len(a), rows):
+        for j in range(0, len(b), max(1, columns)):
+            yield i, j, a[i : i + rows], b[j : j + columns]
+
+
+def closest_pair(a, b, box):
+    best = (float("inf"), 0, 0)
+    # Search local periodic neighbours before considering an exhaustive matrix.
+    # Any nonempty search contains the true global minimum inside that radius.
+    limit = min(box[:3]) * 0.3 if box is not None else 20.0
+    radius = min(4.5, limit)
+    while radius > 0 and radius <= limit:
+        for i, j, aa, bb in pair_blocks(a, b):
+            pairs, distances = capped_distance(
+                aa, bb, max_cutoff=radius, box=box, return_distances=True
+            )
+            if len(distances):
+                k = int(distances.argmin())
+                if distances[k] < best[0]:
+                    best = (
+                        float(distances[k]),
+                        i + int(pairs[k, 0]),
+                        j + int(pairs[k, 1]),
+                    )
+        if np.isfinite(best[0]):
+            return best
+        radius *= 2
+    # Exact, bounded-memory fallback for widely separated/small systems.
+    for start, column, aa, bb in pair_blocks(a, b):
+        distances = distance_array(aa, bb, box=box)
+        i, j = np.unravel_index(np.argmin(distances), distances.shape)
+        if distances[i, j] < best[0]:
+            best = (float(distances[i, j]), start + int(i), column + int(j))
+    return best
+
+
+class BondTree:
+    """Cache connectivity once; unwrap via MIC bond vectors and pointer doubling.
+
+    Root image equals the first topology atom's stored image, just as make_whole.
+    A spanning tree is sufficient for a finite, connected bonded molecule.
+    """
+
+    def __init__(self, fragment):
+        self.fragment = fragment
+        self.bonds = fragment.bonds.indices
+        local = {int(index): i for i, index in enumerate(fragment.indices)}
+        adjacency = [[] for _ in fragment]
+        for a, b in self.bonds:
+            i, j = local[int(a)], local[int(b)]
+            adjacency[i].append(j)
+            adjacency[j].append(i)
+        parent = np.full(len(fragment), -1, dtype=np.intp)
+        parent[0] = 0
+        queue = [0]
+        for i in queue:
+            for j in adjacency[i]:
+                if parent[j] == -1:
+                    parent[j] = i
+                    queue.append(j)
+        if np.any(parent < 0):
+            raise ValueError("Disconnected bonded fragment")
+        self.parent = parent
+        self.ancestors = []
+        ancestor = parent
+        while np.any(ancestor != 0):
+            self.ancestors.append(ancestor)
+            ancestor = ancestor[ancestor]
+
+    def whole(self, dimensions):
+        if len(self.fragment) == 1:
+            return
+        raw = self.fragment.positions.astype(np.float64)
+        summed = minimize_vectors(raw - raw[self.parent], dimensions)
+        for ancestor in self.ancestors:
+            summed = summed + summed[ancestor]
+        self.fragment.positions = summed + raw[0]
+
+
+class BondForest:
+    """Batch all fragments in one contiguous array: no per-molecule frame loop."""
+
+    def __init__(self, universe, trees):
+        self.starts = np.cumsum([0] + [len(t.fragment) for t in trees])[:-1]
+        self.counts = np.array([len(t.fragment) for t in trees], dtype=np.intp)
+        self.atoms = universe.atoms[np.concatenate([t.fragment.indices for t in trees])]
+        self.group = np.repeat(np.arange(len(trees)), self.counts)
+        self.roots = np.repeat(self.starts, self.counts)
+        parent = np.concatenate(
+            [t.parent + start for t, start in zip(trees, self.starts)]
+        )
+        self.parent = parent
+        self.ancestors = []
+        while np.any(parent != self.roots):
+            self.ancestors.append(parent)
+            parent = parent[parent]
+
+    def whole(self, dimensions):
+        raw = self.atoms.positions.astype(np.float64)
+        summed = minimize_vectors(raw - raw[self.parent], dimensions)
+        for ancestor in self.ancestors:
+            summed = summed + summed[ancestor]
+        # MDAnalysis stores coordinates as float32; COM accumulation stays float64.
+        coordinates = (summed + raw[self.roots]).astype(np.float32)
+        self.atoms.positions = coordinates
+        return (
+            np.add.reduceat(coordinates.astype(np.float64), self.starts, axis=0)
+            / self.counts[:, None]
+        )
+
+
+def selection_expression(expression):
+    """Expand 'within DIST [Å|A|nm] of (...)'; unqualified lengths are Å.
+
+    Include the reference itself, matching geometric 'within' semantics. Keep
+    MDAnalysis around unchanged (it excludes reference atoms). No eval or shell.
+    """
+    pattern = re.compile(
+        r"\bwithin\s+([+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?)\s*(angstroms?|Å|A|nm)?\s*(?:of\s+)?",
+        re.IGNORECASE,
+    )
+    match = pattern.search(expression)
+    if match is None:
+        return expression
+    distance = float(match.group(1))
+    if (match.group(2) or "").lower() == "nm":
+        distance *= 10
+    if not np.isfinite(distance) or distance <= 0:
+        raise ValueError(
+            "within requires a positive finite distance (Å by default; nm accepted)"
+        )
+    start = match.end()
+    if start >= len(expression):
+        raise ValueError("Use within 5 of (protein), with a reference selection")
+    if expression[start] == "(":
+        depth = 1
+        end = start + 1
+        while end < len(expression) and depth:
+            depth += (expression[end] == "(") - (expression[end] == ")")
+            end += 1
+        if depth:
+            raise ValueError("Unbalanced within reference parentheses")
+        reference = expression[start + 1 : end - 1]
+    else:
+        reference = expression[start:]
+        end = len(expression)
+    reference = selection_expression(reference.strip())
+    if not reference:
+        raise ValueError("within needs a reference selection")
+    replacement = f"((around {distance:.12g} ({reference})) or ({reference}))"
+    return selection_expression(
+        expression[: match.start()] + replacement + expression[end:]
+    )
+
+
+class Reader:
+    def __init__(
+        self,
+        topology,
+        trajectory,
+        selection="protein or nucleic",
+        fit=None,
+        pbc="continuous",
+        group_a=None,
+        group_b=None,
+        cutoff=4.5,
+        image_reference=None,
+        water_cache=True,
+        ions_cutoff=None,
+        ions_around=None,
+        origin=None,
+        reference=None,
+        native_chains=False,
+        static_scene=False,
+    ):
+        # No guessed bonds: bonded connectivity must come from the topology.
+        self.u = mda.Universe(topology, trajectory, convert_units=True, to_guess=())
+        if self.u.atoms.n_atoms != self.u.trajectory.n_atoms:
+            raise ValueError("Topology/trajectory atom counts differ")
+        self.config = dict(
+            topology=topology,
+            trajectory=trajectory,
+            fit=fit,
+            pbc=pbc,
+            group_a=group_a,
+            group_b=group_b,
+            cutoff=cutoff,
+            image_reference=image_reference,
+            water_cache=water_cache,
+            ions_cutoff=ions_cutoff,
+            ions_around=ions_around,
+            native_chains=native_chains,
+            static_scene=static_scene,
+        )
+        self.native_chains = native_chains
+        self.original_u = self.u
+        self.selection_text = selection
+        self.original_count = len(self.u.atoms)
+        self.original_indices = np.arange(self.original_count)
+        self.original_name = str(self.u.filename)
+        self.original_segments = [
+            dict(
+                segid=s.segid,
+                atoms=len(s.atoms),
+                first_index=int(s.atoms.indices[0]) + 1,
+                last_index=int(s.atoms.indices[-1]) + 1,
+            )
+            for s in self.u.segments
+            if len(s.atoms)
+        ]
+        self.cache_path = None
+        self._validate_spatial_query(selection)
+        self.selected = self.u.select_atoms(
+            selection_expression(selection), periodic=True
+        )
+        if not len(self.selected):
+            raise ValueError("Empty rendering selection")
+        self.fit = self.u.select_atoms(fit) if fit else None
+        if self.fit is not None and len(self.fit) < 3:
+            raise ValueError("Empty/too small alignment selection")
+        if bool(group_a) != bool(group_b):
+            raise ValueError("Supply both contact selections")
+        self.a = self.u.select_atoms(group_a) if group_a else None
+        self.b = self.u.select_atoms(group_b) if group_b else None
+        if self.a is not None:
+            if not len(self.a) or not len(self.b):
+                raise ValueError("Empty contact selection")
+            if np.intersect1d(self.a.indices, self.b.indices).size:
+                raise ValueError("Contact selections must be disjoint")
+        if not np.isfinite(cutoff) or cutoff <= 0:
+            raise ValueError("Contact cutoff must be positive (angstroms)")
+        self.cutoff = cutoff
+        self.pbc = pbc
+        self.image = self.u.select_atoms(image_reference) if image_reference else None
+        if self.image is not None and (not len(self.image) or pbc == "none"):
+            raise ValueError("Initial image reference requires atoms and PBC")
+        self.ions_cutoff = ions_cutoff
+        self.ion_candidates = None
+        self.ions = None
+        self.ion_reference = None
+        if ions_cutoff is not None:
+            if not np.isfinite(ions_cutoff) or ions_cutoff <= 0:
+                raise ValueError("Ion cutoff must be positive, in angstroms")
+            candidates = self.u.select_atoms("not (protein or nucleic or water)")
+            single = (
+                np.bincount(self.u.atoms.resindices, minlength=len(self.u.residues))
+                == 1
+            )
+            self.ion_candidates = candidates[single[candidates.resindices]]
+            self.ions = self.ion_candidates - self.selected
+            self.ion_reference = (
+                self.u.select_atoms(ions_around) if ions_around else self.selected
+            )
+            if not len(self.ion_reference):
+                raise ValueError("Empty nearby-ion reference")
+        # Include full bonded fragments even if hydrogens/atoms are hidden.
+        required = self.selected
+        for group in (self.fit, self.a, self.b, self.image, self.ion_reference):
+            if group is not None:
+                required = required | group
+        self.catalog = self._catalog()
+        self.atom_records = self._atom_metadata()
+        if water_cache:
+            self._strip_water(topology, trajectory, required)
+            required = self.selected
+            for group in (self.fit, self.a, self.b, self.image, self.ion_reference):
+                if group is not None:
+                    required = required | group
+        self.fragments = list(required.fragments) if pbc != "none" else []
+        self.trees = [BondTree(fragment) for fragment in self.fragments]
+        # Compare the cached reconstruction to MDAnalysis on the first frame.
+        # Fail closed on an unsupported topology/image configuration.
+        if self.trees:
+            for tree in self.trees:
+                fragment = tree.fragment
+                if len(fragment) < 2:
+                    continue
+                raw = fragment.positions.copy()
+                make_whole(fragment, inplace=True)
+                whole_reference = fragment.positions.copy()
+                fragment.positions = raw
+                tree.whole(self.u.trajectory.ts.dimensions)
+                if not np.allclose(
+                    fragment.positions, whole_reference, atol=0.02, rtol=0
+                ):
+                    raise ValueError(
+                        "Cached whole-molecule reconstruction disagrees with reference"
+                    )
+                fragment.positions = raw
+        self.forest = BondForest(self.u, self.trees) if self.trees else None
+        self.previous = None
+        self.current = -1
+        self.checkpoints = {}  # Compact per-fragment fractional COMs, not frames.
+        self.history = (
+            OrderedDict()
+        )  # Exact image states enable O(1)-frame reverse seeks.
+        self.history_limit = 48 * 1024**2
+        self.checkpoint_limit = 16 * 1024**2
+        self.reference = (
+            None
+            if reference is None
+            else np.asarray(reference, dtype=np.float64).copy()
+        )
+        self.origin = (
+            None if origin is None else np.asarray(origin, dtype=np.float64).copy()
+        )
+        self.frame(0)
+
+    def _strip_water(self, topology, trajectory, required):
+        # Resolve selections on the ORIGINAL topology. Never reinterpret an index
+        # selection after stripping, and never remove explicitly requested waters.
+        nonwater = self.u.select_atoms("not water")
+        # Explicit solvent requests retain original streaming, never silently drop
+        # requested atoms. Otherwise cache only selection dependencies, not every
+        # hidden lipid/solute in a large simulation.
+        water_mask = np.ones(len(self.u.atoms), dtype=bool)
+        water_mask[nonwater.indices] = False
+        if water_mask[required.indices].any():
+            return
+        dependencies = required.indices
+        if self.pbc != "none":
+            dependencies = np.concatenate([f.indices for f in required.fragments])
+        if self.ions is not None and len(self.ions):
+            dependencies = np.concatenate([dependencies, self.ions.indices])
+        dependencies = np.unique(dependencies)
+        if water_mask[dependencies].any():
+            return
+        keep = self.u.atoms[dependencies]
+        if len(keep) == len(self.u.atoms) or not len(keep):
+            return
+        lookup = np.full(len(self.u.atoms), -1, dtype=np.int64)
+        lookup[keep.indices] = np.arange(len(keep))
+        identity = []
+        for filename in (topology, trajectory):
+            path = Path(filename).resolve()
+            stat = path.stat()
+            identity.append(
+                [str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns]
+            )
+        key = hashlib.sha256(
+            json.dumps(
+                ["pv-water-v1", mda.__version__, identity, keep.indices.tolist()]
+            ).encode()
+        ).hexdigest()
+        directory = Path(trajectory).resolve().parent / ".proteinview-cache"
+        cache = directory / (key + ".xtc")
+        frames = len(self.u.trajectory)
+        try:
+            directory.mkdir(exist_ok=True)
+            with (directory / (key + ".lock")).open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                valid = False
+                if cache.is_file():
+                    try:
+                        with mda.coordinates.XTC.XTCReader(str(cache)) as check:
+                            valid = check.n_atoms == len(keep) and len(check) == frames
+                            if valid:
+                                check[-1]
+                    except (OSError, ValueError, EOFError):
+                        pass
+                if not valid:
+                    print(
+                        f"ProteinView: preparing selection cache ({len(keep)}/{len(self.u.atoms)} atoms); original files preserved",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    fd, temporary = tempfile.mkstemp(suffix=".xtc", dir=directory)
+                    os.close(fd)
+                    try:
+                        with mda.Writer(temporary, len(keep), precision=6) as writer:
+                            for _ in self.u.trajectory:
+                                writer.write(keep)
+                        # Refuse a cache generated while either source changed.
+                        for path, size, mtime, ctime in identity:
+                            stat = Path(path).stat()
+                            if (stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns) != (
+                                size,
+                                mtime,
+                                ctime,
+                            ):
+                                raise ValueError(
+                                    "Source changed during water-cache creation"
+                                )
+                        os.replace(temporary, cache)
+                    finally:
+                        if os.path.exists(temporary):
+                            os.unlink(temporary)
+            reduced = mda.Merge(keep)
+            reduced.load_new(str(cache))
+            # Rebind all groups through the original-to-cache lookup.
+            for name in (
+                "selected",
+                "fit",
+                "a",
+                "b",
+                "image",
+                "ions",
+                "ion_candidates",
+                "ion_reference",
+            ):
+                group = getattr(self, name)
+                if group is not None:
+                    setattr(self, name, reduced.atoms[lookup[group.indices]])
+            self.original_indices = keep.indices.copy()
+            self.u = reduced
+            self.cache_path = str(cache)
+            print(
+                f"ProteinView: using selection cache ({len(keep)}/{self.original_count} atoms)",
+                file=sys.stderr,
+                flush=True,
+            )
+        except OSError as error:
+            print(
+                f"ProteinView: cache unavailable ({error}); streaming original XTC",
+                file=sys.stderr,
+                flush=True,
+            )
+        finally:
+            self.u.trajectory[0]
+
+    def _atom_metadata(self, group=None, original=False):
+        group = self.selected if group is None else group
+        universe = group.universe
+        kind = np.zeros(len(universe.atoms), dtype=np.uint8)
+        kind[universe.select_atoms("protein").indices] = 1
+        kind[universe.select_atoms("nucleic").indices] = 2
+        atoms = []
+        for atom in group:
+            # TPR segids/molecule numbers, never inferred PDB chain A/B labels.
+            chain = str(getattr(atom, "chainID", "") or atom.segid or "system")
+            molecule = int(getattr(atom, "molnum", atom.segindex))
+            atoms.append(
+                dict(
+                    index=int(
+                        atom.index if original else self.original_indices[atom.index]
+                    ),
+                    name=atom.name,
+                    element=str(
+                        getattr(atom, "element", "")
+                        or ("H" if atom.mass < 2.1 else atom.name[0])
+                    ),
+                    chain=chain if self.native_chains else f"{chain}:{molecule}",
+                    b_factor=float(getattr(atom, "tempfactor", 0.0)),
+                    insertion_code=str(getattr(atom, "icode", "")).strip() or None,
+                    residue=int(atom.resindex),
+                    resid=int(atom.resid),
+                    resname=atom.resname,
+                    kind=(
+                        "nucleic"
+                        if kind[atom.index] == 2
+                        else "protein"
+                        if kind[atom.index] == 1
+                        else "ligand"
+                    ),
+                )
+            )
+        return atoms
+
+    def _validate_spatial_query(self, expression):
+        """MD distance selections must never silently fall back to Cartesian."""
+        spatial = re.search(
+            r"\b(within|around|sphzone|sphlayer|cyzone|cylayer|point)\b", expression
+        )
+        if not spatial:
+            return
+        ts = self.original_u.trajectory.ts
+        dimensions = ts.dimensions
+        if dimensions is None:
+            if not self.config["static_scene"]:
+                raise ValueError(
+                    "Spatial trajectory selections require a valid periodic cell"
+                )
+            return
+        lattice = ts.triclinic_dimensions
+        if (
+            not np.isfinite(dimensions).all()
+            or np.any(dimensions[:3] <= 0)
+            or lattice is None
+            or not np.isfinite(lattice).all()
+            or np.linalg.det(lattice) <= 1e-6
+        ):
+            raise ValueError("Spatial selections require a valid periodic cell")
+
+    def _catalog(self):
+        u = self.original_u
+        groups = []
+
+        def add(label, expression):
+            atoms = u.select_atoms(expression, periodic=True)
+            if len(atoms):
+                groups.append((label, expression, atoms.indices.copy()))
+
+        for label, expr in [
+            ("Protein", "protein"),
+            ("Nucleic acids", "nucleic"),
+            ("Water", "water"),
+        ]:
+            add(label, expr)
+        for attribute, label in [
+            ("chainIDs", "Chain"),
+            ("segids", "Segment"),
+            ("moltypes", "Molecule type"),
+        ]:
+            values = getattr(u.atoms, attribute, None)
+            if values is None:
+                continue
+            keyword = {"chainIDs": "chainID", "segids": "segid", "moltypes": "moltype"}[
+                attribute
+            ]
+            for value in sorted(set(str(v) for v in values if str(v).strip())):
+                # Selection strings are data parsed by MDAnalysis, never shell/code.
+                if all(c.isalnum() or c in "_.:+-*" for c in value):
+                    add(f"{label} {value}", f"{keyword} {value}")
+        nonpolymer = u.select_atoms("not (protein or nucleic or water)")
+        for value in sorted(set(str(v) for v in nonpolymer.resnames)):
+            if all(c.isalnum() or c in "_.:+-*" for c in value):
+                add(f"Species {value}", f"resname {value}")
+        return groups
+
+    def reselect(self, expression, mode, target, aligned=True):
+        if mode not in ("replace", "add", "remove", "toggle"):
+            raise ValueError("Unknown selection mode")
+        if len(expression) > 65536:
+            raise ValueError("Selection is too long")
+        # Queries always use original topology indices and the requested frame's
+        # periodic cell, including atoms omitted by the current coordinate cache.
+        u = self.original_u
+        if u is not self.u:
+            u.trajectory[int(target)]
+        dimensions = u.trajectory.ts.dimensions
+        if self.pbc != "none" and (
+            dimensions is None or not np.isfinite(dimensions).all()
+        ):
+            raise ValueError("Periodic selections require a valid frame cell")
+        self._validate_spatial_query(expression)
+        matched = u.select_atoms(
+            selection_expression(expression), periodic=True
+        ).indices
+        current = self.original_indices[self.selected.indices]
+        if mode == "toggle":
+            mode = "remove" if np.isin(matched, current).all() else "add"
+        indices = (
+            matched
+            if mode == "replace"
+            else np.union1d(current, matched)
+            if mode == "add"
+            else np.setdiff1d(current, matched)
+        )
+        indices = np.asarray(indices, dtype=np.intp)
+        lookup = {int(index): i for i, index in enumerate(self.original_indices)}
+        if all(int(index) in lookup for index in indices):
+            old = (
+                self.selected,
+                self.atom_records,
+                self.selection_text,
+                self.ions,
+                self.ion_reference,
+            )
+            try:
+                self.selected = self.u.atoms[[lookup[int(index)] for index in indices]]
+                self.atom_records = self._atom_metadata(u.atoms[indices], original=True)
+                self.selection_text = expression
+                if self.ion_candidates is not None:
+                    self.ions = self.ion_candidates - self.selected
+                if (
+                    self.config["ions_around"] is None
+                    and self.ion_reference is not None
+                ):
+                    self.ion_reference = self.selected
+                return self, self.frame(target, aligned, arrays=True)
+            except Exception:
+                (
+                    self.selected,
+                    self.atom_records,
+                    self.selection_text,
+                    self.ions,
+                    self.ion_reference,
+                ) = old
+                raise
+        # Expanding beyond a cached subset is transactional: reconstruct from
+        # frame zero with the SAME origin, fit reference and initial image anchor.
+        selection = "index " + " ".join(str(int(i)) for i in indices)
+        candidate = Reader(
+            selection=selection,
+            origin=self.origin,
+            reference=self.reference,
+            **self.config,
+        )
+        candidate.selection_text = expression
+        frame = candidate.frame(target, aligned, arrays=True)
+        return candidate, frame
+
+    def metadata(self):
+        return dict(
+            type="topology",
+            protocol=1,
+            units="angstrom",
+            time_units="ps",
+            name=self.original_name,
+            atom_count=self.original_count,
+            decoded_atoms=len(self.u.atoms),
+            water_cache=self.cache_path,
+            frames=len(self.u.trajectory),
+            atoms=self.atom_records,
+            pbc=self.pbc,
+            alignment=self.fit is not None,
+            mapping="XTC order equals supplied full topology order; XTC has no atom identities",
+            segments=self.original_segments,
+            selection=self.selection_text,
+            catalog=[
+                dict(
+                    label=g[0],
+                    expression=g[1],
+                    count=len(g[2]),
+                    selected=int(
+                        np.isin(
+                            g[2], self.original_indices[self.selected.indices]
+                        ).sum()
+                    ),
+                )
+                for g in self.catalog
+            ],
+        )
+
+    def _whole(self, ts):
+        if ts.dimensions is None or not np.isfinite(ts.dimensions).all():
+            raise ValueError(
+                "Missing or invalid periodic box; use --pbc none explicitly"
+            )
+        box = ts.triclinic_dimensions.astype(np.float64)
+        if np.linalg.det(box) <= 1e-6:
+            raise ValueError("Singular periodic box")
+        inverse = np.linalg.inv(box)
+        centers = (
+            self.forest.whole(ts.dimensions) @ inverse
+            if self.forest
+            else np.empty((0, 3))
+        )
+        if self.pbc == "continuous" and self.previous is not None:
+            # Fractional-coordinate no-jump (triclinic and variable boxes).
+            # Evaluate EVERY saved frame, including frames skipped by the UI.
+            shifts = -np.round(centers - self.previous)
+            if self.forest:
+                self.forest.atoms.positions += (shifts @ box)[self.forest.group]
+            centers += shifts
+        elif ts.frame == 0 and self.image is not None:
+            image_indices = set(self.image.indices.tolist())
+            anchor = self.image.positions.copy()
+            for k, fragment in enumerate(self.fragments):
+                if image_indices.intersection(fragment.indices.tolist()):
+                    continue
+                _, i, j = closest_pair(fragment.positions, anchor, ts.dimensions)
+                delta = fragment.positions[i] - anchor[j]
+                shift = minimize_vectors(delta[None, :], ts.dimensions)[0] - delta
+                fragment.positions += shift
+                centers[k] += shift @ inverse
+        self.previous = centers
+
+    def frame(self, target, aligned=True, arrays=False):
+        target = int(target)
+        if not 0 <= target < len(self.u.trajectory):
+            raise ValueError("Frame out of range")
+        if self.pbc == "continuous":
+            # Restore a preceding checkpoint on backward/repeated seeks, then
+            # replay. Results are independent of seek order; coordinates remain
+            # bounded to one frame in memory. Re-reading strips old transforms.
+            known = self.history.get(target)
+            if known is not None:
+                # Reconstruct this raw frame directly into its recorded periodic
+                # image; no replay of the previous 100-frame checkpoint block.
+                self.previous = known.copy()
+                self.current = target - 1
+            elif target <= self.current:
+                available = [i for i in self.checkpoints if i < target]
+                base = max(available, default=-1)
+                self.previous = self.checkpoints[base].copy() if base >= 0 else None
+                self.current = base
+            for index in range(self.current + 1, target + 1):
+                ts = self.u.trajectory[index]
+                self._whole(ts)
+                self.current = index
+                # Count entry overhead too: zero-fragment states have nbytes=0.
+                state_bytes = self.previous.nbytes + 256
+                if state_bytes <= self.history_limit:
+                    self.history[index] = self.previous.copy()
+                    self.history.move_to_end(index)
+                while len(self.history) * state_bytes > self.history_limit:
+                    self.history.popitem(last=False)
+                if index % 100 == 0:
+                    # Bound index memory even for millions of fragments/frames.
+                    if state_bytes <= self.checkpoint_limit:
+                        self.checkpoints[index] = self.previous.copy()
+                        while (
+                            len(self.checkpoints) * state_bytes > self.checkpoint_limit
+                        ):
+                            candidates = [
+                                k for k in self.checkpoints if k != 0
+                            ] or list(self.checkpoints)
+                            del self.checkpoints[min(candidates)]
+        else:
+            ts = self.u.trajectory[target]
+            self.previous = None
+            if self.pbc == "whole":
+                self._whole(ts)
+            self.current = target
+        ts = self.u.trajectory.ts
+        if not np.isfinite(self.u.atoms.positions).all():
+            raise ValueError("Non-finite trajectory coordinates")
+        coords = self.selected.positions.astype(np.float64)
+        if self.origin is None:
+            self.origin = coords.mean(axis=0)
+        if self.fit is not None and self.reference is None:
+            self.reference = self.fit.positions.astype(np.float64) - self.origin
+            rotation(self.reference, self.reference)
+        coords -= self.origin
+        transform = None
+        if self.fit is not None and aligned:
+            mobile = self.fit.positions.astype(np.float64) - self.origin
+            transform = (
+                mobile.mean(axis=0),
+                rotation(mobile, self.reference),
+                self.reference.mean(axis=0),
+            )
+            coords = (coords - transform[0]) @ transform[1] + transform[2]
+        display_box = None
+        if ts.dimensions is not None:
+            lattice = ts.triclinic_dimensions
+            if (
+                lattice is not None
+                and np.isfinite(lattice).all()
+                and np.linalg.det(lattice) > 1e-6
+            ):
+                corners = np.array(
+                    [[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)],
+                    dtype=np.float64,
+                ) @ lattice.astype(np.float64)
+                corners -= self.origin
+                if transform is not None:
+                    corners = (corners - transform[0]) @ transform[1] + transform[2]
+                display_box = corners.tolist()
+        nearby_ions = []
+        if self.ions is not None and len(self.ions):
+            reference = self.ion_reference.positions
+            box = ts.dimensions
+            nearest = {}
+            for start, column, ions, refs in pair_blocks(
+                self.ions.positions, reference
+            ):
+                pairs, distances = capped_distance(
+                    ions,
+                    refs,
+                    max_cutoff=self.ions_cutoff,
+                    box=box,
+                    return_distances=True,
+                )
+                if not len(distances):
+                    continue
+                minima = np.full(len(ions), np.inf)
+                np.minimum.at(minima, pairs[:, 0], distances)
+                candidates = np.flatnonzero(distances == minima[pairs[:, 0]])
+                _, first = np.unique(pairs[candidates, 0], return_index=True)
+                for pair in candidates[first]:
+                    i, j = int(pairs[pair, 0]) + start, int(pairs[pair, 1]) + column
+                    value = (float(distances[pair]), j)
+                    if i not in nearest or value < nearest[i]:
+                        nearest[i] = value
+            for i, (_, j) in sorted(nearest.items()):
+                atom = self.ions[i]
+                delta = atom.position - reference[j]
+                if box is not None:
+                    delta = minimize_vectors(delta[None, :], box)[0]
+                position = (reference[j] + delta).astype(np.float64) - self.origin
+                if transform is not None:
+                    position = (position - transform[0]) @ transform[1] + transform[2]
+                nearby_ions.append(
+                    dict(
+                        index=int(self.original_indices[atom.index]),
+                        name=atom.name,
+                        element=str(getattr(atom, "element", "") or atom.name),
+                        resname=atom.resname,
+                        resid=int(atom.resid),
+                        position=position.tolist(),
+                    )
+                )
+        metrics = None
+        if self.a is not None:
+            box = ts.dimensions
+            if box is None:
+                raise ValueError("Contact metrics require a periodic box")
+            a, b = self.a.positions, self.b.positions
+            count, minimum = 0, float("inf")
+            # Bound returned pair arrays for very large groups. Nearby-pair
+            # distances already contain the global minimum whenever contacts
+            # exist, so never compute a second full pair-distance matrix.
+            for _, _, aa, bb in pair_blocks(a, b):
+                pairs, distances = capped_distance(
+                    aa, bb, max_cutoff=self.cutoff, box=box, return_distances=True
+                )
+                count += len(pairs)
+                if len(distances):
+                    minimum = min(minimum, float(distances.min()))
+            if not count:
+                minimum, _, _ = closest_pair(a, b, box)
+            metrics = dict(
+                pairs=int(count), cutoff_angstrom=self.cutoff, minimum_angstrom=minimum
+            )
+        return dict(
+            type="frame",
+            frame=target,
+            time_ps=float(ts.time),
+            box=ts.dimensions.tolist() if ts.dimensions is not None else None,
+            positions=coords if arrays else coords.tolist(),
+            metrics=metrics,
+            ions=nearby_ions,
+            display_box=display_box,
+            aligned=self.fit is not None and aligned,
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("topology")
+    parser.add_argument("trajectory")
+    parser.add_argument("--binary", action="store_true")
+    parser.add_argument("--origin", type=json.loads)
+    parser.add_argument("--native-chains", action="store_true")
+    parser.add_argument("--ions-cutoff", type=float)
+    parser.add_argument("--ions-around")
+    parser.add_argument("--no-water-cache", action="store_true")
+    parser.add_argument("--select", default="protein or nucleic")
+    parser.add_argument("--fit")
+    parser.add_argument(
+        "--pbc", choices=("continuous", "whole", "none"), default="continuous"
+    )
+    parser.add_argument("--group-a")
+    parser.add_argument("--group-b")
+    parser.add_argument("--cutoff", type=float, default=4.5)
+    parser.add_argument("--image-reference")
+    args = parser.parse_args()
+    with contextlib.ExitStack() as resources:
+        trajectory = args.trajectory
+        if trajectory == "-" and Path(args.topology).suffix.lower() != ".tpr":
+            trajectory = args.topology
+        elif trajectory == "-":
+            directory = resources.enter_context(
+                tempfile.TemporaryDirectory(prefix="proteinview-tpr-")
+            )
+            trajectory = str(Path(directory) / "topology.pdb")
+            gmx = os.environ.get("PROTEINVIEW_GMX") or shutil.which("gmx")
+            if not gmx:
+                candidate = Path.home() / "software/gromacs-2026.3/bin/gmx"
+                if candidate.is_file():
+                    gmx = str(candidate)
+            if not gmx:
+                raise ValueError(
+                    "Static TPR requires GROMACS: activate it or set PROTEINVIEW_GMX"
+                )
+            subprocess.run(
+                [gmx, "editconf", "-f", args.topology, "-o", trajectory],
+                stdin=subprocess.DEVNULL,
+                stdout=sys.stderr,
+                check=True,
+            )
+        reader = Reader(
+            args.topology,
+            trajectory,
+            args.select,
+            args.fit,
+            args.pbc,
+            args.group_a,
+            args.group_b,
+            args.cutoff,
+            args.image_reference,
+            water_cache=not args.no_water_cache,
+            ions_cutoff=args.ions_cutoff,
+            ions_around=args.ions_around,
+            origin=args.origin,
+            native_chains=args.native_chains,
+            static_scene=args.trajectory == "-",
+        )
+        serve(reader, args.binary)
+
+
+def serve(reader, binary=False):
+    emit(reader.metadata())
+    for line in sys.stdin:
+        request = json.loads(line)
+        try:
+            if "selection" in request:
+                updated, frame = reader.reselect(
+                    request["selection"],
+                    request.get("mode", "replace"),
+                    request["frame"],
+                    request.get("aligned", True),
+                )
+                reader = updated
+                emit(reader.metadata())
+            else:
+                frame = reader.frame(
+                    request["frame"], request.get("aligned", True), arrays=binary
+                )
+            if binary:
+                positions = np.ascontiguousarray(frame.pop("positions"), dtype="<f4")
+                frame.update(type="frame_binary", count=len(positions))
+                emit(frame)
+                sys.stdout.buffer.write(memoryview(positions).cast("B"))
+                sys.stdout.buffer.flush()
+            else:
+                if isinstance(frame["positions"], np.ndarray):
+                    frame["positions"] = frame["positions"].tolist()
+                emit(frame)
+        except Exception as error:
+            emit(dict(type="error", error=str(error)))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BrokenPipeError:
+        pass
+    except Exception as error:
+        emit(dict(type="error", error=str(error)))
+        sys.exit(1)

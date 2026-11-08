@@ -1,0 +1,166 @@
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+
+path = Path(__file__).resolve().parents[2] / "scripts/proteinview-md"
+spec = importlib.util.spec_from_loader(
+    "launcher", importlib.machinery.SourceFileLoader("launcher", str(path))
+)
+launcher = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(launcher)
+
+
+class LauncherTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="pv test ")
+        self.root = Path(self.temp.name).resolve()
+        self.tpr = self.root / "production.tpr"
+        self.tpr.write_bytes(b"topology remains unparsed until compute allocation")
+        self.xtc = self.root / "production.xtc"
+        self.xtc.write_bytes(struct.pack(">iii", 1995, 80280, 0))
+        self.options, _ = launcher.split_options([])
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def plan(self, args=None, env=None, **options):
+        with patch.object(launcher.shutil, "which", return_value="/usr/bin/srun"):
+            return launcher.make_plan(
+                args or [str(self.xtc)],
+                dict(self.options, **options),
+                self.root,
+                env or {},
+            )
+
+    def test_xtc_and_directory_find_matching_topology(self):
+        for value in (self.xtc, self.root):
+            p = self.plan([str(value)])
+            self.assertEqual(p["topology"], str(self.tpr))
+            self.assertEqual(p["trajectory"], str(self.xtc))
+            self.assertEqual(p["atoms"], 80280)
+            self.assertEqual((p["cpus"], p["memory"]), (2, "1G"))
+            self.assertEqual(p["command"][0], "srun")
+
+    def test_static_topology_does_not_autoload_neighbor_trajectory(self):
+        for suffix in (".tpr", ".pdb"):
+            top = self.root / ("production" + suffix)
+            top.touch()
+            plan = self.plan([str(top)])
+            self.assertIsNone(plan["trajectory"])
+            self.assertEqual(
+                plan["command"][plan["command"].index("--render") + 1], "ascii"
+            )
+
+    def test_explicit_topology_trajectory_pair(self):
+        for suffix in (".tpr", ".pdb"):
+            top = self.root / ("topology" + suffix)
+            top.touch()
+            for tail in ([str(self.xtc)], ["--trajectory", str(self.xtc)]):
+                p = self.plan([str(top)] + tail)
+                self.assertEqual(p["topology"], str(top))
+                self.assertEqual(p["trajectory"], str(self.xtc))
+                self.assertEqual(p["command"].count("--trajectory"), 1)
+
+    def test_directory_prefers_unique_matching_pair_over_processed_trajectories(self):
+        (self.root / "processed.xtc").write_bytes(self.xtc.read_bytes())
+        self.assertEqual(self.plan([str(self.root)])["trajectory"], str(self.xtc))
+
+    def test_production_pair_is_preferred_over_equilibration_pair(self):
+        (self.root / "equilibration.xtc").write_bytes(self.xtc.read_bytes())
+        (self.root / "equilibration.tpr").write_bytes(b"topology")
+        self.assertEqual(self.plan([str(self.root)])["trajectory"], str(self.xtc))
+
+    def test_file_size_does_not_set_streaming_ram(self):
+        a = self.plan()
+        with self.xtc.open("ab") as handle:
+            handle.truncate(300 * 1024**2)
+        b = self.plan()
+        self.assertEqual(a["memory"], b["memory"])
+        self.assertGreater(b["trajectory_bytes"], a["trajectory_bytes"])
+
+    def test_existing_compute_step_does_not_nest_srun(self):
+        p = self.plan(
+            env={
+                "SLURM_JOB_ID": "123",
+                "SLURM_STEP_ID": "0",
+                "SLURM_CPUS_PER_TASK": "1",
+            }
+        )
+        self.assertEqual(p["mode"], "existing-allocation")
+        self.assertNotIn("srun", p["command"])
+        self.assertEqual(p["cpus"], 1)
+        self.assertEqual(p["command"][-2:], ["--threads", "1"])
+
+    def test_salloc_shell_enters_existing_job_instead_of_running_on_login(self):
+        p = self.plan(env={"SLURM_JOB_ID": "123", "SLURM_CPUS_PER_TASK": "2"})
+        self.assertEqual(p["mode"], "existing-allocation-step")
+        self.assertIn("--jobid=123", p["command"])
+        self.assertFalse(any(x.startswith("--partition") for x in p["command"]))
+
+    def test_explicit_resources_and_selection_remain_argument_arrays(self):
+        p = self.plan(
+            [str(self.xtc), "--select", "protein or resname ATP", "--threads", "3"],
+            cpus="4",
+            mem="3G",
+            time="00:20:00",
+        )
+        self.assertEqual(p["cpus"], 4)
+        self.assertIn("--mem=3G", p["command"])
+        self.assertIn("protein or resname ATP", p["command"])
+        self.assertEqual(p["command"][-2:], ["--threads", "4"])
+
+    def test_large_system_gets_more_cpu_and_memory(self):
+        self.xtc.write_bytes(struct.pack(">iii", 1995, 1000000, 0))
+        p = self.plan()
+        self.assertEqual(p["cpus"], 4)
+        self.assertGreater(int(p["memory"][:-1]), 1)
+
+    def test_ambiguity_and_invalid_headers_fail_before_scheduling(self):
+        (self.root / "other.xtc").write_bytes(self.xtc.read_bytes())
+        (self.root / "other.tpr").write_bytes(b"another valid pair")
+        self.xtc.rename(self.root / "run_a.xtc")
+        self.tpr.rename(self.root / "run_a.tpr")
+        with self.assertRaises(ValueError):
+            self.plan([str(self.root)])
+        self.tpr.write_bytes(b"topology")
+        self.xtc.write_bytes(b"not an xtc!!")
+        with self.assertRaises(ValueError):
+            self.plan()
+
+    def test_interactive_pty_and_headless_execution(self):
+        with (
+            patch.object(launcher.sys.stdin, "isatty", return_value=True),
+            patch.object(launcher.sys.stdout, "isatty", return_value=True),
+        ):
+            self.assertIn("--pty", self.plan()["command"])
+            self.assertNotIn(
+                "--pty", self.plan([str(self.xtc), "--snapshot=frame.png"])["command"]
+            )
+
+    def test_plan_never_executes_or_queries_scheduler(self):
+        output = io.StringIO()
+        with (
+            patch.object(launcher.shutil, "which", return_value="/usr/bin/srun"),
+            patch.object(launcher.os, "execvp") as execute,
+            patch.object(launcher.subprocess, "run") as scheduler,
+            contextlib.redirect_stdout(output),
+        ):
+            launcher.main([str(self.xtc), "--plan"])
+            execute.assert_not_called()
+            scheduler.assert_not_called()
+        self.assertIn("80280", output.getvalue())
+
+    def test_invalid_resource_override_fails(self):
+        for options in ({"cpus": "0"}, {"mem": "-1G"}, {"time": "tomorrow"}):
+            with self.assertRaises(ValueError):
+                self.plan(**options)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

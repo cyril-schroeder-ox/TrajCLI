@@ -1,0 +1,867 @@
+//! Indexed trajectory access in a local Python worker; nothing uses a socket.
+use anyhow::{Context, Result, bail, ensure};
+use serde::Deserialize;
+use std::collections::{HashMap, HashSet};
+use std::io::{BufRead, BufReader, Write};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+use crate::model::protein::{
+    Atom, Chain, Ligand, LigandType, MoleculeType, Protein, Residue, SecondaryStructure,
+};
+
+#[derive(Debug, Deserialize)]
+pub struct TopAtom {
+    pub index: usize,
+    name: String,
+    element: String,
+    chain: String,
+    residue: usize,
+    resid: i32,
+    resname: String,
+    kind: String,
+    #[serde(default)]
+    b_factor: f64,
+    #[serde(default)]
+    insertion_code: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SelectionGroup {
+    pub label: String,
+    pub expression: String,
+    pub count: usize,
+    pub selected: usize,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Topology {
+    protocol: u32,
+    units: String,
+    pub name: String,
+    pub atom_count: usize,
+    #[serde(default)]
+    pub decoded_atoms: usize,
+    #[serde(default)]
+    pub water_cache: Option<String>,
+    pub frames: usize,
+    pub atoms: Vec<TopAtom>,
+    pub segments: serde_json::Value,
+    #[serde(default)]
+    pub catalog: Vec<SelectionGroup>,
+    #[serde(default)]
+    pub selection: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct NearbyIon {
+    index: usize,
+    name: String,
+    element: String,
+    resname: String,
+    resid: i32,
+    position: [f64; 3],
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Frame {
+    #[serde(skip)]
+    pub topology: Option<Topology>,
+    pub frame: usize,
+    pub time_ps: f64,
+    #[serde(default)]
+    pub display_box: Option<crate::periodic::BoxCorners>,
+    #[serde(default)]
+    pub positions: Vec<[f32; 3]>,
+    #[serde(default)]
+    pub ions: Vec<NearbyIon>,
+    pub metrics: Option<serde_json::Value>,
+}
+
+fn read_message<T: for<'a> Deserialize<'a>>(reader: &mut impl BufRead) -> Result<T> {
+    let mut line = String::new();
+    ensure!(
+        reader.read_line(&mut line)? > 0,
+        "Trajectory worker exited; check --python and MDAnalysis==2.11.0"
+    );
+    let value: serde_json::Value =
+        serde_json::from_str(&line).context("Invalid trajectory worker response")?;
+    if let Some(error) = value.get("error").and_then(|v| v.as_str()) {
+        bail!("Trajectory: {error}");
+    }
+    Ok(serde_json::from_value(value)?)
+}
+
+#[cfg(test)]
+fn read_frame(reader: &mut impl BufRead, atoms: usize) -> Result<Frame> {
+    read_frame_into(reader, atoms, &mut Vec::new(), Vec::new())
+}
+
+fn read_frame_into(
+    reader: &mut impl BufRead,
+    atoms: usize,
+    data: &mut Vec<u8>,
+    mut positions: Vec<[f32; 3]>,
+) -> Result<Frame> {
+    let mut header: serde_json::Value = read_message(reader)?;
+    let topology: Option<Topology> = if header["type"] == "topology" {
+        let top = serde_json::from_value(header)?;
+        header = read_message(reader)?;
+        Some(top)
+    } else {
+        None
+    };
+    let atoms = topology.as_ref().map(|t| t.atoms.len()).unwrap_or(atoms);
+    if header["type"] != "frame_binary" {
+        let mut frame: Frame = serde_json::from_value(header)?;
+        frame.topology = topology;
+        return Ok(frame);
+    }
+    ensure!(
+        header["count"].as_u64() == Some(atoms as u64),
+        "Binary frame atom count changed"
+    );
+    let mut frame: Frame = serde_json::from_value(header)?;
+    let bytes = atoms.checked_mul(12).context("Frame size overflow")?;
+    data.resize(bytes, 0);
+    std::io::Read::read_exact(reader, data).context("Truncated binary frame")?;
+    positions.clear();
+    positions.extend(data.as_chunks::<12>().0.iter().map(|p| {
+        std::array::from_fn(|i| f32::from_le_bytes(p[i * 4..i * 4 + 4].try_into().unwrap()))
+    }));
+    frame.positions = positions;
+    frame.topology = topology;
+    Ok(frame)
+}
+
+impl Topology {
+    pub fn protein(&self) -> Result<(Protein, Vec<usize>)> {
+        ensure!(
+            self.protocol == 1 && self.units == "angstrom",
+            "Unsupported trajectory protocol/units"
+        );
+        ensure!(self.frames > 0, "Empty trajectory/selection");
+        let mut seen = HashSet::new();
+        for atom in &self.atoms {
+            ensure!(
+                atom.index < self.atom_count && seen.insert(atom.index),
+                "Invalid/duplicate topology atom index"
+            );
+        }
+        let mut protein = Protein {
+            name: self.name.clone(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let mut chains = HashMap::new();
+        let mut residues = HashMap::new();
+        let mut ligands = HashMap::new();
+        let mut chain_mapping: Vec<Vec<Vec<usize>>> = vec![];
+        let mut ligand_mapping: Vec<Vec<usize>> = vec![];
+        for (position, a) in self.atoms.iter().enumerate() {
+            let atom = Atom {
+                name: a.name.clone(),
+                element: a.element.clone(),
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+                b_factor: a.b_factor,
+                is_backbone: a.name == "CA" || a.name == "C4'",
+                is_hetero: a.kind == "ligand",
+            };
+            if a.kind == "ligand" {
+                let l = *ligands.entry(a.residue).or_insert_with(|| {
+                    let i = protein.ligands.len();
+                    protein.ligands.push(Ligand {
+                        name: a.resname.clone(),
+                        chain_id: a.chain.clone(),
+                        seq_num: a.resid,
+                        atoms: vec![],
+                        ligand_type: LigandType::Ligand,
+                    });
+                    ligand_mapping.push(vec![]);
+                    i
+                });
+                protein.ligands[l].atoms.push(atom);
+                ligand_mapping[l].push(position);
+            } else {
+                let c = *chains.entry(a.chain.clone()).or_insert_with(|| {
+                    let i = protein.chains.len();
+                    protein.chains.push(Chain {
+                        id: a.chain.clone(),
+                        residues: vec![],
+                        molecule_type: if a.kind == "nucleic" {
+                            if crate::model::protein::DNA_RESIDUES.contains(&a.resname.as_str()) {
+                                MoleculeType::DNA
+                            } else {
+                                MoleculeType::RNA
+                            }
+                        } else {
+                            MoleculeType::Protein
+                        },
+                    });
+                    chain_mapping.push(vec![]);
+                    i
+                });
+                let r = *residues.entry((c, a.residue)).or_insert_with(|| {
+                    let i = protein.chains[c].residues.len();
+                    protein.chains[c].residues.push(Residue {
+                        name: a.resname.clone(),
+                        seq_num: a.resid,
+                        insertion_code: a.insertion_code.clone(),
+                        atoms: vec![],
+                        secondary_structure: SecondaryStructure::Coil,
+                    });
+                    chain_mapping[c].push(vec![]);
+                    i
+                });
+                protein.chains[c].residues[r].atoms.push(atom);
+                chain_mapping[c][r].push(position);
+            }
+        }
+        for ligand in &mut protein.ligands {
+            if ligand.atoms.len() == 1 {
+                ligand.ligand_type = LigandType::Ion;
+            }
+        }
+        let mapping = chain_mapping
+            .into_iter()
+            .flatten()
+            .flatten()
+            .chain(ligand_mapping.into_iter().flatten())
+            .collect();
+        Ok((protein, mapping))
+    }
+}
+
+/// Applies all atoms under ONE scene transform. Never center individual chains.
+pub fn apply_frame(protein: &mut Protein, mapping: &[usize], frame: &Frame) -> Result<()> {
+    apply_coordinates(protein, mapping, frame)?;
+    update_secondary(protein);
+    Ok(())
+}
+
+pub fn update_secondary(protein: &mut Protein) {
+    for chain in &mut protein.chains {
+        for residue in &mut chain.residues {
+            residue.secondary_structure = SecondaryStructure::Coil;
+        }
+    }
+    crate::model::secondary::infer_secondary_structure(&mut protein.chains);
+}
+
+pub fn apply_coordinates(protein: &mut Protein, mapping: &[usize], frame: &Frame) -> Result<()> {
+    ensure!(
+        mapping.len()
+            == protein.atom_count()
+                - protein
+                    .ligands
+                    .iter()
+                    .filter(|l| l.ligand_type == LigandType::NearbyIon)
+                    .map(|l| l.atoms.len())
+                    .sum::<usize>()
+            && frame.positions.len() == mapping.len(),
+        "Frame atom mapping/count changed"
+    );
+    ensure!(
+        frame.time_ps.is_finite()
+            && frame.positions.iter().flatten().all(|v| v.is_finite())
+            && frame
+                .ions
+                .iter()
+                .flat_map(|i| &i.position)
+                .all(|v| v.is_finite()),
+        "Non-finite frame"
+    );
+    ensure!(
+        mapping.iter().all(|&i| i < frame.positions.len()),
+        "Frame index out of range"
+    );
+    let atoms = protein
+        .chains
+        .iter_mut()
+        .flat_map(|c| &mut c.residues)
+        .flat_map(|r| &mut r.atoms)
+        .chain(
+            protein
+                .ligands
+                .iter_mut()
+                .filter(|l| l.ligand_type != LigandType::NearbyIon)
+                .flat_map(|l| &mut l.atoms),
+        );
+    for (atom, &i) in atoms.zip(mapping) {
+        [atom.x, atom.y, atom.z] = frame.positions[i].map(f64::from);
+    }
+    protein
+        .ligands
+        .retain(|l| l.ligand_type != LigandType::NearbyIon);
+    protein.ligands.extend(frame.ions.iter().map(|ion| Ligand {
+        name: ion.resname.clone(),
+        chain_id: format!("ion#{}", ion.index + 1),
+        seq_num: ion.resid,
+        ligand_type: LigandType::NearbyIon,
+        atoms: vec![Atom {
+            name: ion.name.clone(),
+            element: ion.element.clone(),
+            x: ion.position[0],
+            y: ion.position[1],
+            z: ion.position[2],
+            b_factor: 0.0,
+            is_backbone: false,
+            is_hetero: true,
+        }],
+    }));
+    Ok(())
+}
+
+fn next_frame(
+    frame: usize,
+    frames: usize,
+    stride: usize,
+    reverse: bool,
+    looping: bool,
+) -> Option<usize> {
+    if frames <= 1 {
+        return None;
+    }
+    if reverse {
+        if frame == 0 {
+            looping.then_some(frames - 1)
+        } else {
+            Some(frame.saturating_sub(stride.max(1)))
+        }
+    } else if frame + 1 == frames {
+        looping.then_some(0)
+    } else {
+        Some(frame.saturating_add(stride.max(1)).min(frames - 1))
+    }
+}
+
+/// User-facing speed is bounded; 0 holds, 10 removes deliberate pacing.
+pub const DEFAULT_SPEED: u8 = 5;
+pub fn playback_interval(speed: u8) -> Option<Duration> {
+    match speed {
+        0 => None,
+        10 => Some(Duration::ZERO),
+        1..=9 => Some(Duration::from_secs_f64(
+            1.0 / [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 60.0, 120.0, 240.0][usize::from(speed - 1)],
+        )),
+        _ => None,
+    }
+}
+/// Compatibility for existing --fps invocations; new controls use --speed.
+pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
+    ensure!(
+        fps.is_finite() && fps >= 0.0,
+        "--fps must be finite and nonnegative"
+    );
+    if fps == 0.0 || fps >= 480.0 {
+        return Ok(10);
+    }
+    Ok((1..=9)
+        .min_by(|&a, &b| {
+            let rate = |speed| 1.0 / playback_interval(speed).unwrap().as_secs_f64();
+            (rate(a) - fps).abs().total_cmp(&(rate(b) - fps).abs())
+        })
+        .unwrap())
+}
+
+enum FrameRequest {
+    Frame(usize, bool, Vec<[f32; 3]>),
+    Select(String, String, usize, bool),
+}
+
+pub struct Trajectory {
+    child: Child,
+    requests: Sender<FrameRequest>,
+    responses: Receiver<Result<Frame>>,
+    pending_response: Option<Result<Frame>>,
+    spare_positions: Vec<[f32; 3]>,
+    pub topology: Topology,
+    pub mapping: Vec<usize>,
+    pub frame: usize,
+    pub target: usize,
+    pub playing: bool,
+    pub selecting: bool,
+    pub reverse: bool,
+    pub looping: bool,
+    pub speed: u8,
+    pub stride: usize,
+    pub aligned: bool,
+    pub has_alignment: bool,
+    pub time_ps: f64,
+    pub display_box: Option<crate::periodic::BoxCorners>,
+    pub metrics: Option<serde_json::Value>,
+    pub error: Option<String>,
+    busy: bool,
+    dirty: bool,
+    last_advance: Instant,
+}
+
+impl Trajectory {
+    #[cfg(test)]
+    pub fn read_at_for_profile(&mut self, target: usize) -> Result<Frame> {
+        self.requests.send(FrameRequest::Frame(
+            target,
+            self.aligned,
+            std::mem::take(&mut self.spare_positions),
+        ))?;
+        let frame = self.responses.recv()??;
+        self.frame = frame.frame;
+        self.target = frame.frame;
+        Ok(frame)
+    }
+
+    pub fn open(
+        python: &str,
+        args: &[String],
+        speed: u8,
+        initial: usize,
+        has_alignment: bool,
+    ) -> Result<(Self, Protein)> {
+        ensure!(speed <= 10, "--speed must be between 0 and 10");
+        let mut child = Command::new(python)
+            .args(["-u", "-c", include_str!("trajectory_reader.py")])
+            .args(args)
+            .arg("--binary")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .context("Cannot start --python trajectory reader")?;
+        let result = (|| -> Result<_> {
+            let mut input = child.stdin.take().context("Worker stdin")?;
+            let mut output = BufReader::new(child.stdout.take().context("Worker stdout")?);
+            let topology: Topology = read_message(&mut output)?;
+            ensure!(initial < topology.frames, "Initial --frame out of range");
+            let (mut protein, mapping) = topology.protein()?;
+            writeln!(input, "{}", serde_json::json!({"frame": initial}))?;
+            input.flush()?;
+            let mut scratch = Vec::new();
+            let first =
+                read_frame_into(&mut output, topology.atoms.len(), &mut scratch, Vec::new())?;
+            let mut atoms = topology.atoms.len();
+            apply_frame(&mut protein, &mapping, &first)?;
+            let (tx, rx) = mpsc::channel();
+            let (out_tx, out_rx) = mpsc::channel();
+            std::thread::spawn(move || {
+                while let Ok(request) = rx.recv() {
+                    let selection = matches!(request, FrameRequest::Select(..));
+                    let response = (|| -> Result<Frame> {
+                        let (message, positions) = match request {
+                            FrameRequest::Frame(frame, aligned, positions) => (
+                                serde_json::json!({"frame":frame,"aligned":aligned}),
+                                positions,
+                            ),
+                            FrameRequest::Select(expression, mode, frame, aligned) => (
+                                serde_json::json!({"selection":expression,"mode":mode,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
+                        };
+                        writeln!(input, "{message}")?;
+                        input.flush()?;
+                        let frame = read_frame_into(&mut output, atoms, &mut scratch, positions)?;
+                        if let Some(top) = &frame.topology {
+                            atoms = top.atoms.len();
+                        }
+                        Ok(frame)
+                    })();
+                    let failed = response.is_err() && !selection;
+                    if out_tx.send(response).is_err() || failed {
+                        break;
+                    }
+                }
+            });
+            Ok((topology, mapping, first, protein, tx, out_rx))
+        })();
+        let (topology, mapping, first, protein, requests, responses) = match result {
+            Ok(value) => value,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        };
+        Ok((
+            Self {
+                child,
+                requests,
+                responses,
+                pending_response: None,
+                spare_positions: first.positions,
+                topology,
+                mapping,
+                frame: initial,
+                target: initial,
+                playing: false,
+                selecting: false,
+                reverse: false,
+                looping: true,
+                speed,
+                stride: 1,
+                aligned: has_alignment,
+                has_alignment,
+                time_ps: first.time_ps,
+                display_box: first.display_box,
+                metrics: first.metrics,
+                error: None,
+                busy: false,
+                dirty: false,
+                last_advance: Instant::now(),
+            },
+            protein,
+        ))
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.busy || self.selecting
+    }
+
+    pub fn select(&mut self, expression: String, mode: String) -> Result<()> {
+        ensure!(!self.selecting, "A selection is already loading");
+        self.playing = false;
+        self.dirty = false;
+        self.error = None;
+        self.requests.send(FrameRequest::Select(
+            expression,
+            mode,
+            self.frame,
+            self.aligned,
+        ))?;
+        self.selecting = true;
+        self.busy = true;
+        Ok(())
+    }
+
+    pub fn set_speed(&mut self, speed: u8) {
+        let was_zero = self.speed == 0;
+        self.speed = speed.min(10);
+        if self.speed == 0 {
+            self.playing = false;
+        } else if was_zero {
+            self.playing = true;
+        }
+    }
+
+    pub fn play(&mut self) {
+        if self.speed == 0 {
+            self.speed = DEFAULT_SPEED;
+        }
+        self.playing = true;
+    }
+
+    pub fn seek(&mut self, target: usize) {
+        self.playing = false;
+        self.target = target.min(self.topology.frames - 1);
+        self.dirty = true;
+        self.error = None;
+    }
+
+    pub fn step(&mut self, delta: isize) {
+        self.seek(self.target.saturating_add_signed(delta));
+    }
+
+    pub fn toggle_alignment(&mut self) {
+        if self.has_alignment {
+            self.aligned = !self.aligned;
+            self.dirty = true;
+        }
+    }
+
+    pub fn poll(&mut self) -> Option<Frame> {
+        let mut ready = None;
+        if let Some(response) = self
+            .pending_response
+            .take()
+            .or_else(|| self.responses.try_recv().ok())
+        {
+            self.busy = false;
+            match response {
+                Ok(frame) => {
+                    if frame.topology.is_some() {
+                        self.selecting = false;
+                    }
+                    self.busy = self.selecting;
+                    self.frame = frame.frame;
+                    self.time_ps = frame.time_ps;
+                    self.metrics = frame.metrics.clone();
+                    ready = Some(frame);
+                }
+                Err(error) => {
+                    self.selecting = false;
+                    self.error = Some(error.to_string());
+                    self.playing = false;
+                    self.dirty = false;
+                }
+            }
+        }
+        if !self.busy
+            && !self.dirty
+            && self.playing
+            && playback_interval(self.speed)
+                .is_some_and(|interval| self.last_advance.elapsed() >= interval)
+        {
+            if let Some(next) = next_frame(
+                self.frame,
+                self.topology.frames,
+                self.stride,
+                self.reverse,
+                self.looping,
+            ) {
+                self.target = next;
+                self.dirty = true;
+            } else {
+                self.playing = false;
+            }
+        }
+
+        if !self.busy && !self.selecting && self.dirty {
+            if self
+                .requests
+                .send(FrameRequest::Frame(
+                    self.target,
+                    self.aligned,
+                    std::mem::take(&mut self.spare_positions),
+                ))
+                .is_ok()
+            {
+                self.busy = true;
+                self.dirty = false;
+                self.last_advance = Instant::now();
+            } else {
+                self.error = Some("Trajectory worker stopped".into());
+                self.playing = false;
+                self.dirty = false;
+            }
+        }
+        ready
+    }
+
+    pub fn recycle_positions(&mut self, positions: Vec<[f32; 3]>) {
+        self.spare_positions = positions;
+    }
+
+    /// Wait for the reader rather than sleeping through an already-ready frame.
+    pub fn wait_ready(&mut self, timeout: Duration) {
+        if timeout.is_zero() {
+            return;
+        }
+        if self.busy && self.pending_response.is_none() {
+            match self.responses.recv_timeout(timeout) {
+                Ok(response) => self.pending_response = Some(response),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    self.pending_response = Some(Err(anyhow::anyhow!("Trajectory worker stopped")))
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
+        } else {
+            std::thread::sleep(timeout);
+        }
+    }
+
+    pub fn status(&self) -> String {
+        if let Some(error) = &self.error {
+            return format!("Trajectory error: {error}");
+        }
+        let metric = self
+            .metrics
+            .as_ref()
+            .map(|m| {
+                format!(
+                    " | {} pairs <= {:.2} A | min {:.2} A",
+                    m["pairs"],
+                    m["cutoff_angstrom"].as_f64().unwrap_or(0.0),
+                    m["minimum_angstrom"].as_f64().unwrap_or(0.0)
+                )
+            })
+            .unwrap_or_default();
+        let width = self.topology.frames.to_string().len();
+        format!(
+            "{:<5} {:>width$}/{} | {:>10.3} ns | {} {} | {} | stride {}{}{}{}",
+            if self.playing { "PLAY" } else { "PAUSE" },
+            self.frame + 1,
+            self.topology.frames,
+            self.time_ps / 1000.0,
+            if self.reverse { "reverse" } else { "forward" },
+            if self.looping { "loop" } else { "once" },
+            format_args!("speed {}/10", self.speed),
+            self.stride,
+            if self.aligned { " | fit" } else { "" },
+            metric,
+            if self.busy && self.last_advance.elapsed() > Duration::from_millis(250) {
+                " | loading"
+            } else {
+                ""
+            },
+        )
+    }
+}
+
+impl Drop for Trajectory {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn topology() -> Topology {
+        serde_json::from_value(serde_json::json!({
+            "protocol":1,"units":"angstrom","name":"test","atom_count":6,"frames":2,"segments":[],
+            "atoms":[
+                {"index":4,"name":"C1","element":"C","chain":"L","residue":4,"resid":5,"resname":"LIG","kind":"ligand"},
+                {"index":0,"name":"CA","element":"C","chain":"A","residue":0,"resid":1,"resname":"ALA","kind":"protein"},
+                {"index":3,"name":"CA","element":"C","chain":"B","residue":3,"resid":4,"resname":"ALA","kind":"protein"}
+            ]
+        })).unwrap()
+    }
+
+    #[test]
+    fn binary_topology_change_updates_the_payload_length_before_reading_positions() {
+        let top = serde_json::json!({"type":"topology","protocol":1,"units":"angstrom","name":"test","atom_count":4,"frames":2,"segments":[],"atoms":[{"index":2,"name":"CA","element":"C","chain":"A","residue":0,"resid":1,"resname":"ALA","kind":"protein"},{"index":3,"name":"CA","element":"C","chain":"B","residue":1,"resid":2,"resname":"ALA","kind":"protein"}]});
+        let mut bytes=format!("{}\n{}\n",top,serde_json::json!({"type":"frame_binary","count":2,"frame":1,"time_ps":10.0,"ions":[],"metrics":null})).into_bytes();
+        for value in [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0] {
+            bytes.extend(value.to_le_bytes());
+        }
+        bytes.extend(b"next packet");
+        let mut cursor = std::io::Cursor::new(bytes);
+        let frame = read_frame(&mut cursor, 1).unwrap();
+        assert_eq!(frame.positions, vec![[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
+        assert_eq!(frame.topology.as_ref().unwrap().atoms[0].index, 2);
+        let mut rest = String::new();
+        std::io::Read::read_to_string(&mut cursor, &mut rest).unwrap();
+        assert_eq!(rest, "next packet");
+    }
+
+    #[test]
+    fn mapping_survives_hidden_solvent_and_nested_reordering() {
+        let top = topology();
+        let (mut protein, mapping) = top.protein().unwrap();
+        assert_eq!(mapping, vec![1, 2, 0]);
+        let frame = Frame {
+            topology: None,
+            frame: 0,
+            time_ps: 100.0,
+            positions: vec![[41.0, 0.0, 0.0], [1.0, 0.0, 0.0], [9.0, 0.0, 0.0]],
+            metrics: None,
+            ions: vec![],
+            display_box: None,
+        };
+        apply_frame(&mut protein, &mapping, &frame).unwrap();
+        assert_eq!(protein.chains[0].residues[0].atoms[0].x, 1.0);
+        assert_eq!(protein.chains[1].residues[0].atoms[0].x, 9.0);
+        assert_eq!(protein.ligands[0].atoms[0].x, 41.0);
+        // Both chains retain one common coordinate frame (no independent centering).
+        assert_eq!(
+            protein.chains[1].residues[0].atoms[0].x - protein.chains[0].residues[0].atoms[0].x,
+            8.0
+        );
+    }
+
+    #[test]
+    fn bad_frames_do_not_partially_update_scene() {
+        let (mut protein, mapping) = topology().protein().unwrap();
+        let mut frame = Frame {
+            topology: None,
+            frame: 0,
+            time_ps: 0.0,
+            positions: vec![[1.0, 0.0, 0.0]; 2],
+            metrics: None,
+            ions: vec![],
+            display_box: None,
+        };
+        assert!(apply_frame(&mut protein, &mapping, &frame).is_err());
+        frame.positions.push([f32::NAN, 0.0, 0.0]);
+        assert!(apply_frame(&mut protein, &mapping, &frame).is_err());
+        assert_eq!(protein.chains[0].residues[0].atoms[0].x, 0.0);
+    }
+
+    #[test]
+    fn invalid_original_indices_are_rejected() {
+        let mut top = topology();
+        top.atoms[0].index = top.atoms[1].index;
+        assert!(top.protein().is_err());
+        top.atoms[0].index = top.atom_count;
+        assert!(top.protein().is_err());
+    }
+}
+
+#[cfg(test)]
+mod binary_tests {
+    use super::*;
+    #[test]
+    fn packed_frames_preserve_values_and_reject_short_or_wrong_frames() {
+        let header = b"{\"type\":\"frame_binary\",\"frame\":0,\"time_ps\":100,\"count\":1}\n";
+        let mut bytes = header.to_vec();
+        for value in [1.25f32, -2.5, 3.75] {
+            bytes.extend(value.to_le_bytes());
+        }
+        let frame = read_frame(&mut std::io::Cursor::new(&bytes), 1).unwrap();
+        assert_eq!(frame.positions, vec![[1.25, -2.5, 3.75]]);
+        assert!(read_frame(&mut std::io::Cursor::new(&bytes), 2).is_err());
+        bytes.pop();
+        assert!(read_frame(&mut std::io::Cursor::new(&bytes), 1).is_err());
+    }
+    #[test]
+    fn dynamic_ions_never_change_the_base_atom_mapping() {
+        let top:Topology=serde_json::from_value(serde_json::json!({
+            "protocol":1,"units":"angstrom","name":"test","atom_count":2,"frames":2,"segments":[],
+            "atoms":[{"index":0,"name":"CA","element":"C","chain":"P","residue":0,"resid":1,"resname":"ALA","kind":"protein"}]
+        })).unwrap();
+        let (mut protein, mapping) = top.protein().unwrap();
+        let mut frame: Frame = serde_json::from_value(
+            serde_json::json!({"frame":0,"time_ps":0,"positions":[[0,0,0]],"ions":[
+            {"index":1,"name":"NA","element":"Na","resname":"NA","resid":2,"position":[1,0,0]}]}),
+        )
+        .unwrap();
+        apply_frame(&mut protein, &mapping, &frame).unwrap();
+        assert_eq!(protein.ligands.len(), 1);
+        apply_frame(&mut protein, &mapping, &frame).unwrap();
+        assert_eq!(protein.ligands.len(), 1);
+        frame.ions.clear();
+        apply_frame(&mut protein, &mapping, &frame).unwrap();
+        assert!(protein.ligands.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod playback_tests {
+    use super::*;
+    #[test]
+    fn speed_scale_is_bounded_and_monotonic() {
+        assert_eq!(playback_interval(0), None);
+        assert_eq!(playback_interval(10), Some(Duration::ZERO));
+        assert_eq!(playback_interval(11), None);
+        let intervals: Vec<_> = (1..=10).map(|s| playback_interval(s).unwrap()).collect();
+        assert!(intervals.windows(2).all(|w| w[0] > w[1]));
+        assert_eq!(speed_from_legacy_fps(0.0).unwrap(), 10);
+        assert_eq!(speed_from_legacy_fps(240.0).unwrap(), 9);
+        for fps in [-1.0, f64::NAN, f64::INFINITY] {
+            assert!(speed_from_legacy_fps(fps).is_err());
+        }
+    }
+    #[test]
+    fn loops_in_both_directions_and_visits_endpoints_with_stride() {
+        let mut frame = 0;
+        let mut forward = vec![];
+        for _ in 0..7 {
+            forward.push(frame);
+            frame = next_frame(frame, 5, 2, false, true).unwrap();
+        }
+        assert_eq!(forward, vec![0, 2, 4, 0, 2, 4, 0]);
+        let mut backward = vec![];
+        frame = 4;
+        for _ in 0..7 {
+            backward.push(frame);
+            frame = next_frame(frame, 5, 3, true, true).unwrap();
+        }
+        assert_eq!(backward, vec![4, 1, 0, 4, 1, 0, 4]);
+        assert_eq!(next_frame(4, 5, 1, false, false), None);
+        assert_eq!(next_frame(0, 5, 1, true, false), None);
+        assert_eq!(next_frame(0, 1, 1, false, true), None);
+    }
+}

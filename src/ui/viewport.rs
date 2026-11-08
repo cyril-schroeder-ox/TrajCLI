@@ -1,75 +1,164 @@
 use image::DynamicImage;
 use ratatui::Frame;
+use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use ratatui::widgets::Widget;
 use ratatui_image::picker::ProtocolType;
 use ratatui_image::{Image, Resize};
 
 use crate::app::{App, RenderMode};
 use crate::model::interface::Interaction;
-use crate::render::braille;
-use crate::render::framebuffer::framebuffer_to_braille_widget;
+use crate::render::framebuffer::{
+    Framebuffer, framebuffer_to_ascii_widget, framebuffer_to_blocks_widget,
+    framebuffer_to_braille_widget, framebuffer_to_octant_widget,
+};
 use crate::render::hd;
 use crate::render::kitty_png::KittyPngImage;
 
-/// Render the main 3D viewport
-pub fn render_viewport(frame: &mut Frame, area: Rect, app: &App) {
-    let interactions: &[Interaction] = if app.show_interface && app.show_interactions {
-        &app.interface_analysis.interactions
+/// Retain rasterized terminal cells while only controls/header/status change.
+#[derive(Default)]
+pub struct TextViewportCache {
+    key: Option<[u64; 28]>,
+    buffer: Option<Buffer>,
+    framebuffer: Option<Framebuffer>,
+    pub rasterizations: u64,
+    pub capture_requested: bool,
+    pub recording_pixels: Option<image::RgbImage>,
+}
+
+impl TextViewportCache {
+    pub fn recording_cells(&self) -> Option<&Buffer> {
+        self.buffer.as_ref()
+    }
+}
+
+pub fn render_viewport_cached(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    cache: &mut TextViewportCache,
+    geometry: u64,
+    truecolor: bool,
+) {
+    if area.is_empty() {
+        return;
+    }
+    if app.render_mode == RenderMode::FullHD {
+        let interactions = if app.show_interface && app.show_interactions {
+            app.interface_analysis.interactions.as_slice()
+        } else {
+            &[]
+        };
+        render_fullhd_viewport(frame, area, app, interactions, Some(cache));
+        return;
+    }
+    let c = &app.camera;
+    let key = [
+        geometry,
+        area.width as u64,
+        area.height as u64,
+        c.rot_x.to_bits(),
+        c.rot_y.to_bits(),
+        c.rot_z.to_bits(),
+        c.zoom.to_bits(),
+        c.pan_x.to_bits(),
+        c.pan_y.to_bits(),
+        c.distance.to_bits(),
+        c.projection as u64,
+        app.render_mode as u64,
+        app.viz_mode as u64,
+        app.color_scheme.scheme_type as u64,
+        app.color_scheme.chain_palette() as u64,
+        app.show_ligands as u64,
+        app.show_interface as u64,
+        app.show_interactions as u64,
+        app.current_chain as u64,
+        truecolor as u64,
+        app.interface_computed as u64,
+        app.appearance.revision,
+        app.show_box as u64,
+        c.target[0].to_bits(),
+        c.target[1].to_bits(),
+        c.target[2].to_bits(),
+        app.render_options.hydrogens as u64,
+        app.render_options.bond_scale.to_bits(),
+    ];
+    if cache.key != Some(key) || cache.buffer.is_none() {
+        let rect = Rect::new(0, 0, area.width, area.height);
+        let buffer = cache.buffer.get_or_insert_with(|| Buffer::empty(rect));
+        if buffer.area != rect {
+            buffer.resize(rect);
+        }
+        let fb = cache
+            .framebuffer
+            .get_or_insert_with(|| Framebuffer::new(1, 1));
+        render_text_buffer(app, area, fb, buffer, truecolor);
+        cache.key = Some(key);
+        cache.rasterizations += 1;
+    }
+    let source = cache.buffer.as_ref().unwrap();
+    let destination = frame.buffer_mut();
+    for y in 0..area.height {
+        let from = usize::from(y) * usize::from(area.width);
+        let to = destination.index_of(area.x, area.y + y);
+        let width = usize::from(area.width);
+        destination.content[to..to + width].clone_from_slice(&source.content[from..from + width]);
+    }
+}
+
+fn render_text_buffer(
+    app: &App,
+    area: Rect,
+    fb: &mut Framebuffer,
+    buffer: &mut Buffer,
+    truecolor: bool,
+) {
+    let interactions = if app.show_interface && app.show_interactions {
+        app.interface_analysis.interactions.as_slice()
     } else {
         &[]
     };
-
-    match app.render_mode {
-        RenderMode::Braille => {
-            // Braille mode: 2x4 dots per cell, higher resolution but monochrome per cell
-            let width = area.width as f64 * 2.0;
-            let height = area.height as f64 * 4.0;
-
-            let canvas = braille::render_protein(
-                &app.protein,
-                &app.camera,
-                &app.color_scheme,
-                app.viz_mode,
-                width,
-                height,
-                app.show_ligands,
-                interactions,
-            );
-
-            frame.render_widget(canvas, area);
-        }
-        RenderMode::HalfBlock => {
-            // HalfBlock mode: render at braille resolution (2x4 per cell) through
-            // the HD rasterizer (Lambert shading, z-buffer, depth fog) and convert
-            // to colored braille characters.  This gives the same spatial resolution
-            // as the basic Braille renderer but with much higher quality shading.
-            let width = area.width as f64 * 2.0;
-            let height = area.height as f64 * 4.0;
-
-            let fb = hd::render_hd_framebuffer(
-                &app.protein,
-                &app.camera,
-                &app.color_scheme,
-                app.viz_mode,
-                width,
-                height,
-                &app.mesh_cache,
-                app.show_ligands,
-                interactions,
-            );
-
-            let widget = framebuffer_to_braille_widget(&fb);
-            frame.render_widget(widget, area);
-        }
-        RenderMode::FullHD => {
-            render_fullhd_viewport(frame, area, app, interactions);
-        }
+    hd::render_hd_framebuffer_into(
+        fb,
+        &app.protein,
+        &app.camera,
+        &app.color_scheme,
+        app.viz_mode,
+        area.width as f64 * 2.0,
+        area.height as f64 * 4.0,
+        &app.mesh_cache,
+        app.show_ligands,
+        interactions,
+        app.render_options,
+    );
+    if app.show_box
+        && let Some(corners) = &app.box_geometry
+    {
+        crate::periodic::draw(fb, &app.camera, corners, [150, 170, 190]);
     }
+    let depth = (2.0 / app.camera.zoom.max(1e-6)) as f32;
+    let mut widget = if app.render_mode == RenderMode::Ascii {
+        framebuffer_to_ascii_widget(fb, depth)
+    } else if app.render_mode == RenderMode::Octant {
+        framebuffer_to_octant_widget(fb, depth)
+    } else if app.render_mode == RenderMode::Blocks {
+        framebuffer_to_blocks_widget(fb, depth)
+    } else {
+        framebuffer_to_braille_widget(fb, depth)
+    };
+    widget.truecolor = truecolor;
+    widget.render(buffer.area, buffer);
 }
 
 /// Render the FullHD viewport using graphics protocol (Sixel/Kitty/iTerm2) when
 /// available, falling back to colored braille characters otherwise.
-fn render_fullhd_viewport(frame: &mut Frame, area: Rect, app: &App, interactions: &[Interaction]) {
+fn render_fullhd_viewport(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    interactions: &[Interaction],
+    capture: Option<&mut TextViewportCache>,
+) {
     let proto = app.picker.protocol_type();
     let (font_w, font_h) = app.picker.font_size();
 
@@ -108,7 +197,7 @@ fn render_fullhd_viewport(frame: &mut Frame, area: Rect, app: &App, interactions
         cam.pan_x *= scale;
         cam.pan_y *= scale;
     }
-    let fb = hd::render_hd_framebuffer(
+    let mut fb = hd::render_hd_framebuffer(
         &app.protein,
         &cam,
         &app.color_scheme,
@@ -118,7 +207,31 @@ fn render_fullhd_viewport(frame: &mut Frame, area: Rect, app: &App, interactions
         &app.mesh_cache,
         app.show_ligands,
         interactions,
+        app.render_options,
     );
+
+    if app.show_box
+        && let Some(corners) = &app.box_geometry
+    {
+        crate::periodic::draw(&mut fb, &cam, corners, [150, 170, 190]);
+    }
+
+    if let Some(cache) = capture
+        && cache.capture_requested
+    {
+        cache.recording_pixels = if is_graphics {
+            Some(fb.to_rgb_image_with_background(app.appearance.background.unwrap_or([16, 24, 32])))
+        } else {
+            None
+        };
+        if !is_graphics {
+            let rect = Rect::new(0, 0, area.width, area.height);
+            let mut buffer = Buffer::empty(rect);
+            framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32)
+                .render(rect, &mut buffer);
+            cache.buffer = Some(buffer);
+        }
+    }
 
     // If the terminal supports a real graphics protocol, convert the
     // framebuffer to an image and send it.
@@ -127,7 +240,11 @@ fn render_fullhd_viewport(frame: &mut Frame, area: Rect, app: &App, interactions
             // Use our custom zlib-compressed Kitty transmitter.
             // This is ~10-20x smaller than ratatui-image's raw RGBA path,
             // making FullHD viable over SSH.
-            let dyn_img = DynamicImage::ImageRgba8(fb.to_rgba_image());
+            let dyn_img = if let Some(rgb) = app.appearance.background {
+                DynamicImage::ImageRgb8(fb.to_rgb_image_with_background(rgb))
+            } else {
+                DynamicImage::ImageRgba8(fb.to_rgba_image())
+            };
             if let Some(widget) = KittyPngImage::new(&dyn_img, area) {
                 frame.render_widget(widget, area);
                 return;
@@ -137,7 +254,9 @@ fn render_fullhd_viewport(frame: &mut Frame, area: Rect, app: &App, interactions
 
         // Sixel/iTerm2: use ratatui-image (no PNG option for Sixel).
         if proto != ProtocolType::Kitty {
-            let dyn_img = DynamicImage::ImageRgb8(fb.to_rgb_image());
+            let dyn_img = DynamicImage::ImageRgb8(
+                fb.to_rgb_image_with_background(app.appearance.background.unwrap_or([0, 0, 0])),
+            );
             if let Ok(protocol) = app.picker.new_protocol(dyn_img, area, Resize::Fit(None)) {
                 let widget = Image::new(&protocol);
                 frame.render_widget(widget, area);
@@ -148,6 +267,76 @@ fn render_fullhd_viewport(frame: &mut Frame, area: Rect, app: &App, interactions
     }
 
     // Fallback: colored braille character rendering (always works).
-    let widget = framebuffer_to_braille_widget(&fb);
+    let widget = framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32);
     frame.render_widget(widget, area);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::{AppConfig, VizMode};
+    use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn viewport_reuses_pixels_for_status_and_invalidates_changed_scenes() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::Backbone,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            80,
+            30,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        let mut cache = TextViewportCache::default();
+        let mut terminal = Terminal::new(TestBackend::new(80, 30)).unwrap();
+        let mut draw = |app: &App, cache: &mut TextViewportCache, generation, truecolor| {
+            terminal
+                .draw(|f| {
+                    render_viewport_cached(
+                        f,
+                        Rect::new(2, 1, 76, 26),
+                        app,
+                        cache,
+                        generation,
+                        truecolor,
+                    )
+                })
+                .unwrap();
+        };
+        draw(&app, &mut cache, 0, false);
+        let pixels = cache.framebuffer.as_ref().unwrap().color.as_ptr();
+        let buffer = cache.buffer.as_ref().unwrap().clone();
+        app.show_help = true;
+        draw(&app, &mut cache, 0, false);
+        assert_eq!(cache.rasterizations, 1);
+        assert_eq!(cache.buffer.as_ref().unwrap(), &buffer);
+        app.camera.rot_y += 0.25;
+        draw(&app, &mut cache, 0, false);
+        assert_eq!(cache.rasterizations, 2);
+        assert_ne!(cache.buffer.as_ref().unwrap(), &buffer);
+        assert_eq!(cache.framebuffer.as_ref().unwrap().color.as_ptr(), pixels);
+        draw(&app, &mut cache, 1, false);
+        assert_eq!(cache.rasterizations, 3);
+        app.cycle_chain_palette();
+        draw(&app, &mut cache, 1, false);
+        assert_eq!(cache.rasterizations, 4);
+        draw(&app, &mut cache, 1, true);
+        assert_eq!(cache.rasterizations, 5);
+        app.render_mode = RenderMode::Blocks;
+        draw(&app, &mut cache, 1, true);
+        assert_eq!(cache.rasterizations, 6);
+        terminal
+            .draw(|f| render_viewport_cached(f, Rect::new(1, 1, 60, 20), &app, &mut cache, 1, true))
+            .unwrap();
+        assert_eq!(cache.rasterizations, 7);
+        assert_eq!(cache.buffer.as_ref().unwrap().area, Rect::new(0, 0, 60, 20));
+    }
 }

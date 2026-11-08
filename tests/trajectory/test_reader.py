@@ -1,0 +1,570 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+import numpy as np
+import MDAnalysis as mda
+
+module = Path(__file__).resolve().parents[2] / "src/trajectory_reader.py"
+spec = importlib.util.spec_from_file_location("reader", module)
+reader = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(reader)
+
+
+class ReaderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.temp.name)
+        # Original solvent indices interrupt polymer atoms: no contiguous-subset assumption.
+        u = mda.Universe.empty(
+            14,
+            n_residues=11,
+            n_segments=4,
+            atom_resindex=[0, 1, 8, 2, 3, 4, 5, 9, 6, 7, 10, 10, 10, 10],
+            residue_segindex=[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3],
+            trajectory=True,
+        )
+        u.add_TopologyAttr(
+            "names",
+            [
+                "CA",
+                "CA",
+                "OW",
+                "CA",
+                "CA",
+                "CA",
+                "CA",
+                "OW",
+                "CA",
+                "CA",
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+            ],
+        )
+        u.add_TopologyAttr(
+            "elements",
+            ["C", "C", "O", "C", "C", "C", "C", "O", "C", "C", "C", "C", "C", "C"],
+        )
+        u.add_TopologyAttr("resnames", ["ALA"] * 8 + ["HOH"] * 2 + ["LIG"])
+        u.add_TopologyAttr("resids", list(range(1, 12)))
+        u.add_TopologyAttr("segids", ["A", "B", "W", "L"])
+        u.add_TopologyAttr(
+            "chainIDs",
+            ["A", "A", "W", "A", "A", "B", "B", "W", "B", "B", "L", "L", "L", "L"],
+        )
+        u.add_TopologyAttr(
+            "bonds",
+            [
+                (0, 1),
+                (1, 3),
+                (3, 4),
+                (5, 6),
+                (6, 8),
+                (8, 9),
+                (10, 11),
+                (11, 12),
+                (12, 13),
+            ],
+        )
+        offsets = np.array([[0, 0, 0], [0.8, 0, 0], [0, 0.8, 0], [0, 0, 0.8]])
+        cls.a = np.array([0, 1, 3, 4])
+        cls.b = np.array([5, 6, 8, 9])
+        cls.l = np.arange(10, 14)
+        cls.expected = []
+        with mda.Writer(str(cls.root / "test.xtc"), 14) as writer:
+            for frame in range(16):
+                x = np.zeros((14, 3), np.float32)
+                x[cls.a] = offsets + [8, 2, 2]
+                x[cls.b] = offsets + [9 + 0.8 * frame, 2.5, 2.5]
+                x[cls.l] = offsets + [4, 6, 6]
+                x[[2, 7]] = [[5, 5, 5], [7, 7, 7]]
+                cls.expected.append(x.copy())
+                u.atoms.positions = x % 10
+                u.dimensions = [10, 10, 10, 90, 90, 90]
+                u.trajectory.ts.time = frame * 100
+                if frame == 0:
+                    with mda.Writer(str(cls.root / "test.pdb"), bonds="all") as pdb:
+                        pdb.write(u.atoms)
+                writer.write(u.atoms)
+        cls.top = str(cls.root / "test.pdb")
+        cls.xtc = str(cls.root / "test.xtc")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def open(self, **kwargs):
+        return reader.Reader(self.top, self.xtc, **kwargs)
+
+    def test_runtime_selection_expands_cache_without_changing_existing_images_or_fit(
+        self,
+    ):
+        r = self.open(selection="segid A", fit="segid A")
+        before = np.array(r.frame(15)["positions"])
+        origin = r.origin.copy()
+        reference = r.reference.copy()
+        r, frame = r.reselect("resname LIG", "add", 15)
+        self.assertEqual(
+            [a["index"] for a in r.metadata()["atoms"]], list(self.a) + list(self.l)
+        )
+        np.testing.assert_allclose(frame["positions"][:4], before, atol=1e-5)
+        np.testing.assert_array_equal(r.origin, origin)
+        np.testing.assert_array_equal(r.reference, reference)
+        r, frame = r.reselect("segid B", "add", 15)
+        np.testing.assert_allclose(frame["positions"][:4], before, atol=1e-5)
+        # Added B retains its no-jump separation, rather than a forced close image.
+        self.assertGreater(frame["positions"][4, 0] - frame["positions"][0, 0], 12.5)
+        r.frame(0)
+        again = r.frame(15)
+        np.testing.assert_allclose(again["positions"], frame["positions"], atol=1e-5)
+
+    def test_runtime_remove_empty_restore_and_bad_query_are_transactional(self):
+        r = self.open()
+        before = np.array(r.frame(7)["positions"])
+        u = r.u
+        r, frame = r.reselect("all", "remove", 7)
+        self.assertEqual(len(frame["positions"]), 0)
+        self.assertIs(r.u, u)
+        r, frame = r.reselect("protein", "add", 7)
+        np.testing.assert_allclose(frame["positions"], before, atol=1e-5)
+        with self.assertRaises(Exception):
+            r.reselect("this is not a valid selection", "replace", 7)
+        np.testing.assert_allclose(r.frame(7)["positions"], before, atol=1e-5)
+        r, frame = r.reselect("bynum 1 4 6", "replace", 7)
+        self.assertEqual([a["index"] for a in r.metadata()["atoms"]], [0, 3, 5])
+        np.testing.assert_allclose(frame["positions"], before[[0, 2, 4]], atol=1e-5)
+
+    def test_runtime_water_loading_and_spatial_queries_are_periodic(self):
+        r = self.open(selection="segid A")
+        before = np.array(r.frame(0)["positions"])
+        r, frame = r.reselect("water", "add", 0)
+        self.assertIsNone(r.cache_path)
+        np.testing.assert_allclose(frame["positions"][[0, 1, 3, 4]], before, atol=1e-5)
+        # At frame 15 B has dissociated beyond one cell in displayed coordinates;
+        # its periodic image remains close to A, so a Cartesian query is wrong.
+        r.frame(15)
+        expected = r.original_u.select_atoms(
+            "around 4 (segid A)", periodic=True
+        ).indices
+        r, frame = r.reselect("around 4 (segid A)", "replace", 15)
+        self.assertEqual([a["index"] for a in r.metadata()["atoms"]], expected.tolist())
+        self.assertTrue(set(self.b).intersection(expected))
+
+    def test_within_defaults_to_angstrom_accepts_nm_and_includes_reference(self):
+        for expression in [
+            "within 4 of (segid A)",
+            "within 4 Å of (segid A)",
+            "within 0.4 nm of (segid A)",
+        ]:
+            r = self.open(selection="segid A")
+            r.frame(15)
+            u = r.original_u
+            u.trajectory[15]
+            expected = u.select_atoms(
+                "(around 4 (segid A)) or segid A", periodic=True
+            ).indices
+            r, frame = r.reselect(expression, "replace", 15)
+            self.assertEqual(
+                [a["index"] for a in r.metadata()["atoms"]], expected.tolist()
+            )
+            self.assertTrue(set(self.a).issubset(expected))
+        r = self.open()
+        r, frame = r.reselect("water and within 0.5 nm of (protein)", "replace", 0)
+        self.assertTrue(all(a["resname"] == "HOH" for a in r.metadata()["atoms"]))
+        for expression in [
+            "within -1 of (protein)",
+            "within 0 of (protein)",
+            "within 5 of (protein",
+        ]:
+            with self.assertRaises(ValueError):
+                reader.selection_expression(expression)
+
+    def test_selection_protocol_reports_errors_then_keeps_serving_frames(self):
+        import contextlib
+        import io
+        import json
+        from unittest.mock import patch
+
+        r = self.open()
+        requests = [
+            dict(selection="protein and (", mode="replace", frame=0),
+            dict(frame=1),
+            dict(selection="resname LIG", mode="add", frame=1),
+            dict(frame=2),
+        ]
+        output = io.StringIO()
+        with (
+            patch.object(
+                reader.sys,
+                "stdin",
+                io.StringIO("".join(json.dumps(q) + "\n" for q in requests)),
+            ),
+            contextlib.redirect_stdout(output),
+        ):
+            reader.serve(r, binary=False)
+        messages = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(
+            [m["type"] for m in messages],
+            ["topology", "error", "frame", "topology", "frame", "frame"],
+        )
+        self.assertEqual(len(messages[2]["positions"]), 8)
+        self.assertEqual(len(messages[-1]["positions"]), 12)
+
+    def test_missing_cell_never_silently_changes_an_md_spatial_query_to_cartesian(self):
+        r = self.open(pbc="none", water_cache=False)
+        r.u.trajectory.ts.dimensions = None
+        with self.assertRaisesRegex(ValueError, "periodic cell"):
+            r.reselect("within 5 of (protein)", "replace", 0)
+
+    def test_nm_conversion_and_original_indices(self):
+        r = self.open()
+        self.assertEqual(
+            [a["index"] for a in r.metadata()["atoms"]], sorted([*self.a, *self.b])
+        )
+        f = r.frame(0)
+        np.testing.assert_allclose(
+            f["positions"][1], self.expected[0][1] - r.origin, atol=0.011
+        )
+        from MDAnalysis.lib.formats.libmdaxdr import XTCFile
+
+        with XTCFile(self.xtc) as raw:
+            np.testing.assert_allclose(
+                raw.read().x[0] * 10, self.expected[0][0], atol=0.011
+            )
+
+    def test_whole_nojump_dissociation_and_seek(self):
+        r = self.open()
+        last = np.array(r.frame(15)["positions"])
+        # True separation may exceed the box: NEVER force chains together each frame.
+        self.assertGreater(last[4, 0] - last[0, 0], 12.5)
+        for k in [3, 15, 0, 10, 15]:
+            pos = np.array(r.frame(k)["positions"])
+            np.testing.assert_allclose(
+                pos[4] - pos[0], self.expected[k][5] - self.expected[k][0], atol=0.02
+            )
+            self.assertLess(np.linalg.norm(pos[3] - pos[2]), 1.2)
+        np.testing.assert_allclose(r.frame(15)["positions"], last, atol=1e-5)
+
+    def test_periodic_contacts(self):
+        r = self.open(group_a="segid A", group_b="segid B", cutoff=2)
+        f = r.frame(0)
+        a = self.expected[0][self.a]
+        b = self.expected[0][self.b]
+        delta = a[:, None, :] - b[None, :, :]
+        delta -= np.round(delta / 10) * 10
+        d = np.linalg.norm(delta, axis=-1)
+        self.assertEqual(f["metrics"]["pairs"], int((d <= 2).sum()))
+        self.assertAlmostEqual(
+            f["metrics"]["minimum_angstrom"], float(d.min()), places=4
+        )
+
+    def test_display_box_uses_the_same_global_transform_as_selected_atoms(self):
+        r = self.open(selection="not resname HOH", fit="segid A")
+        for aligned in (False, True):
+            frame = r.frame(5, aligned=aligned)
+            box = np.array(frame["display_box"])
+            self.assertEqual(box.shape, (8, 3))
+            source = r.selected.positions.astype(np.float64)
+            target = np.array(frame["positions"])
+            transform = reader.rotation(source, target)
+            expected = (np.zeros(3) - source.mean(axis=0)) @ transform + target.mean(
+                axis=0
+            )
+            np.testing.assert_allclose(box[0], expected, atol=1e-5)
+            for index, length in [(4, 10), (2, 10), (1, 10)]:
+                self.assertAlmostEqual(
+                    float(np.linalg.norm(box[index] - box[0])), length, places=5
+                )
+            np.testing.assert_allclose(
+                box, r.frame(5, aligned=aligned)["display_box"], atol=1e-6
+            )
+
+    def test_fit_and_ligand_scene(self):
+        r = self.open(selection="not resname HOH", fit="segid A")
+        first = np.array(r.frame(0)["positions"])
+        last = np.array(r.frame(15)["positions"])
+        np.testing.assert_allclose(first[:4], last[:4], atol=0.02)
+        self.assertGreater(last[4, 0] - last[0, 0], 12.5)
+        self.assertEqual(len(last), 12)
+        self.assertEqual(len(r.metadata()["atoms"]), 12)
+
+    def test_water_cache_preserves_mapping_coordinates_metrics_and_sources(self):
+        import hashlib
+
+        top_hash = hashlib.sha256(Path(self.top).read_bytes()).hexdigest()
+        xtc_hash = hashlib.sha256(Path(self.xtc).read_bytes()).hexdigest()
+        args = dict(group_a="index 0 1 3 4", group_b="index 5 6 8 9")
+        original = self.open(water_cache=False, **args)
+        cached = self.open(**args)
+        self.assertEqual(len(cached.u.atoms), 8)
+        self.assertEqual(cached.metadata()["atom_count"], 14)
+        self.assertEqual(cached.metadata()["atoms"], original.metadata()["atoms"])
+        cache_mtime = Path(cached.cache_path).stat().st_mtime_ns
+        for frame in (0, 15, 3, 15):
+            a, b = original.frame(frame), cached.frame(frame)
+            np.testing.assert_allclose(a["positions"], b["positions"], atol=0.00001)
+            self.assertEqual(a["metrics"]["pairs"], b["metrics"]["pairs"])
+            self.assertEqual(a["time_ps"], b["time_ps"])
+        reused = self.open(**args)
+        self.assertEqual(Path(reused.cache_path).stat().st_mtime_ns, cache_mtime)
+        self.assertEqual(
+            hashlib.sha256(Path(self.top).read_bytes()).hexdigest(), top_hash
+        )
+        self.assertEqual(
+            hashlib.sha256(Path(self.xtc).read_bytes()).hexdigest(), xtc_hash
+        )
+
+    def test_requested_water_is_never_stripped(self):
+        for args in (dict(selection="all"), dict(group_a="index 2", group_b="index 0")):
+            r = self.open(**args)
+            self.assertIsNone(r.cache_path)
+            self.assertEqual(len(r.u.atoms), 14)
+
+    def test_nearby_ions_periodic_placement_alignment_and_default_off(self):
+        top, xtc = self.root / "ions.pdb", self.root / "ions.xtc"
+        u = mda.Universe.empty(
+            7,
+            n_residues=7,
+            n_segments=3,
+            atom_resindex=list(range(7)),
+            residue_segindex=[0, 0, 0, 1, 1, 2, 2],
+            trajectory=True,
+        )
+        for attr, values in [
+            ("names", ["CA"] * 3 + ["NA", "CL", "OW", "OW"]),
+            ("elements", ["C"] * 3 + ["Na", "Cl", "O", "O"]),
+            ("resnames", ["ALA"] * 3 + ["NA", "CL", "HOH", "HOH"]),
+            ("resids", list(range(1, 8))),
+            ("segids", ["P", "I", "W"]),
+            ("chainIDs", ["P"] * 3 + ["I", "I", "W", "W"]),
+            ("bonds", [(0, 1), (1, 2)]),
+        ]:
+            u.add_TopologyAttr(attr, values)
+        with mda.Writer(str(xtc), 7) as writer:
+            for k in range(3):
+                x = np.array(
+                    [
+                        [0.2, 1, 1],
+                        [1, 1, 1],
+                        [0.2, 1.8, 1],
+                        [9.8, 1, 1],
+                        [5, 5, 5],
+                        [4, 4, 4],
+                        [3, 3, 3],
+                    ]
+                )
+                x[:4] += [k, 0, 0]
+                if k == 2:
+                    x[3] = [5, 5, 5]
+                u.atoms.positions = x % 10
+                u.dimensions = [10, 10, 10, 90, 90, 90]
+                u.trajectory.ts.time = k * 100
+                if k == 0:
+                    with mda.Writer(str(top), bonds="all") as out:
+                        out.write(u.atoms)
+                writer.write(u.atoms)
+        plain = reader.Reader(str(top), str(xtc))
+        self.assertEqual(plain.frame(0)["ions"], [])
+        r = reader.Reader(str(top), str(xtc), ions_cutoff=0.6, fit="segid P")
+        first = r.frame(0)
+        self.assertEqual([i["index"] for i in first["ions"]], [3])
+        self.assertLess(
+            np.linalg.norm(
+                np.array(first["ions"][0]["position"]) - first["positions"][0]
+            ),
+            0.41,
+        )
+        np.testing.assert_allclose(
+            first["ions"][0]["position"], r.frame(1)["ions"][0]["position"], atol=0.0001
+        )
+        self.assertEqual(r.frame(2)["ions"], [])
+        np.testing.assert_allclose(
+            first["ions"][0]["position"], r.frame(0)["ions"][0]["position"], atol=0.0001
+        )
+        for bad in (-1, float("nan")):
+            with self.assertRaises(ValueError):
+                reader.Reader(str(top), str(xtc), ions_cutoff=bad)
+
+    def test_batched_forest_matches_independent_whole_fragments(self):
+        r = self.open(water_cache=False)
+        for frame in (0, 7, 15):
+            r.u.trajectory[frame]
+            for tree in r.trees:
+                tree.whole(r.u.dimensions)
+            expected = r.forest.atoms.positions.copy()
+            r.u.trajectory[frame]
+            r.forest.whole(r.u.dimensions)
+            np.testing.assert_allclose(r.forest.atoms.positions, expected, atol=0.00001)
+
+    def test_reverse_uses_recorded_images_without_checkpoint_replay(self):
+        r = self.open()
+        last = r.frame(15)
+        expected = {i: r.frame(i)["positions"] for i in range(16)}
+        calls = []
+        whole = r._whole
+
+        def counted(ts):
+            calls.append(ts.frame)
+            return whole(ts)
+
+        r._whole = counted
+        for i in range(15, -1, -1):
+            np.testing.assert_allclose(
+                r.frame(i)["positions"], expected[i], atol=0.00001
+            )
+            self.assertEqual(r.u.trajectory.ts.frame, i)
+        self.assertEqual(len(calls), 16)
+        r.history_limit = 96
+        for i in range(16):
+            r.frame(i)
+        self.assertLessEqual(sum(v.nbytes for v in r.history.values()), r.history_limit)
+        np.testing.assert_allclose(
+            r.frame(15)["positions"], last["positions"], atol=0.00001
+        )
+
+    def test_errors(self):
+        for kwargs in [
+            dict(selection="name DOESNOTEXIST"),
+            dict(fit="index 0"),
+            dict(group_a="segid A"),
+            dict(group_a="segid A", group_b="segid A"),
+        ]:
+            with self.assertRaises(ValueError):
+                self.open(**kwargs)
+        r = self.open()
+        with self.assertRaises(ValueError):
+            r.frame(16)
+
+    def write_variant(self, name, frames):
+        path = self.root / name
+        u = mda.Universe(self.top, to_guess=())
+        with mda.Writer(str(path), 14) as out:
+            for k, (coords, box) in enumerate(frames):
+                u.atoms.positions = coords
+                u.dimensions = box
+                u.trajectory.ts.time = k * 100
+                out.write(u.atoms)
+        return str(path)
+
+    def test_triclinic_variable_box_and_checkpoint_seek(self):
+        from MDAnalysis.lib.mdamath import triclinic_vectors
+
+        frames = []
+        expected = []
+        for k in range(205):
+            dim = np.array([10 + 0.001 * k, 11 + 0.001 * k, 12, 90, 90, 60])
+            box = triclinic_vectors(dim)
+            coords = self.expected[0].copy()
+            coords[self.a] = (
+                np.array(
+                    [
+                        [0.2, 0.2, 0.2],
+                        [0.24, 0.2, 0.2],
+                        [0.2, 0.24, 0.2],
+                        [0.2, 0.2, 0.24],
+                    ]
+                )
+                @ box
+            )
+            coords[self.b] = (
+                np.array(
+                    [
+                        [0.3 + 0.008 * k, 0.2, 0.2],
+                        [0.34 + 0.008 * k, 0.2, 0.2],
+                        [0.3 + 0.008 * k, 0.24, 0.2],
+                        [0.3 + 0.008 * k, 0.2, 0.24],
+                    ]
+                )
+                @ box
+            )
+            expected.append(coords[5] - coords[0])
+            fractional = coords @ np.linalg.inv(box)
+            frames.append(((fractional - np.floor(fractional)) @ box, dim))
+        trajectory = self.write_variant("triclinic.xtc", frames)
+        r = reader.Reader(self.top, trajectory)
+        for k in [204, 110, 204, 100, 101, 0, 204]:
+            pos = np.array(r.frame(k)["positions"])
+            np.testing.assert_allclose(pos[4] - pos[0], expected[k], atol=0.025)
+
+    def test_alignment_rotates_entire_scene_and_can_be_disabled(self):
+        turn = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], float)
+        reference = self.expected[0]
+        trajectory = self.write_variant(
+            "rotation.xtc",
+            [
+                (reference, [100, 100, 100, 90, 90, 90]),
+                (reference @ turn + 20, [100, 100, 100, 90, 90, 90]),
+            ],
+        )
+        r = reader.Reader(
+            self.top, trajectory, selection="not resname HOH", fit="segid A", pbc="none"
+        )
+        first = np.array(r.frame(0)["positions"])
+        aligned = np.array(r.frame(1)["positions"])
+        raw = np.array(r.frame(1, aligned=False)["positions"])
+        np.testing.assert_allclose(first, aligned, atol=0.025)
+        self.assertGreater(np.max(np.abs(raw - first)), 10)
+
+    def test_cached_bonds_match_reference_on_branch_and_ring(self):
+        from MDAnalysis.lib.mdamath import make_whole, triclinic_vectors
+
+        u = mda.Universe.empty(6, trajectory=True)
+        u.add_TopologyAttr("bonds", [(0, 1), (1, 2), (1, 3), (3, 4), (4, 5), (5, 1)])
+        fragment = u.atoms.fragments[0]
+        tree = reader.BondTree(fragment)
+        local = np.array(
+            [
+                [0, 0, 0],
+                [0.5, 0, 0],
+                [0.5, 0.7, 0],
+                [0.5, 0, 0.7],
+                [1, 0, 0.7],
+                [1, 0, 0],
+            ]
+        )
+        for gamma in [90, 60, 110]:
+            dim = np.array([10, 11, 12, 90, 90, gamma])
+            box = triclinic_vectors(dim)
+            for shift in [np.array([9.8, 10.8, 11.8]), np.array([-1, 2, 13])]:
+                fractional = (local + shift) @ np.linalg.inv(box)
+                raw = (fractional - np.floor(fractional)) @ box
+                u.dimensions = dim
+                u.atoms.positions = raw
+                make_whole(fragment, inplace=True)
+                expected = fragment.positions.copy()
+                fragment.positions = raw
+                tree.whole(dim)
+                np.testing.assert_allclose(fragment.positions, expected, atol=0.001)
+
+    def test_reference_identity_check_handles_repartitioned_hydrogen_masses(self):
+        path = Path(__file__).with_name("validate_reference.py")
+        spec = importlib.util.spec_from_file_location("validator", path)
+        validator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        u = mda.Universe.empty(
+            4, n_residues=1, n_segments=1, atom_resindex=[0] * 4, residue_segindex=[0]
+        )
+        u.add_TopologyAttr("names", ["CA", "HN", "CB", "HB"])
+        u.add_TopologyAttr("masses", [10.0, 3.024, 10.0, 3.024])
+        u.add_TopologyAttr("segids", ["A"])
+        verified = validator.check_reference_groups(u, {"heavy": [0, 2]}, ["heavy"])
+        self.assertEqual(verified[0]["heavy_atoms"], 2)
+        with self.assertRaises(AssertionError):
+            validator.check_reference_groups(u, {"heavy": [0, 1, 2, 3]}, ["heavy"])
+
+    def test_rotation(self):
+        mobile = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], float)
+        turn = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], float)
+        ref = mobile @ turn + 3
+        rot = reader.rotation(mobile, ref)
+        np.testing.assert_allclose(
+            (mobile - mobile.mean(0)) @ rot, ref - ref.mean(0), atol=1e-10
+        )
+        self.assertAlmostEqual(np.linalg.det(rot), 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
