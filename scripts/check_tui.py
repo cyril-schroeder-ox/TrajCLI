@@ -38,6 +38,8 @@ class Session:
                 trajectory,
                 "--python",
                 os.sys.executable,
+                "--materials",
+                str(Path(topology).parent / "materials.json"),
                 "--export-dir",
                 str(Path(topology).parent),
                 "--select",
@@ -130,8 +132,8 @@ def main():
         session.send("e")
         session.wait("REPLACE expression")
         # Expands the cached atom subset and emits real Python cache diagnostics.
-        session.send("segid A B L\r")
-        session.wait("[x] Chain B")
+        session.send("segid A B L\tMy atoms\r")
+        session.wait("Custom: My atoms")
         session.pump(0.3)
         assert b"\nProteinView:" not in session.raw, "Child stderr escaped into the TUI"
         session.send("\x1b")
@@ -147,6 +149,20 @@ def main():
         session.send("\x1b")
         session.wait("quit")
         assert "preparing selection cache" not in "\n".join(session.screen.display)
+        session.send("K")
+        session.wait("Rendering: materials and geometry")
+        session.wait("Ion spheres")
+        session.send("cTest matte\r")
+        session.wait("Saved material: Test matte")
+        saved = Path(fixture.ReaderTests.top).parent / "materials.json"
+        assert json.loads(saved.read_text())["custom"]["Test matte"]["specular"] == 0
+        session.send("\t\t")
+        session.wait("Helix width multiplier")
+        session.send("\x1b")
+        session.send("vv")
+        session.wait("Surface")
+        session.send("vv")
+        session.wait("Cartoon")
         session.send("H")
         session.wait("High-resolution screenshot")
         session.raw.clear()
@@ -158,10 +174,37 @@ def main():
         assert " · export 1".encode() in session.raw, "No completed-export signal"
         session.raw.clear()
         session.send("\r")
-        session.wait("File exists")
+        session.wait("Replace existing file?")
+        previous = destination.read_bytes()
+        session.send("n")
+        session.wait("Existing file kept")
+        assert destination.read_bytes() == previous
         assert " · export 2".encode() not in session.raw, (
-            "Failed save signalled a download"
+            "Declined save signalled a download"
         )
+        session.send("\r")
+        session.wait("Replace existing file?")
+        session.send("y")
+        session.wait("Saved ")
+        session.pump(0.2)
+        assert " · export 2".encode() in session.raw, (
+            "Confirmed replacement did not finish"
+        )
+        session.send("\x1b")
+        session.send("V")
+        session.wait("Recording options")
+        session.wait("> Terminal view")
+        session.send("\t")
+        session.wait("> Smooth render")
+        session.send("\t\r")
+        session.pump(0.4)
+        session.send("V")
+        session.wait("Save recording")
+        recording = destination.with_name("tui-recording.gif")
+        session.send(str(recording) + "\r")
+        session.wait("Saved ")
+        assert recording.read_bytes().startswith(b"GIF89a")
+
         session.send("\x1b")
 
         print(
@@ -175,7 +218,10 @@ def main():
                         "closing the selection menu leaves no diagnostic text on the viewport",
                         "ligand count uses singular and achieved FPS is absent",
                         "export settings emit a fixed local setup request",
-                        "only a successful completed screenshot emits the export signal",
+                        "successful screenshots and confirmed replacements emit export signals; No preserves the file",
+                        "named custom selections are created from the visible form",
+                        "recording menu selects terminal view or smooth render before capture",
+                        "matte material copies persist and surface mode is accessible",
                     ],
                 }
             )

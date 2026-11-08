@@ -19,6 +19,7 @@ pub enum VizMode {
     Backbone,
     Cartoon,
     Wireframe,
+    Surface,
 }
 
 impl VizMode {
@@ -26,7 +27,8 @@ impl VizMode {
         match self {
             Self::Backbone => Self::Cartoon,
             Self::Cartoon => Self::Wireframe,
-            Self::Wireframe => Self::Backbone,
+            Self::Wireframe => Self::Surface,
+            Self::Surface => Self::Backbone,
         }
     }
 
@@ -35,6 +37,7 @@ impl VizMode {
             Self::Backbone => "Backbone",
             Self::Cartoon => "Cartoon",
             Self::Wireframe => "Wireframe",
+            Self::Surface => "Surface",
         }
     }
 }
@@ -139,6 +142,8 @@ pub struct App {
     pub mesh_cache: Vec<RibbonTriangle>,
     mesh_dirty: bool,
     mesh_lod: Option<crate::render::ribbon::RibbonLod>,
+    surface_cache: Vec<RibbonTriangle>,
+    surface_key: Option<[u64; 4]>,
     pub full_detail: bool,
     /// ratatui-image protocol picker for Sixel/Kitty/iTerm2 graphics.
     pub picker: Picker,
@@ -324,6 +329,8 @@ impl App {
             mesh_cache,
             mesh_dirty,
             mesh_lod: None,
+            surface_cache: Vec::new(),
+            surface_key: None,
             full_detail: false,
             picker,
             connection_type,
@@ -607,13 +614,36 @@ impl App {
         } else {
             crate::render::ribbon::RibbonLod::for_text(self.camera.zoom)
         };
-        if self.mesh_dirty || self.mesh_lod != Some(lod) {
+        let lod = lod.with_widths(
+            self.render_options.helix_width,
+            self.render_options.sheet_width,
+        );
+        let key = [
+            (self.viz_mode == VizMode::Surface) as u64,
+            self.render_options.surface_spacing.to_bits(),
+            self.show_ligands as u64,
+            self.render_options.hydrogens as u64,
+        ];
+        let rebuild_surface = self.mesh_dirty || self.surface_key != Some(key);
+        if self.mesh_dirty || self.mesh_lod != Some(lod) || self.surface_key != Some(key) {
+            if self.viz_mode == VizMode::Surface && rebuild_surface {
+                self.surface_cache = crate::render::surface::generate(
+                    &self.protein,
+                    &self.color_scheme,
+                    self.render_options,
+                    self.show_ligands,
+                );
+            }
+            self.surface_key = Some(key);
             crate::render::ribbon::generate_ribbon_mesh_with_lod(
                 &self.protein,
                 &self.color_scheme,
                 lod,
                 &mut self.mesh_cache,
             );
+            if self.viz_mode == VizMode::Surface {
+                self.mesh_cache.extend_from_slice(&self.surface_cache);
+            }
             self.mesh_lod = Some(lod);
             self.mesh_dirty = false;
         }
@@ -665,12 +695,6 @@ impl App {
         }
     }
 
-    /// Mark the ribbon mesh cache as dirty, forcing a rebuild on the next frame.
-    /// Called when terminal resize occurs or other events invalidate the mesh.
-    pub fn mesh_dirty_flag(&mut self) {
-        self.mesh_dirty = true;
-    }
-
     pub fn update_geometry_center(&mut self) {
         self.camera.target = crate::periodic::geometry_center(&self.protein, self.show_ligands);
         self.camera.pan_x = 0.0;
@@ -707,7 +731,8 @@ impl App {
         let old_fit = self.camera.zoom.max(1e-12);
         self.recalculate_zoom(new.0, new.1);
         self.camera.zoom *= zoom / old_fit;
-        self.mesh_dirty_flag();
+        // Resizing changes ribbon detail, never the molecular density.
+        self.mesh_lod = None;
         self.needs_clear = true;
     }
 
@@ -840,5 +865,42 @@ mod camera_preservation_tests {
         app.resize_viewport((80, 24), (120, 40));
         assert!((app.camera.zoom - camera.zoom).abs() < 1e-12);
         assert!(app.needs_clear);
+    }
+    #[test]
+    fn camera_and_material_changes_keep_the_density_cache() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::Surface,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            120,
+            40,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        app.ribbon_mesh();
+        assert!(!app.surface_cache.is_empty());
+        let allocation = app.surface_cache.as_ptr();
+        let count = app.surface_cache.len();
+        app.camera.rot_y += 0.5;
+        app.camera.zoom *= 2.0;
+        app.render_options.materials.surface.opacity = 0.2;
+        app.render_options.helix_width = 0.6;
+        app.ribbon_mesh();
+        assert_eq!(app.surface_cache.as_ptr(), allocation);
+        app.resize_viewport((120, 40), (80, 24));
+        app.ribbon_mesh();
+        assert_eq!(app.surface_cache.as_ptr(), allocation);
+        assert_eq!(app.surface_cache.len(), count);
+        let old_key = app.surface_key;
+        app.render_options.surface_spacing = 3.0;
+        app.ribbon_mesh();
+        assert_ne!(app.surface_key, old_key);
     }
 }

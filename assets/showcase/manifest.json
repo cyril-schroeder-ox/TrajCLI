@@ -1,5 +1,5 @@
 {
-  "version": "proteinview 0.6.2",
+  "version": "proteinview 0.6.5",
   "captures": [
     {
       "file": "braille.png",
@@ -101,6 +101,56 @@
         "--snapshot-transparent"
       ],
       "capture": "headless FullHD PNG"
+    },
+    {
+      "file": "surface-pixels.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--mode",
+        "surface",
+        "--surface-spacing",
+        "1.25",
+        "--surface-opacity",
+        "0.25",
+        "--snapshot-transparent"
+      ],
+      "capture": "headless FullHD PNG"
+    },
+    {
+      "file": "surface.png",
+      "structure": "1UBQ.pdb",
+      "render": "braille",
+      "representation": "surface",
+      "color": "structure",
+      "camera_keys": "lllljj",
+      "surface_spacing": 2,
+      "surface_opacity": 0.35,
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "rotation.gif",
+      "structure": "1UBQ.pdb",
+      "appearance": "terminal view",
+      "render": "braille",
+      "capture": "viewer recorder"
+    },
+    {
+      "file": "pixel-recording.gif",
+      "structure": "1UBQ.pdb",
+      "appearance": "smooth render",
+      "capture": "viewer recorder; filename retained for existing links"
+    },
+    {
+      "file": "export-viewport.png",
+      "structure": "1UBQ.pdb",
+      "appearance": "terminal view",
+      "capture": "H screenshot menu"
+    },
+    {
+      "file": "export-pixels.png",
+      "structure": "1UBQ.pdb",
+      "appearance": "smooth render",
+      "capture": "H screenshot menu"
     }
   ]
 }

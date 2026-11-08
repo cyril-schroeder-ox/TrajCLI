@@ -3,6 +3,8 @@ mod appearance;
 mod event;
 mod exports;
 mod keybindings;
+mod material_menu;
+mod materials;
 mod model;
 mod panel_server;
 mod parser;
@@ -178,7 +180,7 @@ struct Cli {
     #[arg(long, value_name = "SELECTOR=RRGGBB")]
     residue_color: Vec<ResidueColorSpec>,
 
-    /// Visualization mode: cartoon, backbone, wireframe
+    /// Visualization mode: cartoon, backbone, wireframe, surface
     #[arg(long, default_value = "cartoon")]
     mode: String,
 
@@ -221,6 +223,22 @@ struct Cli {
     /// Bond thickness multiplier, 0.1 to 3.0; atom spheres retain their size
     #[arg(long, default_value_t = 0.8)]
     bond_scale: f64,
+
+    /// Rendering material library (default: user configuration)
+    #[arg(long)]
+    materials: Option<PathBuf>,
+    /// Helix ribbon width multiplier (0.1 to 3)
+    #[arg(long)]
+    helix_width: Option<f64>,
+    /// Sheet ribbon/arrow width multiplier (0.1 to 3)
+    #[arg(long)]
+    sheet_width: Option<f64>,
+    /// Requested Gaussian surface grid spacing in angstroms (0.75 to 4)
+    #[arg(long)]
+    surface_spacing: Option<f64>,
+    /// Gaussian surface opacity (0 transparent, 1 opaque)
+    #[arg(long)]
+    surface_opacity: Option<f64>,
 
     /// Snapshot width in pixels
     #[arg(
@@ -280,9 +298,41 @@ fn main() -> Result<()> {
         .flatten();
     let export_dir =
         exports::directory(cli.export_dir.as_deref().or(default_export_dir.as_deref()))?;
+    let material_path = cli.materials.clone().unwrap_or_else(materials::config_path);
+    let mut material_library = materials::Library::load(&material_path)?;
+    if let Some(value) = cli.helix_width {
+        anyhow::ensure!(
+            value.is_finite() && (0.1..=3.0).contains(&value),
+            "--helix-width must be 0.1..3"
+        );
+        material_library.helix_width = value;
+    }
+    if let Some(value) = cli.sheet_width {
+        anyhow::ensure!(
+            value.is_finite() && (0.1..=3.0).contains(&value),
+            "--sheet-width must be 0.1..3"
+        );
+        material_library.sheet_width = value;
+    }
+    if let Some(value) = cli.surface_spacing {
+        anyhow::ensure!(
+            value.is_finite() && (0.75..=4.0).contains(&value),
+            "--surface-spacing must be 0.75..4 Å"
+        );
+        material_library.surface_spacing = value;
+    }
+    if let Some(value) = cli.surface_opacity {
+        material_library.active.surface.set(4, value)?;
+    }
+
     let render_options = render::hd::RenderOptions {
         hydrogens: cli.hydrogens,
         bond_scale: cli.bond_scale,
+        materials: material_library.active,
+        helix_width: material_library.helix_width,
+        sheet_width: material_library.sheet_width,
+        surface_spacing: material_library.surface_spacing,
+        dither: false,
     };
     let bindings = keybindings::KeyBindings::load(cli.keys.as_deref(), &cli.bind)?;
 
@@ -519,6 +569,7 @@ fn main() -> Result<()> {
         "cartoon" => VizMode::Cartoon,
         "backbone" => VizMode::Backbone,
         "wireframe" => VizMode::Wireframe,
+        "surface" => VizMode::Surface,
         _ => {
             eprintln!(
                 "Warning: unknown visualization mode '{}', using cartoon",
@@ -716,6 +767,7 @@ fn main() -> Result<()> {
     // when rendering is too slow (prevents PTY buffer saturation & freezes).
     let mut last_draw_duration = Duration::ZERO;
     let mut appearance_menu: Option<appearance::Menu> = None;
+    let mut material_menu: Option<material_menu::Menu> = None;
     let mut settings_open = false;
     let mut downloads_requested = false;
     let mut selections =
@@ -850,7 +902,14 @@ fn main() -> Result<()> {
                     if screenshot.handle(key, &app, last_viewport, &viewport_cache) {
                         continue;
                     }
-                    if recorder.handle(key) {
+                    if recorder.handle(key, last_viewport) {
+                        continue;
+                    }
+                    if let Some(menu) = material_menu.as_mut() {
+                        menu.handle(key, &mut material_library, &mut app);
+                        if !menu.open {
+                            material_menu = None;
+                        }
                         continue;
                     }
                     if let Some(menu) = appearance_menu.as_mut()
@@ -1051,7 +1110,7 @@ fn main() -> Result<()> {
                             app.render_options.hydrogens = !app.render_options.hydrogens
                         }
                         KeyCode::Char('W') => recorder.toggle_style(),
-                        KeyCode::Char('V') => recorder.toggle(last_viewport),
+                        KeyCode::Char('V') => recorder.toggle(),
                         KeyCode::Char('H') => screenshot.open(),
                         KeyCode::Char('B') => {
                             app.show_box = !app.show_box;
@@ -1074,6 +1133,10 @@ fn main() -> Result<()> {
                         KeyCode::Char('D') => {
                             settings_open = true;
                             downloads_requested = false;
+                            app.show_help = false;
+                        }
+                        KeyCode::Char('K') => {
+                            material_menu = Some(material_menu::Menu::new(material_path.clone()));
                             app.show_help = false;
                         }
                         KeyCode::Char('E') => {
@@ -1253,7 +1316,7 @@ fn main() -> Result<()> {
         // Absorb newly computed colors before generating/caching the mesh.
         if (!app.show_help || recorder.active())
             && app.secondary_dirty
-            && (app.viz_mode == VizMode::Cartoon
+            && (matches!(app.viz_mode, VizMode::Cartoon | VizMode::Surface)
                 || app.color_scheme.scheme_type == render::color::ColorSchemeType::Structure)
         {
             trajectory::update_secondary(&mut app.protein);
@@ -1261,10 +1324,12 @@ fn main() -> Result<()> {
         }
         // Ensure ribbon mesh cache is fresh (rebuilds only when color scheme changes).
         // Must happen outside terminal.draw() since ribbon_mesh() needs &mut self.
-        // Only rebuild when in Cartoon mode — Backbone/Wireframe don't use the
+        // Only rebuild for cartoon/surface — backbone/wireframe do not use the
         // ribbon mesh, so skipping this preserves the lazy-mesh optimization for
         // large structures that start in a non-Cartoon mode.
-        if app.viz_mode == VizMode::Cartoon && (!app.show_help || recorder.active()) {
+        if matches!(app.viz_mode, VizMode::Cartoon | VizMode::Surface)
+            && (!app.show_help || recorder.active())
+        {
             app.ribbon_mesh();
         }
 
@@ -1391,6 +1456,9 @@ fn main() -> Result<()> {
             selections.render(frame);
             if let Some(menu) = &appearance_menu {
                 menu.render(frame, &app);
+            }
+            if let Some(menu) = &material_menu {
+                menu.render(frame, &material_library);
             }
             if settings_open {
                 settings::render(frame, export_dir.as_deref(), downloads_requested);

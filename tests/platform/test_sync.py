@@ -1,6 +1,8 @@
 """Exercise actual rsync locally through a fake SSH transport; no network needed."""
 
 import json
+import os
+import time
 import shutil
 import subprocess
 import sys
@@ -25,7 +27,7 @@ class SyncTests(unittest.TestCase):
         self.assertIn("--ssh-transport", transport)
         self.assertEqual(argv[-2], "USER@cluster:./")
         self.assertNotIn("--delete", argv)
-        self.assertIn("--ignore-existing", argv)
+        self.assertIn("--update", argv)
         for host in ["-oProxyCommand=bad", "host;echo bad", "ssh://host", "host name"]:
             with self.assertRaises(ValueError):
                 pv_sync.command(host, "/exports", "/tmp/local")
@@ -50,6 +52,8 @@ class SyncTests(unittest.TestCase):
                 (source / name).write_bytes(data)
             (source / "existing.png").write_bytes(b"new remote version")
             (target / "existing.png").write_bytes(b"preserve local version")
+            newer = time.time() + 60
+            os.utime(target / "existing.png", (newer, newer))
             (source / "nested").mkdir()
             (source / "nested/private.png").write_bytes(b"not selected")
             (source / "symlink.png").symlink_to(source / "simulation.xtc")
@@ -77,6 +81,17 @@ class SyncTests(unittest.TestCase):
             )
             second = subprocess.run(argv, check=False, capture_output=True, text=True)
             self.assertEqual(second.returncode, 0, second.stderr)
+            # A confirmed, later remote export replaces its previously downloaded
+            # copy while a newer local edit is still left alone.
+            (source / "image.png").write_bytes(b"replacement png")
+            stamp = time.time() + 10
+            os.utime(source / "image.png", (stamp, stamp))
+            third = subprocess.run(argv, check=False, capture_output=True, text=True)
+            self.assertEqual(third.returncode, 0, third.stderr)
+            self.assertEqual((target / "image.png").read_bytes(), b"replacement png")
+            self.assertEqual(
+                (target / "existing.png").read_bytes(), b"preserve local version"
+            )
 
     def test_saved_configuration_is_private_and_can_be_reused(self):
         with tempfile.TemporaryDirectory() as temp:

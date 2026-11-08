@@ -6,10 +6,24 @@ protein, nucleic acids, water, available chains/segments/molecule types, and
 non-polymer residue names such as POPC, LIG, NA or CL. Groups are resolved against
 the full original topology, including atoms absent from the initial render cache.
 
-Enter or `e` opens a custom expression. Tab chooses **replace**, **add** or
-**remove**; Enter applies. Invalid expressions keep the existing scene and show
-an error. An empty result is allowed. Escape closes the menu. Playback pauses
-while editing; press `p` afterward to resume.
+The first selectable row is **+ New custom selection…**. Select it and press
+Enter/Space, or press `n`/`e` from anywhere in the menu.
+
+| Control | Action |
+| --- | --- |
+| Tab | Move between expression and optional name |
+| Ctrl+R | Choose replace / add / remove |
+| Enter | Create the group and apply the expression |
+| Escape | Cancel the form |
+
+A blank name uses the expression itself. Created groups appear as **Custom: NAME**
+at the top of the list and remain available for this viewer session. Enter/Space
+toggles a listed group. Names are display labels; the expression still uses the
+selection language below. Reusing a name updates that group's expression.
+
+Invalid expressions preserve the scene and group list. An empty result is allowed.
+Playback pauses while editing; press `p` afterward to resume. Distance expressions
+are evaluated against the current frame and periodic cell when applied/toggled.
 
 Examples (names are case sensitive and must exist in your topology):
 

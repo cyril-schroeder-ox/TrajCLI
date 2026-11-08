@@ -7,3 +7,5 @@ pub mod kitty_png;
 pub mod octant;
 pub mod ribbon;
 pub mod snapshot;
+pub mod sphere;
+pub mod surface;

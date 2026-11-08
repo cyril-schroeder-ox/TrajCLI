@@ -51,6 +51,7 @@ fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
         ("rotation_slower", "5", Char('5')),
         ("rotation_faster", "6", Char('6')),
         ("appearance", "E", Char('E')),
+        ("materials", "K", Char('K')),
         ("settings", "D", Char('D')),
         ("selection", "G", Char('G')),
         ("record", "V", Char('V')),
@@ -247,6 +248,7 @@ impl KeyBindings {
                 "Appearance",
                 &[
                     ("appearance", "Colour picker"),
+                    ("materials", "Materials"),
                     ("selection", "Species / atom selection"),
                     ("colour", "Colour scheme"),
                     ("palette", "Chain palette"),

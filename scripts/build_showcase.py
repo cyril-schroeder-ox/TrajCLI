@@ -15,6 +15,7 @@ import pty
 import select
 import struct
 import subprocess
+import tempfile
 import termios
 import time
 from pathlib import Path
@@ -119,6 +120,7 @@ class TerminalCapture:
         rows=50,
         extra=(),
     ):
+        self.temporary = tempfile.TemporaryDirectory(prefix="proteinview-gallery-")
         self.master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
         self.screen = pyte.Screen(columns, rows)
@@ -137,6 +139,10 @@ class TerminalCapture:
                 "--python",
                 python,
                 "--truecolor",
+                "--materials",
+                str(Path(self.temporary.name) / "materials.json"),
+                "--export-dir",
+                self.temporary.name,
                 *extra,
             ],
             stdin=slave,
@@ -148,7 +154,7 @@ class TerminalCapture:
             ),
         )
         os.close(slave)
-        self.wait("colours")
+        self.wait("│ Chain")
 
     def pump(self, duration=0.2):
         deadline = time.monotonic() + duration
@@ -206,6 +212,7 @@ class TerminalCapture:
                 self.process.kill()
                 self.process.wait()
             os.close(self.master)
+            self.temporary.cleanup()
 
 
 def snapshot(binary, output, structure, *options):
@@ -311,7 +318,7 @@ def main():
     render_images.append(("Pixels / PNG export", pixel))
     contact_sheet(render_images, args.output / "renderers.png")
 
-    for mode in ("cartoon", "backbone", "wireframe"):
+    for mode in ("cartoon", "backbone", "wireframe", "surface"):
         session = TerminalCapture(
             args.binary,
             "1UBQ.pdb",
@@ -331,7 +338,7 @@ def main():
     contact_sheet(
         [
             (name.title(), args.output / (name + ".png"))
-            for name in ("cartoon", "backbone", "wireframe")
+            for name in ("cartoon", "backbone", "wireframe", "surface")
         ],
         args.output / "representations.png",
     )
@@ -369,6 +376,19 @@ def main():
         ("nucleosome", "1AOI.pdb", ["--color", "chain"]),
         ("plddt", "AF3_TNFa.pdb", ["--color", "plddt"]),
         ("transparent", "1UBQ.pdb", ["--snapshot-transparent"]),
+        (
+            "surface-pixels",
+            "1UBQ.pdb",
+            [
+                "--mode",
+                "surface",
+                "--surface-spacing",
+                "1.25",
+                "--surface-opacity",
+                "0.25",
+                "--snapshot-transparent",
+            ],
+        ),
     ):
         snapshot(args.binary, args.output / (name + ".png"), structure, *options)
         manifest.append(
@@ -385,6 +405,8 @@ def main():
     try:
         (args.output / "rotation.gif").unlink(missing_ok=True)
         session.send("YV")
+        session.wait("Recording options")
+        session.send("\r")
         session.wait("REC")
         session.pump(2)
         session.send("V")
@@ -402,13 +424,18 @@ def main():
             target.unlink(missing_ok=True)
             session.send("H")
             session.send("\x12")
-            session.wait("Appearance: " + style)
+            session.wait(
+                "Appearance: "
+                + {"viewport": "terminal view", "pixels": "smooth render"}[style]
+            )
             session.send(str(target.resolve()) + "\r")
             session.wait("Saved ")
             session.send("\x1b")
         target = args.output / "pixel-recording.gif"
         target.unlink(missing_ok=True)
         session.send("WYV")
+        session.wait("Recording options")
+        session.send("\r")
         session.wait("REC")
         session.pump(2)
         session.send("V")
@@ -424,6 +451,46 @@ def main():
         ],
         args.output / "export-styles.png",
         columns=2,
+    )
+    manifest.extend(
+        [
+            {
+                "file": "surface.png",
+                "structure": "1UBQ.pdb",
+                "render": "braille",
+                "representation": "surface",
+                "color": "structure",
+                "camera_keys": "lllljj",
+                "surface_spacing": 2,
+                "surface_opacity": 0.35,
+                "capture": "real PTY; bundled molecular glyphs and system UI fallback",
+            },
+            {
+                "file": "rotation.gif",
+                "structure": "1UBQ.pdb",
+                "appearance": "terminal view",
+                "render": "braille",
+                "capture": "viewer recorder",
+            },
+            {
+                "file": "pixel-recording.gif",
+                "structure": "1UBQ.pdb",
+                "appearance": "smooth render",
+                "capture": "viewer recorder; filename retained for existing links",
+            },
+            {
+                "file": "export-viewport.png",
+                "structure": "1UBQ.pdb",
+                "appearance": "terminal view",
+                "capture": "H screenshot menu",
+            },
+            {
+                "file": "export-pixels.png",
+                "structure": "1UBQ.pdb",
+                "appearance": "smooth render",
+                "capture": "H screenshot menu",
+            },
+        ]
     )
     (args.output / "manifest.json").write_text(
         json.dumps(

@@ -103,18 +103,7 @@ impl ProjectionCache {
     /// `sin_cos()` evaluations.
     #[inline]
     pub fn project(&self, x: f64, y: f64, z: f64) -> Projected {
-        let [x, y, z] = [x - self.target[0], y - self.target[1], z - self.target[2]];
-        // Rotation around X axis
-        let y1 = y * self.cos_x - z * self.sin_x;
-        let z1 = y * self.sin_x + z * self.cos_x;
-
-        // Rotation around Y axis
-        let x2 = x * self.cos_y + z1 * self.sin_y;
-        let z2 = -x * self.sin_y + z1 * self.cos_y;
-
-        // Rotation around Z axis
-        let x3 = x2 * self.cos_z - y1 * self.sin_z;
-        let y3 = x2 * self.sin_z + y1 * self.cos_z;
+        let [x3, y3, z2] = self.camera_position(x, y, z);
 
         let scale = if self.projection == Projection::Perspective {
             let denominator = self.distance + z2;
@@ -135,6 +124,34 @@ impl ProjectionCache {
             // Affine in reciprocal eye depth: correct barycentric interpolation.
             z: z2 * scale,
         }
+    }
+
+    /// World coordinates transformed once into camera coordinates, without zoom.
+    fn camera_position(&self, x: f64, y: f64, z: f64) -> [f64; 3] {
+        let [x, y, z] = [x - self.target[0], y - self.target[1], z - self.target[2]];
+        // Rotation around X axis
+        let y1 = y * self.cos_x - z * self.sin_x;
+        let z1 = y * self.sin_x + z * self.cos_x;
+
+        // Rotation around Y axis
+        let x2 = x * self.cos_y + z1 * self.sin_y;
+        let z2 = -x * self.sin_y + z1 * self.cos_y;
+
+        // Rotation around Z axis
+        let x3 = x2 * self.cos_z - y1 * self.sin_z;
+        let y3 = x2 * self.sin_z + y1 * self.cos_z;
+
+        [x3, y3, z2]
+    }
+    pub fn sphere(&self, x: f64, y: f64, z: f64, radius: f64) -> super::sphere::Sphere {
+        super::sphere::Sphere::new(
+            self.camera_position(x, y, z),
+            radius,
+            self.zoom,
+            [self.pan_x, self.pan_y],
+            self.projection,
+            self.distance,
+        )
     }
 
     /// Apply the camera rotation to a direction vector (no zoom/pan).

@@ -24,7 +24,7 @@ use crate::model::selection::{
 use crate::render::camera::Camera;
 use crate::render::color::{ColorScheme, ColorSchemeType};
 use crate::render::hd;
-use crate::render::ribbon::{RibbonTriangle, generate_ribbon_mesh};
+use crate::render::ribbon::RibbonTriangle;
 use crate::render::snapshot::{
     MAX_SNAPSHOT_DIMENSION, MAX_SNAPSHOT_PIXELS, MIN_SNAPSHOT_DIMENSION, validate_dimensions,
     write_png_atomically,
@@ -121,8 +121,17 @@ impl PanelSession {
         camera.zoom = fit_zoom(&protein, options.width, options.height);
         let color_scheme = ColorScheme::new(base_color, total_residues)
             .with_residue_colors(options.residue_colors.clone());
-        let (mesh_cache, mesh_dirty) = if viz_mode == VizMode::Cartoon {
-            (generate_ribbon_mesh(&protein, &color_scheme), false)
+        let (mesh_cache, mesh_dirty) = if matches!(viz_mode, VizMode::Cartoon | VizMode::Surface) {
+            (
+                crate::render::surface::scene_mesh(
+                    &protein,
+                    &color_scheme,
+                    viz_mode,
+                    options.render_options,
+                    true,
+                ),
+                false,
+            )
         } else {
             (Vec::new(), true)
         };
@@ -206,8 +215,15 @@ impl PanelSession {
             self.color_dirty = false;
             self.mesh_dirty = true;
         }
-        if self.settings.viz_mode == VizMode::Cartoon && self.mesh_dirty {
-            self.mesh_cache = generate_ribbon_mesh(&self.protein, &self.color_scheme);
+        if matches!(self.settings.viz_mode, VizMode::Cartoon | VizMode::Surface) && self.mesh_dirty
+        {
+            self.mesh_cache = crate::render::surface::scene_mesh(
+                &self.protein,
+                &self.color_scheme,
+                self.settings.viz_mode,
+                self.settings.render_options,
+                true,
+            );
             self.mesh_dirty = false;
         }
     }
@@ -504,6 +520,7 @@ enum WireVizMode {
     Backbone,
     Cartoon,
     Wireframe,
+    Surface,
 }
 
 impl From<WireVizMode> for VizMode {
@@ -512,6 +529,7 @@ impl From<WireVizMode> for VizMode {
             WireVizMode::Backbone => Self::Backbone,
             WireVizMode::Cartoon => Self::Cartoon,
             WireVizMode::Wireframe => Self::Wireframe,
+            WireVizMode::Surface => Self::Surface,
         }
     }
 }
@@ -802,6 +820,7 @@ fn viz_mode_name(mode: VizMode) -> &'static str {
         VizMode::Backbone => "backbone",
         VizMode::Cartoon => "cartoon",
         VizMode::Wireframe => "wireframe",
+        VizMode::Surface => "surface",
     }
 }
 

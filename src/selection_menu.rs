@@ -1,14 +1,24 @@
-//! Topology-backed visibility controls. Requests are parsed by MDAnalysis.
+//! Discoverable, keyboard-accessible selection form; expressions remain data.
 use crate::trajectory::SelectionGroup;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     Frame,
-    layout::Rect,
+    layout::{Constraint, Layout, Rect},
     style::{Color, Style},
     text::Line,
     widgets::{Block, Borders, Clear, Paragraph},
 };
 
+pub struct Request {
+    pub expression: String,
+    pub mode: String,
+    pub name: Option<String>,
+}
+struct Editor {
+    expression: String,
+    name: String,
+    naming: bool,
+}
 pub struct Menu {
     pub open: bool,
     pub groups: Vec<SelectionGroup>,
@@ -16,8 +26,7 @@ pub struct Menu {
     pub loading: bool,
     pub progress: String,
     selected: usize,
-    expression: String,
-    edit: Option<String>,
+    edit: Option<Editor>,
     mode: usize,
 }
 impl Menu {
@@ -29,38 +38,59 @@ impl Menu {
             loading,
             progress: String::new(),
             selected: 0,
-            expression: String::new(),
             edit: None,
             mode: 0,
         }
     }
-    pub fn handle(&mut self, key: KeyEvent) -> Option<(String, String)> {
+    fn create(&mut self) {
+        self.edit = Some(Editor {
+            expression: String::new(),
+            name: String::new(),
+            naming: false,
+        });
+        self.mode = 0;
+        self.error.clear();
+    }
+    pub fn handle(&mut self, key: KeyEvent) -> Option<Request> {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             self.open = false;
             return None;
         }
-        if let Some(text) = &mut self.edit {
+        if let Some(edit) = &mut self.edit {
+            let has_expression = !edit.expression.trim().is_empty();
+            let text = if edit.naming {
+                &mut edit.name
+            } else {
+                &mut edit.expression
+            };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Tab => self.mode = (self.mode + 1) % 3,
+                KeyCode::Tab | KeyCode::BackTab => edit.naming = !edit.naming,
+                KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    self.mode = (self.mode + 1) % 3
+                }
                 KeyCode::Backspace => {
                     text.pop();
                 }
-                KeyCode::Enter if !self.loading && !text.trim().is_empty() => {
-                    let expression = text.trim().to_owned();
-                    self.expression = expression.clone();
+                KeyCode::Enter if !self.loading && has_expression => {
+                    let request = Request {
+                        expression: edit.expression.trim().into(),
+                        mode: ["replace", "add", "remove"][self.mode].into(),
+                        // Empty means use the expression itself as the group label.
+                        name: Some(edit.name.trim().into()),
+                    };
                     self.edit = None;
                     self.error.clear();
-                    return Some((expression, ["replace", "add", "remove"][self.mode].into()));
+                    return Some(request);
                 }
                 KeyCode::Char(c)
                     if !c.is_control()
                         && !key.modifiers.intersects(
                             KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                         )
-                        && text.len() < 65536 =>
+                        && text.len() < if edit.naming { 256 } else { 65536 } =>
                 {
-                    text.push(c)
+                    text.push(c);
                 }
                 _ => {}
             }
@@ -70,22 +100,23 @@ impl Menu {
             KeyCode::Esc | KeyCode::Char('G') => self.open = false,
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => {
-                self.selected = (self.selected + 1).min(self.groups.len().saturating_sub(1))
+                self.selected = (self.selected + 1).min(self.groups.len())
             }
             KeyCode::PageUp => self.selected = self.selected.saturating_sub(10),
-            KeyCode::PageDown => {
-                self.selected = (self.selected + 10).min(self.groups.len().saturating_sub(1))
-            }
+            KeyCode::PageDown => self.selected = (self.selected + 10).min(self.groups.len()),
             KeyCode::Home => self.selected = 0,
-            KeyCode::End => self.selected = self.groups.len().saturating_sub(1),
-            KeyCode::Char('e') | KeyCode::Enter if !self.loading => {
-                self.edit = Some(String::new());
-                self.mode = 0;
-            }
-            KeyCode::Char(' ') if !self.loading => {
-                if let Some(group) = self.groups.get(self.selected) {
+            KeyCode::End => self.selected = self.groups.len(),
+            KeyCode::Char('n' | 'e') if !self.loading => self.create(),
+            KeyCode::Enter | KeyCode::Char(' ') if !self.loading => {
+                if self.selected == 0 {
+                    self.create();
+                } else if let Some(group) = self.groups.get(self.selected - 1) {
                     self.error.clear();
-                    return Some((group.expression.clone(), "toggle".into()));
+                    return Some(Request {
+                        expression: group.expression.clone(),
+                        mode: "toggle".into(),
+                        name: None,
+                    });
                 }
             }
             _ => {}
@@ -107,80 +138,179 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let rows = usize::from(inner.height.saturating_sub(9));
-        let start = self.selected.saturating_sub(rows.saturating_sub(1));
-        let mut lines = vec![
-            Line::raw("Original atom indices; distances use the current periodic cell."),
-            Line::raw(""),
-        ];
-        for (i, g) in self.groups.iter().enumerate().skip(start).take(rows) {
-            let check = if g.selected == 0 {
-                " "
-            } else if g.selected == g.count {
-                "x"
-            } else {
-                "-"
-            };
-            lines.push(Line::styled(
-                format!(
-                    "{} [{check}] {}  {}/{} atoms",
-                    if i == self.selected { ">" } else { " " },
-                    g.label,
-                    g.selected,
-                    g.count
+        let parts = Layout::vertical([
+            Constraint::Length(2),
+            Constraint::Min(1),
+            Constraint::Length(if self.edit.is_some() { 8 } else { 5 }),
+        ])
+        .split(inner);
+        frame.render_widget(
+            Paragraph::new(vec![
+                Line::raw("Original indices; distances use the current periodic cell."),
+                Line::styled(
+                    format!(
+                        "{} + New custom selection...",
+                        if self.selected == 0 { ">" } else { " " }
+                    ),
+                    Style::default().fg(if self.selected == 0 {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
                 ),
-                Style::default().fg(if i == self.selected {
+            ]),
+            parts[0],
+        );
+        let rows = usize::from(parts[1].height);
+        let start = self
+            .selected
+            .saturating_sub(1)
+            .saturating_sub(rows.saturating_sub(1));
+        let lines: Vec<_> = self
+            .groups
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take(rows)
+            .map(|(i, g)| {
+                let check = if g.selected == 0 {
+                    " "
+                } else if g.selected == g.count {
+                    "x"
+                } else {
+                    "-"
+                };
+                Line::styled(
+                    format!(
+                        "{} [{check}] {}  {}/{} atoms",
+                        if i + 1 == self.selected { ">" } else { " " },
+                        g.label,
+                        g.selected,
+                        g.count
+                    ),
+                    Style::default().fg(if i + 1 == self.selected {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
+                )
+            })
+            .collect();
+        frame.render_widget(Paragraph::new(lines), parts[1]);
+        let mut footer = Vec::new();
+        if let Some(edit) = &self.edit {
+            let tail = |s: &str| -> String {
+                let n = usize::from(inner.width).saturating_sub(20);
+                s.chars()
+                    .rev()
+                    .take(n)
+                    .collect::<String>()
+                    .chars()
+                    .rev()
+                    .collect()
+            };
+            footer.push(Line::raw(format!(
+                "{} expression (Ctrl+R changes operation)",
+                ["REPLACE", "ADD", "REMOVE"][self.mode]
+            )));
+            footer.push(Line::styled(
+                format!(
+                    "Expression: {}{}",
+                    tail(&edit.expression),
+                    if edit.naming { "" } else { "_" }
+                ),
+                Style::default().fg(if edit.naming {
+                    Color::White
+                } else {
+                    Color::Cyan
+                }),
+            ));
+            footer.push(Line::styled(
+                format!(
+                    "Name (optional): {}{}",
+                    tail(&edit.name),
+                    if edit.naming { "_" } else { "" }
+                ),
+                Style::default().fg(if edit.naming {
                     Color::Cyan
                 } else {
                     Color::White
                 }),
             ));
-        }
-        lines.push(Line::raw(""));
-        if let Some(text) = &self.edit {
-            lines.push(Line::raw(format!(
-                "{} expression (Tab changes mode):",
-                ["REPLACE", "ADD", "REMOVE"][self.mode]
-            )));
-            let max = usize::from(inner.width).saturating_sub(2);
-            let tail: String = text
-                .chars()
-                .rev()
-                .take(max)
-                .collect::<String>()
-                .chars()
-                .rev()
-                .collect();
-            lines.push(Line::raw(format!("{tail}_")));
-            lines.push(Line::raw("Enter: apply  Esc: cancel expression"));
+            footer.push(Line::raw(
+                "Tab: expression/name   Enter: create/apply   Esc: cancel",
+            ));
+            footer.push(Line::raw(
+                "Blank name uses the expression. Groups last for this session.",
+            ));
         } else {
-            lines.push(Line::raw(
-                "Up/Down: choose  Space: toggle group  Enter/e: expression",
+            footer.push(Line::raw(
+                "n/e: new selection   Enter/Space: open or toggle selected row",
             ));
-            lines.push(Line::raw(
-                "Esc/G: close; playback stays paused. O fits only when requested.",
+            footer.push(Line::raw(
+                "Up/Down: choose   Home: new selection   Esc/G: close",
             ));
         }
-        lines.push(Line::raw("resname POPC | water and within 5 of (protein)"));
-        lines.push(Line::raw(
-            "Å by default; within 0.5 nm of (protein) also works",
+        footer.push(Line::raw(
+            "Example: resname ZN2 or (water and within 5 of (protein))",
+        ));
+        footer.push(Line::raw(
+            "Distances: Å by default; 'within 0.5 nm of (protein)' also works",
         ));
         if self.loading {
-            lines.push(Line::styled(
+            footer.push(Line::styled(
                 if self.progress.is_empty() {
-                    "Loading selection; the current view is kept...".to_owned()
+                    "Loading selection; current view kept...".into()
                 } else {
                     self.progress.clone()
                 },
                 Style::default().fg(Color::Yellow),
             ));
-        }
-        if !self.error.is_empty() {
-            lines.push(Line::styled(
+        } else if !self.error.is_empty() {
+            footer.push(Line::styled(
                 self.error.clone(),
                 Style::default().fg(Color::LightRed),
             ));
         }
-        frame.render_widget(Paragraph::new(lines), inner);
+        frame.render_widget(Paragraph::new(footer), parts[2]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent::new(code, KeyModifiers::NONE)
+    }
+    #[test]
+    fn new_selection_row_and_shortcut_create_named_or_expression_labelled_groups() {
+        let mut menu = Menu::new(vec![], false);
+        menu.handle(key(KeyCode::Enter));
+        for c in "resname ZN2".chars() {
+            menu.handle(key(KeyCode::Char(c)));
+        }
+        menu.handle(key(KeyCode::Tab));
+        for c in "Zinc".chars() {
+            menu.handle(key(KeyCode::Char(c)));
+        }
+        let request = menu.handle(key(KeyCode::Enter)).unwrap();
+        assert_eq!(request.name.as_deref(), Some("Zinc"));
+        assert_eq!(request.expression, "resname ZN2");
+        menu.handle(key(KeyCode::Char('n')));
+        for c in "protein or nucleic".chars() {
+            menu.handle(key(KeyCode::Char(c)));
+        }
+        let request = menu.handle(key(KeyCode::Enter)).unwrap();
+        assert_eq!(request.name.as_deref(), Some(""));
+        menu.groups.push(SelectionGroup {
+            label: "Custom: Zinc".into(),
+            expression: "resname ZN2".into(),
+            count: 1,
+            selected: 1,
+        });
+        menu.handle(key(KeyCode::Down));
+        let request = menu.handle(key(KeyCode::Enter)).unwrap();
+        assert_eq!(request.mode, "toggle");
+        assert!(request.name.is_none());
     }
 }

@@ -113,10 +113,10 @@ impl Controller {
         let Some(menu) = self.menu.as_mut() else {
             return false;
         };
-        if let Some((expression, mode)) = menu.handle(key)
+        if let Some(request) = menu.handle(key)
             && let Some(reader) = trajectory.as_mut()
         {
-            match reader.select(expression, mode) {
+            match reader.select(request.expression, request.mode, request.name) {
                 Ok(()) => menu.loading = true,
                 Err(error) => menu.error = error.to_string(),
             }

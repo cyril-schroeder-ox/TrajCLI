@@ -8,16 +8,18 @@
 | Ctrl+R | Switch PNG between **viewport** and **pixels** |
 | Tab | Choose PNG resolution |
 | Ctrl+T | Toggle PNG transparency |
-| `W` | Switch recording appearance before starting |
-| `V` | Start / stop the recording, then choose a filename |
+| `V` | Open recording options / stop an active recording |
+| Tab / arrows | Choose Terminal view or Smooth render in recording options |
+| Enter | Start recording with the selected appearance |
+| `W` | Optional shortcut to change the default recording appearance |
 
-**Viewport** preserves the current text-cell image: Braille dots, octants,
+**Terminal view** (CLI: `viewport`) preserves the current text-cell image: Braille dots, octants,
 quadrants or ASCII and their colours. PNG scaling uses nearest neighbours to
 retain the pixel look. It reconstructs the molecular viewport with bundled glyphs;
 it is not an operating-system screenshot of your terminal font, window or menus.
 Native terminal graphics use the rendered pixels.
 
-**Pixels** uses the molecular renderer with the same frame, camera, colours,
+**Smooth render** (CLI: `pixels`) uses the molecular renderer with the same frame, camera, colours,
 periodic box and interactions. PNG uses full export-resolution geometry. Pixel
 recording renders the current geometry to a pixel canvas; it costs extra rendering
 work when the on-screen view is text. The normal viewport recording stays cheap.
@@ -30,21 +32,30 @@ pv structure.pdb --record-style viewport
 pv structure.pdb --record-style pixels
 ```
 
-PNG defaults to pixels; recording defaults to viewport. Both choices preserve
+PNG defaults to Smooth render; recording defaults to Terminal view. Both choices preserve
 framing and scientific coordinates. Transparent PNGs keep real alpha and convert
 white/light-grey geometry to black. Headless `--snapshot` always uses pixels;
 use the interactive H menu to capture text cells.
 
 ![Viewport cells and the smooth pixel renderer](../assets/showcase/export-styles.png)
 
-![Smooth pixel recording of ubiquitin](../assets/showcase/pixel-recording.gif)
+![Smooth rendered recording of ubiquitin](../assets/showcase/pixel-recording.gif)
+
+`pixel-recording.gif` was captured with the **Smooth render** option; its filename
+refers to rendered image pixels. Choose **Terminal view** to retain the Braille or
+block appearance instead. Both choices are shown in the V menu before capture.
 
 ## Choose an export folder on the viewer host
 
 Interactive exports default to `~/proteinview-exports` on the viewer host.
 Just enter a filename in the H or V menu. Relative names go into that folder;
 absolute paths select an explicit destination. Files appear under their final
-names only after encoding finishes. Existing files are preserved.
+names only after encoding finishes. Existing paths open a **Replace? Yes / No**
+prompt; No is selected initially. Press `y` to replace, `n`/Escape to keep the old
+file, or arrows/Tab followed by Enter. The same confirmation is used for PNG,
+GIF and MP4. Encoding happens in a temporary file; the old file is replaced only
+when the new export finishes successfully. Headless snapshots still refuse to
+overwrite existing files.
 
 Override the viewer-host folder when needed:
 
@@ -69,7 +80,8 @@ python3 scripts/install.py --terminal-only
 On the first remote viewer session, a local dialog asks where to save images and
 videos (suggested folder: `~/Pictures/ProteinView`). It remembers your choice and
 uses the SSH connection already associated with that terminal when it can be
-identified unambiguously. If it cannot, setup asks for an existing SSH host alias.
+identified unambiguously. If it cannot, press D then Enter to open setup and
+enter an existing SSH host alias.
 Keep working directly in your HPC session as usual.
 
 To change the local destination later:
@@ -127,8 +139,9 @@ BatchMode rather than prompting inside the viewer.
 
 Only regular media files directly in the chosen export folder are copied.
 Subdirectories, symlinks, hidden temporary files and trajectory inputs are excluded.
-Neither remote nor local files are deleted, and existing local filenames are
-preserved. Use a dedicated export folder. The client supports macOS OpenRSYNC and
+No files are deleted. Confirmed replacements update older downloaded copies;
+newer local files are preserved. The client uses rsync's size/mtime comparison,
+so keep distinct names if you want to retain multiple versions. Use a dedicated export folder. The client supports macOS OpenRSYNC and
 rsync on Linux; rsync must also be installed on the remote host.
 
 Transfer happens in a separate local process, keeping network copies out of the

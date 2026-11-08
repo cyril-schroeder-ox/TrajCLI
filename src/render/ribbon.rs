@@ -35,12 +35,21 @@ const LARGE_COIL_SEGMENTS: usize = 6;
 pub struct RibbonLod {
     spline_subdivisions: usize,
     coil_segments: usize,
+    helix_width: f64,
+    sheet_width: f64,
 }
 
 impl RibbonLod {
+    pub fn with_widths(mut self, helix: f64, sheet: f64) -> Self {
+        self.helix_width = helix;
+        self.sheet_width = sheet;
+        self
+    }
     /// Aim for about two screen pixels between spline samples in text mode.
     pub fn for_text(zoom: f64) -> Self {
         Self {
+            helix_width: 1.0,
+            sheet_width: 1.0,
             spline_subdivisions: ((zoom * 4.0 / 2.0).ceil() as usize)
                 .clamp(2, DEFAULT_SPLINE_SUBDIVISIONS),
             coil_segments: if zoom * COIL_RADIUS < 1.5 {
@@ -55,6 +64,8 @@ impl RibbonLod {
 
     fn normal() -> Self {
         Self {
+            helix_width: 1.0,
+            sheet_width: 1.0,
             spline_subdivisions: DEFAULT_SPLINE_SUBDIVISIONS,
             coil_segments: DEFAULT_COIL_SEGMENTS,
         }
@@ -62,6 +73,8 @@ impl RibbonLod {
 
     fn large() -> Self {
         Self {
+            helix_width: 1.0,
+            sheet_width: 1.0,
             spline_subdivisions: LARGE_SPLINE_SUBDIVISIONS,
             coil_segments: LARGE_COIL_SEGMENTS,
         }
@@ -80,6 +93,22 @@ impl RibbonLod {
 #[cfg(test)]
 mod text_lod_tests {
     use super::*;
+    #[test]
+    fn helix_and_sheet_widths_change_geometry_without_changing_the_backbone() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            protein.residue_count(),
+        );
+        let mut narrow = Vec::new();
+        let mut wide = Vec::new();
+        let lod = RibbonLod::for_residue_count(protein.residue_count());
+        generate_ribbon_mesh_with_lod(&protein, &colours, lod.with_widths(0.5, 0.5), &mut narrow);
+        generate_ribbon_mesh_with_lod(&protein, &colours, lod.with_widths(1.5, 1.5), &mut wide);
+        assert_eq!(narrow.len(), wide.len());
+        assert!(narrow.iter().zip(&wide).any(|(a, b)| a.verts != b.verts));
+        assert_eq!(protein.residue_count(), 76);
+    }
     #[test]
     fn text_detail_scales_up_with_zoom_and_keeps_full_export_detail() {
         let low = RibbonLod::for_text(0.5);
@@ -125,6 +154,7 @@ const COIL_RADIUS: f64 = 0.40;
 /// A single triangle in the ribbon mesh, ready for rasterization.
 #[derive(Debug, Clone)]
 pub struct RibbonTriangle {
+    pub surface: bool,
     /// Three vertices in 3D world space, each `[x, y, z]`.
     pub verts: [[f64; 3]; 3],
     /// Base RGB color of this face.
@@ -357,7 +387,9 @@ struct SplinePoint {
 /// circle.
 fn cross_section(sp: &SplinePoint, lod: &RibbonLod) -> Vec<V3> {
     match sp.ss {
-        SecondaryStructure::Helix => ribbon_cross_section(sp, HELIX_HALF_WIDTH, HELIX_HALF_HEIGHT),
+        SecondaryStructure::Helix => {
+            ribbon_cross_section(sp, HELIX_HALF_WIDTH * lod.helix_width, HELIX_HALF_HEIGHT)
+        }
         SecondaryStructure::Sheet => {
             let hw = if let Some(t) = sp.arrow_t {
                 // Linearly widen from normal sheet width to arrow width.
@@ -367,7 +399,7 @@ fn cross_section(sp: &SplinePoint, lod: &RibbonLod) -> Vec<V3> {
             } else {
                 SHEET_HALF_WIDTH
             };
-            ribbon_cross_section(sp, hw, SHEET_HALF_HEIGHT)
+            ribbon_cross_section(sp, hw * lod.sheet_width, SHEET_HALF_HEIGHT)
         }
         SecondaryStructure::Turn | SecondaryStructure::Coil => coil_cross_section(sp, lod),
     }
@@ -441,6 +473,7 @@ fn emit_strip(ring_a: &[V3], ring_b: &[V3], color: [u8; 3], out: &mut Vec<Ribbon
         // Triangle 1: a0, a1, b0
         let n1 = triangle_normal(a0, a1, b0);
         out.push(RibbonTriangle {
+            surface: false,
             verts: [a0, a1, b0],
             color,
             normal: n1,
@@ -449,6 +482,7 @@ fn emit_strip(ring_a: &[V3], ring_b: &[V3], color: [u8; 3], out: &mut Vec<Ribbon
         // Triangle 2: a1, b1, b0
         let n2 = triangle_normal(a1, b1, b0);
         out.push(RibbonTriangle {
+            surface: false,
             verts: [a1, b1, b0],
             color,
             normal: n2,
@@ -479,6 +513,7 @@ fn emit_cap(
         };
         let norm = triangle_normal(center, v0, v1);
         out.push(RibbonTriangle {
+            surface: false,
             verts: [center, v0, v1],
             color,
             normal: norm,
@@ -1125,12 +1160,14 @@ fn generate_nucleic_acid_ribbon(
 fn emit_quad(v0: V3, v1: V3, v2: V3, v3: V3, color: [u8; 3], out: &mut Vec<RibbonTriangle>) {
     let n1 = triangle_normal(v0, v1, v2);
     out.push(RibbonTriangle {
+        surface: false,
         verts: [v0, v1, v2],
         color,
         normal: n1,
     });
     let n2 = triangle_normal(v0, v2, v3);
     out.push(RibbonTriangle {
+        surface: false,
         verts: [v0, v2, v3],
         color,
         normal: n2,

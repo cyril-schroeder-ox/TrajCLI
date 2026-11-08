@@ -182,6 +182,40 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reader.selection_expression(expression)
 
+    def test_named_groups_survive_expansion_and_use_periodic_expression_membership(
+        self,
+    ):
+        r = self.open(selection="segid A", fit="segid A")
+        r, _ = r.reselect("resname LIG", "add", 15, name="Ligand site")
+        r, _ = r.reselect("water and within 0.5 nm of (protein)", "add", 15, name="")
+        metadata = r.metadata()
+        groups = {g["label"]: g for g in metadata["catalog"]}
+        self.assertIn("Custom: Ligand site", groups)
+        default = "Custom: water and within 0.5 nm of (protein)"
+        original = reader.mda.Universe(self.top, self.xtc, to_guess=())
+        original.trajectory[15]
+        expected = original.select_atoms(
+            "water and around 5 (protein)", periodic=True
+        ).indices
+        self.assertEqual(groups[default]["count"], len(expected))
+        self.assertEqual(groups[default]["selected"], len(expected))
+        r, _ = r.reselect("resname LIG", "toggle", 15)
+        self.assertEqual(
+            next(
+                g
+                for g in r.metadata()["catalog"]
+                if g["label"] == "Custom: Ligand site"
+            )["selected"],
+            0,
+        )
+        before = r.custom_groups.copy()
+        with self.assertRaises(Exception):
+            r.reselect("protein and (", "add", 15, name="Invalid")
+        self.assertEqual(r.custom_groups, before)
+        for name in ("bad\nname", "x" * 257):
+            with self.assertRaisesRegex(ValueError, "group name"):
+                r.reselect("protein", "add", 15, name=name)
+
     def test_selection_protocol_reports_errors_then_keeps_serving_frames(self):
         import contextlib
         import io

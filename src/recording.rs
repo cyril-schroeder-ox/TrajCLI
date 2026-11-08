@@ -61,12 +61,14 @@ struct Active {
 }
 enum State {
     Idle,
+    Setup,
     Active(Active),
     Finishing(Receiver<Result<Clip>>),
     Naming {
         clip: Clip,
         text: String,
         error: String,
+        confirm: Option<crate::exports::ReplacePrompt>,
     },
     Saving(Receiver<(Clip, PathBuf, Result<()>)>),
 }
@@ -111,7 +113,7 @@ impl Recorder {
         matches!(self.state, State::Active(_))
     }
     pub fn busy(&self) -> bool {
-        !matches!(self.state, State::Idle)
+        !matches!(self.state, State::Idle | State::Setup)
     }
     pub fn due(&self) -> bool {
         match &self.state {
@@ -121,7 +123,7 @@ impl Recorder {
             _ => false,
         }
     }
-    pub fn toggle(&mut self, area: Rect) {
+    pub fn toggle(&mut self) {
         if self.active() {
             self.stop();
             return;
@@ -129,10 +131,8 @@ impl Recorder {
         if self.busy() {
             return;
         }
-        match self.start(area) {
-            Ok(()) => self.notice = "REC".into(),
-            Err(e) => self.notice = format!("Recording: {e}"),
-        }
+        self.state = State::Setup;
+        self.notice.clear();
     }
     fn start(&mut self, area: Rect) -> Result<()> {
         let width = u32::from(area.width) * 8;
@@ -254,6 +254,7 @@ impl Recorder {
                                 clip,
                                 text: String::new(),
                                 error: String::new(),
+                                confirm: None,
                             };
                         }
                         Err(e) => {
@@ -278,6 +279,7 @@ impl Recorder {
                                 clip,
                                 text: path.to_string_lossy().into_owned(),
                                 error: format!("{error:#}"),
+                                confirm: None,
                             };
                         }
                     }
@@ -291,15 +293,51 @@ impl Recorder {
     pub fn take_completed(&mut self) -> bool {
         std::mem::take(&mut self.completed)
     }
-    pub fn handle(&mut self, key: KeyEvent) -> bool {
+    pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
+        if matches!(self.state, State::Setup) {
+            match key.code {
+                KeyCode::Esc | KeyCode::Char('V') => self.state = State::Idle,
+                KeyCode::Tab
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Char('W') => self.toggle_style(),
+                KeyCode::Enter => match self.start(area) {
+                    Ok(()) => self.notice = "REC".into(),
+                    Err(e) => self.notice = format!("Recording: {e}"),
+                },
+                _ => {}
+            }
+            return true;
+        }
+
         let State::Naming {
             clip: _,
             text,
             error,
+            confirm,
         } = &mut self.state
         else {
             return false;
         };
+        let mut key = key;
+        let mut approved = None;
+        if let Some(prompt) = confirm.as_mut() {
+            match prompt.handle(key) {
+                None => return true,
+                Some(false) => {
+                    *confirm = None;
+                    *error = "Existing file kept; recording is still ready to save.".into();
+                    return true;
+                }
+                Some(true) => {
+                    approved = Some(prompt.path.clone());
+                    *confirm = None;
+                    key.code = KeyCode::Enter;
+                }
+            }
+        }
         match key.code {
             KeyCode::Esc => {
                 self.state = State::Idle;
@@ -316,8 +354,9 @@ impl Recorder {
                         return true;
                     }
                 };
-                if path.exists() {
-                    *error = "File exists; choose a different name.".into();
+                let replace = approved.as_ref() == Some(&path);
+                if path.exists() && !replace {
+                    *confirm = Some(crate::exports::ReplacePrompt::new(path));
                     return true;
                 }
                 if path
@@ -336,7 +375,7 @@ impl Recorder {
                 };
                 let (tx, rx) = mpsc::channel();
                 std::thread::spawn(move || {
-                    let result = save(&clip, &path);
+                    let result = save(&clip, &path, replace);
                     let _ = tx.send((clip, path, result));
                 });
                 self.state = State::Saving(rx);
@@ -356,7 +395,47 @@ impl Recorder {
         true
     }
     pub fn render(&self, frame: &mut Frame) {
-        if let State::Naming { text, error, .. } = &self.state {
+        if matches!(self.state, State::Setup) {
+            let whole = frame.area();
+            let width = whole.width.min(82);
+            let height = whole.height.min(12);
+            if width < 20 || height < 8 {
+                return;
+            }
+            let area = Rect::new(
+                whole.x + (whole.width - width) / 2,
+                whole.y + (whole.height - height) / 2,
+                width,
+                height,
+            );
+            frame.render_widget(Clear, area);
+            let selected = |style| if self.style == style { ">" } else { " " };
+            let lines = format!(
+                "Choose what to record\n\n{} Terminal view: current Braille, blocks, ASCII or graphics view\n{} Smooth render: shaded molecular rendering\n\nTab / arrows: choose   Enter: start   Esc: cancel\nThe appearance is fixed for this recording.\n{}",
+                selected(crate::exports::Style::Viewport),
+                selected(crate::exports::Style::Pixels),
+                self.notice
+            );
+            frame.render_widget(
+                Paragraph::new(lines)
+                    .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))
+                    .block(
+                        Block::default()
+                            .borders(Borders::ALL)
+                            .title(" Recording options "),
+                    ),
+                area,
+            );
+            return;
+        }
+        if let State::Naming {
+            text,
+            error,
+            confirm,
+            ..
+        } = &self.state
+        {
+            let error = confirm.as_ref().map(|c| c.text()).unwrap_or(error);
             let whole = frame.area();
             let width = 100.min(whole.width);
             let height = 9.min(whole.height);
@@ -371,7 +450,8 @@ impl Recorder {
             );
             frame.render_widget(Clear, area);
             let lines = format!(
-                "Save viewport recording on this machine\n\nPath (.gif or .mp4): {text}_\n\nEnter: save   Esc: discard\n{error}"
+                "Save recording on this machine\nAppearance: {}\nPath (.gif or .mp4): {text}_\n\nEnter: save   Esc: discard\n{error}",
+                self.style.label()
             );
             frame.render_widget(
                 Paragraph::new(lines)
@@ -670,7 +750,7 @@ fn ffmpeg() -> Option<PathBuf> {
         })
         .find(|p| p.is_file())
 }
-fn save(clip: &Clip, path: &Path) -> Result<()> {
+fn save(clip: &Clip, path: &Path, replace: bool) -> Result<()> {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -713,10 +793,7 @@ fn save(clip: &Clip, path: &Path) -> Result<()> {
         std::io::copy(&mut source, output.as_file_mut())?;
     }
     output.as_file().sync_all()?;
-    output
-        .persist_noclobber(path)
-        .map_err(|e| e.error)
-        .context("Save recording without overwriting an existing file")?;
+    crate::exports::commit(output, path, replace)?;
     Ok(())
 }
 
@@ -777,12 +854,45 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let clip = clip();
         let path = directory.path().join("clip with spaces $(literal).gif");
-        save(&clip, &path).unwrap();
+        save(&clip, &path, false).unwrap();
         let before = std::fs::read(&path).unwrap();
         assert!(before.starts_with(b"GIF89a"));
-        assert!(save(&clip, &path).is_err());
+        assert!(save(&clip, &path, false).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), before);
     }
+    #[test]
+    fn recording_replace_prompt_keeps_clip_on_no_and_saves_on_yes() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("movie.gif");
+        std::fs::write(&path, b"old recording").unwrap();
+        let mut recorder = Recorder::new(
+            Some(directory.path().into()),
+            crate::exports::Style::Viewport,
+        );
+        recorder.state = State::Naming {
+            clip: clip(),
+            text: "movie.gif".into(),
+            error: String::new(),
+            confirm: None,
+        };
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        recorder.handle(key(KeyCode::Enter), Rect::default());
+        recorder.handle(key(KeyCode::Enter), Rect::default()); // No is the default, clip is retained.
+        assert_eq!(std::fs::read(&path).unwrap(), b"old recording");
+        assert!(matches!(recorder.state, State::Naming { .. }));
+        assert!(!recorder.take_completed());
+        recorder.handle(key(KeyCode::Enter), Rect::default());
+        recorder.handle(key(KeyCode::Char('y')), Rect::default());
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while recorder.busy() && Instant::now() < deadline {
+            recorder.poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!recorder.busy());
+        assert!(recorder.take_completed());
+        assert!(std::fs::read(&path).unwrap().starts_with(b"GIF89a"));
+    }
+
     #[test]
     fn names_need_a_real_directory_and_supported_extension() {
         assert_eq!(

@@ -81,7 +81,7 @@ the camera; fitting is explicit.
 
 ## Representations, colours and selections
 
-Choose cartoon, backbone or wireframe; render as Braille, octants, blocks,
+Choose cartoon, backbone, wireframe or a Gaussian surface; render as Braille, octants, blocks,
 ASCII or native pixels. Colour by chain, element, secondary structure,
 pLDDT, B-factor or sequence position. Custom entity/background colours have live
 hex-code previews. Protein, DNA/RNA, ligands and ions are supported.
@@ -95,9 +95,13 @@ hex-code previews. Protein, DNA/RNA, ligands and ions are supported.
 | `m` | Cycle text renderer |
 | `c` | Cycle colour scheme |
 | `E` | Open the colour picker |
+| `K` | Materials, helix/sheet widths and surface opacity |
 | `G` | Open species / atom selections |
 | `f` | Analyse the selected chain's interface |
 | `I` | Show interaction lines |
+
+[Rendering controls](docs/RENDERING.md) include matte material presets, named
+custom materials, separate cartoon widths and translucent surfaces.
 
 [Selections](docs/SELECTIONS.md) include `resname`, atom numbers, chain/segment
 IDs, boolean combinations and periodic distance queries. Distances default to
@@ -122,7 +126,7 @@ FFmpeg. Files are saved on the machine running the viewer.
 | --- | --- |
 | `H` | Open screenshot export |
 | `W` | Choose viewport / pixel recording |
-| `V` | Start / stop recording, then choose a filename |
+| `V` | Choose Terminal view / Smooth render, then record; press again to stop |
 | `D` | Export settings / change the local download folder |
 | `?` | Open controls grouped by task |
 | `q` | Quit |

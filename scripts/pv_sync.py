@@ -88,7 +88,7 @@ def command(
     return [
         rsync,
         "-rt",
-        "--ignore-existing",
+        "--update",
         "--partial-dir=.pv-sync-partial",
         "--include=*.png",
         "--include=*.gif",

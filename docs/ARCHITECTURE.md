@@ -43,6 +43,11 @@ state lives in modules so loading, rendering and menu code have distinct owners:
   Fixed completed-export counters launch a bounded, one-shot `pv_sync.py` child.
   There is no remote polling or transfer work in the renderer.
 
+- `render/sphere.rs`: analytic, shaded sphere surfaces in the same projected
+  depth coordinates as ribbons. Display radii are in angstroms, independent of
+  output resolution; no sphere meshes are allocated.
+- `exports.rs`: shared Yes/No confirmation and atomic completed-file commits.
+
 ## Coordinate contract
 
 1. Topology indices always refer to the full original simulation topology.
@@ -66,3 +71,19 @@ and pocket distances, and transparent black geometry. A deterministic synthetic
 fixture compares exact minimum images against MDAnalysis for orthorhombic,
 triclinic and rigidly rotated cells. Interactive checks exercise the
 menus, keyboard controls and actual export files on macOS and Linux.
+
+
+## Rendering settings and molecular surfaces
+
+`materials.rs` owns validated shading values and the versioned user library;
+`material_menu.rs` edits that model and writes only on explicit save/copy.
+`render/surface.rs` builds a bounded Gaussian isosurface from the same displayed
+coordinates used by cartoons and spheres. `App` caches density triangles
+separately from camera-dependent ribbon detail. Headless snapshots and panel
+renders share `scene_mesh`, avoiding a second geometry implementation.
+
+`Framebuffer` allocates reusable transparency scratch only when needed. Smooth
+renders accumulate weighted colour and revealage behind the opaque depth buffer;
+text renders use an ordered spatial mask. Sphere impostors use analytic
+ray/sphere intersections with the same projection and depth convention as mesh
+triangles. See [rendering controls and limits](RENDERING.md).

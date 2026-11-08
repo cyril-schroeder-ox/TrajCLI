@@ -10,6 +10,14 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::widgets::Widget;
 
+/// Weighted blended transparency scratch, allocated only for translucent pixels.
+/// Reused between frames; bounded by the viewport, independent of fragment count.
+pub(super) struct Transparency {
+    pub accum: Vec<[f32; 4]>,
+    pub reveal: Vec<f32>,
+    pub nearest: Vec<f32>,
+    coverage: Vec<u8>,
+}
 /// RGB pixel framebuffer with z-buffer for software rasterization.
 ///
 /// Pixel coordinates: (0,0) is top-left, x increases right, y increases down.
@@ -25,6 +33,10 @@ pub struct Framebuffer {
     /// Uses f32 to halve memory bandwidth for depth operations and improve
     /// cache utilization (~7 decimal digits is more than enough for screen-space z).
     pub depth: Vec<f32>,
+    pub(super) transparency: Option<Transparency>,
+    pub(super) accumulating: bool,
+    resolved: bool,
+    pub(super) dither: bool,
 }
 
 /// A triangle in screen space, ready for rasterization.
@@ -53,11 +65,17 @@ impl Framebuffer {
             height,
             color: vec![[0, 0, 0]; n],
             depth: vec![f32::INFINITY; n],
+            transparency: None,
+            accumulating: false,
+            resolved: false,
+            dither: false,
         }
     }
 
     /// Reset the framebuffer to black pixels and infinite depth.
     pub fn clear(&mut self) {
+        self.resolved = false;
+        self.accumulating = false;
         self.color.fill([0, 0, 0]);
         self.depth.fill(f32::INFINITY);
     }
@@ -73,11 +91,104 @@ impl Framebuffer {
 
     /// Set a single pixel if it passes the z-buffer test.
     #[inline]
-    fn set_pixel(&mut self, x: usize, y: usize, z: f32, color: [u8; 3]) {
+    pub(super) fn set_pixel(&mut self, x: usize, y: usize, z: f32, color: [u8; 3]) {
         let idx = y * self.width + x;
         if z < self.depth[idx] {
             self.depth[idx] = z;
             self.color[idx] = color;
+            if self.resolved
+                && let Some(t) = self.transparency.as_mut()
+            {
+                t.coverage[idx] = 255;
+            }
+        }
+    }
+
+    pub(super) fn begin_transparency(&mut self) {
+        let count = self.width * self.height;
+        let t = self.transparency.get_or_insert_with(|| Transparency {
+            accum: Vec::new(),
+            reveal: Vec::new(),
+            nearest: Vec::new(),
+            coverage: Vec::new(),
+        });
+        t.accum.resize(count, [0.0; 4]);
+        t.accum.fill([0.0; 4]);
+        t.reveal.resize(count, 1.0);
+        t.reveal.fill(1.0);
+        t.nearest.resize(count, f32::INFINITY);
+        t.nearest.fill(f32::INFINITY);
+        t.coverage.resize(count, 0);
+        t.coverage.fill(0);
+        self.accumulating = true;
+    }
+    #[inline]
+    pub(super) fn blend_pixel(&mut self, x: usize, y: usize, z: f32, color: [u8; 3], opacity: f64) {
+        if opacity <= 0.0 {
+            return;
+        }
+        if opacity >= 1.0 {
+            self.set_pixel(x, y, z, color);
+            return;
+        }
+        let index = y * self.width + x;
+        if z >= self.depth[index] {
+            return;
+        }
+        if self.dither {
+            const BAYER: [[u8; 4]; 4] =
+                [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+            if opacity * 16.0 > f64::from(BAYER[y % 4][x % 4]) + 0.5 {
+                self.set_pixel(x, y, z, color);
+            }
+            return;
+        }
+        let t = self
+            .transparency
+            .as_mut()
+            .expect("transparent pass initialized");
+        let alpha = opacity as f32;
+        let weight = alpha / (1.0 + z.max(0.0) * 0.01);
+        for (c, value) in color.iter().enumerate() {
+            t.accum[index][c] += f32::from(*value) * weight;
+        }
+        t.accum[index][3] += weight;
+        t.reveal[index] *= 1.0 - alpha;
+        t.nearest[index] = t.nearest[index].min(z);
+    }
+    pub(super) fn finish_transparency(&mut self) {
+        let Some(t) = self.transparency.as_mut() else {
+            return;
+        };
+        for i in 0..self.depth.len() {
+            let opaque = self.depth[i].is_finite();
+            if t.accum[i][3] > 0.0 {
+                let alpha = 1.0 - t.reveal[i];
+                self.color[i] = std::array::from_fn(|c| {
+                    ((t.accum[i][c] / t.accum[i][3]) * alpha
+                        + f32::from(self.color[i][c]) * t.reveal[i])
+                        .clamp(0.0, 255.0) as u8
+                });
+                t.coverage[i] = if opaque {
+                    255
+                } else {
+                    (255.0 * alpha).round() as u8
+                };
+                self.depth[i] = self.depth[i].min(t.nearest[i]);
+            } else {
+                t.coverage[i] = if opaque { 255 } else { 0 };
+            }
+        }
+        self.accumulating = false;
+        self.resolved = true;
+    }
+    fn coverage(&self, index: usize) -> u8 {
+        if self.resolved {
+            self.transparency.as_ref().unwrap().coverage[index]
+        } else if self.depth[index].is_finite() {
+            255
+        } else {
+            0
         }
     }
 
@@ -100,23 +211,8 @@ impl Framebuffer {
         if !tri.verts.iter().flatten().all(|x| x.is_finite()) {
             return;
         }
-        const AMBIENT: f64 = 0.55;
-
-        // --- Two-sided Lambert shading with wrap lighting ---
-        // Use abs(dot) so back-facing triangles also get proper lighting,
-        // then apply a half-Lambert wrap to soften the falloff
-        let dot = tri.normal[0] * light_dir[0]
-            + tri.normal[1] * light_dir[1]
-            + tri.normal[2] * light_dir[2];
-        let half_lambert = dot.abs() * 0.4 + 0.6;
-        let intensity = AMBIENT + (1.0 - AMBIENT) * half_lambert;
-
-        // Precompute flat shaded color.
-        let shaded: [u8; 3] = [
-            (tri.color[0] as f64 * intensity).min(255.0) as u8,
-            (tri.color[1] as f64 * intensity).min(255.0) as u8,
-            (tri.color[2] as f64 * intensity).min(255.0) as u8,
-        ];
+        let shaded = crate::materials::Material::MATTE.shade(tri.color, tri.normal, true);
+        let _ = light_dir;
 
         // --- Extract vertices ---
         let [v0, v1, v2] = tri.verts;
@@ -222,13 +318,14 @@ impl Framebuffer {
             }
             let t = ((d - z_min) * inv_range).clamp(0.0, 1.0);
             let blend = t as f64 * fog_strength;
+            let coverage = f64::from(self.coverage(i)) / 255.0;
             let c = &mut self.color[i];
-            c[0] =
-                (c[0] as f64 + (fog_color[0] as f64 - c[0] as f64) * blend).clamp(0.0, 255.0) as u8;
-            c[1] =
-                (c[1] as f64 + (fog_color[1] as f64 - c[1] as f64) * blend).clamp(0.0, 255.0) as u8;
-            c[2] =
-                (c[2] as f64 + (fog_color[2] as f64 - c[2] as f64) * blend).clamp(0.0, 255.0) as u8;
+            c[0] = (c[0] as f64 + (fog_color[0] as f64 * coverage - c[0] as f64) * blend)
+                .clamp(0.0, 255.0) as u8;
+            c[1] = (c[1] as f64 + (fog_color[1] as f64 * coverage - c[1] as f64) * blend)
+                .clamp(0.0, 255.0) as u8;
+            c[2] = (c[2] as f64 + (fog_color[2] as f64 * coverage - c[2] as f64) * blend)
+                .clamp(0.0, 255.0) as u8;
         }
     }
 
@@ -556,9 +653,11 @@ impl Framebuffer {
     pub fn to_rgb_image_with_background(&self, background: [u8; 3]) -> RgbImage {
         let mut image = self.to_rgb_image();
         for (i, pixel) in image.pixels_mut().enumerate() {
-            if !self.depth[i].is_finite() {
-                pixel.0 = background;
-            }
+            let alpha = f64::from(self.coverage(i)) / 255.0;
+            pixel.0 = std::array::from_fn(|c| {
+                (f64::from(self.color[i][c]) + f64::from(background[c]) * (1.0 - alpha))
+                    .clamp(0.0, 255.0) as u8
+            });
         }
         image
     }
@@ -584,10 +683,11 @@ impl Framebuffer {
             for x in 0..self.width {
                 let idx = y * self.width + x;
                 let c = self.color[idx];
-                let alpha = if self.depth[idx] >= f32::INFINITY {
-                    0
+                let alpha = self.coverage(idx);
+                let c = if alpha > 0 && alpha < 255 {
+                    c.map(|value| (u32::from(value) * 255 / u32::from(alpha)).min(255) as u8)
                 } else {
-                    255
+                    c
                 };
                 img.put_pixel(x as u32, y as u32, image::Rgba([c[0], c[1], c[2], alpha]));
             }

@@ -305,6 +305,7 @@ class Reader:
             if group is not None:
                 required = required | group
         self.catalog = self._catalog()
+        self.custom_groups = {}
         self.atom_records = self._atom_metadata()
         if water_cache:
             self._strip_water(topology, trajectory, required)
@@ -563,11 +564,23 @@ class Reader:
                 add(f"Species {value}", f"resname {value}")
         return groups
 
-    def reselect(self, expression, mode, target, aligned=True):
+    def reselect(self, expression, mode, target, aligned=True, name=None):
         if mode not in ("replace", "add", "remove", "toggle"):
             raise ValueError("Unknown selection mode")
         if len(expression) > 65536:
             raise ValueError("Selection is too long")
+        if name is not None:
+            if (
+                not isinstance(name, str)
+                or len(name.encode()) > 256
+                or any(ord(c) < 32 for c in name)
+            ):
+                raise ValueError(
+                    "Use a group name up to 256 bytes, without control characters"
+                )
+            name = name.strip() or expression.strip()
+            if name not in self.custom_groups and len(self.custom_groups) >= 128:
+                raise ValueError("At most 128 custom groups per session")
         # Queries always use original topology indices and the requested frame's
         # periodic cell, including atoms omitted by the current coordinate cache.
         u = self.original_u
@@ -613,7 +626,10 @@ class Reader:
                     and self.ion_reference is not None
                 ):
                     self.ion_reference = self.selected
-                return self, self.frame(target, aligned, arrays=True)
+                frame = self.frame(target, aligned, arrays=True)
+                if name is not None:
+                    self.custom_groups[name] = expression
+                return self, frame
             except Exception:
                 (
                     self.selected,
@@ -634,9 +650,26 @@ class Reader:
         )
         candidate.selection_text = expression
         frame = candidate.frame(target, aligned, arrays=True)
+        candidate.custom_groups = self.custom_groups.copy()
+        if name is not None:
+            candidate.custom_groups[name] = expression
         return candidate, frame
 
     def metadata(self):
+        # The display/cache universe can be ahead of the full topology reader.
+        # Named spatial queries must use the same saved frame and periodic cell.
+        if self.custom_groups and self.original_u is not self.u:
+            self.original_u.trajectory[max(0, self.current)]
+        custom = [
+            (
+                f"Custom: {name}",
+                expression,
+                self.original_u.select_atoms(
+                    selection_expression(expression), periodic=True
+                ).indices,
+            )
+            for name, expression in self.custom_groups.items()
+        ]
         return dict(
             type="topology",
             protocol=1,
@@ -664,7 +697,7 @@ class Reader:
                         ).sum()
                     ),
                 )
-                for g in self.catalog
+                for g in custom + self.catalog
             ],
         )
 
@@ -938,6 +971,7 @@ def serve(reader, binary=False):
                     request.get("mode", "replace"),
                     request["frame"],
                     request.get("aligned", True),
+                    request.get("name"),
                 )
                 reader = updated
                 emit(reader.metadata())

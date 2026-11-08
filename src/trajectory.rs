@@ -369,7 +369,7 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 
 enum FrameRequest {
     Frame(usize, bool, Vec<[f32; 3]>),
-    Select(String, String, usize, bool),
+    Select(String, String, Option<String>, usize, bool),
 }
 
 pub struct Trajectory {
@@ -460,8 +460,8 @@ impl Trajectory {
                                 serde_json::json!({"frame":frame,"aligned":aligned}),
                                 positions,
                             ),
-                            FrameRequest::Select(expression, mode, frame, aligned) => (
-                                serde_json::json!({"selection":expression,"mode":mode,"frame":frame,"aligned":aligned}),
+                            FrameRequest::Select(expression, mode, name, frame, aligned) => (
+                                serde_json::json!({"selection":expression,"mode":mode,"name":name,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
                             ),
                         };
@@ -544,7 +544,7 @@ impl Trajectory {
         self.busy || self.selecting
     }
 
-    pub fn select(&mut self, expression: String, mode: String) -> Result<()> {
+    pub fn select(&mut self, expression: String, mode: String, name: Option<String>) -> Result<()> {
         ensure!(!self.selecting, "A selection is already loading");
         self.playing = false;
         self.dirty = false;
@@ -552,6 +552,7 @@ impl Trajectory {
         self.requests.send(FrameRequest::Select(
             expression,
             mode,
+            name,
             self.frame,
             self.aligned,
         ))?;

@@ -99,13 +99,14 @@ camera until you explicitly fit.
 
 ## Representations and renderers
 
-![Cartoon, backbone and wireframe representations of ubiquitin](../assets/showcase/representations.png)
+![Cartoon, backbone, wireframe and surface representations of ubiquitin](../assets/showcase/representations.png)
 
 ![Braille, octants, blocks, ASCII, the legacy HD alias and pixel output](../assets/showcase/renderers.png)
 
 | Key | Action |
 | --- | --- |
-| `v` | Cycle cartoon / backbone / wireframe |
+| `v` | Cycle cartoon / wireframe / surface / backbone |
+| `K` | Materials, cartoon widths and surface settings |
 | `m` | Cycle text renderers |
 | `M` | Toggle native pixel graphics |
 | `c` | Cycle colour scheme |
@@ -119,6 +120,7 @@ camera until you explicitly fit.
 pv structure.pdb --mode cartoon
 pv structure.pdb --mode backbone
 pv structure.pdb --mode wireframe
+pv structure.pdb --mode surface --surface-opacity 0.35
 pv structure.pdb --render braille
 pv structure.pdb --render octant
 pv structure.pdb --render blocks
@@ -126,6 +128,9 @@ pv structure.pdb --render ascii
 pv structure.pdb --render halfblock
 pv structure.pdb --fullhd
 ```
+
+[Materials, cartoon widths and Gaussian surfaces](RENDERING.md) have live
+controls, named material copies and opacity in smooth/text exports.
 
 The legacy `--hd` / `--render halfblock` option currently uses the same shaded
 Braille path, so those two gallery panels match. Text modes work over ordinary SSH. Braille/octants benefit from the bundled font;
@@ -184,9 +189,10 @@ the default text palette approximates colours with ANSI-256.
 | `G` | Open / close selections |
 | Up arrow | Previous group |
 | Down arrow | Next group |
-| Space | Add / remove the whole group |
-| Enter | Enter a custom expression |
-| Tab | Choose replace / add / remove while editing |
+| Enter / Space | Open the New selection row, or toggle a listed group |
+| `n` / `e` | Open the custom-selection form |
+| Tab | Move between expression and optional name |
+| Ctrl+R | Choose replace / add / remove in the form |
 | Escape | Cancel / close |
 
 ```text
@@ -234,15 +240,16 @@ distance/element heuristics without angular or protonation validation.
 | `H` | Open current-view PNG export |
 | Tab | Choose screenshot resolution |
 | Ctrl+R | Switch screenshot appearance: viewport / pixels |
-| `W` | Choose recording appearance before recording |
+| Tab / arrows | Choose Terminal view or Smooth render in the V menu |
+| `W` | Optional shortcut to change the recording default |
 | Ctrl+T | Toggle transparent screenshot background |
 | Enter | Save to the entered path |
-| `V` | Start / stop recording |
+| `V` | Open recording options / stop an active recording |
 
 Screenshots offer 1920×1080, 2560×1440 and 3840×2160. Transparent export converts
 white/light-grey geometry to black for visibility on a light page. GIF recording
 is built in; MP4 needs FFmpeg. Stopping a recording prompts for its path/name.
-Existing files are preserved. Recording captures the viewport without menus;
+Existing files prompt **Replace? Yes / No**; No is the default. Recording captures the viewport without menus;
 text recordings include the bundled glyphs without needing font installation.
 
 ```sh

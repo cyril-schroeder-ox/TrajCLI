@@ -19,6 +19,7 @@ fn snapshot_cli_is_terminal_independent_and_writes_exact_dimensions() {
             "--snapshot-height",
             "180",
         ])
+        .env("XDG_CONFIG_HOME", output_dir.path())
         .stdin(Stdio::null())
         .output()
         .unwrap();
@@ -58,6 +59,7 @@ fn snapshot_cli_accepts_repeatable_exact_residue_colors() {
             "--residue-color",
             "A:2=00FF00",
         ])
+        .env("XDG_CONFIG_HOME", output_dir.path())
         .stdin(Stdio::null())
         .output()
         .unwrap();
@@ -84,6 +86,7 @@ fn snapshot_cli_rejects_unknown_residue_before_writing_output() {
             "--residue-color",
             "Z:999=FF0000",
         ])
+        .env("XDG_CONFIG_HOME", output_dir.path())
         .stdin(Stdio::null())
         .output()
         .unwrap();
@@ -95,4 +98,44 @@ fn snapshot_cli_rejects_unknown_residue_before_writing_output() {
         "unexpected error: {}",
         String::from_utf8_lossy(&result.stderr)
     );
+}
+
+#[test]
+fn surface_snapshot_keeps_partial_alpha_and_accepts_geometry_controls() {
+    let output_dir = tempdir().unwrap();
+    let path = output_dir.path().join("surface.png");
+    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+        .args([
+            "examples/1UBQ.pdb",
+            "--snapshot",
+            path.to_str().unwrap(),
+            "--snapshot-width",
+            "320",
+            "--snapshot-height",
+            "240",
+            "--mode",
+            "surface",
+            "--surface-opacity",
+            "0.25",
+            "--surface-spacing",
+            "2",
+            "--helix-width",
+            "0.7",
+            "--sheet-width",
+            "0.8",
+            "--snapshot-transparent",
+        ])
+        .env("XDG_CONFIG_HOME", output_dir.path())
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let image = image::open(path).unwrap().to_rgba8();
+    assert!(image.pixels().any(|p| p[3] > 0 && p[3] < 255));
+    assert!(image.pixels().any(|p| p[3] == 255));
+    assert!(image.pixels().any(|p| p[3] == 0));
 }

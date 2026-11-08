@@ -18,7 +18,7 @@ use crate::render::kitty_png::KittyPngImage;
 /// Retain rasterized terminal cells while only controls/header/status change.
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<[u64; 28]>,
+    key: Option<([u64; 28], [u64; 20], [u64; 3])>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
@@ -83,6 +83,15 @@ pub fn render_viewport_cached(
         app.render_options.hydrogens as u64,
         app.render_options.bond_scale.to_bits(),
     ];
+    let key = (
+        key,
+        app.render_options.materials.key(),
+        [
+            app.render_options.helix_width.to_bits(),
+            app.render_options.sheet_width.to_bits(),
+            app.render_options.surface_spacing.to_bits(),
+        ],
+    );
     if cache.key != Some(key) || cache.buffer.is_none() {
         let rect = Rect::new(0, 0, area.width, area.height);
         let buffer = cache.buffer.get_or_insert_with(|| Buffer::empty(rect));
@@ -129,7 +138,10 @@ fn render_text_buffer(
         &app.mesh_cache,
         app.show_ligands,
         interactions,
-        app.render_options,
+        hd::RenderOptions {
+            dither: true,
+            ..app.render_options
+        },
     );
     if app.show_box
         && let Some(corners) = &app.box_geometry
@@ -207,7 +219,10 @@ fn render_fullhd_viewport(
         &app.mesh_cache,
         app.show_ligands,
         interactions,
-        app.render_options,
+        hd::RenderOptions {
+            dither: !is_graphics,
+            ..app.render_options
+        },
     );
 
     if app.show_box

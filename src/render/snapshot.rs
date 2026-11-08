@@ -13,7 +13,6 @@ use crate::model::selection::ResidueColorOverrides;
 use crate::render::camera::Camera;
 use crate::render::color::{ColorScheme, ColorSchemeType};
 use crate::render::hd;
-use crate::render::ribbon::generate_ribbon_mesh;
 
 pub const DEFAULT_SNAPSHOT_WIDTH: u32 = 1920;
 pub const DEFAULT_SNAPSHOT_HEIGHT: u32 = 1080;
@@ -111,11 +110,13 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
             )
         }
         .with_residue_colors(options.residue_colors);
-    let mesh = if viz_mode == VizMode::Cartoon {
-        generate_ribbon_mesh(&protein, &color_scheme)
-    } else {
-        Vec::new()
-    };
+    let mesh = super::surface::scene_mesh(
+        &protein,
+        &color_scheme,
+        viz_mode,
+        options.render_options,
+        options.show_ligands,
+    );
 
     let mut camera = Camera::default();
     camera.projection = options.projection;

@@ -1,9 +1,9 @@
 //! Capture a frozen current scene at export resolution without changing the view.
 use crate::{
     app::{App, RenderMode},
-    render::{hd, ribbon::generate_ribbon_mesh, snapshot::validate_dimensions},
+    render::{hd, snapshot::validate_dimensions},
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use image::{DynamicImage, ImageFormat, RgbaImage};
 use ratatui::{
@@ -24,11 +24,14 @@ pub fn export_image(
     contrast: bool,
 ) -> RgbaImage {
     let mut image = fb.to_rgba_image();
-    for (i, p) in image.pixels_mut().enumerate() {
-        if !fb.depth[i].is_finite() {
-            if let Some([r, g, b]) = background {
-                *p = image::Rgba([r, g, b, 255]);
+    for p in image.pixels_mut() {
+        if let Some(rgb) = background {
+            let alpha = f64::from(p[3]) / 255.0;
+            for c in 0..3 {
+                p[c] = (f64::from(p[c]) * alpha + f64::from(rgb[c]) * (1.0 - alpha))
+                    .clamp(0.0, 255.0) as u8;
             }
+            p[3] = 255;
         } else if contrast {
             let rgb = [p[0], p[1], p[2]];
             let low = *rgb.iter().min().unwrap();
@@ -86,19 +89,27 @@ impl Scene {
             background: app.appearance.background.unwrap_or([16, 24, 32]),
         }
     }
-    fn save(mut self, path: &Path, width: u32, height: u32, transparent: bool) -> Result<()> {
+    fn save(
+        mut self,
+        path: &Path,
+        width: u32,
+        height: u32,
+        transparent: bool,
+        replace: bool,
+    ) -> Result<()> {
         validate_dimensions(width, height)?;
-        ensure!(!path.exists(), "File exists; choose another name");
         let scale = (f64::from(width) / self.source[0].max(1.0))
             .min(f64::from(height) / self.source[1].max(1.0));
         self.camera.zoom *= scale;
         self.camera.pan_x *= scale;
         self.camera.pan_y *= scale;
-        let mesh = if self.mode == crate::app::VizMode::Cartoon {
-            generate_ribbon_mesh(&self.protein, &self.colours)
-        } else {
-            Vec::new()
-        };
+        let mesh = crate::render::surface::scene_mesh(
+            &self.protein,
+            &self.colours,
+            self.mode,
+            self.render_options,
+            self.ligands,
+        );
         let mut fb = hd::render_hd_framebuffer(
             &self.protein,
             &self.camera,
@@ -123,7 +134,7 @@ impl Scene {
             },
             transparent,
         ));
-        save_image(path, &image)
+        save_image(path, &image, replace)
     }
 }
 
@@ -133,6 +144,7 @@ struct Menu {
     preset: usize,
     style: crate::exports::Style,
     message: String,
+    confirm: Option<crate::exports::ReplacePrompt>,
 }
 #[derive(Default)]
 pub struct Capture {
@@ -159,6 +171,7 @@ impl Capture {
                 preset: 0,
                 style: self.style.unwrap_or(crate::exports::Style::Pixels),
                 message: String::new(),
+                confirm: None,
             });
         }
     }
@@ -193,11 +206,27 @@ impl Capture {
         let Some(menu) = self.menu.as_mut() else {
             return false;
         };
-        if key.code == KeyCode::Esc {
-            self.menu = None;
+        if self.worker.is_some() {
             return true;
         }
-        if self.worker.is_some() {
+        let mut approved = None;
+        let mut key = key;
+        if let Some(confirm) = menu.confirm.as_mut() {
+            match confirm.handle(key) {
+                None => return true,
+                Some(false) => {
+                    menu.confirm = None;
+                    menu.message = "Existing file kept.".into();
+                    return true;
+                }
+                Some(true) => {
+                    approved = Some(confirm.path.clone());
+                    menu.confirm = None;
+                    key.code = KeyCode::Enter;
+                }
+            }
+        } else if key.code == KeyCode::Esc {
+            self.menu = None;
             return true;
         }
         match key.code {
@@ -235,6 +264,11 @@ impl Capture {
                     .is_some_and(|e| e.eq_ignore_ascii_case("png"))
                 {
                     menu.message = "Use a .png file name".into();
+                    return true;
+                }
+                let replace = approved.as_ref() == Some(&path);
+                if path.exists() && !replace {
+                    menu.confirm = Some(crate::exports::ReplacePrompt::new(path));
                     return true;
                 }
                 let (width, height) = [(1920, 1080), (2560, 1440), (3840, 2160)][menu.preset];
@@ -275,9 +309,9 @@ impl Capture {
                 menu.message = "Rendering PNG...".into();
                 std::thread::spawn(move || {
                     let result = if let Some(image) = viewport {
-                        save_viewport(image, &path, width, height, transparent)
+                        save_viewport(image, &path, width, height, transparent, replace)
                     } else {
-                        scene.save(&path, width, height, transparent)
+                        scene.save(&path, width, height, transparent, replace)
                     }
                     .map(|()| format!("Saved {} ({width}x{height})", path.display()));
                     let _ = tx.send(result);
@@ -319,7 +353,10 @@ impl Capture {
             menu.path,
             menu.style.label(),
             if menu.transparent { "yes" } else { "no" },
-            menu.message
+            menu.confirm
+                .as_ref()
+                .map(|c| c.text())
+                .unwrap_or(&menu.message)
         );
         frame.render_widget(
             Paragraph::new(text)
@@ -334,8 +371,7 @@ impl Capture {
     }
 }
 
-fn save_image(path: &Path, image: &DynamicImage) -> Result<()> {
-    ensure!(!path.exists(), "File exists; choose another name");
+fn save_image(path: &Path, image: &DynamicImage, replace: bool) -> Result<()> {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -347,9 +383,7 @@ fn save_image(path: &Path, image: &DynamicImage) -> Result<()> {
         image.write_to(&mut writer, ImageFormat::Png)?;
         std::io::Write::flush(&mut writer)?;
     }
-    temp.persist_noclobber(path)
-        .map_err(|e| e.error)
-        .context("Save PNG without overwriting an existing file")?;
+    crate::exports::commit(temp, path, replace)?;
     Ok(())
 }
 fn save_viewport(
@@ -358,6 +392,7 @@ fn save_viewport(
     width: u32,
     height: u32,
     transparent: bool,
+    replace: bool,
 ) -> Result<()> {
     let image = DynamicImage::ImageRgba8(image)
         .resize(width, height, image::imageops::FilterType::Nearest)
@@ -377,7 +412,7 @@ fn save_viewport(
         i64::from((width - image.width()) / 2),
         i64::from((height - image.height()) / 2),
     );
-    save_image(path, &DynamicImage::ImageRgba8(canvas))
+    save_image(path, &DynamicImage::ImageRgba8(canvas), replace)
 }
 
 /// Borrow the current scene for optional pixel video capture; no topology copies.
