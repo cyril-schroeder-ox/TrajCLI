@@ -1,6 +1,7 @@
 """PTY checks for menu wrapping and aligned recomputation checkboxes."""
 import argparse
 import importlib.util
+import gzip
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary', required=True, type=Path)
     args = parser.parse_args()
+    binary = args.binary.resolve()
     fixture = module('fixture', ROOT/'tests/trajectory/test_reader.py')
     tui = module('tui', ROOT/'scripts/check_tui.py')
     fixture.ReaderTests.setUpClass()
@@ -25,8 +27,14 @@ def main():
     session = None
     previous = Path.cwd()
     os.chdir(folder)
+    # This check explicitly verifies colour cells, even in a colour-disabled runner.
+    previous_no_colour = os.environ.pop('NO_COLOR', None)
+    original_popen = tui.subprocess.Popen
+    def launch(argv, **kwargs):
+        return original_popen([*argv, '--truecolor'], **kwargs)
+    tui.subprocess.Popen = launch
     try:
-        session = tui.Session(args.binary.resolve(), fixture.ReaderTests.top, fixture.ReaderTests.xtc)
+        session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
         session.resize(207,54)
         session.pump(0.3)
         def selected():
@@ -79,6 +87,20 @@ def main():
         assert lines[row_of('Tab: complete expression')+1][-107:-1].strip()==''
         # Six editor fields: move to the first, then wrap both ways.
         session.send(UP);assert wraps()==6
+        session.send(UP);session.wait('> Colour: element')
+        session.send('\x1b[C');session.wait('> Colour: inherit')
+        session.send('\x1b[C');session.wait('> Colour: hex #FFFFFF')
+        session.send('12aB34');session.wait('> Colour: hex #12aB34')
+        def swatch():
+            y=next(y for y,line in enumerate(session.screen.display) if '> Colour: hex #12aB34' in line)
+            cells=session.screen.buffer[y]
+            return any(cells[x].bg=='12ab34' and cells[x+1].bg=='12ab34' for x in range(session.screen.columns-1))
+        assert swatch(), [(line, sorted({session.screen.buffer[y][x].bg for x in range(session.screen.columns)})) for y,line in enumerate(session.screen.display) if '> Colour: hex' in line]
+        session.send('\x1b[C');session.wait('> Colour: element')
+        session.send('\x1b[D');session.wait('> Colour: hex #12aB34');assert swatch()
+        session.send('\x1b[D');session.wait('> Colour: inherit')
+        session.send('\x1b[D');session.wait('> Colour: element')
+        session.send('\x1b[C\x1b[C');session.wait('> Colour: hex #12aB34')
         session.send('\r');session.wait('Sidechains + CA')
         counts['layers']=wraps();assert counts['layers']==2
         session.send(ESC);session.send('E');session.wait('Colours - live preview')
@@ -93,10 +115,15 @@ def main():
         for name in ('First','Second'):
             session.send('n'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
         counts['views']=wraps();assert counts['views']==3
-        print(json.dumps({'status':'passed','menus':counts,'recompute':'aligned, off/on/off, narrow terminal'}))
+        saved=json.loads(gzip.decompress((folder/'proteinview-views/First.pvstate.json.gz').read_bytes()))
+        assert saved['layers'][0]['colour']==[18,171,52]
+        assert saved['layers'][0]['element_colours'] is False
+        print(json.dumps({'status':'passed','menus':counts,'recompute':'aligned, off/on/off, narrow terminal','layer_colour':'both-direction mode cycling, preserved hex, live RGB swatch and saved value'}))
     finally:
         if session is not None:session.close()
         os.chdir(previous)
+        if previous_no_colour is not None: os.environ['NO_COLOR'] = previous_no_colour
+        tui.subprocess.Popen = original_popen
         fixture.ReaderTests.tearDownClass()
 
 if __name__=='__main__':main()

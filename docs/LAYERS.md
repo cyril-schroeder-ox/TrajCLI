@@ -118,3 +118,7 @@ Layer geometry is cached during rotation, zoom and terminal resizing. Coordinate
 selection or geometry-setting changes rebuild it. Surfaces are costlier than
 selected sidechains; hide unneeded layers for faster playback. Smooth exports
 use finer surface geometry; text rendering uses spatial dithering for opacity.
+
+On the Colour row, Left/Right cycles element → inherit → hex (and back).
+Hex mode shows a live colour swatch; type six hex digits to replace the value.
+Switching modes retains the last hex colour.

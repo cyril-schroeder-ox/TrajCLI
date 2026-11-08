@@ -10,7 +10,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     style::{Color, Style},
-    text::Line,
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph},
 };
 struct Editor {
@@ -18,6 +18,8 @@ struct Editor {
     row: usize,
     colour: String,
     opacity: String,
+    hex_colour: String,
+    replace_colour: bool,
 }
 pub struct Menu {
     pub open: bool,
@@ -67,6 +69,8 @@ impl Menu {
             row: 1,
             colour: "element".into(),
             opacity: "1".into(),
+            hex_colour: "FFFFFF".into(),
+            replace_colour: false,
         });
         self.error.clear();
     }
@@ -119,6 +123,23 @@ impl Menu {
                     let value = edit.opacity.parse::<f64>().unwrap_or(1.0);
                     edit.opacity =
                         format!("{:.2}", (value + direction as f64 * 0.05).clamp(0.0, 1.0));
+                }
+                KeyCode::Left | KeyCode::Right if edit.row == 5 => {
+                    let current = match edit.colour.as_str() {
+                        "element" => 0,
+                        "inherit" | "" => 1,
+                        _ => 2,
+                    };
+                    if current == 2 {
+                        edit.hex_colour = edit.colour.clone();
+                    }
+                    let next = crate::ui::cycle_selection(current, 3, direction);
+                    edit.colour = match next {
+                        0 => "element".into(),
+                        1 => "inherit".into(),
+                        _ => edit.hex_colour.clone(),
+                    };
+                    edit.replace_colour = next == 2;
                 }
                 KeyCode::Enter => {
                     let result = (|| -> anyhow::Result<Layer> {
@@ -174,7 +195,10 @@ impl Menu {
                         0 => edit.layer.name.clear(),
                         1 => edit.layer.expression.clear(),
                         4 => edit.opacity.clear(),
-                        5 => edit.colour.clear(),
+                        5 => {
+                            edit.colour.clear();
+                            edit.replace_colour = false;
+                        }
                         _ => {}
                     }
                 }
@@ -189,6 +213,7 @@ impl Menu {
                         edit.opacity.pop();
                     }
                     5 => {
+                        edit.replace_colour = false;
                         edit.colour.pop();
                     }
                     _ => {}
@@ -199,6 +224,14 @@ impl Menu {
                             KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                         ) =>
                 {
+                    if edit.row == 5
+                        && (edit.replace_colour
+                            || (matches!(edit.colour.as_str(), "element" | "inherit")
+                                && (c.is_ascii_hexdigit() || c == '#')))
+                    {
+                        edit.colour.clear();
+                        edit.replace_colour = false;
+                    }
                     let target = match edit.row {
                         0 => Some(&mut edit.layer.name),
                         1 => Some(&mut edit.layer.expression),
@@ -207,7 +240,7 @@ impl Menu {
                         _ => None,
                     };
                     if let Some(text) = target
-                        && text.len() < 65536
+                        && text.len() < if edit.row == 5 { 7 } else { 65536 }
                     {
                         text.push(c);
                     }
@@ -262,6 +295,11 @@ impl Menu {
                                 }
                                 .into(),
                             ),
+                        hex_colour: layer
+                            .colour
+                            .map(crate::appearance::hex)
+                            .unwrap_or_else(|| "FFFFFF".into()),
+                        replace_colour: false,
                         opacity: layer.material.opacity.to_string(),
                         layer,
                         row: 2,
@@ -282,6 +320,11 @@ impl Menu {
                             }
                             .into(),
                         ),
+                    hex_colour: layer
+                        .colour
+                        .map(crate::appearance::hex)
+                        .unwrap_or_else(|| "FFFFFF".into()),
+                    replace_colour: false,
                     opacity: layer.material.opacity.to_string(),
                     layer,
                     row: 1,
@@ -318,29 +361,44 @@ impl Menu {
                 format!("Representation: {}", edit.layer.style.label()),
                 format!("Material preset: {material}"),
                 format!("Opacity: {}", edit.opacity),
-                format!("Colour: {}", edit.colour),
+                if matches!(edit.colour.as_str(), "element" | "inherit") {
+                    format!("Colour: {}", edit.colour)
+                } else {
+                    format!("Colour: hex #{}", edit.colour.trim_start_matches('#'))
+                },
             ];
             for (i, field) in fields.into_iter().enumerate() {
                 if i == 2 {
                     lines.push(Line::raw(""));
                 }
-                lines.push(Line::styled(
-                    format!("{} {field}", if i == edit.row { ">" } else { " " }),
-                    Style::default().fg(if i == edit.row {
+                let mut spans = vec![Span::raw(format!(
+                    "{} {field}",
+                    if i == edit.row { ">" } else { " " }
+                ))];
+                if i == 5 && !matches!(edit.colour.as_str(), "element" | "inherit") {
+                    spans.push(Span::raw("  "));
+                    if let Some([r, g, b]) = crate::appearance::parse_hex(&edit.colour) {
+                        spans.push(Span::styled("  ", Style::default().bg(Color::Rgb(r, g, b))));
+                    } else {
+                        spans.push(Span::raw("[  ] (6 hex digits)"));
+                    }
+                }
+                lines.push(
+                    Line::from(spans).style(Style::default().fg(if i == edit.row {
                         Color::Cyan
                     } else {
                         Color::White
-                    }),
-                ));
+                    })),
+                );
             }
             lines.extend([
                 Line::raw(""),
-                Line::raw("Up/Down: field   Left/Right: style, preset or opacity   Ctrl+U: clear"),
+                Line::raw(
+                    "Up/Down: field   Left/Right: style, preset, opacity or colour   Ctrl+U: clear",
+                ),
                 Line::raw("Tab: complete expression   Enter: apply layer   Esc: cancel"),
                 Line::raw(""),
-                Line::raw(
-                    "Colour: inherit / element / RRGGBB. Cartoon uses whole touched residues.",
-                ),
+                Line::raw("Colour: arrows choose element / inherit / hex; type six hex digits."),
                 Line::raw(completion::hint(&edit.layer.expression, &self.values)),
             ]);
             if height >= 27 {
