@@ -8,10 +8,10 @@ use ratatui::{
 };
 use std::path::Path;
 
-pub fn render(frame: &mut Frame, directory: Option<&Path>, requested: bool) {
+pub fn render(frame: &mut Frame, directory: Option<&Path>, requested: bool, mouse_enabled: bool) {
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(13);
+    let height = whole.height.min(15);
     if width < 20 || height < 6 {
         return;
     }
@@ -44,6 +44,10 @@ pub fn render(frame: &mut Frame, directory: Option<&Path>, requested: bool) {
             "Your choice is remembered; downloads start after a file is saved."
         }),
         Line::raw(""),
+        Line::raw(format!(
+            "m: mouse capture {} (Q also toggles it outside menus)",
+            if mouse_enabled { "on" } else { "off" }
+        )),
         Line::raw("Esc/D: close. Override the viewer folder with --export-dir."),
     ];
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);

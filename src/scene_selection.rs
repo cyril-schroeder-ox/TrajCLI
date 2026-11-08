@@ -18,6 +18,8 @@ type InitialScene = Result<(Trajectory, Protein)>;
 
 pub struct Controller {
     menu: Option<Menu>,
+    layer_menu: Option<crate::layer_menu::Menu>,
+    pending_layers: Option<crate::layers::State>,
     initializing: Option<Receiver<InitialScene>>,
     python: String,
     source: String,
@@ -27,6 +29,8 @@ impl Controller {
     pub fn new(python: String, source: String, origin: [f64; 3]) -> Self {
         Self {
             menu: None,
+            layer_menu: None,
+            pending_layers: None,
             initializing: None,
             python,
             source,
@@ -36,7 +40,9 @@ impl Controller {
     pub fn open(&mut self, trajectory: &mut Option<Trajectory>) {
         if let Some(reader) = trajectory.as_mut() {
             reader.playing = false;
-            self.menu = Some(Menu::new(reader.topology.catalog.clone(), reader.selecting));
+            let mut menu = Menu::new(reader.topology.catalog.clone(), reader.selecting);
+            menu.completion_values = reader.topology.completion_values.clone();
+            self.menu = Some(menu);
             return;
         }
         self.menu = Some(Menu::new(Vec::new(), true));
@@ -68,6 +74,23 @@ impl Controller {
             let _ = tx.send(result);
         });
     }
+    pub fn open_layers(
+        &mut self,
+        trajectory: &mut Option<Trajectory>,
+        app: &App,
+        library: &crate::materials::Library,
+        expression: Option<String>,
+    ) {
+        self.open(trajectory); // Reuse the lazy, coordinate-preserving query backend.
+        self.menu = None;
+        let mut menu = crate::layer_menu::Menu::new(app.layers.clone(), library, expression);
+        menu.loading = trajectory.is_none();
+        if let Some(reader) = trajectory {
+            menu.groups = reader.topology.catalog.clone();
+            menu.values = reader.topology.completion_values.clone();
+        }
+        self.layer_menu = Some(menu);
+    }
     pub fn poll(&mut self, trajectory: &mut Option<Trajectory>) -> bool {
         let result = self
             .initializing
@@ -86,11 +109,21 @@ impl Controller {
                 Ok((reader, _)) => {
                     if let Some(menu) = self.menu.as_mut() {
                         menu.groups = reader.topology.catalog.clone();
+                        menu.completion_values = reader.topology.completion_values.clone();
+                        menu.loading = false;
+                    }
+                    if let Some(menu) = self.layer_menu.as_mut() {
+                        menu.groups = reader.topology.catalog.clone();
+                        menu.values = reader.topology.completion_values.clone();
                         menu.loading = false;
                     }
                     *trajectory = Some(reader);
                 }
                 Err(error) => {
+                    if let Some(menu) = self.layer_menu.as_mut() {
+                        menu.error = format!("Selection engine needs MDAnalysis: {error:#}");
+                        menu.loading = false;
+                    }
                     if let Some(menu) = self.menu.as_mut() {
                         menu.error = format!("Selection engine needs MDAnalysis: {error:#}");
                         menu.loading = false;
@@ -107,9 +140,67 @@ impl Controller {
                 menu.error = error.clone();
             }
         }
+        if let Some(menu) = self.layer_menu.as_mut()
+            && let Some(reader) = trajectory.as_ref()
+        {
+            menu.loading = reader.selecting;
+            if let Some(error) = &reader.error {
+                menu.error = error.clone();
+                self.pending_layers = None;
+            }
+        }
         changed
     }
-    pub fn handle(&mut self, key: KeyEvent, trajectory: &mut Option<Trajectory>) -> bool {
+    pub fn handle(
+        &mut self,
+        key: KeyEvent,
+        trajectory: &mut Option<Trajectory>,
+        app: &mut App,
+        library: &crate::materials::Library,
+    ) -> bool {
+        if key.code == crossterm::event::KeyCode::Char('c')
+            && key
+                .modifiers
+                .contains(crossterm::event::KeyModifiers::CONTROL)
+            && self.is_open()
+        {
+            app.should_quit = true;
+            self.menu = None;
+            self.layer_menu = None;
+            return true;
+        }
+        if let Some(menu) = self.layer_menu.as_mut() {
+            if let Some(mut state) = menu.handle(key) {
+                if state.specs() == app.layers.specs() {
+                    state.revision = app.layers.revision.wrapping_add(1);
+                    app.layers = state;
+                    menu.state = app.layers.clone();
+                } else if let Some(reader) = trajectory.as_mut() {
+                    match reader.set_layers(state.specs()) {
+                        Ok(()) => {
+                            menu.loading = true;
+                            self.pending_layers = Some(state);
+                        }
+                        Err(error) => menu.error = error.to_string(),
+                    }
+                }
+            }
+            if !menu.open {
+                self.layer_menu = None;
+            }
+            return true;
+        }
+        if key.code == crossterm::event::KeyCode::Char('r')
+            && self.menu.as_ref().is_some_and(|m| !m.editing())
+        {
+            let expression = self
+                .menu
+                .as_ref()
+                .and_then(Menu::selected_expression)
+                .or(Some("protein".into()));
+            self.open_layers(trajectory, app, library, expression);
+            return true;
+        }
         let Some(menu) = self.menu.as_mut() else {
             return false;
         };
@@ -132,6 +223,9 @@ impl Controller {
         reader: &mut Trajectory,
         frame: &mut Frame,
     ) -> Result<()> {
+        let topology_changed = frame.topology.is_some();
+        let preserve_view_flags = topology_changed && self.pending_layers.is_some();
+        let saved_flags = (app.follow_center, app.show_ligands);
         if let Some(topology) = frame.topology.take() {
             let (mut protein, mapping) = topology.protein()?;
             trajectory::apply_coordinates(&mut protein, &mapping, frame)?;
@@ -141,6 +235,7 @@ impl Controller {
             reader.mapping = mapping;
             if let Some(menu) = self.menu.as_mut() {
                 menu.groups = topology.catalog.clone();
+                menu.completion_values = topology.completion_values.clone();
                 menu.loading = false;
                 menu.error.clear();
             }
@@ -148,12 +243,35 @@ impl Controller {
         } else {
             trajectory::apply_coordinates(&mut app.protein, &reader.mapping, frame)?;
         }
+        if topology_changed && let Some(state) = self.pending_layers.take() {
+            app.layers = state;
+        }
+        if !app.layers.items.is_empty() {
+            app.layers
+                .update(&frame.layer_masks, &reader.topology.bonds, &reader.mapping)?;
+        }
+        if let Some(menu) = self.layer_menu.as_mut() {
+            menu.state = app.layers.clone();
+            menu.loading = reader.selecting;
+            menu.error.clear();
+            menu.groups = reader.topology.catalog.clone();
+            menu.values = reader.topology.completion_values.clone();
+        }
+        if preserve_view_flags {
+            (app.follow_center, app.show_ligands) = saved_flags;
+        }
         app.set_periodic_box(frame.display_box);
         app.invalidate_trajectory_caches();
         Ok(())
     }
+    pub fn is_open(&self) -> bool {
+        self.menu.is_some() || self.layer_menu.is_some()
+    }
     pub fn render(&self, frame: &mut TerminalFrame) {
         if let Some(menu) = &self.menu {
+            menu.render(frame);
+        }
+        if let Some(menu) = &self.layer_menu {
             menu.render(frame);
         }
     }

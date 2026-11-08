@@ -143,7 +143,10 @@ pub struct App {
     mesh_dirty: bool,
     mesh_lod: Option<crate::render::ribbon::RibbonLod>,
     surface_cache: Vec<RibbonTriangle>,
-    surface_key: Option<[u64; 4]>,
+    surface_key: Option<[u64; 6]>,
+    pub layers: crate::layers::State,
+    layer_mesh_cache: Vec<RibbonTriangle>,
+    layer_mesh_key: Option<[u64; 7]>,
     pub full_detail: bool,
     /// ratatui-image protocol picker for Sixel/Kitty/iTerm2 graphics.
     pub picker: Picker,
@@ -331,6 +334,9 @@ impl App {
             mesh_lod: None,
             surface_cache: Vec::new(),
             surface_key: None,
+            layers: Default::default(),
+            layer_mesh_cache: Vec::new(),
+            layer_mesh_key: None,
             full_detail: false,
             picker,
             connection_type,
@@ -609,7 +615,10 @@ impl App {
 
     /// Get the cached ribbon mesh, regenerating if dirty.
     pub fn ribbon_mesh(&mut self) -> &[RibbonTriangle] {
-        let lod = if self.full_detail || self.render_mode == RenderMode::FullHD {
+        let lod = if self.full_detail
+            || self.render_mode == RenderMode::FullHD
+            || self.render_options.high_quality
+        {
             crate::render::ribbon::RibbonLod::for_residue_count(self.protein.residue_count())
         } else {
             crate::render::ribbon::RibbonLod::for_text(self.camera.zoom)
@@ -618,15 +627,41 @@ impl App {
             self.render_options.helix_width,
             self.render_options.sheet_width,
         );
+        self.render_options.base_visible = self.layers.base_visible;
+        let layer_key = [
+            self.layers.revision,
+            self.render_options.hydrogens as u64,
+            self.render_options.helix_width.to_bits(),
+            self.render_options.sheet_width.to_bits(),
+            self.render_options.surface_spacing.to_bits(),
+            self.render_options.bond_scale.to_bits(),
+            self.render_options.high_quality as u64,
+        ];
+        let rebuild_layers = self.mesh_dirty || self.layer_mesh_key != Some(layer_key);
+        if rebuild_layers {
+            self.layer_mesh_cache = self.layers.mesh(
+                &self.protein,
+                &self.color_scheme,
+                self.render_options,
+                self.analysis_cell.as_ref(),
+            );
+            self.layer_mesh_key = Some(layer_key);
+        }
         let key = [
-            (self.viz_mode == VizMode::Surface) as u64,
+            self.viz_mode as u64,
             self.render_options.surface_spacing.to_bits(),
             self.show_ligands as u64,
             self.render_options.hydrogens as u64,
+            self.layers.base_visible as u64,
+            self.render_options.high_quality as u64,
         ];
         let rebuild_surface = self.mesh_dirty || self.surface_key != Some(key);
-        if self.mesh_dirty || self.mesh_lod != Some(lod) || self.surface_key != Some(key) {
-            if self.viz_mode == VizMode::Surface && rebuild_surface {
+        if self.mesh_dirty
+            || self.mesh_lod != Some(lod)
+            || self.surface_key != Some(key)
+            || rebuild_layers
+        {
+            if self.layers.base_visible && self.viz_mode == VizMode::Surface && rebuild_surface {
                 self.surface_cache = crate::render::surface::generate(
                     &self.protein,
                     &self.color_scheme,
@@ -635,15 +670,21 @@ impl App {
                 );
             }
             self.surface_key = Some(key);
-            crate::render::ribbon::generate_ribbon_mesh_with_lod(
-                &self.protein,
-                &self.color_scheme,
-                lod,
-                &mut self.mesh_cache,
-            );
-            if self.viz_mode == VizMode::Surface {
-                self.mesh_cache.extend_from_slice(&self.surface_cache);
+            self.mesh_cache.clear();
+            if self.layers.base_visible
+                && matches!(self.viz_mode, VizMode::Cartoon | VizMode::Surface)
+            {
+                crate::render::ribbon::generate_ribbon_mesh_with_lod(
+                    &self.protein,
+                    &self.color_scheme,
+                    lod,
+                    &mut self.mesh_cache,
+                );
+                if self.viz_mode == VizMode::Surface {
+                    self.mesh_cache.extend_from_slice(&self.surface_cache);
+                }
             }
+            self.mesh_cache.extend_from_slice(&self.layer_mesh_cache);
             self.mesh_lod = Some(lod);
             self.mesh_dirty = false;
         }
@@ -898,6 +939,31 @@ mod camera_preservation_tests {
         app.ribbon_mesh();
         assert_eq!(app.surface_cache.as_ptr(), allocation);
         assert_eq!(app.surface_cache.len(), count);
+        app.layers.items.push(crate::layers::Layer {
+            id: 1,
+            name: "Envelope".into(),
+            expression: "protein".into(),
+            style: crate::layers::Style::Surface,
+            material: crate::materials::Material {
+                opacity: 0.3,
+                ..Default::default()
+            },
+            colour: None,
+            element_colours: false,
+            visible: true,
+        });
+        app.layers.masks = vec![crate::layers::Mask {
+            id: 1,
+            indices: (0..app.protein.atom_count()).collect(),
+        }];
+        app.layers.revision += 1;
+        app.ribbon_mesh();
+        let layer_allocation = app.layer_mesh_cache.as_ptr();
+        assert!(!app.layer_mesh_cache.is_empty());
+        app.camera.rot_y += 0.5;
+        app.camera.zoom *= 1.1;
+        app.ribbon_mesh();
+        assert_eq!(app.layer_mesh_cache.as_ptr(), layer_allocation);
         let old_key = app.surface_key;
         app.render_options.surface_spacing = 3.0;
         app.ribbon_mesh();

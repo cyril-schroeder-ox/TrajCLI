@@ -11,7 +11,8 @@ Enter/Space, or press `n`/`e` from anywhere in the menu.
 
 | Control | Action |
 | --- | --- |
-| Tab | Move between expression and optional name |
+| Tab | Complete the expression to its unambiguous prefix |
+| Ctrl+N / Shift+Tab | Move between expression and optional name |
 | Ctrl+R | Choose replace / add / remove |
 | Enter | Create the group and apply the expression |
 | Escape | Cancel the form |
@@ -99,3 +100,7 @@ CRYST1, are used when supplied; no cell is invented for non-periodic structures.
 This implements translational periodicity, not crystallographic space-group mates.
 Hydrogen-bond/salt-bridge/hydrophobic labels remain the inherited distance/element
 heuristics; PBC-correct distances do not add angular or protonation validation.
+
+[Selection reference, completion and representation layers](LAYERS.md) cover
+atom/residue number aliases and per-group styles. Highlight a group and press
+`r` to create a representation layer from it.

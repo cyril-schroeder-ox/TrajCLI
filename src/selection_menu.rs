@@ -25,6 +25,7 @@ pub struct Menu {
     pub error: String,
     pub loading: bool,
     pub progress: String,
+    pub completion_values: crate::completion::Values,
     selected: usize,
     edit: Option<Editor>,
     mode: usize,
@@ -37,6 +38,7 @@ impl Menu {
             error: String::new(),
             loading,
             progress: String::new(),
+            completion_values: Default::default(),
             selected: 0,
             edit: None,
             mode: 0,
@@ -65,7 +67,13 @@ impl Menu {
             };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Tab | KeyCode::BackTab => edit.naming = !edit.naming,
+                KeyCode::Tab if !edit.naming => {
+                    crate::completion::complete(text, &self.completion_values)
+                }
+                KeyCode::BackTab | KeyCode::Tab => edit.naming = !edit.naming,
+                KeyCode::Char('n') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    edit.naming = !edit.naming
+                }
                 KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     self.mode = (self.mode + 1) % 3
                 }
@@ -123,6 +131,18 @@ impl Menu {
         }
         None
     }
+    pub fn selected_expression(&self) -> Option<String> {
+        if self.edit.is_some() {
+            return None;
+        }
+        self.groups
+            .get(self.selected.saturating_sub(1))
+            .filter(|_| self.selected > 0)
+            .map(|g| g.expression.clone())
+    }
+    pub fn editing(&self) -> bool {
+        self.edit.is_some()
+    }
     pub fn render(&self, frame: &mut Frame) {
         let whole = frame.area();
         let width = 110.min(whole.width);
@@ -141,7 +161,7 @@ impl Menu {
         let parts = Layout::vertical([
             Constraint::Length(2),
             Constraint::Min(1),
-            Constraint::Length(if self.edit.is_some() { 8 } else { 5 }),
+            Constraint::Length(if self.edit.is_some() { 14 } else { 9 }),
         ])
         .split(inner);
         frame.render_widget(
@@ -238,18 +258,22 @@ impl Menu {
                 }),
             ));
             footer.push(Line::raw(
-                "Tab: expression/name   Enter: create/apply   Esc: cancel",
+                "Tab: complete   Ctrl+N/Shift+Tab: expression/name   Enter: apply   Esc: cancel",
             ));
-            footer.push(Line::raw(
-                "Blank name uses the expression. Groups last for this session.",
-            ));
+            footer.push(Line::raw(crate::completion::hint(
+                &edit.expression,
+                &self.completion_values,
+            )));
         } else {
             footer.push(Line::raw(
                 "n/e: new selection   Enter/Space: open or toggle selected row",
             ));
             footer.push(Line::raw(
-                "Up/Down: choose   Home: new selection   Esc/G: close",
+                "Up/Down: choose   r: representation layer   Esc/G: close",
             ));
+        }
+        for line in crate::completion::REFERENCE {
+            footer.push(Line::raw(*line));
         }
         footer.push(Line::raw(
             "Example: resname ZN2 or (water and within 5 of (protein))",
@@ -289,7 +313,7 @@ mod tests {
         for c in "resname ZN2".chars() {
             menu.handle(key(KeyCode::Char(c)));
         }
-        menu.handle(key(KeyCode::Tab));
+        menu.handle(key(KeyCode::BackTab));
         for c in "Zinc".chars() {
             menu.handle(key(KeyCode::Char(c)));
         }

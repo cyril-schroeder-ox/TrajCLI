@@ -78,6 +78,14 @@ the camera; fitting is explicit.
 | `z` | Stop all rotations |
 | `O` | Centre the visible geometry and fit |
 | `P` | Follow the geometry centre |
+| Left mouse drag | Rotate |
+| Right / middle mouse drag | Pan |
+| Mouse wheel | Zoom |
+| `Q` | Toggle mouse capture |
+
+Mouse controls stay inside the terminal over SSH; no separate window is needed.
+Use `--no-mouse` or `Q` for normal text selection. Terminals must support mouse
+reporting; keyboard controls remain available.
 
 ## Representations, colours and selections
 
@@ -96,9 +104,13 @@ hex-code previews. Protein, DNA/RNA, ligands and ions are supported.
 | `c` | Cycle colour scheme |
 | `E` | Open the colour picker |
 | `K` | Materials, helix/sheet widths and surface opacity |
+| `T` | Mix representations and show selected sidechains |
 | `G` | Open species / atom selections |
 | `f` | Analyse the selected chain's interface |
 | `I` | Show interaction lines |
+
+[Representation layers and selection completion](docs/LAYERS.md) combine cartoons,
+translucent surfaces and residue detail, with element or single-colour styling.
 
 [Rendering controls](docs/RENDERING.md) include matte material presets, named
 custom materials, separate cartoon widths and translucent surfaces.

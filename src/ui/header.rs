@@ -51,11 +51,12 @@ impl TrajectoryHeader {
     }
 }
 
-/// Render the retro-styled header with protein name
+/// Keep playback counters centred on the viewport, retaining the brand at left.
 pub fn render_header(frame: &mut Frame, area: Rect, protein_name: &str) {
-    let title_text = format!(" ProteinView ─── {} ", protein_name);
-    let fill = " ─".repeat((area.width as usize).saturating_sub(title_text.len() + 4) / 2);
-    let header = Paragraph::new(Line::from(vec![
+    if area.width < 2 {
+        return;
+    }
+    let border = Paragraph::new(Line::from(vec![
         Span::styled("╭─── ", Style::default().fg(Color::DarkGray)),
         Span::styled(
             "ProteinView",
@@ -63,10 +64,28 @@ pub fn render_header(frame: &mut Frame, area: Rect, protein_name: &str) {
                 .fg(Color::Cyan)
                 .add_modifier(Modifier::BOLD),
         ),
-        Span::styled(" ─── ", Style::default().fg(Color::DarkGray)),
-        Span::styled(protein_name, Style::default().fg(Color::Yellow)),
-        Span::styled(fill, Style::default().fg(Color::DarkGray)),
-        Span::styled("╮", Style::default().fg(Color::DarkGray)),
+        Span::styled(
+            "─".repeat(usize::from(area.width).saturating_sub(17)),
+            Style::default().fg(Color::DarkGray),
+        ),
+        Span::raw("╮"),
     ]));
-    frame.render_widget(header, area);
+    frame.render_widget(border, area);
+    let text = format!(" {protein_name} ");
+    let width = Line::raw(text.as_str()).width();
+    let offset = usize::from(area.width).saturating_sub(width) / 2;
+    let start = offset
+        .max(18)
+        .min(usize::from(area.width.saturating_sub(1)));
+    let available = usize::from(area.width).saturating_sub(start + 1);
+    let text_area = Rect::new(
+        area.x + start as u16,
+        area.y,
+        available.min(width) as u16,
+        area.height,
+    );
+    frame.render_widget(
+        Paragraph::new(text).style(Style::default().fg(Color::Yellow)),
+        text_area,
+    );
 }

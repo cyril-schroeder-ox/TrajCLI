@@ -56,6 +56,8 @@ struct Scene {
     render_options: hd::RenderOptions,
     source: [f64; 2],
     background: [u8; 3],
+    layers: crate::layers::State,
+    bond_cell: Option<crate::periodic::BoxCorners>,
 }
 impl Scene {
     fn capture(app: &App, area: Rect) -> Self {
@@ -73,7 +75,12 @@ impl Scene {
             [f64::from(area.width) * 2.0, f64::from(area.height) * 4.0]
         };
         Self {
-            render_options: app.render_options,
+            render_options: hd::RenderOptions {
+                base_visible: app.layers.base_visible,
+                ..app.render_options
+            },
+            layers: app.layers.clone(),
+            bond_cell: app.box_geometry,
             protein: app.protein.clone(),
             camera: app.camera.clone(),
             colours: app.color_scheme.clone(),
@@ -98,18 +105,33 @@ impl Scene {
         replace: bool,
     ) -> Result<()> {
         validate_dimensions(width, height)?;
+        self.render_options.high_quality = true;
         let scale = (f64::from(width) / self.source[0].max(1.0))
             .min(f64::from(height) / self.source[1].max(1.0));
         self.camera.zoom *= scale;
         self.camera.pan_x *= scale;
         self.camera.pan_y *= scale;
-        let mesh = crate::render::surface::scene_mesh(
+        let mut mesh = crate::render::surface::scene_mesh(
             &self.protein,
             &self.colours,
             self.mode,
             self.render_options,
             self.ligands,
         );
+        if !self.layers.base_visible {
+            mesh.clear();
+        }
+        let cell = self
+            .bond_cell
+            .as_ref()
+            .map(crate::periodic::Cell::from_corners)
+            .transpose()?;
+        mesh.extend(self.layers.mesh(
+            &self.protein,
+            &self.colours,
+            self.render_options,
+            cell.as_ref(),
+        ));
         let mut fb = hd::render_hd_framebuffer(
             &self.protein,
             &self.camera,
@@ -163,6 +185,9 @@ impl Capture {
         }
     }
 
+    pub fn is_open(&self) -> bool {
+        self.menu.is_some() || self.worker.is_some()
+    }
     pub fn open(&mut self) {
         if self.menu.is_none() {
             self.menu = Some(Menu {

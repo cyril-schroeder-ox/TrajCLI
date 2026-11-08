@@ -1,0 +1,424 @@
+//! One editor for overlays and residue detail. Groups select; layers draw.
+use crate::{
+    completion,
+    layers::{Layer, State, Style as Representation},
+    materials::{Library, Material},
+    trajectory::SelectionGroup,
+};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{
+    Frame,
+    layout::Rect,
+    style::{Color, Style},
+    text::Line,
+    widgets::{Block, Borders, Clear, Paragraph},
+};
+struct Editor {
+    layer: Layer,
+    row: usize,
+    colour: String,
+    opacity: String,
+}
+pub struct Menu {
+    pub open: bool,
+    pub loading: bool,
+    pub error: String,
+    pub groups: Vec<SelectionGroup>,
+    pub values: completion::Values,
+    pub state: State,
+    selected: usize,
+    edit: Option<Editor>,
+    choices: Vec<(String, Material)>,
+}
+impl Menu {
+    pub fn new(state: State, library: &Library, expression: Option<String>) -> Self {
+        let mut result = Self {
+            open: true,
+            loading: false,
+            error: String::new(),
+            groups: Vec::new(),
+            values: Default::default(),
+            state,
+            selected: 0,
+            edit: None,
+            choices: library.choices(),
+        };
+        if let Some(expression) = expression {
+            result.new_layer(expression);
+        }
+        result
+    }
+    fn new_layer(&mut self, expression: String) {
+        if self.state.items.len() >= 16 {
+            self.error = "At most 16 layers; remove one first.".into();
+            return;
+        }
+        self.edit = Some(Editor {
+            layer: Layer {
+                id: self.state.next_id(),
+                name: String::new(),
+                expression,
+                style: Representation::Sidechains,
+                material: Material::MATTE,
+                colour: None,
+                element_colours: true,
+                visible: true,
+            },
+            row: 1,
+            colour: "element".into(),
+            opacity: "1".into(),
+        });
+        self.error.clear();
+    }
+    pub fn handle(&mut self, key: KeyEvent) -> Option<State> {
+        if self.loading {
+            if key.code == KeyCode::Esc {
+                self.open = false;
+            }
+            return None;
+        }
+        if let Some(edit) = &mut self.edit {
+            let direction = if key.code == KeyCode::Left { -1 } else { 1 };
+            match key.code {
+                KeyCode::Esc => self.edit = None,
+                KeyCode::Up | KeyCode::BackTab => edit.row = edit.row.saturating_sub(1),
+                KeyCode::Down => edit.row = (edit.row + 1).min(5),
+                KeyCode::Tab if edit.row == 1 => {
+                    completion::complete(&mut edit.layer.expression, &self.values)
+                }
+                KeyCode::Tab => edit.row = (edit.row + 1) % 6,
+                KeyCode::Left | KeyCode::Right if edit.row == 2 => {
+                    let i = Representation::ALL
+                        .iter()
+                        .position(|s| *s == edit.layer.style)
+                        .unwrap();
+                    edit.layer.style =
+                        Representation::ALL[(i as isize + direction).rem_euclid(6) as usize];
+                    if edit.layer.style == Representation::Surface {
+                        edit.layer.element_colours = false;
+                        edit.colour = "inherit".into();
+                        edit.layer.material.opacity = 0.35;
+                        edit.opacity = "0.35".into();
+                    }
+                }
+                KeyCode::Left | KeyCode::Right if edit.row == 3 => {
+                    let i = self
+                        .choices
+                        .iter()
+                        .position(|(_, m)| *m == edit.layer.material)
+                        .unwrap_or(0);
+                    let material = self.choices
+                        [(i as isize + direction).rem_euclid(self.choices.len() as isize) as usize]
+                        .1;
+                    edit.layer.material = material;
+                    edit.opacity = material.opacity.to_string();
+                }
+                KeyCode::Left | KeyCode::Right if edit.row == 4 => {
+                    let value = edit.opacity.parse::<f64>().unwrap_or(1.0);
+                    edit.opacity =
+                        format!("{:.2}", (value + direction as f64 * 0.05).clamp(0.0, 1.0));
+                }
+                KeyCode::Enter => {
+                    let result = (|| -> anyhow::Result<Layer> {
+                        let mut layer = edit.layer.clone();
+                        anyhow::ensure!(
+                            !layer.expression.trim().is_empty(),
+                            "Enter a selection expression"
+                        );
+                        anyhow::ensure!(
+                            layer.name.len() <= 256 && layer.expression.len() <= 65536,
+                            "Name or expression is too long"
+                        );
+                        layer.expression = layer.expression.trim().into();
+                        if layer.name.trim().is_empty() {
+                            layer.name = layer.expression.clone();
+                        }
+                        layer.material.opacity = edit.opacity.parse()?;
+                        layer.material.validate()?;
+                        let colour = edit.colour.trim();
+                        layer.element_colours = colour == "element";
+                        layer.colour =
+                            if colour.is_empty() || matches!(colour, "inherit" | "element") {
+                                None
+                            } else {
+                                let hex = colour.trim_start_matches('#');
+                                anyhow::ensure!(
+                                    hex.len() == 6 && hex.bytes().all(|c| c.is_ascii_hexdigit()),
+                                    "Colour: inherit, element, or six hex digits"
+                                );
+                                Some(std::array::from_fn(|i| {
+                                    u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()
+                                }))
+                            };
+                        Ok(layer)
+                    })();
+                    match result {
+                        Ok(layer) => {
+                            let mut state = self.state.clone();
+                            if let Some(old) = state.items.iter_mut().find(|l| l.id == layer.id) {
+                                *old = layer;
+                            } else {
+                                state.items.push(layer);
+                            }
+                            state.revision = state.revision.wrapping_add(1);
+                            self.edit = None;
+                            return Some(state);
+                        }
+                        Err(e) => self.error = e.to_string(),
+                    }
+                }
+                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    match edit.row {
+                        0 => edit.layer.name.clear(),
+                        1 => edit.layer.expression.clear(),
+                        4 => edit.opacity.clear(),
+                        5 => edit.colour.clear(),
+                        _ => {}
+                    }
+                }
+                KeyCode::Backspace => match edit.row {
+                    0 => {
+                        edit.layer.name.pop();
+                    }
+                    1 => {
+                        edit.layer.expression.pop();
+                    }
+                    4 => {
+                        edit.opacity.pop();
+                    }
+                    5 => {
+                        edit.colour.pop();
+                    }
+                    _ => {}
+                },
+                KeyCode::Char(c)
+                    if !c.is_control()
+                        && !key.modifiers.intersects(
+                            KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
+                        ) =>
+                {
+                    let target = match edit.row {
+                        0 => Some(&mut edit.layer.name),
+                        1 => Some(&mut edit.layer.expression),
+                        4 => Some(&mut edit.opacity),
+                        5 => Some(&mut edit.colour),
+                        _ => None,
+                    };
+                    if let Some(text) = target
+                        && text.len() < 65536
+                    {
+                        text.push(c);
+                    }
+                }
+                _ => {}
+            }
+            return None;
+        }
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('T') => self.open = false,
+            KeyCode::Up => self.selected = self.selected.saturating_sub(1),
+            KeyCode::Down => self.selected = (self.selected + 1).min(self.state.items.len()),
+            KeyCode::Char('n') => self.new_layer(String::new()),
+            KeyCode::Char(' ') => {
+                let mut state = self.state.clone();
+                if self.selected == 0 {
+                    state.base_visible = !state.base_visible;
+                } else {
+                    state.items[self.selected - 1].visible =
+                        !state.items[self.selected - 1].visible;
+                }
+                state.revision = state.revision.wrapping_add(1);
+                return Some(state);
+            }
+            KeyCode::Delete if self.selected > 0 => {
+                let mut state = self.state.clone();
+                state.items.remove(self.selected - 1);
+                self.selected = self.selected.min(state.items.len());
+                state.revision = state.revision.wrapping_add(1);
+                return Some(state);
+            }
+            KeyCode::Char('d') if self.selected > 0 => {
+                if self.state.items.len() < 16 {
+                    let mut layer = self.state.items[self.selected - 1].clone();
+                    layer.id = self.state.next_id();
+                    layer.name.push_str(" copy");
+                    self.edit = Some(Editor {
+                        colour: layer
+                            .colour
+                            .map(|c| format!("{:02X}{:02X}{:02X}", c[0], c[1], c[2]))
+                            .unwrap_or(
+                                if layer.element_colours {
+                                    "element"
+                                } else {
+                                    "inherit"
+                                }
+                                .into(),
+                            ),
+                        opacity: layer.material.opacity.to_string(),
+                        layer,
+                        row: 2,
+                    });
+                }
+            }
+            KeyCode::Enter if self.selected > 0 => {
+                let layer = self.state.items[self.selected - 1].clone();
+                self.edit = Some(Editor {
+                    colour: layer
+                        .colour
+                        .map(|c| format!("{:02X}{:02X}{:02X}", c[0], c[1], c[2]))
+                        .unwrap_or(
+                            if layer.element_colours {
+                                "element"
+                            } else {
+                                "inherit"
+                            }
+                            .into(),
+                        ),
+                    opacity: layer.material.opacity.to_string(),
+                    layer,
+                    row: 1,
+                });
+            }
+            _ => {}
+        }
+        None
+    }
+    pub fn render(&self, frame: &mut Frame) {
+        let whole = frame.area();
+        let width = whole.width.min(108);
+        let height = whole.height.saturating_sub(2).min(33);
+        if width < 35 || height < 18 {
+            return;
+        }
+        let area = Rect::new(whole.right() - width, whole.y + 1, width, height);
+        frame.render_widget(Clear, area);
+        let mut lines = vec![
+            Line::raw("Layers share the camera and depth buffer in viewing, H and V."),
+            Line::raw("G loads species. Layer expressions style the atoms already loaded."),
+            Line::raw(""),
+        ];
+        if let Some(edit) = &self.edit {
+            let material = self
+                .choices
+                .iter()
+                .find(|(_, m)| *m == edit.layer.material)
+                .map(|(n, _)| n.as_str())
+                .unwrap_or("Custom / opacity override");
+            let fields = [
+                format!("Name (optional): {}", edit.layer.name),
+                format!("Expression: {}", edit.layer.expression),
+                format!("Representation: {}", edit.layer.style.label()),
+                format!("Material preset: {material}"),
+                format!("Opacity: {}", edit.opacity),
+                format!("Colour: {}", edit.colour),
+            ];
+            for (i, field) in fields.into_iter().enumerate() {
+                lines.push(Line::styled(
+                    format!("{} {field}", if i == edit.row { ">" } else { " " }),
+                    Style::default().fg(if i == edit.row {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
+                ));
+            }
+            lines.extend([
+                Line::raw(""),
+                Line::raw("Up/Down: field   Left/Right: style, preset or opacity   Ctrl+U: clear"),
+                Line::raw("Tab: complete expression   Enter: apply layer   Esc: cancel"),
+                Line::raw(
+                    "Colour: inherit / element / RRGGBB. Cartoon uses whole touched residues.",
+                ),
+                Line::raw(completion::hint(&edit.layer.expression, &self.values)),
+            ]);
+            if height >= 25 {
+                for line in completion::REFERENCE {
+                    lines.push(Line::raw(*line));
+                }
+            }
+        } else {
+            lines.push(Line::styled(
+                format!(
+                    "{} [{}] Base viewer representation (v changes it)",
+                    if self.selected == 0 { ">" } else { " " },
+                    if self.state.base_visible { "x" } else { " " }
+                ),
+                Style::default().fg(if self.selected == 0 {
+                    Color::Cyan
+                } else {
+                    Color::White
+                }),
+            ));
+            let rows = usize::from(height).saturating_sub(13).max(1);
+            let start = self
+                .selected
+                .saturating_sub(1)
+                .saturating_sub(rows.saturating_sub(1));
+            for (i, layer) in self.state.items.iter().enumerate().skip(start).take(rows) {
+                let count = self
+                    .state
+                    .masks
+                    .iter()
+                    .find(|m| m.id == layer.id)
+                    .map_or(0, |m| m.indices.len());
+                lines.push(Line::styled(
+                    format!(
+                        "{} [{}] {} | {} | {:.0}% | {count} atoms",
+                        if self.selected == i + 1 { ">" } else { " " },
+                        if layer.visible { "x" } else { " " },
+                        layer.name,
+                        layer.style.label(),
+                        layer.material.opacity * 100.0
+                    ),
+                    Style::default().fg(if self.selected == i + 1 {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
+                ));
+            }
+            lines.extend([
+                Line::raw(""),
+                Line::raw(
+                    "n: new   Enter: edit   d: duplicate   Space: show/hide   Delete: remove",
+                ),
+                Line::raw("Esc/T: close. G → choose a group → r creates a layer from that group."),
+                Line::raw(
+                    "Example: base cartoon + protein surface (35%) + resid 42:45 sidechains.",
+                ),
+                Line::raw(
+                    "Surfaces cost more during playback; pause and hide layers when unneeded.",
+                ),
+            ]);
+            if !self.groups.is_empty() {
+                lines.push(Line::raw(format!(
+                    "Available groups: {}",
+                    self.groups
+                        .iter()
+                        .take(4)
+                        .map(|g| g.label.clone())
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                )));
+            }
+        }
+        lines.push(Line::styled(
+            if self.loading {
+                "Validating layer selection; view preserved...".into()
+            } else {
+                self.error.clone()
+            },
+            Style::default().fg(Color::Yellow),
+        ));
+        frame.render_widget(
+            Paragraph::new(lines)
+                .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))
+                .block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .title(" Representation layers "),
+                ),
+            area,
+        );
+    }
+}

@@ -52,6 +52,10 @@ pub struct Topology {
     pub catalog: Vec<SelectionGroup>,
     #[serde(default)]
     pub selection: String,
+    #[serde(default)]
+    pub completion_values: crate::completion::Values,
+    #[serde(default)]
+    pub bonds: Vec<[usize; 2]>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,6 +81,8 @@ pub struct Frame {
     #[serde(default)]
     pub ions: Vec<NearbyIon>,
     pub metrics: Option<serde_json::Value>,
+    #[serde(default)]
+    pub layer_masks: Vec<crate::layers::Mask>,
 }
 
 fn read_message<T: for<'a> Deserialize<'a>>(reader: &mut impl BufRead) -> Result<T> {
@@ -370,6 +376,7 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 enum FrameRequest {
     Frame(usize, bool, Vec<[f32; 3]>),
     Select(String, String, Option<String>, usize, bool),
+    Layers(Vec<crate::layers::Spec>, usize, bool),
 }
 
 pub struct Trajectory {
@@ -453,12 +460,17 @@ impl Trajectory {
             let (out_tx, out_rx) = mpsc::channel();
             std::thread::spawn(move || {
                 while let Ok(request) = rx.recv() {
-                    let selection = matches!(request, FrameRequest::Select(..));
+                    let selection =
+                        matches!(request, FrameRequest::Select(..) | FrameRequest::Layers(..));
                     let response = (|| -> Result<Frame> {
                         let (message, positions) = match request {
                             FrameRequest::Frame(frame, aligned, positions) => (
                                 serde_json::json!({"frame":frame,"aligned":aligned}),
                                 positions,
+                            ),
+                            FrameRequest::Layers(layers, frame, aligned) => (
+                                serde_json::json!({"layers":layers,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
                             ),
                             FrameRequest::Select(expression, mode, name, frame, aligned) => (
                                 serde_json::json!({"selection":expression,"mode":mode,"name":name,"frame":frame,"aligned":aligned}),
@@ -562,6 +574,17 @@ impl Trajectory {
         Ok(())
     }
 
+    pub fn set_layers(&mut self, specs: Vec<crate::layers::Spec>) -> Result<()> {
+        ensure!(!self.selecting, "A selection is already loading");
+        self.playing = false;
+        self.dirty = false;
+        self.error = None;
+        self.requests
+            .send(FrameRequest::Layers(specs, self.frame, self.aligned))?;
+        self.selecting = true;
+        self.busy = true;
+        Ok(())
+    }
     pub fn set_speed(&mut self, speed: u8) {
         let was_zero = self.speed == 0;
         self.speed = speed.min(10);
@@ -771,6 +794,7 @@ mod tests {
         let (mut protein, mapping) = top.protein().unwrap();
         assert_eq!(mapping, vec![1, 2, 0]);
         let frame = Frame {
+            layer_masks: Vec::new(),
             topology: None,
             frame: 0,
             time_ps: 100.0,
@@ -794,6 +818,7 @@ mod tests {
     fn bad_frames_do_not_partially_update_scene() {
         let (mut protein, mapping) = topology().protein().unwrap();
         let mut frame = Frame {
+            layer_masks: Vec::new(),
             topology: None,
             frame: 0,
             time_ps: 0.0,

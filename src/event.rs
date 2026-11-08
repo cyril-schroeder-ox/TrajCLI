@@ -4,12 +4,13 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use crossterm::event::{self, Event, KeyEvent};
+use crossterm::event::{self, Event, KeyEvent, MouseEvent};
 
 /// Application-level event that wraps terminal events we care about.
 pub enum AppEvent {
     /// A keyboard input event.
     Key(KeyEvent),
+    Mouse(MouseEvent),
     /// The terminal was resized to (columns, rows).
     Resize(u16, u16),
 }
@@ -33,6 +34,11 @@ pub fn spawn_input_thread() -> (mpsc::Receiver<AppEvent>, Arc<AtomicBool>) {
                     Ok(Event::Key(key)) => {
                         if tx.send(AppEvent::Key(key)).is_err() {
                             break; // receiver dropped
+                        }
+                    }
+                    Ok(Event::Mouse(mouse)) => {
+                        if tx.send(AppEvent::Mouse(mouse)).is_err() {
+                            break;
                         }
                     }
                     Ok(Event::Resize(w, h)) if tx.send(AppEvent::Resize(w, h)).is_err() => {

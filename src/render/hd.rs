@@ -20,6 +20,8 @@ pub struct RenderOptions {
     pub sheet_width: f64,
     pub surface_spacing: f64,
     pub dither: bool,
+    pub base_visible: bool,
+    pub high_quality: bool,
 }
 impl Default for RenderOptions {
     fn default() -> Self {
@@ -31,6 +33,8 @@ impl Default for RenderOptions {
             sheet_width: 1.0,
             surface_spacing: 2.0,
             dither: false,
+            base_visible: true,
+            high_quality: false,
         }
     }
 }
@@ -118,24 +122,13 @@ pub fn render_hd_framebuffer_into(
     // Pre-compute sin/cos once for the entire frame instead of per-vertex.
     let cache = camera.projection_cache();
 
-    match viz_mode {
-        VizMode::Cartoon | VizMode::Surface => {
-            let ctx = TiledRenderCtx {
-                half_w,
-                half_h,
-                px_w,
-                px_h,
-                materials: options.materials,
-                transparent: false,
-                dither: options.dither,
-            };
-            render_cartoon_tiled(fb, mesh, &cache, &ctx);
-        }
-        VizMode::Backbone => {
-            render_backbone_fb(fb, protein, &cache, color_scheme, half_w, half_h, ts);
-        }
-        VizMode::Wireframe => {
-            render_wireframe_fb(
+    if options.base_visible {
+        match viz_mode {
+            VizMode::Cartoon | VizMode::Surface => {}
+            VizMode::Backbone => {
+                render_backbone_fb(fb, protein, &cache, color_scheme, half_w, half_h, ts)
+            }
+            VizMode::Wireframe => render_wireframe_fb(
                 fb,
                 protein,
                 &cache,
@@ -143,11 +136,24 @@ pub fn render_hd_framebuffer_into(
                 [half_w, half_h],
                 ts,
                 options,
-            );
+            ),
         }
     }
+    let include_base =
+        options.base_visible && matches!(viz_mode, VizMode::Cartoon | VizMode::Surface);
+    let ctx = TiledRenderCtx {
+        half_w,
+        half_h,
+        px_w,
+        px_h,
+        materials: options.materials,
+        transparent: false,
+        dither: options.dither,
+        include_base,
+    };
+    render_cartoon_tiled(fb, mesh, &cache, &ctx);
 
-    if show_ligands {
+    if show_ligands && options.base_visible {
         render_ligands_fb(
             fb,
             protein,
@@ -162,17 +168,25 @@ pub fn render_hd_framebuffer_into(
         );
     }
     let translucent = |a: f64| a > 0.0 && a < 1.0;
-    let has_transparency = (matches!(viz_mode, VizMode::Cartoon | VizMode::Surface)
-        && translucent(options.materials.protein.opacity))
-        || (viz_mode == VizMode::Surface && translucent(options.materials.surface.opacity))
-        || (show_ligands
-            && (translucent(options.materials.ions.opacity)
-                || translucent(options.materials.ligands.opacity)));
+    let has_transparency = mesh.iter().any(|tri| {
+        if tri.material.is_none() && !include_base {
+            return false;
+        }
+        let m = tri.material.as_deref().copied().unwrap_or(if tri.surface {
+            options.materials.surface
+        } else {
+            options.materials.protein
+        });
+        translucent(m.opacity)
+    }) || (show_ligands
+        && options.base_visible
+        && (translucent(options.materials.ions.opacity)
+            || translucent(options.materials.ligands.opacity)));
     if has_transparency {
         if !options.dither {
             fb.begin_transparency();
         }
-        if matches!(viz_mode, VizMode::Cartoon | VizMode::Surface) {
+        if !mesh.is_empty() {
             render_cartoon_tiled(
                 fb,
                 mesh,
@@ -185,10 +199,11 @@ pub fn render_hd_framebuffer_into(
                     materials: options.materials,
                     transparent: true,
                     dither: options.dither,
+                    include_base,
                 },
             );
         }
-        if show_ligands {
+        if show_ligands && options.base_visible {
             render_ligands_fb(
                 fb,
                 protein,
@@ -239,6 +254,7 @@ struct ProjectedTriangle {
     /// Pre-computed flat-shaded color (Lambert applied).
     shaded: [u8; 3],
     opacity: f64,
+    shaded_vertices: Option<[[u8; 3]; 3]>,
     /// Screen-space bounding box (clamped to framebuffer).
     min_x: usize,
     max_x: usize,
@@ -255,6 +271,7 @@ struct TiledRenderCtx {
     materials: crate::materials::Materials,
     transparent: bool,
     dither: bool,
+    include_base: bool,
 }
 
 /// A rasterized tile with its position, dimensions, and pixel data.
@@ -292,11 +309,14 @@ fn render_cartoon_tiled(
     let projected: Vec<ProjectedTriangle> = mesh
         .iter()
         .filter_map(|tri| {
-            let material = if tri.surface {
+            if tri.material.is_none() && !ctx.include_base {
+                return None;
+            }
+            let material = tri.material.as_deref().copied().unwrap_or(if tri.surface {
                 ctx.materials.surface
             } else {
                 ctx.materials.protein
-            };
+            });
             if material.opacity <= 0.0 || (material.opacity < 1.0) != ctx.transparent {
                 return None;
             }
@@ -330,15 +350,29 @@ fn render_cartoon_tiled(
             }
 
             let rn = cache.rotate_normal(tri.normal[0], tri.normal[1], tri.normal[2]);
-            let shaded = if tri.surface {
-                surface_shader.shade(tri.color, rn, true)
+            let override_shader = tri.material.as_ref().map(|_| material.shader());
+            let shader = override_shader.as_ref().unwrap_or(if tri.surface {
+                &surface_shader
             } else {
-                protein_shader.shade(tri.color, rn, true)
-            };
+                &protein_shader
+            });
+            let shaded = shader.shade(tri.color, rn, true);
+            let shaded_vertices = tri.smooth.as_ref().map(|vertices| {
+                vertices.vertices().map(|(normal, colour)| {
+                    let colour = if tri.colour_override {
+                        tri.color
+                    } else {
+                        colour
+                    };
+                    let rn = cache.rotate_normal(normal[0], normal[1], normal[2]);
+                    shader.shade(colour, rn, true)
+                })
+            });
 
             Some(ProjectedTriangle {
                 verts: [sv0, sv1, sv2],
                 shaded,
+                shaded_vertices,
                 opacity: material.opacity,
                 min_x,
                 max_x,
@@ -389,7 +423,7 @@ fn render_cartoon_tiled(
             let mut tile = Framebuffer::new(tw, th);
             tile.dither = ctx.dither;
             // Only the second pass needs the already rendered opaque scene.
-            if ctx.transparent {
+            if ctx.transparent || !ctx.include_base {
                 for ly in 0..th {
                     let local = ly * tw;
                     let global = (ty + ly) * px_w + tx;
@@ -499,7 +533,15 @@ fn rasterize_into_tile(tile: &mut Framebuffer, tx: usize, ty: usize, tri: &Proje
                 let ly = py - ty;
                 let ti = ly * tw + lx;
                 if z < tile.depth[ti] {
-                    tile.blend_pixel(lx, ly, z, tri.shaded, tri.opacity);
+                    let shaded = tri.shaded_vertices.map_or(tri.shaded, |colours| {
+                        std::array::from_fn(|c| {
+                            (u * f64::from(colours[0][c])
+                                + v * f64::from(colours[1][c])
+                                + w * f64::from(colours[2][c]))
+                            .clamp(0.0, 255.0) as u8
+                        })
+                    });
+                    tile.blend_pixel(lx, ly, z, shaded, tri.opacity);
                 }
             }
         }
@@ -754,12 +796,18 @@ mod occlusion_tests {
         vec![
             RibbonTriangle {
                 surface: false,
+                material: None,
+                smooth: None,
+                colour_override: false,
                 verts: [[-4.0, -4.0, z], [4.0, -4.0, z], [4.0, 4.0, z]],
                 color,
                 normal: [0.0, 0.0, 1.0],
             },
             RibbonTriangle {
                 surface: false,
+                material: None,
+                smooth: None,
+                colour_override: false,
                 verts: [[-4.0, -4.0, z], [4.0, 4.0, z], [-4.0, 4.0, z]],
                 color,
                 normal: [0.0, 0.0, 1.0],

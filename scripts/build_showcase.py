@@ -399,6 +399,51 @@ def main():
                 "capture": "headless FullHD PNG",
             }
         )
+    session = TerminalCapture(args.binary, "1UBQ.pdb", "braille", python=args.python)
+    try:
+        session.send("T")
+        session.wait("Representation layers")
+        session.pump(1.5)
+        session.send("nprotein")
+        session.send("\x1b[B\x1b[D\x1b[D\x1b[D\x1b[A\x1b[A")
+        session.send("Envelope\r")
+        session.wait("Envelope | Surface")
+        session.send("nresid 40:45\x1b[A")
+        session.send("Binding site")
+        session.send("\x1b[B\x1b[B\x1b[B\x1b[B\x1b[B\x15FF6B35\r")
+        session.wait("Binding site | Sidechains + CA")
+        session.image(atlas).save(args.output / "layers.png", optimize=True)
+        session.send("\x1b")
+        target = args.output / "layered.png"
+        target.unlink(missing_ok=True)
+        session.send("H")
+        session.wait("High-resolution screenshot")
+        session.send(str(target.resolve()) + "\r")
+        session.wait("Saved ")
+        manifest.extend(
+            [
+                {
+                    "file": "layers.png",
+                    "structure": "1UBQ.pdb",
+                    "capture": "real PTY; bundled molecular glyphs and system UI fallback",
+                },
+                {
+                    "file": "layered.png",
+                    "structure": "1UBQ.pdb",
+                    "capture": "H smooth-render screenshot",
+                    "layers": [
+                        {"selection": "protein", "style": "Surface", "opacity": 0.35},
+                        {
+                            "selection": "resid 40:45",
+                            "style": "Sidechains + CA",
+                            "colour": "FF6B35",
+                        },
+                    ],
+                },
+            ]
+        )
+    finally:
+        session.close()
     session = TerminalCapture(
         args.binary, "1UBQ.pdb", "braille", python=args.python, columns=120, rows=40
     )

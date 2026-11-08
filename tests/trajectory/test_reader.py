@@ -253,6 +253,48 @@ class ReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "periodic cell"):
             r.reselect("within 5 of (protein)", "replace", 0)
 
+    def test_layers_are_visual_subsets_with_periodic_membership_and_atomic_validation(
+        self,
+    ):
+        r = self.open(selection="segid A B")
+        before = np.array(r.frame(15)["positions"])
+        indices = [a["index"] for a in r.metadata()["atoms"]]
+        original = mda.Universe(self.top, self.xtc, to_guess=())
+        original.trajectory[15]
+        expected = original.select_atoms("around 4 (segid A)", periodic=True).indices
+        specs = [
+            {"id": 1, "expression": "around 4 (segid A)"},
+            {"id": 2, "expression": "resid 1:4"},
+        ]
+        updated, frame = r.set_layers(specs, 15)
+        self.assertIs(updated, r)
+        np.testing.assert_allclose(frame["positions"], before, atol=1e-5)
+        self.assertEqual([a["index"] for a in r.metadata()["atoms"]], indices)
+        selected_original = np.array(indices)[frame["layer_masks"][0]["indices"]]
+        self.assertEqual(
+            selected_original.tolist(), [int(i) for i in expected if int(i) in indices]
+        )
+        self.assertIn("name", r.metadata()["completion_values"])
+        self.assertIn("CA", r.metadata()["completion_values"]["name"])
+        self.assertTrue(r.metadata()["bonds"])
+        with self.assertRaises(Exception):
+            r.set_layers([{"id": 3, "expression": "INVALID selector"}], 15)
+        self.assertEqual(r.layer_specs, specs)
+        r, frame = r.reselect("segid A B L", "replace", 7)
+        self.assertEqual(len(frame["layer_masks"]), 2)
+        self.assertEqual(r.layer_specs, specs)
+        self.assertNotIn(1, r.layer_static)
+        self.assertIn(2, r.layer_static)
+        r.frame(0)
+        self.assertEqual(len(r.frame(15)["layer_masks"]), 2)
+
+    def test_selection_number_aliases_have_explicit_index_bases(self):
+        r = self.open(selection="all")
+        self.assertEqual(reader.selection_expression("atomnr 1:3"), "bynum 1:3")
+        self.assertEqual(reader.selection_expression("resnr 1:3"), "resnum 1:3")
+        r, _ = r.reselect("atomnr 1 4", "replace", 0)
+        self.assertEqual([a["index"] for a in r.metadata()["atoms"]], [0, 3])
+
     def test_nm_conversion_and_original_indices(self):
         r = self.open()
         self.assertEqual(

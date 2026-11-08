@@ -54,6 +54,8 @@ fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
         ("materials", "K", Char('K')),
         ("settings", "D", Char('D')),
         ("selection", "G", Char('G')),
+        ("layers", "T", Char('T')),
+        ("mouse", "Q", Char('Q')),
         ("record", "V", Char('V')),
         ("record_style", "W", Char('W')),
         ("hydrogens", "J", Char('J')),
@@ -228,6 +230,10 @@ impl KeyBindings {
                 &[
                     ("center_fit", "Centre + fit scene"),
                     ("follow_center", "Track geometry centre"),
+                    (
+                        "mouse",
+                        "Mouse: left drag rotate, right drag pan, wheel zoom",
+                    ),
                     ("reset", "Reset + fit view"),
                     ("zoom_in", "Zoom in"),
                     ("zoom_out", "Zoom out"),
@@ -249,6 +255,7 @@ impl KeyBindings {
                 &[
                     ("appearance", "Colour picker"),
                     ("materials", "Materials"),
+                    ("layers", "Representation layers"),
                     ("selection", "Species / atom selection"),
                     ("colour", "Colour scheme"),
                     ("palette", "Chain palette"),

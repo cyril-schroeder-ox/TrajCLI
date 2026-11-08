@@ -1,11 +1,15 @@
 mod app;
 mod appearance;
+mod completion;
 mod event;
 mod exports;
 mod keybindings;
+mod layer_menu;
+mod layers;
 mod material_menu;
 mod materials;
 mod model;
+mod mouse;
 mod panel_server;
 mod parser;
 mod periodic;
@@ -276,6 +280,10 @@ struct Cli {
     #[arg(long)]
     log: Option<String>,
 
+    /// Disable terminal mouse capture (Q toggles it during viewing)
+    #[arg(long)]
+    no_mouse: bool,
+
     /// Render threads; defaults to available CPUs, capped at 4
     #[arg(long)]
     threads: Option<usize>,
@@ -333,6 +341,8 @@ fn main() -> Result<()> {
         sheet_width: material_library.sheet_width,
         surface_spacing: material_library.surface_spacing,
         dither: false,
+        base_visible: true,
+        high_quality: false,
     };
     let bindings = keybindings::KeyBindings::load(cli.keys.as_deref(), &cli.bind)?;
 
@@ -680,6 +690,7 @@ fn main() -> Result<()> {
     // Install panic hook that restores the terminal
     let original_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        let _ = mouse::capture(false);
         let _ = disable_raw_mode();
         let _ = execute!(io::stderr(), LeaveAlternateScreen);
         original_hook(info);
@@ -688,6 +699,7 @@ fn main() -> Result<()> {
     struct TerminalGuard;
     impl Drop for TerminalGuard {
         fn drop(&mut self) {
+            let _ = mouse::capture(false);
             let _ = disable_raw_mode();
             let _ = execute!(io::stderr(), LeaveAlternateScreen);
         }
@@ -701,6 +713,9 @@ fn main() -> Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
+    let mut mouse_enabled = !cli.no_mouse;
+    mouse::capture(mouse_enabled)?;
+    let mut mouse_drag = mouse::Drag::default();
 
     // Detect terminal graphics protocol (Sixel/Kitty/iTerm2) and font size.
     // Must be called after entering alternate screen but before spawning the
@@ -786,18 +801,19 @@ fn main() -> Result<()> {
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let control_hints = format!(
-        "{}/{}/{}: spin  {}/{}/{}: reverse spin  {}/{}: speed  {}: stop  {}: colours  {}: species  {}: record  {}: exports  {}: box  {}: fit  {}: centre  {}: play  {}: seek  {}: stride  {}: help  {}: quit",
+        "{}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:select {}:layers {}:materials {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
         bindings.label("auto_rotate_x"),
         bindings.label("auto_rotate_y"),
         bindings.label("auto_rotate_z"),
         bindings.label("reverse_rotate_x"),
         bindings.label("reverse_rotate_y"),
         bindings.label("reverse_rotate_z"),
-        bindings.label("rotation_slower"),
-        bindings.label("rotation_faster"),
         bindings.label("stop_rotation"),
         bindings.label("appearance"),
         bindings.label("selection"),
+        bindings.label("layers"),
+        bindings.label("materials"),
+        bindings.label("screenshot"),
         bindings.label("record"),
         bindings.label("settings"),
         bindings.label("box"),
@@ -806,6 +822,18 @@ fn main() -> Result<()> {
         bindings.label("play_pause"),
         bindings.label("seek"),
         bindings.label("set_stride"),
+        bindings.label("mouse"),
+        bindings.label("help"),
+        bindings.label("quit")
+    );
+    let medium_hints = format!(
+        "{}:select {}:layers {}:materials {}:PNG {}:record {}:mouse {}:help {}:quit",
+        bindings.label("selection"),
+        bindings.label("layers"),
+        bindings.label("materials"),
+        bindings.label("screenshot"),
+        bindings.label("record"),
+        bindings.label("mouse"),
         bindings.label("help"),
         bindings.label("quit")
     );
@@ -846,6 +874,36 @@ fn main() -> Result<()> {
             match app_event {
                 event::AppEvent::Resize(cols, rows) => {
                     resized = Some((cols, rows));
+                }
+                event::AppEvent::Mouse(mouse) => {
+                    if mouse_enabled
+                        && !app.show_help
+                        && !settings_open
+                        && material_menu.is_none()
+                        && appearance_menu.is_none()
+                        && !selections.is_open()
+                        && !screenshot.is_open()
+                        && !recorder.modal()
+                    {
+                        let (fw, fh) = app.picker.font_size();
+                        let graphics = app.render_mode == RenderMode::FullHD
+                            && app.picker.protocol_type()
+                                != ratatui_image::picker::ProtocolType::Halfblocks
+                            && fw > 0
+                            && fh > 0;
+                        mouse_drag.handle(
+                            mouse,
+                            last_viewport,
+                            if graphics {
+                                [f64::from(fw), f64::from(fh)]
+                            } else {
+                                [2.0, 4.0]
+                            },
+                            &mut app,
+                        );
+                    } else {
+                        mouse_drag.reset();
+                    }
                 }
                 event::AppEvent::Key(key) => {
                     log!(logfile, "key: {:?}", key.code);
@@ -891,6 +949,11 @@ fn main() -> Result<()> {
                         }
                         match key.code {
                             KeyCode::Esc | KeyCode::Char('D') => settings_open = false,
+                            KeyCode::Char('m') => {
+                                mouse_enabled = !mouse_enabled;
+                                mouse::capture(mouse_enabled)?;
+                                mouse_drag.reset();
+                            }
                             KeyCode::Enter => {
                                 font_title.configure_downloads();
                                 downloads_requested = true;
@@ -920,7 +983,7 @@ fn main() -> Result<()> {
                         }
                         continue;
                     }
-                    if selections.handle(key, &mut trajectory) {
+                    if selections.handle(key, &mut trajectory, &mut app, &material_library) {
                         continue;
                     }
                     if let Some(reader) = trajectory.as_mut() {
@@ -1126,6 +1189,10 @@ fn main() -> Result<()> {
                                 app.update_geometry_center();
                             }
                         }
+                        KeyCode::Char('T') => {
+                            selections.open_layers(&mut trajectory, &app, &material_library, None);
+                            app.show_help = false;
+                        }
                         KeyCode::Char('G') => {
                             appearance_menu = None;
                             selections.open(&mut trajectory);
@@ -1134,6 +1201,11 @@ fn main() -> Result<()> {
                             settings_open = true;
                             downloads_requested = false;
                             app.show_help = false;
+                        }
+                        KeyCode::Char('Q') => {
+                            mouse_enabled = !mouse_enabled;
+                            mouse::capture(mouse_enabled)?;
+                            mouse_drag.reset();
                         }
                         KeyCode::Char('K') => {
                             material_menu = Some(material_menu::Menu::new(material_path.clone()));
@@ -1327,9 +1399,9 @@ fn main() -> Result<()> {
         // Only rebuild for cartoon/surface — backbone/wireframe do not use the
         // ribbon mesh, so skipping this preserves the lazy-mesh optimization for
         // large structures that start in a non-Cartoon mode.
-        if matches!(app.viz_mode, VizMode::Cartoon | VizMode::Surface)
-            && (!app.show_help || recorder.active())
-        {
+        if !app.show_help || recorder.active() {
+            app.render_options.high_quality = app.render_mode == RenderMode::FullHD
+                || (recorder.active() && recorder.style == exports::Style::Pixels);
             app.ribbon_mesh();
         }
 
@@ -1439,7 +1511,11 @@ fn main() -> Result<()> {
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(
                         if usize::from(chunks[3].width) < control_hints.chars().count() {
-                            compact_hints.as_str()
+                            if usize::from(chunks[3].width) < medium_hints.chars().count() {
+                                compact_hints.as_str()
+                            } else {
+                                medium_hints.as_str()
+                            }
                         } else {
                             control_hints.as_str()
                         },
@@ -1461,7 +1537,12 @@ fn main() -> Result<()> {
                 menu.render(frame, &material_library);
             }
             if settings_open {
-                settings::render(frame, export_dir.as_deref(), downloads_requested);
+                settings::render(
+                    frame,
+                    export_dir.as_deref(),
+                    downloads_requested,
+                    mouse_enabled,
+                );
             }
             if let Some([r, g, b]) = app.appearance.background {
                 for cell in &mut frame.buffer_mut().content {

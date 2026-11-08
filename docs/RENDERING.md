@@ -51,15 +51,19 @@ pv structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 ![The surface in Braille with spatial dithering](../assets/showcase/surface.png)
 
 Press **v** to cycle cartoon, wireframe, surface and backbone. Surface mode adds
-a translucent molecular envelope around the cartoon. It uses Gaussian atom
+a translucent molecular envelope around the cartoon. For independent per-group
+styles, use [T: representation layers](LAYERS.md). It uses Gaussian atom
 densities and an isosurface, inspired by
 [VMD QuickSurf](https://www.ks.uiuc.edu/Research/vmd/vmd-1.9.3/ug/node73.html).
 This is an approximate visual envelope, not a solvent-excluded surface or a
 surface-area measurement. It does not reproduce VMD's implementation or settings.
 
 The default spacing is 2 Å and opacity is 0.35. Smaller spacing gives a finer,
-more expensive mesh. The grid is limited to 80 samples per axis and the mesh to
-250,000 triangles; larger scenes are automatically coarsened as a whole.
+more expensive mesh. Text-view grids are limited to 80 samples per axis and 250,000 triangles.
+Smooth PNG/recording/native-pixel output uses spacing no greater than 1 Å,
+a 128-sample axis budget and 750,000 triangles. Gradient normals and interpolated
+vertex shading remove the former flat-face lighting. These are still polygonal
+approximations; larger scenes are automatically coarsened as a whole.
 Very small features can disappear when this limit forces a coarse grid.
 
 The envelope uses the visible selection and its existing PBC-processed
@@ -79,6 +83,8 @@ sorting triangles each frame. Opaque geometry still occludes transparent
 geometry correctly; overlapping translucent layers have approximate colour
 ordering. See the [weighted blended transparency paper](https://www.jcgt.org/published/0002/02/09/).
 There is no refraction or ray tracing.
+
+Mouse controls and layers use the same renderer, including smooth gradient shading.
 
 PNG exports can preserve partial alpha over a transparent background. GIF and
 MP4 composite against the chosen background. In **H** (screenshots) and **V**

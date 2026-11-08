@@ -109,6 +109,9 @@ impl Recorder {
         }
     }
 
+    pub fn modal(&self) -> bool {
+        !matches!(self.state, State::Idle | State::Active(_))
+    }
     pub fn active(&self) -> bool {
         matches!(self.state, State::Active(_))
     }

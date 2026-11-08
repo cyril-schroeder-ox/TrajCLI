@@ -25,3 +25,7 @@ system-font fallback for UI symbols. Headless PNGs use the software renderer;
 GIFs use the viewer's recorder. Contact sheets only resize/combine those outputs
 and add labels. The [generation script](../../scripts/build_showcase.py) and
 [manifest](manifest.json) record the rendering inputs/settings.
+
+The layer example uses ubiquitin with an illustrative `resid 40:45` sidechain
+highlight. Its “Binding site” label demonstrates naming; it does not report an
+interface calculation. Surface and layer examples are real viewer exports.

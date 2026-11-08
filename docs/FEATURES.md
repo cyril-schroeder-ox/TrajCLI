@@ -78,6 +78,10 @@ without interpolating atomic coordinates.
 | --- | --- |
 | `O` | Centre the geometry of all visible atoms and fit |
 | `P` | Follow that geometry centre during playback |
+| Left mouse drag | Rotate the molecular view |
+| Right / middle mouse drag | Pan |
+| Mouse wheel | Zoom |
+| `Q` | Toggle mouse capture |
 | `r` | Reset / fit and stop rotations |
 | `y` | Zoom in |
 | `x` | Zoom out |
@@ -107,6 +111,7 @@ camera until you explicitly fit.
 | --- | --- |
 | `v` | Cycle cartoon / wireframe / surface / backbone |
 | `K` | Materials, cartoon widths and surface settings |
+| `T` | Representation layers and selected sidechains |
 | `m` | Cycle text renderers |
 | `M` | Toggle native pixel graphics |
 | `c` | Cycle colour scheme |
@@ -280,3 +285,8 @@ pv structure.pdb --bind zoom_out=x
 
 Persistent bindings live in `~/.config/proteinview/keys.json`, on the machine
 running `pv`. See the [example configuration](../config/keys.example.json).
+
+[Per-group representations, sidechains and completion](LAYERS.md) share the
+normal viewing and export paths. Playback status is centred above the viewport.
+Braille and UI text share the terminal character grid; text-only font scaling is
+not available. Terminal zoom changes both, and the viewer adapts its layout.

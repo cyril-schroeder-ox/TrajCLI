@@ -152,9 +152,29 @@ const COIL_RADIUS: f64 = 0.40;
 // ---------------------------------------------------------------------------
 
 /// A single triangle in the ribbon mesh, ready for rasterization.
+/// Surface attributes share one allocation; ordinary cartoon triangles carry
+/// only a small optional handle, not three unused normals and colours.
+pub type VertexShading = ([f64; 3], [u8; 3]);
+#[derive(Debug, Clone)]
+pub struct SmoothTriangle {
+    pub values: std::sync::Arc<Vec<VertexShading>>,
+    pub offset: usize,
+}
+impl SmoothTriangle {
+    pub fn vertices(&self) -> [VertexShading; 3] {
+        self.values[self.offset..self.offset + 3]
+            .try_into()
+            .expect("three validated surface vertices")
+    }
+}
 #[derive(Debug, Clone)]
 pub struct RibbonTriangle {
     pub surface: bool,
+    /// Layer override; None uses the global protein/surface material.
+    pub material: Option<std::sync::Arc<crate::materials::Material>>,
+    /// Gradient/radial normals and colours for smooth per-vertex shading.
+    pub smooth: Option<SmoothTriangle>,
+    pub colour_override: bool,
     /// Three vertices in 3D world space, each `[x, y, z]`.
     pub verts: [[f64; 3]; 3],
     /// Base RGB color of this face.
@@ -474,6 +494,9 @@ fn emit_strip(ring_a: &[V3], ring_b: &[V3], color: [u8; 3], out: &mut Vec<Ribbon
         let n1 = triangle_normal(a0, a1, b0);
         out.push(RibbonTriangle {
             surface: false,
+            material: None,
+            smooth: None,
+            colour_override: false,
             verts: [a0, a1, b0],
             color,
             normal: n1,
@@ -483,6 +506,9 @@ fn emit_strip(ring_a: &[V3], ring_b: &[V3], color: [u8; 3], out: &mut Vec<Ribbon
         let n2 = triangle_normal(a1, b1, b0);
         out.push(RibbonTriangle {
             surface: false,
+            material: None,
+            smooth: None,
+            colour_override: false,
             verts: [a1, b1, b0],
             color,
             normal: n2,
@@ -514,6 +540,9 @@ fn emit_cap(
         let norm = triangle_normal(center, v0, v1);
         out.push(RibbonTriangle {
             surface: false,
+            material: None,
+            smooth: None,
+            colour_override: false,
             verts: [center, v0, v1],
             color,
             normal: norm,
@@ -1161,6 +1190,9 @@ fn emit_quad(v0: V3, v1: V3, v2: V3, v3: V3, color: [u8; 3], out: &mut Vec<Ribbo
     let n1 = triangle_normal(v0, v1, v2);
     out.push(RibbonTriangle {
         surface: false,
+        material: None,
+        smooth: None,
+        colour_override: false,
         verts: [v0, v1, v2],
         color,
         normal: n1,
@@ -1168,6 +1200,9 @@ fn emit_quad(v0: V3, v1: V3, v2: V3, v3: V3, color: [u8; 3], out: &mut Vec<Ribbo
     let n2 = triangle_normal(v0, v2, v3);
     out.push(RibbonTriangle {
         surface: false,
+        material: None,
+        smooth: None,
+        colour_override: false,
         verts: [v0, v2, v3],
         color,
         normal: n2,

@@ -161,6 +161,8 @@ def selection_expression(expression):
     Include the reference itself, matching geometric 'within' semantics. Keep
     MDAnalysis around unchanged (it excludes reference atoms). No eval or shell.
     """
+    expression = re.sub(r"\batomnr\b", "bynum", expression)
+    expression = re.sub(r"\bresnr\b", "resnum", expression)
     pattern = re.compile(
         r"\bwithin\s+([+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?)\s*(angstroms?|Å|A|nm)?\s*(?:of\s+)?",
         re.IGNORECASE,
@@ -306,6 +308,9 @@ class Reader:
                 required = required | group
         self.catalog = self._catalog()
         self.custom_groups = {}
+        self.layer_specs = []
+        self.layer_static = {}
+        self.completion_values = self._completion_values()
         self.atom_records = self._atom_metadata()
         if water_cache:
             self._strip_water(topology, trajectory, required)
@@ -564,6 +569,110 @@ class Reader:
                 add(f"Species {value}", f"resname {value}")
         return groups
 
+    def _completion_values(self):
+        """Small topology dictionaries, computed once; no trajectory reads."""
+        result = {}
+        for keyword, attribute in [
+            ("chainID", "chainIDs"),
+            ("segid", "segids"),
+            ("resname", "resnames"),
+            ("name", "names"),
+            ("element", "elements"),
+            ("moltype", "moltypes"),
+            ("type", "types"),
+            ("resid", "resids"),
+            ("resnum", "resnums"),
+        ]:
+            try:
+                values = sorted(
+                    {str(v) for v in getattr(self.original_u.atoms, attribute)}
+                )
+            except (AttributeError, mda.exceptions.NoDataError):
+                continue
+            result[keyword] = [
+                v
+                for v in values
+                if v and len(v) <= 128 and all(c.isalnum() or c in "_.:+-*" for c in v)
+            ][:4096]
+        result["resnr"] = result.get("resnum", [])
+        return result
+
+    def layer_memberships(self, target):
+        if not self.layer_specs:
+            return []
+        if self.original_u is not self.u:
+            self.original_u.trajectory[int(target)]
+        positions = {
+            int(index): i
+            for i, index in enumerate(self.original_indices[self.selected.indices])
+        }
+        result = []
+        for spec in self.layer_specs:
+            expression = spec["expression"]
+            if spec["id"] in self.layer_static:
+                matched = self.layer_static[spec["id"]]
+            else:
+                self._validate_spatial_query(expression)
+                matched = self.original_u.select_atoms(
+                    selection_expression(expression), periodic=True
+                ).indices
+            result.append(
+                dict(
+                    id=spec["id"],
+                    indices=[positions[int(i)] for i in matched if int(i) in positions],
+                )
+            )
+        return result
+
+    def set_layers(self, specs, target, aligned=True):
+        """Validate visual subsets transactionally, preserving loaded atoms and fit.
+
+        Static memberships are cached; spatial expressions are evaluated for each
+        displayed frame using its full original topology and periodic cell.
+        """
+        if not isinstance(specs, list) or len(specs) > 16:
+            raise ValueError("At most 16 representation layers")
+        identifiers = set()
+        static = {}
+        u = self.original_u
+        if u is not self.u:
+            u.trajectory[int(target)]
+        for spec in specs:
+            identifier, expression = spec["id"], spec["expression"]
+            if (
+                not isinstance(identifier, int)
+                or identifier < 1
+                or identifier in identifiers
+            ):
+                raise ValueError("Invalid layer identifier")
+            if (
+                not isinstance(expression, str)
+                or not expression.strip()
+                or len(expression) > 65536
+            ):
+                raise ValueError("Use a nonempty selection up to 65536 characters")
+            identifiers.add(identifier)
+            self._validate_spatial_query(expression)
+            indices = u.select_atoms(
+                selection_expression(expression), periodic=True
+            ).indices
+            if not re.search(
+                r"\b(within|around|sphzone|sphlayer|cyzone|cylayer|point|prop)\b",
+                expression,
+            ):
+                static[identifier] = indices
+        old_specs, old_static = self.layer_specs, self.layer_static
+        try:
+            self.layer_specs = [
+                dict(id=s["id"], expression=s["expression"]) for s in specs
+            ]
+            self.layer_static = static
+            frame = self.frame(target, aligned, arrays=True)
+            return self, frame
+        except Exception:
+            self.layer_specs, self.layer_static = old_specs, old_static
+            raise
+
     def reselect(self, expression, mode, target, aligned=True, name=None):
         if mode not in ("replace", "add", "remove", "toggle"):
             raise ValueError("Unknown selection mode")
@@ -649,11 +758,23 @@ class Reader:
             **self.config,
         )
         candidate.selection_text = expression
+        candidate.layer_specs = self.layer_specs.copy()
+        candidate.layer_static = self.layer_static.copy()
+        candidate.completion_values = self.completion_values
         frame = candidate.frame(target, aligned, arrays=True)
         candidate.custom_groups = self.custom_groups.copy()
         if name is not None:
             candidate.custom_groups[name] = expression
         return candidate, frame
+
+    def _selected_bonds(self):
+        try:
+            bonds = self.original_u.bonds.indices
+        except (AttributeError, mda.exceptions.NoDataError):
+            return []
+        positions = {int(index): i for i, index in enumerate(self.original_indices[self.selected.indices])}
+        return [[positions[int(a)], positions[int(b)]] for a, b in bonds
+                if int(a) in positions and int(b) in positions]
 
     def metadata(self):
         # The display/cache universe can be ahead of the full topology reader.
@@ -686,6 +807,8 @@ class Reader:
             mapping="XTC order equals supplied full topology order; XTC has no atom identities",
             segments=self.original_segments,
             selection=self.selection_text,
+            completion_values=self.completion_values,
+            bonds=self._selected_bonds(),
             catalog=[
                 dict(
                     label=g[0],
@@ -892,6 +1015,7 @@ class Reader:
             metrics=metrics,
             ions=nearby_ions,
             display_box=display_box,
+            layer_masks=self.layer_memberships(target),
             aligned=self.fit is not None and aligned,
         )
 
@@ -965,7 +1089,10 @@ def serve(reader, binary=False):
     for line in sys.stdin:
         request = json.loads(line)
         try:
-            if "selection" in request:
+            if "layers" in request:
+                reader, frame = reader.set_layers(request["layers"], request["frame"], request.get("aligned", True))
+                emit(reader.metadata())
+            elif "selection" in request:
                 updated, frame = reader.reselect(
                     request["selection"],
                     request.get("mode", "replace"),

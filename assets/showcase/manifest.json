@@ -1,5 +1,5 @@
 {
-  "version": "proteinview 0.6.5",
+  "version": "proteinview 0.6.6",
   "captures": [
     {
       "file": "braille.png",
@@ -115,6 +115,28 @@
         "--snapshot-transparent"
       ],
       "capture": "headless FullHD PNG"
+    },
+    {
+      "file": "layers.png",
+      "structure": "1UBQ.pdb",
+      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+    },
+    {
+      "file": "layered.png",
+      "structure": "1UBQ.pdb",
+      "capture": "H smooth-render screenshot",
+      "layers": [
+        {
+          "selection": "protein",
+          "style": "Surface",
+          "opacity": 0.35
+        },
+        {
+          "selection": "resid 40:45",
+          "style": "Sidechains + CA",
+          "colour": "FF6B35"
+        }
+      ]
     },
     {
       "file": "surface.png",

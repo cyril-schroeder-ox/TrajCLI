@@ -78,14 +78,24 @@ pub fn generate(
         }
     }
     let extent = (0..3).map(|i| high[i] - low[i]).fold(0.0, f64::max);
-    let mut spacing = options
-        .surface_spacing
+    let max_axis = if options.high_quality { 128 } else { MAX_AXIS };
+    let max_triangles = if options.high_quality {
+        750_000
+    } else {
+        MAX_TRIANGLES
+    };
+    let requested = if options.high_quality {
+        options.surface_spacing.min(1.0)
+    } else {
+        options.surface_spacing
+    };
+    let mut spacing = requested
         .clamp(0.75, 4.0)
-        .max(extent / (MAX_AXIS - 2) as f64);
+        .max(extent / (max_axis - 2) as f64);
     loop {
         let dimensions =
             std::array::from_fn(|i| ((high[i] - low[i]) / spacing).ceil() as usize + 1);
-        if let Some(mesh) = grid(&atoms, low, dimensions, spacing) {
+        if let Some(mesh) = grid(&atoms, low, dimensions, spacing, max_triangles) {
             return mesh;
         }
         spacing *= 1.35;
@@ -96,6 +106,7 @@ fn grid(
     origin: [f64; 3],
     n: [usize; 3],
     spacing: f64,
+    max_triangles: usize,
 ) -> Option<Vec<RibbonTriangle>> {
     let mut density = vec![[0.0f32; 4]; n.iter().product()];
     let index = |x, y, z| x + n[0] * (y + n[1] * z);
@@ -148,6 +159,7 @@ fn grid(
         [0, 5, 1, 7],
     ];
     let mut mesh = Vec::new();
+    let mut shading = Vec::new();
     for z in 0..n[2] - 1 {
         for y in 0..n[1] - 1 {
             for x in 0..n[0] - 1 {
@@ -158,6 +170,20 @@ fn grid(
                 }
                 let positions: [[f64; 3]; 8] =
                     corners.map(|p| std::array::from_fn(|i| origin[i] + p[i] as f64 * spacing));
+                // Central differences of the same density field give consistent
+                // normals at shared vertices, independent of tetrahedron faces.
+                let gradients = corners.map(|p| {
+                    std::array::from_fn::<_, 3, _>(|axis| {
+                        let mut low = p;
+                        let mut high = p;
+                        low[axis] = p[axis].saturating_sub(1);
+                        high[axis] = (p[axis] + 1).min(n[axis] - 1);
+                        -f64::from(
+                            density[index(high[0], high[1], high[2])][0]
+                                - density[index(low[0], low[1], low[2])][0],
+                        )
+                    })
+                });
                 for tetra in tetrahedra {
                     let mut inside = [0usize; 4];
                     let mut outside = [0usize; 4];
@@ -185,9 +211,12 @@ fn grid(
                             let cb = samples[b][c + 1] / samples[b][0].max(1e-8);
                             (f64::from(ca) + t * f64::from(cb - ca)).clamp(0.0, 255.0) as u8
                         });
-                        (p, color)
+                        let gradient = std::array::from_fn(|i| {
+                            gradients[a][i] + t * (gradients[b][i] - gradients[a][i])
+                        });
+                        (p, color, gradient)
                     };
-                    let mut emit = |vertices: [([f64; 3], [u8; 3]); 3]| {
+                    let mut emit = |vertices: [([f64; 3], [u8; 3], [f64; 3]); 3]| {
                         let verts = vertices.map(|v| v.0);
                         let a = std::array::from_fn::<_, 3, _>(|i| verts[1][i] - verts[0][i]);
                         let b = std::array::from_fn::<_, 3, _>(|i| verts[2][i] - verts[0][i]);
@@ -208,11 +237,25 @@ fn grid(
                         let color = std::array::from_fn(|c| {
                             (vertices.iter().map(|v| u16::from(v.1[c])).sum::<u16>() / 3) as u8
                         });
+                        shading.extend(vertices.map(|v| {
+                            let length = v.2.iter().map(|n| n * n).sum::<f64>().sqrt();
+                            (
+                                if length > 1e-10 {
+                                    v.2.map(|n| n / length)
+                                } else {
+                                    normal
+                                },
+                                v.1,
+                            )
+                        }));
                         mesh.push(RibbonTriangle {
                             verts,
                             color,
                             normal,
                             surface: true,
+                            material: None,
+                            smooth: None,
+                            colour_override: false,
                         });
                     };
                     match ni {
@@ -238,12 +281,19 @@ fn grid(
                         }
                         _ => unreachable!(),
                     }
-                    if mesh.len() > MAX_TRIANGLES {
+                    if mesh.len() > max_triangles {
                         return None;
                     }
                 }
             }
         }
+    }
+    let values = std::sync::Arc::new(shading);
+    for (i, tri) in mesh.iter_mut().enumerate() {
+        tri.smooth = Some(super::ribbon::SmoothTriangle {
+            values: values.clone(),
+            offset: i * 3,
+        });
     }
     Some(mesh)
 }
@@ -252,9 +302,10 @@ pub fn scene_mesh(
     protein: &Protein,
     colours: &ColorScheme,
     mode: crate::app::VizMode,
-    options: RenderOptions,
+    mut options: RenderOptions,
     ligands: bool,
 ) -> Vec<RibbonTriangle> {
+    options.high_quality = true;
     let mut mesh = Vec::new();
     if matches!(
         mode,
@@ -310,6 +361,36 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn export_surface_is_finer_and_shared_vertices_have_matching_gradient_normals() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            protein.residue_count(),
+        );
+        let coarse = generate(&protein, &colours, RenderOptions::default(), false);
+        let fine = generate(
+            &protein,
+            &colours,
+            RenderOptions {
+                high_quality: true,
+                ..Default::default()
+            },
+            false,
+        );
+        assert!(fine.len() > coarse.len());
+        let mut seen = std::collections::HashMap::new();
+        for tri in fine {
+            for (point, (normal, _)) in tri.verts.into_iter().zip(tri.smooth.unwrap().vertices()) {
+                assert!((normal.iter().map(|v| v * v).sum::<f64>() - 1.0).abs() < 1e-6);
+                let key = point.map(|v| (v * 1e6).round() as i64);
+                if let Some(old) = seen.insert(key, normal) {
+                    assert!(old.iter().zip(normal).all(|(a, b)| (a - b).abs() < 1e-4));
+                }
+            }
+        }
+    }
+
     /// Component timing only: excludes terminal/SSH output and trajectory decoding.
     #[test]
     #[ignore = "release surface component benchmark; run explicitly"]

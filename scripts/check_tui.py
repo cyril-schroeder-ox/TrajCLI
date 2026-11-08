@@ -120,6 +120,11 @@ def main():
             args.binary.resolve(), fixture.ReaderTests.top, fixture.ReaderTests.xtc
         )
         session.chrome()
+        line = session.screen.display[0]
+        start = line.index("PAUSE")
+        end = line.index("stride 1") + len("stride 1")
+        assert abs((start + end) / 2 - session.screen.columns / 2) <= 1.5, line
+        assert b"\x1b[?1002h" in session.raw and b"\x1b[?1003h" not in session.raw
         for columns, rows in [(80, 24), (207, 49), (50, 8), (120, 36)]:
             # No SIGWINCH is sent: the paused viewer must discover the changed
             # kernel dimensions through its inexpensive periodic size check.
@@ -132,7 +137,9 @@ def main():
         session.send("e")
         session.wait("REPLACE expression")
         # Expands the cached atom subset and emits real Python cache diagnostics.
-        session.send("segid A B L\tMy atoms\r")
+        session.send("seg\t")
+        session.wait("Expression: segid ")
+        session.send("A B L\x0eMy atoms\r")
         session.wait("Custom: My atoms")
         session.pump(0.3)
         assert b"\nProteinView:" not in session.raw, "Child stderr escaped into the TUI"
@@ -142,6 +149,31 @@ def main():
         assert "1 ligand " in "\n".join(session.screen.display)
         assert "1 ligands" not in "\n".join(session.screen.display)
         assert "achieved" not in "\n".join(session.screen.display)
+        session.send("T")
+        session.wait("Representation layers")
+        session.send("nresid 1:4")
+        session.send("\x1b[A")
+        session.send("Site")
+        session.send("\x1b[B\x1b[B\x1b[B\x1b[B\x1b[B")
+        session.send("\x15FF2200\r")
+        session.wait("Site | Sidechains + CA")
+        session.send("\x1b[Bd")
+        session.send("\x1b[D\x1b[D\x1b[D\r")
+        session.wait("Site copy | Surface")
+        session.send("\x1b[A ")
+        session.wait("[ ] Base viewer representation")
+        session.send(" ")
+        session.wait("[x] Base viewer representation")
+        session.send("\x1b")
+        session.wait("quit")
+        before = "\n".join(session.screen.display[2:-4])
+        session.send("\x1b[<0;20;10M\x1b[<32;35;16M\x1b[<0;35;16m\x1b[<64;35;16M")
+        assert before != "\n".join(session.screen.display[2:-4]), (
+            "SGR mouse did not move the molecular view"
+        )
+        session.send("Q")
+        assert b"\x1b[?1002l" in session.raw
+        session.send("Q")
         session.send("D")
         session.wait("Export settings")
         session.send("\r")
@@ -222,6 +254,7 @@ def main():
                         "named custom selections are created from the visible form",
                         "recording menu selects terminal view or smooth render before capture",
                         "matte material copies persist and surface mode is accessible",
+                        "completion, overlapping sidechain/surface layers, base visibility, centred status and SGR mouse input work",
                     ],
                 }
             )

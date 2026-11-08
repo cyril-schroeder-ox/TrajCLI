@@ -87,3 +87,22 @@ renders accumulate weighted colour and revealage behind the opaque depth buffer;
 text renders use an ordered spatial mask. Sphere impostors use analytic
 ray/sphere intersections with the same projection and depth convention as mesh
 triangles. See [rendering controls and limits](RENDERING.md).
+
+
+## Visual masks and input
+
+`completion.rs` completes against bounded topology dictionaries; no query runs
+while typing. `layer_menu.rs` edits visual recipes; `layers.rs` resolves wire-order
+masks into model order and generates tagged triangles. The reader validates layer
+expressions without changing loaded atoms and sends periodic spatial membership
+with each displayed frame. Coordinates, origin and alignment stay shared.
+
+The base and layer triangles share opaque depth and transparency accumulation.
+Gradient normals are interpolated at surface crossings and shaded per vertex;
+colour interpolation occurs only for smooth triangles. No per-pixel density or
+normal query is needed. Surface and layer caches are independent of camera motion.
+
+`mouse.rs` requests xterm button-motion (1002) and SGR (1006) reporting, not hover
+motion. Input events are drained before drawing, so drag bursts coalesce into one
+render. Mouse capture is disabled on exit and panic. Modal menus and chrome do
+not rotate the camera; native pixel and text panning use their own pixel scales.
