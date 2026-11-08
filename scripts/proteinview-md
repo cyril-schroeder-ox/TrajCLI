@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local-only launcher: inspect small headers, size a CPU job, retain the TTY."""
 
+import gzip
 import json
 import math
 import os
@@ -67,6 +68,40 @@ def topology_for(trajectory):
 
 
 def resolve_input(args):
+    # State paths are data, resolved relative to the state file, never shell text.
+    if args and (args[0] in ("--load-state", "--state") or args[0].startswith(("--load-state=", "--state="))):
+        first, separator, inline = args[0].partition("=")
+        if not separator and len(args) < 2:
+            raise ValueError(first + " needs a state-file path")
+        state_path = Path(inline if separator else args[1]).expanduser().resolve()
+        if state_path.stat().st_size > 64 * 1024**2:
+            raise ValueError("Visualization state exceeds 64 MiB")
+        with state_path.open("rb") as raw:
+            compressed = raw.read(2) == b"\x1f\x8b"
+            raw.seek(0)
+            if compressed:
+                with gzip.GzipFile(fileobj=raw) as decoded:
+                    payload = decoded.read(64 * 1024**2 + 1)
+            else:
+                payload = raw.read(64 * 1024**2 + 1)
+        if len(payload) > 64 * 1024**2:
+            raise ValueError("Decompressed visualization state exceeds 64 MiB")
+        state = json.loads(payload)
+        if state.get("version") != 1:
+            raise ValueError("Unsupported visualization state version")
+        source = state["source"]
+        def referenced(value):
+            if not isinstance(value, str) or not value:
+                raise ValueError("Invalid state input path")
+            path = Path(value)
+            return str(path if path.is_absolute() else state_path.parent / path)
+        topology = referenced(source["topology"])
+        trajectory = source.get("trajectory")
+        remaining = args[1 if separator else 2:]
+        args = [topology]
+        if trajectory is not None:
+            args += ["--trajectory", referenced(trajectory)]
+        args += ["--load-state", str(state_path), *remaining]
     if not args or args[0].startswith("-"):
         raise ValueError(
             "Put the input first: pv trajectory.xtc, pv simulation_directory/, or pv topology.tpr --trajectory trajectory.xtc"
@@ -203,7 +238,7 @@ def make_plan(args, options, install_dir, environ=None):
         arg.split("=")[0] in ("--render", "--hd", "--fullhd", "--pixel")
         for arg in clean
     ):
-        clean.extend(["--render", "ascii"])
+        clean.extend(["--render", "braille"])
     clean.extend(["--threads", str(cpus)])
     command = [str(install_dir / "bin/proteinview")]
     if option_value(clean, "--python") is None:

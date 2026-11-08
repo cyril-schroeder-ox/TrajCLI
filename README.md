@@ -41,6 +41,14 @@ execution is permitted by your HPC. See [installation and optional video support
 
 ## Playback and periodic boundaries
 
+The viewer starts in Braille and shows the periodic box when a valid cell is
+available. Use `--render ascii` or `--no-box` to override these defaults.
+
+Press **U** for [saved visualization versions](docs/VIEWS.md): save the complete
+view, restore it on the loaded system, apply its settings to another input, or
+reopen its referenced topology/trajectory. `pv --load-state FILE --local` reopens
+a version; `pv TOPOLOGY TRAJECTORY --apply-state FILE --local` applies its settings.
+
 Play forward or backward, loop, seek and skip to every n-th frame. Speed runs
 from 0 to 10. Whole-molecule reconstruction,
 continuous periodic motion and optional alignment share one coordinate frame.

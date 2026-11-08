@@ -1,0 +1,1017 @@
+//! Portable, versioned visualization data. Loading never evaluates commands.
+use crate::{
+    app::{App, RenderMode, VizMode},
+    layers, materials,
+    trajectory::{Frame, Trajectory},
+};
+use anyhow::{Context, Result, ensure};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use flate2::{Compression, read::MultiGzDecoder, write::GzEncoder};
+use ratatui::{
+    Frame as TerminalFrame,
+    layout::Rect,
+    style::{Color, Style},
+    text::Line,
+    widgets::{Block, Borders, Clear, Paragraph},
+};
+use serde::{Deserialize, Serialize};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+const LIMIT: u64 = 64 * 1024 * 1024;
+pub const SUFFIX: &str = ".pvstate.json.gz";
+const LEGACY_SUFFIX: &str = ".pvstate.json";
+
+fn read_bytes(path: &Path) -> Result<Vec<u8>> {
+    ensure!(
+        std::fs::metadata(path)?.len() <= LIMIT,
+        "Visualization state exceeds 64 MiB"
+    );
+    let raw = std::fs::read(path)?;
+    let mut bytes = Vec::new();
+    if raw.starts_with(&[0x1f, 0x8b]) {
+        MultiGzDecoder::new(raw.as_slice())
+            .take(LIMIT + 1)
+            .read_to_end(&mut bytes)
+            .context("Decompress visualization state")?;
+    } else {
+        bytes = raw;
+    }
+    ensure!(
+        bytes.len() as u64 <= LIMIT,
+        "Decompressed visualization state exceeds 64 MiB"
+    );
+    Ok(bytes)
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub topology: PathBuf,
+    pub trajectory: Option<PathBuf>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn app() -> App {
+        App::new(
+            crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap(),
+            crate::app::AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::Cartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            207,
+            54,
+            ratatui_image::picker::Picker::halfblocks(),
+            false,
+        )
+    }
+    #[test]
+    fn native_roundtrip_restores_camera_colours_and_embedded_materials_with_relative_paths() {
+        let mut app = app();
+        let mut library = materials::Library::default();
+        library
+            .copy("Saved matte", materials::Material::MATTE)
+            .unwrap();
+        app.camera.rot_x = 0.43;
+        app.camera.rot_z = -0.21;
+        app.camera.pan_x = 12.5;
+        app.camera.target = [1.0, 2.0, 3.0];
+        app.camera.zoom = 3.75;
+        app.appearance
+            .set(&crate::appearance::Target::Background, Some([20, 30, 40]));
+        app.appearance.set(
+            &crate::appearance::Target::Chain("A".into()),
+            Some([220, 45, 10]),
+        );
+        app.render_options.hydrogens = true;
+        app.render_options.helix_width = 1.8;
+        let source = Source::new("examples/1UBQ.pdb", None).unwrap();
+        let saved = SavedState::capture(&app, &library, None, &source, Rect::new(0, 1, 207, 50));
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("views/angled.pvstate.json");
+        saved.write(&path, true, false).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(saved.write(&path, true, false).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert!(bytes.starts_with(&[0x1f, 0x8b]));
+        let data: serde_json::Value = serde_json::from_slice(&read_bytes(&path).unwrap()).unwrap();
+        let plain = temp.path().join("legacy.pvstate.json");
+        std::fs::write(&plain, serde_json::to_vec(&data).unwrap()).unwrap();
+        assert!(SavedState::read(&plain).is_ok());
+        assert!(Path::new(data["source"]["topology"].as_str().unwrap()).is_relative());
+        let loaded = SavedState::read(&path).unwrap();
+        loaded.source.check_files().unwrap();
+        app.camera.rot_x = 5.0;
+        app.camera.zoom = 1.0;
+        app.appearance.background = None;
+        library.custom.clear();
+        loaded
+            .apply_native(&mut app, &mut library, None, false)
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&app.camera).unwrap(),
+            serde_json::to_value(&saved.camera).unwrap()
+        );
+        assert_eq!(app.appearance.background, Some([20, 30, 40]));
+        assert_eq!(app.appearance.entities.chains["A"], [220, 45, 10]);
+        assert!(app.render_options.hydrogens);
+        assert_eq!(app.render_options.helix_width, 1.8);
+        assert_eq!(library.custom["Saved matte"], materials::Material::MATTE);
+        assert_eq!(app.render_mode, RenderMode::Braille);
+    }
+    #[test]
+    fn compressed_input_is_bounded_and_truncation_is_rejected() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("compressed-without-extension");
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+        let block = vec![b' '; 1024 * 1024];
+        for _ in 0..65 {
+            encoder.write_all(&block).unwrap();
+        }
+        let bytes = encoder.finish().unwrap();
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(
+            read_bytes(&path)
+                .unwrap_err()
+                .to_string()
+                .contains("64 MiB")
+        );
+        std::fs::write(&path, &bytes[..bytes.len() - 5]).unwrap();
+        assert!(read_bytes(&path).is_err());
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+        encoder.write_all(b"{}").unwrap();
+        let bytes = encoder.finish().unwrap();
+        std::fs::write(&path, &bytes[..bytes.len() - 5]).unwrap();
+        assert!(read_bytes(&path).is_err());
+    }
+    #[test]
+    fn malformed_version_camera_and_palette_fail_before_application() {
+        let app = app();
+        let source = Source::new("examples/1UBQ.pdb", None).unwrap();
+        let saved = SavedState::capture(
+            &app,
+            &materials::Library::default(),
+            None,
+            &source,
+            Rect::new(0, 1, 207, 50),
+        );
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("bad.pvstate.json");
+        for (field, value) in [
+            ("version", serde_json::json!(999)),
+            ("camera", {
+                let mut c = serde_json::to_value(&saved.camera).unwrap();
+                c["zoom"] = serde_json::json!(0);
+                c
+            }),
+            ("colors", {
+                let mut c = serde_json::to_value(&saved.colors).unwrap();
+                c["chain_palette"] = serde_json::json!(999);
+                c
+            }),
+        ] {
+            let mut data = serde_json::to_value(&saved).unwrap();
+            data[field] = value;
+            std::fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
+            assert!(SavedState::read(&path).is_err());
+        }
+    }
+}
+impl Source {
+    pub fn new(topology: impl AsRef<Path>, trajectory: Option<&str>) -> Result<Self> {
+        Ok(Self {
+            topology: absolute(topology.as_ref())?,
+            trajectory: trajectory.map(|p| absolute(Path::new(p))).transpose()?,
+        })
+    }
+    pub fn check_files(&self) -> Result<()> {
+        ensure!(
+            self.topology.is_file(),
+            "Missing topology: {}",
+            self.topology.display()
+        );
+        if let Some(path) = &self.trajectory {
+            ensure!(path.is_file(), "Missing trajectory: {}", path.display());
+        }
+        Ok(())
+    }
+}
+fn absolute(path: &Path) -> Result<PathBuf> {
+    let path = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    Ok(path.canonicalize().unwrap_or(path))
+}
+fn relative(path: &Path, base: &Path) -> PathBuf {
+    let a: Vec<_> = path.components().collect();
+    let b: Vec<_> = base.components().collect();
+    let common = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+    if common == 0 {
+        return path.to_path_buf();
+    }
+    let mut result = PathBuf::new();
+    for _ in common..b.len() {
+        result.push("..");
+    }
+    for component in &a[common..] {
+        result.push(component.as_os_str());
+    }
+    result
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Playback {
+    pub frame: usize,
+    pub speed: u8,
+    pub stride: usize,
+    pub reverse: bool,
+    pub looping: bool,
+    pub aligned: bool,
+    pub has_alignment: bool,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedState {
+    version: u32,
+    pub source: Source,
+    pub camera: crate::render::camera::Camera,
+    render_mode: RenderMode,
+    viz_mode: VizMode,
+    render_options: crate::render::hd::RenderOptions,
+    appearance: crate::appearance::Appearance,
+    colors: crate::render::color::ColorScheme,
+    residue_colors: crate::model::selection::ResidueColorOverrides,
+    saved_color_scheme: crate::render::color::ColorSchemeType,
+    current_chain: usize,
+    follow_center: bool,
+    show_box: bool,
+    show_ligands: bool,
+    show_interface: bool,
+    show_interactions: bool,
+    full_detail: bool,
+    base_visible: bool,
+    layers: Vec<layers::Layer>,
+    pub materials: materials::Library,
+    pub playback: Option<Playback>,
+    pub reader: Option<serde_json::Value>,
+    native_identity: serde_json::Value,
+    secondary: Vec<crate::model::protein::SecondaryStructure>,
+    viewport: [u16; 2],
+}
+fn native_identity(app: &App) -> serde_json::Value {
+    serde_json::json!({"chains": app.protein.chains.iter().map(|c| serde_json::json!([
+        c.id, c.residues.iter().map(|r| serde_json::json!([r.seq_num,r.insertion_code,r.name,
+            r.atoms.iter().map(|a| a.name.clone()).collect::<Vec<_>>()])).collect::<Vec<_>>()
+    ])).collect::<Vec<_>>(), "ligands":app.protein.ligands.iter().map(|l|serde_json::json!([
+        l.name,l.atoms.iter().map(|a| a.name.clone()).collect::<Vec<_>>()])).collect::<Vec<_>>()})
+}
+impl SavedState {
+    pub fn render_mode(&self) -> RenderMode {
+        self.render_mode
+    }
+    pub fn adapt_viewport(&self, app: &mut App, viewport: Rect) {
+        // Match the viewer's resize policy: preserve zoom relative to window size.
+        if self.viewport[0] == 0
+            || self.viewport[1] == 0
+            || viewport.width == 0
+            || viewport.height == 0
+        {
+            return;
+        }
+        let (fw, fh) = app.picker.font_size();
+        let pixel = if app.render_mode == RenderMode::FullHD
+            && app.picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks
+            && fw > 0
+            && fh > 0
+        {
+            [f64::from(fw), f64::from(fh)]
+        } else {
+            [2.0, 4.0]
+        };
+        let old =
+            (f64::from(self.viewport[0]) * pixel[0]).min(f64::from(self.viewport[1]) * pixel[1]);
+        let new = (f64::from(viewport.width) * pixel[0]).min(f64::from(viewport.height) * pixel[1]);
+        app.camera.zoom *= new / old;
+    }
+    pub fn capture(
+        app: &App,
+        library: &materials::Library,
+        reader: Option<&Trajectory>,
+        source: &Source,
+        viewport: Rect,
+    ) -> Self {
+        Self {
+            version: 1,
+            source: source.clone(),
+            camera: app.camera.clone(),
+            render_mode: app.render_mode,
+            viz_mode: app.viz_mode,
+            render_options: app.render_options,
+            appearance: app.appearance.clone(),
+            colors: app.color_scheme.clone(),
+            residue_colors: app.residue_colors.clone(),
+            saved_color_scheme: app.saved_color_scheme_type,
+            current_chain: app.current_chain,
+            follow_center: app.follow_center,
+            show_box: app.show_box,
+            show_ligands: app.show_ligands,
+            show_interface: app.show_interface,
+            show_interactions: app.show_interactions,
+            full_detail: app.full_detail,
+            base_visible: app.layers.base_visible,
+            layers: app.layers.items.clone(),
+            materials: library.clone(),
+            playback: reader.map(|r| Playback {
+                frame: r.frame,
+                speed: r.speed,
+                stride: r.stride,
+                reverse: r.reverse,
+                looping: r.looping,
+                aligned: r.aligned,
+                has_alignment: r.has_alignment,
+            }),
+            reader: None,
+            native_identity: native_identity(app),
+            secondary: app
+                .protein
+                .chains
+                .iter()
+                .flat_map(|c| c.residues.iter().map(|r| r.secondary_structure))
+                .collect(),
+            viewport: [viewport.width, viewport.height],
+        }
+    }
+    fn validate(&self) -> Result<()> {
+        ensure!(self.version == 1, "Unsupported visualization state version");
+        let c = &self.camera;
+        ensure!(
+            [
+                c.rot_x,
+                c.rot_y,
+                c.rot_z,
+                c.zoom,
+                c.pan_x,
+                c.pan_y,
+                c.distance,
+                c.rotation_speed
+            ]
+            .iter()
+            .chain(c.target.iter())
+            .all(|v| v.is_finite())
+                && c.zoom > 0.0
+                && c.distance > 0.0,
+            "Invalid saved camera"
+        );
+        self.materials.validate()?;
+        for target in 0..4 {
+            self.render_options.materials.get(target).validate()?;
+        }
+        ensure!(
+            self.render_options.bond_scale.is_finite()
+                && (0.1..=3.0).contains(&self.render_options.bond_scale),
+            "Invalid bond scale"
+        );
+        ensure!(
+            (0.1..=3.0).contains(&self.render_options.helix_width)
+                && (0.1..=3.0).contains(&self.render_options.sheet_width)
+                && (0.75..=4.0).contains(&self.render_options.surface_spacing),
+            "Invalid geometry settings"
+        );
+        ensure!(self.layers.len() <= 16, "At most 16 representation layers");
+        ensure!(
+            self.colors.chain_palette() < 7,
+            "Invalid saved chain palette"
+        );
+        let mut ids = std::collections::HashSet::new();
+        for layer in &self.layers {
+            ensure!(
+                layer.id > 0
+                    && layer.id < u64::MAX
+                    && ids.insert(layer.id)
+                    && layer.name.len() <= 256
+                    && !layer.expression.trim().is_empty()
+                    && layer.expression.len() <= 65536,
+                "Invalid saved representation layer"
+            );
+            layer.material.validate()?;
+        }
+        if let Some(p) = &self.playback {
+            ensure!(p.speed <= 10 && p.stride > 0, "Invalid playback settings");
+        }
+        ensure!(
+            self.reader.is_some() == self.playback.is_some(),
+            "Saved reader and playback must be present together"
+        );
+        Ok(())
+    }
+    pub fn read(path: &Path) -> Result<Self> {
+        ensure!(
+            std::fs::metadata(path)?.len() <= LIMIT,
+            "Visualization state exceeds 64 MiB"
+        );
+        let mut saved: Self =
+            serde_json::from_slice(&read_bytes(path)?).context("Read visualization state")?;
+        saved.validate()?;
+        let base = absolute(path)?
+            .parent()
+            .context("State path has no parent")?
+            .to_path_buf();
+        if saved.source.topology.is_relative() {
+            saved.source.topology = base.join(&saved.source.topology);
+        }
+        if let Some(p) = saved.source.trajectory.as_mut()
+            && p.is_relative()
+        {
+            *p = base.join(&*p);
+        }
+        Ok(saved)
+    }
+    pub fn write(&self, path: &Path, relative_paths: bool, overwrite: bool) -> Result<()> {
+        self.validate()?;
+        let path = absolute(path)?;
+        let parent = path.parent().context("State path has no parent")?;
+        std::fs::create_dir_all(parent)?;
+        let parent = parent.canonicalize()?;
+        let mut saved = self.clone();
+        if relative_paths {
+            saved.source.topology = relative(&absolute(&self.source.topology)?, &parent);
+            saved.source.trajectory = self
+                .source
+                .trajectory
+                .as_deref()
+                .map(|p| absolute(p).map(|p| relative(&p, &parent)))
+                .transpose()?;
+        }
+        // Worker paths are rebound to the loaded files; source is authoritative.
+        if let Some(reader) = saved.reader.as_mut() {
+            reader["config"]["topology"] = serde_json::to_value(&saved.source.topology)?;
+            reader["config"]["trajectory"] = serde_json::to_value(&saved.source.trajectory)?;
+        }
+        let bytes = serde_json::to_vec_pretty(&saved)?;
+        ensure!(
+            bytes.len() as u64 <= LIMIT,
+            "Visualization state exceeds 64 MiB"
+        );
+        let tmp = tempfile::NamedTempFile::new_in(&parent)?;
+        let mut compressed = GzEncoder::new(tmp.as_file(), Compression::default());
+        compressed.write_all(&bytes)?;
+        compressed.finish()?;
+        tmp.as_file().sync_all()?;
+        if overwrite {
+            tmp.persist(&path).map_err(|e| e.error)?;
+        } else {
+            tmp.persist_noclobber(&path).map_err(|e| e.error)?;
+        }
+        Ok(())
+    }
+    pub fn apply_visual(
+        &self,
+        app: &mut App,
+        library: &mut materials::Library,
+        reader: Option<&mut Trajectory>,
+        settings: bool,
+    ) -> Result<()> {
+        self.validate()?;
+        let residues = self.residue_colors.clone();
+        let mut imported = self.materials.clone();
+        for (name, material) in &library.custom {
+            imported.custom.entry(name.clone()).or_insert(*material);
+        }
+        imported.validate()?;
+        app.camera = self.camera.clone();
+        app.camera.reset_tick_timer();
+        app.render_mode = self.render_mode;
+        app.viz_mode = self.viz_mode;
+        app.render_options = self.render_options;
+        app.appearance = self.appearance.clone();
+        app.residue_colors = residues.clone();
+        app.color_scheme = if settings {
+            crate::render::color::ColorScheme::new(
+                self.colors.scheme_type,
+                app.protein.residue_count(),
+            )
+            .with_chain_palette(self.colors.chain_palette())
+            .with_residue_colors(residues)
+            .with_entity_colors(app.appearance.entities.clone())
+        } else {
+            self.colors.clone()
+        };
+        app.saved_color_scheme_type = self.saved_color_scheme;
+        app.current_chain = self
+            .current_chain
+            .min(app.protein.chains.len().saturating_sub(1));
+        app.follow_center = self.follow_center;
+        app.show_box = self.show_box;
+        app.show_ligands = self.show_ligands;
+        app.full_detail = self.full_detail;
+        app.layers.base_visible = self.base_visible;
+        app.layers.items = self.layers.clone();
+        app.layers.revision = app.layers.revision.wrapping_add(1);
+        *library = imported;
+        app.invalidate_trajectory_caches();
+        if !settings {
+            for (residue, secondary) in app
+                .protein
+                .chains
+                .iter_mut()
+                .flat_map(|c| &mut c.residues)
+                .zip(&self.secondary)
+            {
+                residue.secondary_structure = *secondary;
+            }
+            app.secondary_dirty = false;
+        }
+        app.needs_clear = true;
+        if let (Some(reader), Some(p)) = (reader, &self.playback) {
+            reader.speed = p.speed;
+            reader.stride = p.stride;
+            reader.reverse = p.reverse;
+            reader.looping = p.looping;
+            reader.playing = false;
+            if !settings {
+                reader.aligned = p.aligned;
+                reader.has_alignment = p.has_alignment;
+            }
+        }
+        // Interface caches are derived from this frame, never restored as evidence.
+        if self.show_interface {
+            app.request_interface(self.show_interactions);
+        }
+        Ok(())
+    }
+    pub fn apply_native(
+        &self,
+        app: &mut App,
+        library: &mut materials::Library,
+        reader: Option<&mut Trajectory>,
+        settings: bool,
+    ) -> Result<()> {
+        ensure!(
+            settings || self.native_identity == native_identity(app),
+            "Different atom identities; use Apply settings or Reopen saved files"
+        );
+        ensure!(
+            self.layers.is_empty(),
+            "Saved layers need the selection backend"
+        );
+        ensure!(
+            settings || self.secondary.len() == app.protein.residue_count(),
+            "Saved residue assignments do not match this structure"
+        );
+        self.apply_visual(app, library, reader, settings)
+    }
+    pub fn apply_frame(
+        &self,
+        app: &mut App,
+        library: &mut materials::Library,
+        reader: &mut Trajectory,
+        frame: &mut Frame,
+        settings: bool,
+    ) -> Result<()> {
+        let top = frame
+            .topology
+            .as_ref()
+            .context("State response has no topology")?;
+        let (mut protein, mapping) = top.protein()?;
+        crate::trajectory::apply_coordinates(&mut protein, &mapping, frame)?;
+        let mut layers = layers::State {
+            base_visible: self.base_visible,
+            items: self.layers.clone(),
+            ..Default::default()
+        };
+        layers.update(&frame.layer_masks, &top.bonds, &mapping)?;
+        self.validate()?;
+        let mut imported = self.materials.clone();
+        for (name, material) in &library.custom {
+            imported.custom.entry(name.clone()).or_insert(*material);
+        }
+        imported.validate()?;
+        app.replace_visible_atoms(protein);
+        reader.mapping = mapping;
+        reader.topology = frame.topology.take().unwrap();
+        app.layers = layers;
+        app.set_periodic_box(frame.display_box);
+        self.apply_visual(app, library, Some(reader), settings)
+    }
+}
+
+pub enum Action {
+    Save(PathBuf, bool),
+    Load(PathBuf, bool),
+    Reopen(PathBuf),
+}
+struct PendingLoad {
+    saved: SavedState,
+    settings: bool,
+    sent: bool,
+}
+pub struct Manager {
+    pub open: bool,
+    files: Vec<PathBuf>,
+    selected: usize,
+    edit: Option<String>,
+    edit_action: u8,
+    relative_paths: bool,
+    overwrite: bool,
+    pub message: String,
+    pending_save: Option<(PathBuf, SavedState, bool)>,
+    pending_load: Option<PendingLoad>,
+    restore_viewport: Rect,
+    pub reopen: Option<PathBuf>,
+}
+impl Default for Manager {
+    fn default() -> Self {
+        Self {
+            open: false,
+            files: Vec::new(),
+            selected: 0,
+            edit: None,
+            edit_action: 0,
+            relative_paths: true,
+            overwrite: false,
+            message: String::new(),
+            pending_save: None,
+            pending_load: None,
+            restore_viewport: Rect::default(),
+            reopen: None,
+        }
+    }
+}
+impl Manager {
+    pub fn open(&mut self, reader: Option<&mut Trajectory>) -> Result<()> {
+        if let Some(r) = reader {
+            ensure!(!r.is_busy(), "Wait for the frame/selection to finish");
+            r.playing = false;
+        }
+        self.open = true;
+        self.message.clear();
+        self.refresh();
+        Ok(())
+    }
+    fn refresh(&mut self) {
+        self.files = std::fs::read_dir("proteinview-views")
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| {
+                let name = p.to_string_lossy();
+                name.ends_with(SUFFIX) || name.ends_with(LEGACY_SUFFIX)
+            })
+            .collect();
+        self.files.sort();
+        self.selected = self.selected.min(self.files.len());
+    }
+    pub fn busy(&self) -> bool {
+        self.pending_save.is_some() || self.pending_load.is_some()
+    }
+    pub fn handle(&mut self, key: KeyEvent) -> Option<Action> {
+        if !self.open {
+            return None;
+        }
+        if self.busy() {
+            if key.code == KeyCode::Esc {
+                self.open = false;
+            }
+            return None;
+        }
+        if let Some(text) = self.edit.as_mut() {
+            match key.code {
+                KeyCode::Esc => {
+                    self.edit = None;
+                    self.overwrite = false;
+                }
+                KeyCode::Backspace => {
+                    text.pop();
+                    self.overwrite = false;
+                }
+                KeyCode::Enter => {
+                    if text.trim().is_empty() {
+                        self.message = "Enter a version name or state-file path".into();
+                        return None;
+                    }
+                    let mut path = PathBuf::from(text.trim());
+                    if path.components().count() == 1 && (self.edit_action == 0 || !path.exists()) {
+                        path = Path::new("proteinview-views").join(path);
+                    }
+                    if !path.to_string_lossy().ends_with(SUFFIX)
+                        && (self.edit_action == 0 || !path.exists())
+                    {
+                        path.set_file_name(format!(
+                            "{}{}",
+                            path.file_name()?.to_string_lossy(),
+                            if path.to_string_lossy().ends_with(LEGACY_SUFFIX) {
+                                ".gz"
+                            } else {
+                                SUFFIX
+                            }
+                        ));
+                    }
+                    if self.edit_action != 0 {
+                        return Some(match self.edit_action {
+                            1 => Action::Load(path, false),
+                            2 => Action::Load(path, true),
+                            _ => Action::Reopen(path),
+                        });
+                    }
+                    if path.exists() && !self.overwrite {
+                        self.overwrite = true;
+                        self.message = "File exists. Enter again to replace; Esc cancels.".into();
+                        return None;
+                    }
+                    return Some(Action::Save(path, self.overwrite));
+                }
+                KeyCode::Char(c)
+                    if !c.is_control()
+                        && !key.modifiers.intersects(
+                            KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
+                        )
+                        && text.len() < 4096 =>
+                {
+                    text.push(c);
+                    self.overwrite = false;
+                }
+                _ => {}
+            }
+            return None;
+        }
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('U') => self.open = false,
+            KeyCode::Up => self.selected = self.selected.saturating_sub(1),
+            KeyCode::Down => self.selected = (self.selected + 1).min(self.files.len()),
+            KeyCode::Char('r') => self.relative_paths = !self.relative_paths,
+            KeyCode::Char('n' | 's') => {
+                self.edit_action = 0;
+                self.edit = Some(String::new());
+                self.message = "Name this version (or enter an absolute/relative path)".into();
+            }
+            KeyCode::Enter if self.selected == 0 => {
+                self.edit_action = 0;
+                self.edit = Some(String::new());
+                self.message = "Name this version (or enter an absolute/relative path)".into();
+            }
+            KeyCode::Enter => {
+                return self
+                    .files
+                    .get(self.selected - 1)
+                    .cloned()
+                    .map(|p| Action::Load(p, false));
+            }
+            KeyCode::Char('l') => {
+                self.edit_action = 1;
+                self.edit = Some(String::new());
+                self.message = "Path to an existing state file".into();
+            }
+            KeyCode::Char('a') if self.selected == 0 => {
+                self.edit_action = 2;
+                self.edit = Some(String::new());
+                self.message = "State file to apply to current files/frame".into();
+            }
+            KeyCode::Char('o') if self.selected == 0 => {
+                self.edit_action = 3;
+                self.edit = Some(String::new());
+                self.message = "State file whose topology/trajectory should reopen".into();
+            }
+            KeyCode::Char('a') if self.selected > 0 => {
+                return self
+                    .files
+                    .get(self.selected - 1)
+                    .cloned()
+                    .map(|p| Action::Load(p, true));
+            }
+            KeyCode::Char('o') if self.selected > 0 => {
+                return self
+                    .files
+                    .get(self.selected - 1)
+                    .cloned()
+                    .map(Action::Reopen);
+            }
+            _ => {}
+        }
+        None
+    }
+    pub fn execute(
+        &mut self,
+        action: Action,
+        app: &mut App,
+        library: &mut materials::Library,
+        trajectory: &mut Option<Trajectory>,
+        source: &Source,
+        viewport: Rect,
+    ) -> Result<bool> {
+        match action {
+            Action::Save(path, overwrite) => {
+                let saved =
+                    SavedState::capture(app, library, trajectory.as_ref(), source, viewport);
+                if let Some(reader) = trajectory.as_mut() {
+                    reader.capture_state()?;
+                    self.pending_save = Some((path, saved, overwrite));
+                    self.message = "Saving current view and exact atom memberships…".into();
+                } else {
+                    saved.write(&path, self.relative_paths, overwrite)?;
+                    self.message = format!("Saved {}", path.display());
+                    self.edit = None;
+                    self.refresh();
+                }
+            }
+            Action::Load(path, settings) => {
+                self.restore_viewport = viewport;
+                let saved = SavedState::read(&path)?;
+                let mut imported = saved.materials.clone();
+                for (name, material) in &library.custom {
+                    imported.custom.entry(name.clone()).or_insert(*material);
+                }
+                imported.validate()?;
+                if saved.reader.is_none() {
+                    saved.apply_native(app, library, trajectory.as_mut(), settings)?;
+                    saved.adapt_viewport(app, viewport);
+                    self.message = "View restored".into();
+                    self.edit = None;
+                } else {
+                    self.pending_load = Some(PendingLoad {
+                        saved,
+                        settings,
+                        sent: false,
+                    });
+                    self.message = "Restoring view…".into();
+                    return Ok(trajectory.is_none());
+                }
+            }
+            Action::Reopen(path) => {
+                SavedState::read(&path)?.source.check_files()?;
+                self.reopen = Some(absolute(&path)?);
+                app.should_quit = true;
+            }
+        }
+        Ok(false)
+    }
+    pub fn poll(&mut self, trajectory: &mut Option<Trajectory>) {
+        if let Some(reader) = trajectory.as_mut() {
+            if let Some(error) = reader.error.as_ref()
+                && self.busy()
+            {
+                self.message = error.clone();
+                self.pending_save = None;
+                self.pending_load = None;
+            }
+            if let Some(pending) = self.pending_load.as_mut()
+                && !pending.sent
+                && !reader.is_busy()
+            {
+                let p = pending.saved.playback.as_ref().unwrap();
+                let target = if pending.settings {
+                    reader.frame
+                } else {
+                    p.frame
+                };
+                let aligned = if pending.settings {
+                    reader.aligned
+                } else {
+                    p.aligned
+                };
+                match reader.restore_state(
+                    pending.saved.reader.clone().unwrap(),
+                    pending.settings,
+                    target,
+                    aligned,
+                ) {
+                    Ok(()) => pending.sent = true,
+                    Err(e) => {
+                        self.message = e.to_string();
+                        self.pending_load = None;
+                    }
+                }
+            }
+        }
+    }
+    pub fn on_frame(
+        &mut self,
+        app: &mut App,
+        library: &mut materials::Library,
+        reader: &mut Trajectory,
+        frame: &mut Frame,
+    ) -> Result<bool> {
+        if let Some(state) = frame.reader_state.take()
+            && let Some((path, mut saved, overwrite)) = self.pending_save.take()
+        {
+            saved.reader = Some(state);
+            saved.write(&path, self.relative_paths, overwrite)?;
+            self.message = format!("Saved {}", path.display());
+            self.edit = None;
+            self.refresh();
+            // A capture is a read of the displayed frame, not a scene change.
+            return Ok(true);
+        }
+        if frame.restored_state
+            && let Some(pending) = self.pending_load.take()
+        {
+            pending
+                .saved
+                .apply_frame(app, library, reader, frame, pending.settings)?;
+            pending.saved.adapt_viewport(app, self.restore_viewport);
+            self.edit = None;
+            self.message = if pending.settings {
+                "Settings applied; current files and frame retained"
+            } else {
+                "Exact view restored at its saved frame"
+            }
+            .into();
+            return Ok(true);
+        }
+        Ok(false)
+    }
+    pub fn fail(&mut self, error: String) {
+        self.message = error;
+        self.pending_load = None;
+        self.pending_save = None;
+    }
+    pub fn render(&self, frame: &mut TerminalFrame) {
+        if !self.open {
+            return;
+        }
+        let whole = frame.area();
+        let width = whole.width.min(100);
+        let height = whole.height.saturating_sub(4).min(32);
+        if width < 25 || height < 10 {
+            return;
+        }
+        let area = Rect::new(
+            whole.x + (whole.width - width) / 2,
+            whole.y + (whole.height - height) / 2,
+            width,
+            height,
+        );
+        frame.render_widget(Clear, area);
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .title(" Saved visualization versions ")
+            .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
+        let inner = block.inner(area);
+        frame.render_widget(block, area);
+        let rows = usize::from(inner.height.saturating_sub(10));
+        let start = self.selected.saturating_sub(rows);
+        let mut lines = vec![
+            Line::raw("Camera, frame, representations, colours, groups and materials"),
+            Line::raw(""),
+        ];
+        if start == 0 {
+            lines.push(Line::styled(
+                format!(
+                    "{} + Save new version…",
+                    if self.selected == 0 { ">" } else { " " }
+                ),
+                Style::default().fg(Color::Cyan),
+            ));
+        }
+        for (i, path) in self
+            .files
+            .iter()
+            .enumerate()
+            .skip(start.saturating_sub(1))
+            .take(rows)
+        {
+            lines.push(Line::styled(
+                format!(
+                    "{} {}",
+                    if self.selected == i + 1 { ">" } else { " " },
+                    path.file_name().unwrap_or_default().to_string_lossy()
+                ),
+                Style::default().fg(if self.selected == i + 1 {
+                    Color::Cyan
+                } else {
+                    Color::White
+                }),
+            ));
+        }
+        lines.push(Line::raw(""));
+        if let Some(text) = &self.edit {
+            lines.push(Line::styled(
+                format!("Name / path: {text}_"),
+                Style::default().fg(Color::Cyan),
+            ));
+        }
+        lines.extend([
+            Line::raw(format!(
+                "r: file paths {}",
+                if self.relative_paths {
+                    "relative to the state file"
+                } else {
+                    "absolute"
+                }
+            )),
+            Line::raw("Enter: load exact view   a: apply settings to current files/frame"),
+            Line::raw("o: reopen saved files   n/s: save new   l: load path   Esc/U: close"),
+            Line::raw(""),
+            Line::raw(self.message.clone()),
+        ]);
+        frame.render_widget(Paragraph::new(lines), inner);
+    }
+}

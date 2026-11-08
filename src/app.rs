@@ -14,7 +14,7 @@ use crate::render::ribbon::{RibbonTriangle, generate_ribbon_mesh};
 pub const LARGE_STRUCTURE_THRESHOLD: usize = 5000;
 
 /// Visualization mode
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum VizMode {
     Backbone,
     Cartoon,
@@ -43,7 +43,7 @@ impl VizMode {
 }
 
 /// Rendering mode for the 3D viewport
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum RenderMode {
     /// Colored ASCII density characters, no Braille glyphs.
     Ascii,
@@ -163,8 +163,8 @@ pub struct App {
     /// Saved color scheme type to restore when leaving interface mode.
     /// When interface mode is active, we display Interface colors but
     /// preserve the user's chosen scheme so it can be restored on exit.
-    saved_color_scheme_type: ColorSchemeType,
-    residue_colors: ResidueColorOverrides,
+    pub(crate) saved_color_scheme_type: ColorSchemeType,
+    pub(crate) residue_colors: ResidueColorOverrides,
     /// Whether interface analysis has been computed. For large structures
     /// (> LARGE_STRUCTURE_THRESHOLD residues), computation starts on a
     /// background thread at startup and completes before the user needs it.

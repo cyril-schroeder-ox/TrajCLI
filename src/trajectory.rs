@@ -33,6 +33,10 @@ pub struct SelectionGroup {
     pub expression: String,
     pub count: usize,
     pub selected: usize,
+    #[serde(default)]
+    pub custom: bool,
+    #[serde(default)]
+    pub recompute: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -70,6 +74,12 @@ pub struct NearbyIon {
 
 #[derive(Debug, Deserialize)]
 pub struct Frame {
+    #[serde(default)]
+    pub reader_state: Option<serde_json::Value>,
+    #[serde(default)]
+    pub restored_state: bool,
+    #[serde(default)]
+    pub membership_update: bool,
     #[serde(skip)]
     pub topology: Option<Topology>,
     pub frame: usize,
@@ -374,8 +384,10 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 }
 
 enum FrameRequest {
+    Capture(usize, bool),
+    Restore(serde_json::Value, bool, usize, bool),
     Frame(usize, bool, Vec<[f32; 3]>),
-    Select(String, String, Option<String>, usize, bool),
+    Select(String, String, Option<String>, Option<bool>, usize, bool),
     Layers(Vec<crate::layers::Spec>, usize, bool),
 }
 
@@ -460,10 +472,23 @@ impl Trajectory {
             let (out_tx, out_rx) = mpsc::channel();
             std::thread::spawn(move || {
                 while let Ok(request) = rx.recv() {
-                    let selection =
-                        matches!(request, FrameRequest::Select(..) | FrameRequest::Layers(..));
+                    let selection = matches!(
+                        request,
+                        FrameRequest::Select(..)
+                            | FrameRequest::Layers(..)
+                            | FrameRequest::Restore(..)
+                            | FrameRequest::Capture(..)
+                    );
                     let response = (|| -> Result<Frame> {
                         let (message, positions) = match request {
+                            FrameRequest::Capture(frame, aligned) => (
+                                serde_json::json!({"capture_state":true,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
+                            FrameRequest::Restore(state, settings, frame, aligned) => (
+                                serde_json::json!({"restore_state":state,"settings":settings,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
                             FrameRequest::Frame(frame, aligned, positions) => (
                                 serde_json::json!({"frame":frame,"aligned":aligned}),
                                 positions,
@@ -472,8 +497,15 @@ impl Trajectory {
                                 serde_json::json!({"layers":layers,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
                             ),
-                            FrameRequest::Select(expression, mode, name, frame, aligned) => (
-                                serde_json::json!({"selection":expression,"mode":mode,"name":name,"frame":frame,"aligned":aligned}),
+                            FrameRequest::Select(
+                                expression,
+                                mode,
+                                name,
+                                recompute,
+                                frame,
+                                aligned,
+                            ) => (
+                                serde_json::json!({"selection":expression,"mode":mode,"name":name,"recompute":recompute,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
                             ),
                         };
@@ -556,7 +588,68 @@ impl Trajectory {
         self.busy || self.selecting
     }
 
-    pub fn select(&mut self, expression: String, mode: String, name: Option<String>) -> Result<()> {
+    pub fn capture_state(&mut self) -> Result<()> {
+        ensure!(
+            !self.is_busy(),
+            "Wait for the current frame/selection to finish"
+        );
+        self.playing = false;
+        self.requests
+            .send(FrameRequest::Capture(self.frame, self.aligned))?;
+        self.busy = true;
+        self.error = None;
+        Ok(())
+    }
+
+    pub fn restore_state(
+        &mut self,
+        state: serde_json::Value,
+        settings: bool,
+        frame: usize,
+        aligned: bool,
+    ) -> Result<()> {
+        ensure!(
+            !self.is_busy(),
+            "Wait for the current frame/selection to finish"
+        );
+        self.playing = false;
+        self.dirty = false;
+        self.error = None;
+        self.requests
+            .send(FrameRequest::Restore(state, settings, frame, aligned))?;
+        self.busy = true;
+        self.selecting = true;
+        Ok(())
+    }
+
+    /// Startup restore happens before the input loop exists.
+    pub fn restore_state_now(
+        &mut self,
+        state: serde_json::Value,
+        settings: bool,
+        frame: usize,
+        aligned: bool,
+    ) -> Result<Frame> {
+        self.restore_state(state, settings, frame, aligned)?;
+        let response = self.responses.recv().context("State reader stopped")?;
+        self.busy = false;
+        self.selecting = false;
+        let frame = response?;
+        self.frame = frame.frame;
+        self.target = frame.frame;
+        self.time_ps = frame.time_ps;
+        self.display_box = frame.display_box;
+        self.metrics = frame.metrics.clone();
+        Ok(frame)
+    }
+
+    pub fn select(
+        &mut self,
+        expression: String,
+        mode: String,
+        name: Option<String>,
+        recompute: Option<bool>,
+    ) -> Result<()> {
         ensure!(!self.selecting, "A selection is already loading");
         self.playing = false;
         self.dirty = false;
@@ -565,6 +658,7 @@ impl Trajectory {
             expression,
             mode,
             name,
+            recompute,
             self.frame,
             self.aligned,
         ))?;
@@ -636,6 +730,7 @@ impl Trajectory {
                     self.busy = self.selecting;
                     self.frame = frame.frame;
                     self.time_ps = frame.time_ps;
+                    self.display_box = frame.display_box;
                     self.metrics = frame.metrics.clone();
                     ready = Some(frame);
                 }
@@ -794,6 +889,9 @@ mod tests {
         let (mut protein, mapping) = top.protein().unwrap();
         assert_eq!(mapping, vec![1, 2, 0]);
         let frame = Frame {
+            reader_state: None,
+            restored_state: false,
+            membership_update: false,
             layer_masks: Vec::new(),
             topology: None,
             frame: 0,
@@ -818,6 +916,9 @@ mod tests {
     fn bad_frames_do_not_partially_update_scene() {
         let (mut protein, mapping) = topology().protein().unwrap();
         let mut frame = Frame {
+            reader_state: None,
+            restored_state: false,
+            membership_update: false,
             layer_masks: Vec::new(),
             topology: None,
             frame: 0,

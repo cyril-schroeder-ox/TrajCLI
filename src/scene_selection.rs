@@ -17,6 +17,7 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 type InitialScene = Result<(Trajectory, Protein)>;
 
 pub struct Controller {
+    pub initialization_error: Option<String>,
     menu: Option<Menu>,
     layer_menu: Option<crate::layer_menu::Menu>,
     pending_layers: Option<crate::layers::State>,
@@ -28,6 +29,7 @@ pub struct Controller {
 impl Controller {
     pub fn new(python: String, source: String, origin: [f64; 3]) -> Self {
         Self {
+            initialization_error: None,
             menu: None,
             layer_menu: None,
             pending_layers: None,
@@ -38,6 +40,7 @@ impl Controller {
         }
     }
     pub fn open(&mut self, trajectory: &mut Option<Trajectory>) {
+        self.initialization_error = None;
         if let Some(reader) = trajectory.as_mut() {
             reader.playing = false;
             let mut menu = Menu::new(reader.topology.catalog.clone(), reader.selecting);
@@ -91,6 +94,12 @@ impl Controller {
         }
         self.layer_menu = Some(menu);
     }
+    pub fn ensure_backend(&mut self, trajectory: &mut Option<Trajectory>) {
+        if trajectory.is_none() {
+            self.open(trajectory);
+            self.menu = None;
+        }
+    }
     pub fn poll(&mut self, trajectory: &mut Option<Trajectory>) -> bool {
         let result = self
             .initializing
@@ -120,6 +129,8 @@ impl Controller {
                     *trajectory = Some(reader);
                 }
                 Err(error) => {
+                    self.initialization_error =
+                        Some(format!("Selection engine needs MDAnalysis: {error:#}"));
                     if let Some(menu) = self.layer_menu.as_mut() {
                         menu.error = format!("Selection engine needs MDAnalysis: {error:#}");
                         menu.loading = false;
@@ -207,7 +218,12 @@ impl Controller {
         if let Some(request) = menu.handle(key)
             && let Some(reader) = trajectory.as_mut()
         {
-            match reader.select(request.expression, request.mode, request.name) {
+            match reader.select(
+                request.expression,
+                request.mode,
+                request.name,
+                request.recompute,
+            ) {
                 Ok(()) => menu.loading = true,
                 Err(error) => menu.error = error.to_string(),
             }
@@ -224,7 +240,8 @@ impl Controller {
         frame: &mut Frame,
     ) -> Result<()> {
         let topology_changed = frame.topology.is_some();
-        let preserve_view_flags = topology_changed && self.pending_layers.is_some();
+        let preserve_view_flags =
+            topology_changed && (self.pending_layers.is_some() || frame.membership_update);
         let saved_flags = (app.follow_center, app.show_ligands);
         if let Some(topology) = frame.topology.take() {
             let (mut protein, mapping) = topology.protein()?;

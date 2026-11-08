@@ -13,7 +13,7 @@ pub const MAX_RESIDUE_COLORS: usize = 256;
 ///
 /// Residues are identified by chain ID, sequence number, and insertion code.
 /// An omitted insertion code means the blank insertion code, not a wildcard.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ResidueColorSpec {
     pub chain_id: String,
     pub residue_number: i32,
@@ -67,7 +67,7 @@ impl FromStr for ResidueColorSpec {
 }
 
 /// A validated residue-color entry, normalized against the parsed structure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ResolvedResidueColor {
     pub chain_id: String,
     pub residue_number: i32,
@@ -77,7 +77,7 @@ pub struct ResolvedResidueColor {
 }
 
 /// Validated exact-residue color overrides with allocation-free render lookup.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ResidueColorOverrides {
     entries: Vec<ResolvedResidueColor>,
     by_chain: HashMap<String, HashMap<i32, HashMap<String, [u8; 3]>>>,

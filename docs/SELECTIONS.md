@@ -12,7 +12,8 @@ Enter/Space, or press `n`/`e` from anywhere in the menu.
 | Control | Action |
 | --- | --- |
 | Tab | Complete the expression to its unambiguous prefix |
-| Ctrl+N / Shift+Tab | Move between expression and optional name |
+| Ctrl+N / Shift+Tab / Down | Move through expression, optional name, recomputation |
+| Space / Left / Right | Toggle recomputation while that field is focused |
 | Ctrl+R | Choose replace / add / remove |
 | Enter | Create the group and apply the expression |
 | Escape | Cancel the form |
@@ -22,9 +23,19 @@ at the top of the list and remain available for this viewer session. Enter/Space
 toggles a listed group. Names are display labels; the expression still uses the
 selection language below. Reusing a name updates that group's expression.
 
+**Recompute each frame** defaults to **off**: the group keeps the atom identities
+matched when it was created, including when hidden and restored later. Switch it
+**on** for a distance/coordinate selection whose membership should follow each
+displayed frame. The list shows `Recompute: [off/on]` in a second column; `u` or
+Right toggles it for the selected custom group. Turning it off freezes the current
+membership. Selections use original atom indices and the current periodic cell;
+backward seeks re-evaluate the requested frame. Opted-in queries also update while
+their group is hidden, so restoring them uses current membership.
+
 Invalid expressions preserve the scene and group list. An empty result is allowed.
 Playback pauses while editing; press `p` afterward to resume. Distance expressions
-are evaluated against the current frame and periodic cell when applied/toggled.
+are evaluated against the current frame and periodic cell when created, and on
+each displayed frame only for custom groups with recomputation enabled.
 
 Examples (names are case sensitive and must exist in your topology):
 

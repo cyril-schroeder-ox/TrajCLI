@@ -95,7 +95,7 @@ pub struct Atom {
 }
 
 /// Secondary structure classification
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum SecondaryStructure {
     Helix,
     Sheet,

@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Projection {
     Orthographic,
     Perspective,
@@ -24,7 +24,7 @@ impl Projection {
 }
 
 /// 3D camera for viewing protein structures
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Camera {
     pub rot_x: f64,
     pub rot_y: f64,
@@ -41,6 +41,7 @@ pub struct Camera {
     rotation_directions: [f64; 3],
     pub projection: Projection,
     pub distance: f64,
+    #[serde(skip, default = "Instant::now")]
     last_tick: Instant,
 }
 

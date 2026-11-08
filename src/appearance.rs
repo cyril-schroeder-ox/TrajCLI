@@ -27,7 +27,7 @@ fn random_color() -> [u8; 3] {
     rgb
 }
 
-#[derive(Clone, Default, Debug)]
+#[derive(Clone, Default, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EntityColors {
     pub chains: Arc<BTreeMap<String, [u8; 3]>>,
     pub ligands: Arc<BTreeMap<String, [u8; 3]>>,
@@ -64,7 +64,7 @@ impl Target {
         }
     }
 }
-#[derive(Clone, Default)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Appearance {
     pub background: Option<[u8; 3]>,
     pub entities: EntityColors,

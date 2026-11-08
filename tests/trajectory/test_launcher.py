@@ -54,8 +54,18 @@ class LauncherTests(unittest.TestCase):
             plan = self.plan([str(top)])
             self.assertIsNone(plan["trajectory"])
             self.assertEqual(
-                plan["command"][plan["command"].index("--render") + 1], "ascii"
+                plan["command"][plan["command"].index("--render") + 1], "braille"
             )
+
+    def test_launcher_defaults_to_braille_and_preserves_explicit_renderers(self):
+        for local in (False, True):
+            command = self.plan(local=local)["command"]
+            self.assertEqual(launcher.option_value(command, "--render"), "braille")
+            for flags in (["--render", "ascii"], ["--render=blocks"], ["--hd"], ["--fullhd"]):
+                command = self.plan([str(self.xtc), *flags], local=local)["command"]
+                self.assertNotIn("braille", command)
+                for flag in flags:
+                    self.assertIn(flag, command)
 
     def test_explicit_topology_trajectory_pair(self):
         for suffix in (".tpr", ".pdb"):
@@ -66,6 +76,28 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(p["topology"], str(top))
                 self.assertEqual(p["trajectory"], str(self.xtc))
                 self.assertEqual(p["command"].count("--trajectory"), 1)
+
+    def test_saved_state_references_are_relative_to_state_file_not_working_directory(self):
+        import json
+        folder = self.root / "views"
+        folder.mkdir()
+        path = folder / "site.pvstate.json"
+        path.write_text(json.dumps(dict(version=1, source=dict(topology="../production.tpr", trajectory="../production.xtc"))))
+        p = self.plan(["--load-state", str(path)], local=True)
+        self.assertEqual(Path(p["topology"]).resolve(), self.tpr)
+        self.assertEqual(Path(p["trajectory"]).resolve(), self.xtc)
+        self.assertIn("--load-state", p["command"])
+        self.assertIn(str(path), p["command"])
+
+    def test_gzip_state_detected_by_contents_and_rejects_corrupt_stream(self):
+        import gzip, json
+        path = self.root / "state-without-extension"
+        data = json.dumps(dict(version=1, source=dict(topology=str(self.tpr), trajectory=str(self.xtc)))).encode()
+        path.write_bytes(gzip.compress(data))
+        self.assertEqual(self.plan(["--load-state", str(path)], local=True)["topology"], str(self.tpr))
+        path.write_bytes(gzip.compress(data)[:-5])
+        with self.assertRaises((EOFError, OSError)):
+            self.plan(["--load-state", str(path)], local=True)
 
     def test_directory_prefers_unique_matching_pair_over_processed_trajectories(self):
         (self.root / "processed.xtc").write_bytes(self.xtc.read_bytes())

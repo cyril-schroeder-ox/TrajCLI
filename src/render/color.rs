@@ -6,7 +6,7 @@ use crate::model::selection::ResidueColorOverrides;
 use ratatui::style::Color;
 
 /// Available color schemes
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum ColorSchemeType {
     Structure,
     Chain,
@@ -51,7 +51,7 @@ impl ColorSchemeType {
 }
 
 /// Color scheme for rendering
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ColorScheme {
     pub scheme_type: ColorSchemeType,
     total_residues: usize,

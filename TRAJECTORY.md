@@ -47,7 +47,8 @@ Use the full topology that generated the trajectory and check selection identiti
 
 ## Playback and camera
 
-Starts paused at frame zero. `--frame N` selects an initial zero-based frame.
+Starts paused at frame 1 in the header. Interactive seek uses 1-based frame numbers.
+The scripting option `--frame N` retains its zero-based index.
 The header shows the current (one-based) frame, simulation time in ns, speed
 0–10 and achieved FPS. `--speed 5` is the default. Speed 0 holds the frame;
 speed 10 removes deliberate pacing and uses the fastest available throughput.
@@ -66,7 +67,7 @@ The legacy `--fps` argument is accepted and mapped to the nearest speed level.
 | `b` / `n` (or `,` / `.`) | Previous / next frame |
 | PageUp / PageDown | Seek backward / forward 10 frames |
 | Home / End | First / last frame |
-| `t` then number, Enter (or `:`) | Seek to a zero-based frame; Esc cancels |
+| `t` then number, Enter (or `:`) | Seek to a 1-based frame (matching the header); Esc cancels |
 | `1` / `2` (or `<` / `>`) | Lower / raise playback speed (0–10) |
 | `3` / `4` | Halve / double frame stride |
 | `S` | Set exact frame stride |

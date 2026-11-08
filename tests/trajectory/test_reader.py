@@ -182,6 +182,104 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reader.selection_expression(expression)
 
+    def test_frozen_custom_group_is_not_requeried_on_frames_metadata_or_toggle(self):
+        r = self.open(selection="segid A", fit="segid A")
+        r.frame(0)
+        expression = "segid B and within 2 of (segid A)"
+        r, _ = r.reselect(expression, "add", 0, name="Nearby")
+        indices = r.custom_groups["Nearby"]["indices"].copy()
+        self.assertGreater(len(indices), 0)
+        def forbidden(*args):
+            raise AssertionError("Frozen group expression was recomputed")
+        r._query = forbidden
+        for target in (5, 15, 0):
+            r, frame, changed = r.update_frame(target)
+            self.assertFalse(changed)
+            group = next(g for g in r.metadata()["catalog"] if g["label"] == "Custom: Nearby")
+            self.assertFalse(group["recompute"])
+            self.assertEqual(group["count"], len(indices))
+            np.testing.assert_array_equal(r.custom_groups["Nearby"]["indices"], indices)
+        r, _ = r.reselect(expression, "toggle", 5, name="Nearby")
+        self.assertEqual([a["index"] for a in r.metadata()["atoms"]], list(self.a))
+
+    def test_recomputed_group_updates_cache_membership_and_backward_seeks(self):
+        expression = "segid B and within 2 of (segid A)"
+        original = reader.mda.Universe(self.top, self.xtc, to_guess=())
+        r = self.open(selection="segid A", fit="segid A")
+        reference_frame = np.array(r.frame(0)["positions"])
+        r, _ = r.reselect(expression, "add", 0, name="Nearby", recompute=True)
+        seen = set()
+        for target in (5, 10, 15, 0):
+            original.trajectory[target]
+            expected = original.select_atoms(reader.selection_expression(expression), periodic=True).indices
+            seen.add(tuple(expected))
+            r, frame, _ = r.update_frame(target)
+            np.testing.assert_array_equal(r.custom_groups["Nearby"]["indices"], expected)
+            self.assertEqual([a["index"] for a in r.metadata()["atoms"]], list(np.union1d(self.a, expected)))
+            if target == 0:
+                np.testing.assert_allclose(np.array(frame["positions"])[:4], reference_frame, atol=1e-5)
+        self.assertGreater(len(seen), 1)
+        r, _ = r.reselect(expression, "recompute", 0, name="Nearby", recompute=False)
+        frozen = r.custom_groups["Nearby"]["indices"].copy()
+        r, _, _ = r.update_frame(5)
+        np.testing.assert_array_equal(r.custom_groups["Nearby"]["indices"], frozen)
+        r, _ = r.reselect(expression, "recompute", 5, name="Nearby", recompute=True)
+        original.trajectory[5]
+        np.testing.assert_array_equal(r.custom_groups["Nearby"]["indices"], original.select_atoms(reader.selection_expression(expression), periodic=True).indices)
+
+    def test_saved_reader_roundtrip_preserves_frozen_and_live_groups_fit_and_layers(self):
+        r = self.open(selection="segid A", fit="segid A")
+        r.frame(0)
+        expression = "segid B and within 2 of (segid A)"
+        r, _ = r.reselect(expression, "add", 0, name="Frozen")
+        r, _ = r.reselect(expression, "add", 0, name="Live", recompute=True)
+        r, frame, _ = r.update_frame(5)
+        r, frame = r.set_layers([dict(id=1, expression="segid A"),dict(id=2, expression=expression)], 5)
+        import json
+        saved = json.loads(json.dumps(r.capture_state()))
+        original_indices = r.metadata()["atoms"]
+        fresh = self.open(selection="segid A", fit="segid A")
+        restored, result = fresh.restore_state(saved, aligned=True)
+        np.testing.assert_allclose(result["positions"], frame["positions"], atol=1e-5)
+        self.assertEqual(restored.metadata()["atoms"], original_indices)
+        self.assertEqual(restored.capture_state(), saved)
+        self.assertFalse(restored.custom_groups["Frozen"]["recompute"])
+        self.assertTrue(restored.custom_groups["Live"]["recompute"])
+        self.assertEqual(result["layer_masks"], frame["layer_masks"])
+        restored, backward, _ = restored.update_frame(0)
+        np.testing.assert_array_equal(restored.custom_groups["Frozen"]["indices"], saved["custom_groups"]["Frozen"]["indices"])
+        self.assertEqual(backward["frame"], 0)
+
+    def test_apply_settings_uses_current_frame_and_resolves_frozen_groups_again(self):
+        expression = "segid B and within 2 of (segid A)"
+        original = self.open(selection="segid A")
+        original.frame(0)
+        original, _ = original.reselect(expression, "add", 0, name="Frozen")
+        saved = original.capture_state()
+        self.assertGreater(len(saved["custom_groups"]["Frozen"]["indices"]), 0)
+        current = self.open(selection="segid A")
+        current.frame(5)
+        applied, frame = current.restore_state(saved, settings=True)
+        self.assertEqual(frame["frame"], 5)
+        expected = current._query(expression, 5)
+        np.testing.assert_array_equal(applied.custom_groups["Frozen"]["indices"], expected)
+        self.assertEqual([a["index"] for a in applied.metadata()["atoms"]], list(np.union1d(self.a, expected)))
+        saved["identity"] = "different topology"
+        with self.assertRaisesRegex(ValueError, "identities/order"):
+            current.restore_state(saved)
+        # Portable settings resolve expressions instead of trusting that identity.
+        applied, _ = current.restore_state(saved, settings=True)
+        self.assertEqual(applied.current, 5)
+
+    def test_saved_reader_rejects_bad_indices_without_replacing_current_scene(self):
+        r = self.open(selection="segid A")
+        before = np.array(r.frame(7)["positions"])
+        saved = r.capture_state()
+        saved["indices"] = [99999]
+        with self.assertRaisesRegex(ValueError, "index outside"):
+            r.restore_state(saved)
+        np.testing.assert_allclose(r.frame(7)["positions"], before, atol=1e-5)
+
     def test_named_groups_survive_expansion_and_use_periodic_expression_membership(
         self,
     ):

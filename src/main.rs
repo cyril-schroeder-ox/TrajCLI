@@ -24,6 +24,7 @@ mod settings;
 mod terminal_title;
 mod trajectory;
 mod ui;
+mod visualization_state;
 mod worker_diagnostics;
 
 use anyhow::Result;
@@ -57,6 +58,13 @@ macro_rules! log {
 #[derive(Parser)]
 #[command(name = "proteinview", version, about = "TUI protein structure viewer")]
 struct Cli {
+    /// Reopen a saved visualization, including referenced files (or restore onto FILE)
+    #[arg(long, alias = "state", conflicts_with = "apply_state")]
+    load_state: Option<PathBuf>,
+
+    /// Apply saved visualization settings to FILE/current trajectory; re-evaluate selections
+    #[arg(long, requires = "file")]
+    apply_state: Option<PathBuf>,
     /// Structure file; with --trajectory supply the full simulation topology (preferably TPR)
     file: Option<String>,
 
@@ -80,9 +88,13 @@ struct Cli {
     #[arg(long, default_value = "continuous", value_parser = ["continuous", "whole", "none"])]
     pbc: String,
 
-    /// Show the simulation cell (B toggles it; O fits the current scene)
-    #[arg(long = "box")]
+    /// Show the simulation cell (shown by default when present; B toggles it)
+    #[arg(long = "box", conflicts_with = "no_box")]
     show_box: bool,
+
+    /// Start with the simulation cell hidden
+    #[arg(long)]
+    no_box: bool,
 
     /// Optional frame-0 image anchor. Places other molecules near this selection ONCE
     #[arg(long)]
@@ -290,7 +302,32 @@ struct Cli {
 }
 
 fn main() -> Result<()> {
-    let cli = Cli::parse();
+    let mut cli = Cli::parse();
+    let loaded_state = cli
+        .load_state
+        .as_deref()
+        .or(cli.apply_state.as_deref())
+        .map(visualization_state::SavedState::read)
+        .transpose()?;
+    let applying_settings = cli.apply_state.is_some();
+    if let Some(saved) = &loaded_state {
+        anyhow::ensure!(
+            !cli.panel_server && cli.snapshot.is_none() && !cli.trajectory_info,
+            "Load states in the interactive viewer; H exports the restored view"
+        );
+        if cli.file.is_none() {
+            saved.source.check_files()?;
+            cli.file = Some(saved.source.topology.to_string_lossy().into_owned());
+            cli.trajectory = saved
+                .source
+                .trajectory
+                .as_ref()
+                .map(|p| p.to_string_lossy().into_owned());
+        }
+        if !applying_settings && let Some(p) = &saved.playback {
+            cli.frame = p.frame;
+        }
+    }
     anyhow::ensure!(
         cli.bond_scale.is_finite() && (0.1..=3.0).contains(&cli.bond_scale),
         "--bond-scale must be between 0.1 and 3.0"
@@ -405,6 +442,7 @@ fn main() -> Result<()> {
     let protein_result = if cli.trajectory.is_some()
         || lower.ends_with(".tpr")
         || cli.ions_cutoff.is_some()
+        || loaded_state.as_ref().is_some_and(|s| s.reader.is_some())
     {
         let static_tpr = cli.trajectory.is_none();
         let path = cli.trajectory.as_deref().unwrap_or("-");
@@ -524,7 +562,9 @@ fn main() -> Result<()> {
     log!(logfile, "connection type: {:?}", connection_type);
 
     // Determine render mode from CLI flags
-    let render_mode = if let Some(mode_str) = &cli.render_mode {
+    let render_mode = if let Some(saved) = &loaded_state {
+        saved.render_mode()
+    } else if let Some(mode_str) = &cli.render_mode {
         match mode_str.to_ascii_lowercase().as_str() {
             "ascii" => RenderMode::Ascii,
             "braille" => RenderMode::Braille,
@@ -542,8 +582,6 @@ fn main() -> Result<()> {
         RenderMode::FullHD
     } else if cli.hd {
         RenderMode::HalfBlock
-    } else if trajectory.is_some() {
-        RenderMode::Ascii
     } else {
         RenderMode::Braille
     };
@@ -669,7 +707,7 @@ fn main() -> Result<()> {
                     .as_ref()
                     .and_then(|r| r.display_box)
                     .or(raw_static_box),
-                show_box: cli.show_box,
+                show_box: !cli.no_box,
             },
         )?;
         eprintln!(
@@ -754,7 +792,7 @@ fn main() -> Result<()> {
     );
     app.render_options = render_options;
     app.full_detail = cli.detail == "full";
-    app.show_box = cli.show_box;
+    app.show_box = !cli.no_box && app.box_geometry.is_some();
 
     app.camera.projection = render::camera::Projection::from_name(&cli.projection);
     app.camera.distance = (app.protein.bounding_radius() * 3.0).max(10.0);
@@ -772,6 +810,45 @@ fn main() -> Result<()> {
         app.invalidate_trajectory_caches();
     }
 
+    let state_source = visualization_state::Source::new(&file_path, cli.trajectory.as_deref())?;
+    if let Some(saved) = &loaded_state {
+        if let Some(state) = &saved.reader {
+            let reader = trajectory.as_mut().expect("saved reader started above");
+            let p = saved.playback.as_ref().unwrap();
+            let target = if applying_settings {
+                reader.frame
+            } else {
+                p.frame
+            };
+            let aligned = if applying_settings {
+                reader.aligned
+            } else {
+                p.aligned
+            };
+            let mut frame =
+                reader.restore_state_now(state.clone(), applying_settings, target, aligned)?;
+            saved.apply_frame(
+                &mut app,
+                &mut material_library,
+                reader,
+                &mut frame,
+                applying_settings,
+            )?;
+            reader.recycle_positions(frame.positions);
+        } else {
+            saved.apply_native(
+                &mut app,
+                &mut material_library,
+                trajectory.as_mut(),
+                applying_settings,
+            )?;
+        }
+        saved.adapt_viewport(
+            &mut app,
+            ui::layout::screen(Rect::new(0, 0, term_cols, term_rows))[1],
+        );
+    }
+
     // Spawn dedicated input thread — decouples input from rendering so
     // quit always works even when HD rendering is slow
     let (input_rx, quit_flag) = event::spawn_input_thread();
@@ -784,6 +861,7 @@ fn main() -> Result<()> {
     let mut appearance_menu: Option<appearance::Menu> = None;
     let mut material_menu: Option<material_menu::Menu> = None;
     let mut settings_open = false;
+    let mut states = visualization_state::Manager::default();
     let mut downloads_requested = false;
     let mut selections =
         scene_selection::Controller::new(cli.python.clone(), file_path.clone(), native_origin);
@@ -801,7 +879,7 @@ fn main() -> Result<()> {
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let control_hints = format!(
-        "{}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:select {}:layers {}:materials {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
+        "{}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
         bindings.label("auto_rotate_x"),
         bindings.label("auto_rotate_y"),
         bindings.label("auto_rotate_z"),
@@ -813,6 +891,7 @@ fn main() -> Result<()> {
         bindings.label("selection"),
         bindings.label("layers"),
         bindings.label("materials"),
+        bindings.label("views"),
         bindings.label("screenshot"),
         bindings.label("record"),
         bindings.label("settings"),
@@ -827,10 +906,11 @@ fn main() -> Result<()> {
         bindings.label("quit")
     );
     let medium_hints = format!(
-        "{}:select {}:layers {}:materials {}:PNG {}:record {}:mouse {}:help {}:quit",
+        "{}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:mouse {}:help {}:quit",
         bindings.label("selection"),
         bindings.label("layers"),
         bindings.label("materials"),
+        bindings.label("views"),
         bindings.label("screenshot"),
         bindings.label("record"),
         bindings.label("mouse"),
@@ -863,6 +943,10 @@ fn main() -> Result<()> {
             recording_changed |= reader.poll_diagnostics();
         }
         recording_changed |= selections.poll(&mut trajectory);
+        if let Some(error) = selections.initialization_error.take() {
+            states.fail(error);
+        }
+        states.poll(&mut trajectory);
         if quit_after_recording && !recorder.busy() {
             app.should_quit = true;
         }
@@ -879,6 +963,7 @@ fn main() -> Result<()> {
                     if mouse_enabled
                         && !app.show_help
                         && !settings_open
+                        && !states.open
                         && material_menu.is_none()
                         && appearance_menu.is_none()
                         && !selections.is_open()
@@ -962,6 +1047,32 @@ fn main() -> Result<()> {
                         }
                         continue;
                     }
+                    if states.open {
+                        if key.code == KeyCode::Char('c')
+                            && key
+                                .modifiers
+                                .contains(crossterm::event::KeyModifiers::CONTROL)
+                        {
+                            app.should_quit = true;
+                            states.open = false;
+                            continue;
+                        }
+                        if let Some(action) = states.handle(key) {
+                            match states.execute(
+                                action,
+                                &mut app,
+                                &mut material_library,
+                                &mut trajectory,
+                                &state_source,
+                                last_viewport,
+                            ) {
+                                Ok(true) => selections.ensure_backend(&mut trajectory),
+                                Ok(false) => {}
+                                Err(error) => states.fail(error.to_string()),
+                            }
+                        }
+                        continue;
+                    }
                     if screenshot.handle(key, &app, last_viewport, &viewport_cache) {
                         continue;
                     }
@@ -1009,8 +1120,10 @@ fn main() -> Result<()> {
                                                 reader.stride = frame;
                                             }
                                             reader.playing = resume_after_stride;
+                                        } else if (1..=reader.topology.frames).contains(&frame) {
+                                            reader.seek(frame - 1);
                                         } else {
-                                            reader.seek(frame);
+                                            continue;
                                         }
                                     }
                                     seek_input = None;
@@ -1136,6 +1249,11 @@ fn main() -> Result<()> {
                         continue;
                     };
                     match key.code {
+                        KeyCode::Char('U') => {
+                            if let Err(error) = states.open(trajectory.as_mut()) {
+                                app.analysis_error = Some(error.to_string());
+                            }
+                        }
                         KeyCode::Char('q') => app.should_quit = true,
                         KeyCode::Char('c')
                             if key
@@ -1325,7 +1443,14 @@ fn main() -> Result<()> {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
                 let mut frame = frame;
-                if let Err(error) = selections.apply(&mut app, reader, &mut frame) {
+                let applied = states.on_frame(&mut app, &mut material_library, reader, &mut frame);
+                let result = match applied {
+                    Ok(true) => Ok(()),
+                    Ok(false) => selections.apply(&mut app, reader, &mut frame),
+                    Err(error) => Err(error),
+                };
+                if let Err(error) = result {
+                    states.fail(error.to_string());
                     reader.error = Some(error.to_string());
                     reader.playing = false;
                 }
@@ -1383,7 +1508,11 @@ fn main() -> Result<()> {
         if app.follow_center && (new_frame || had_input) {
             app.update_geometry_center();
         }
-        app.tick();
+        if !states.open && !states.busy() {
+            app.tick();
+        } else {
+            app.camera.reset_tick_timer();
+        }
 
         // Absorb newly computed colors before generating/caching the mesh.
         if (!app.show_help || recorder.active())
@@ -1488,9 +1617,12 @@ fn main() -> Result<()> {
             ui::statusbar::render_statusbar(frame, chunks[2], &app);
             if let Some(value) = &seek_input {
                 let prompt = if stride_input {
-                    "Show every N-th frame (N >= 1)"
+                    "Show every N-th frame (N >= 1)".to_string()
                 } else {
-                    "Go to frame (zero-based)"
+                    format!(
+                        "Go to frame (1-{})",
+                        trajectory.as_ref().map_or(1, |r| r.topology.frames)
+                    )
                 };
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(format!(
@@ -1544,6 +1676,7 @@ fn main() -> Result<()> {
                     mouse_enabled,
                 );
             }
+            states.render(frame);
             if let Some([r, g, b]) = app.appearance.background {
                 for cell in &mut frame.buffer_mut().content {
                     if cell.bg == ratatui::style::Color::Reset {
@@ -1608,6 +1741,16 @@ fn main() -> Result<()> {
     disable_raw_mode()?;
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;
+
+    if let Some(path) = states.reopen {
+        let status = std::process::Command::new(std::env::current_exe()?)
+            .arg("--load-state")
+            .arg(path)
+            .arg("--python")
+            .arg(&cli.python)
+            .status()?;
+        anyhow::ensure!(status.success(), "Reopen saved visualization failed");
+    }
 
     Ok(())
 }

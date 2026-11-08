@@ -44,8 +44,6 @@ class Session:
                 str(Path(topology).parent),
                 "--select",
                 "segid A",
-                "--render",
-                "braille",
             ],
             stdin=slave,
             stdout=slave,
@@ -120,6 +118,8 @@ def main():
             args.binary.resolve(), fixture.ReaderTests.top, fixture.ReaderTests.xtc
         )
         session.chrome()
+        assert "Braille" in "\n".join(session.screen.display)
+        assert "box:on" in "\n".join(session.screen.display)
         line = session.screen.display[0]
         start = line.index("PAUSE")
         end = line.index("stride 1") + len("stride 1")

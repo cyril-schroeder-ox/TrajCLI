@@ -11,7 +11,7 @@ use crate::render::ribbon::RibbonTriangle;
 use rayon::prelude::*;
 
 /// Visual-only atom/bond controls; topology and periodic analysis stay intact.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RenderOptions {
     pub hydrogens: bool,
     pub bond_scale: f64,

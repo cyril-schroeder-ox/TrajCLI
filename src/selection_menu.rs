@@ -13,11 +13,13 @@ pub struct Request {
     pub expression: String,
     pub mode: String,
     pub name: Option<String>,
+    pub recompute: Option<bool>,
 }
 struct Editor {
     expression: String,
     name: String,
-    naming: bool,
+    field: usize,
+    recompute: bool,
 }
 pub struct Menu {
     pub open: bool,
@@ -48,7 +50,8 @@ impl Menu {
         self.edit = Some(Editor {
             expression: String::new(),
             name: String::new(),
-            naming: false,
+            field: 0,
+            recompute: false,
         });
         self.mode = 0;
         self.error.clear();
@@ -60,24 +63,30 @@ impl Menu {
         }
         if let Some(edit) = &mut self.edit {
             let has_expression = !edit.expression.trim().is_empty();
-            let text = if edit.naming {
+            let text = if edit.field == 1 {
                 &mut edit.name
             } else {
                 &mut edit.expression
             };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Tab if !edit.naming => {
+                KeyCode::Tab if edit.field == 0 => {
                     crate::completion::complete(text, &self.completion_values)
                 }
-                KeyCode::BackTab | KeyCode::Tab => edit.naming = !edit.naming,
+                KeyCode::BackTab | KeyCode::Tab | KeyCode::Down => {
+                    edit.field = (edit.field + 1) % 3
+                }
+                KeyCode::Up => edit.field = (edit.field + 2) % 3,
                 KeyCode::Char('n') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    edit.naming = !edit.naming
+                    edit.field = (edit.field + 1) % 3
                 }
                 KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     self.mode = (self.mode + 1) % 3
                 }
-                KeyCode::Backspace => {
+                KeyCode::Char(' ') | KeyCode::Left | KeyCode::Right if edit.field == 2 => {
+                    edit.recompute = !edit.recompute;
+                }
+                KeyCode::Backspace if edit.field != 2 => {
                     text.pop();
                 }
                 KeyCode::Enter if !self.loading && has_expression => {
@@ -86,6 +95,7 @@ impl Menu {
                         mode: ["replace", "add", "remove"][self.mode].into(),
                         // Empty means use the expression itself as the group label.
                         name: Some(edit.name.trim().into()),
+                        recompute: Some(edit.recompute),
                     };
                     self.edit = None;
                     self.error.clear();
@@ -93,10 +103,11 @@ impl Menu {
                 }
                 KeyCode::Char(c)
                     if !c.is_control()
+                        && edit.field != 2
                         && !key.modifiers.intersects(
                             KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                         )
-                        && text.len() < if edit.naming { 256 } else { 65536 } =>
+                        && text.len() < if edit.field == 1 { 256 } else { 65536 } =>
                 {
                     text.push(c);
                 }
@@ -115,6 +126,24 @@ impl Menu {
             KeyCode::Home => self.selected = 0,
             KeyCode::End => self.selected = self.groups.len(),
             KeyCode::Char('n' | 'e') if !self.loading => self.create(),
+            KeyCode::Char('u') | KeyCode::Right if !self.loading => {
+                if let Some(group) = self.groups.get(self.selected.wrapping_sub(1))
+                    && group.custom
+                {
+                    return Some(Request {
+                        expression: group.expression.clone(),
+                        mode: "recompute".into(),
+                        name: Some(
+                            group
+                                .label
+                                .strip_prefix("Custom: ")
+                                .unwrap_or(&group.label)
+                                .into(),
+                        ),
+                        recompute: Some(!group.recompute),
+                    });
+                }
+            }
             KeyCode::Enter | KeyCode::Char(' ') if !self.loading => {
                 if self.selected == 0 {
                     self.create();
@@ -123,7 +152,14 @@ impl Menu {
                     return Some(Request {
                         expression: group.expression.clone(),
                         mode: "toggle".into(),
-                        name: None,
+                        name: group.custom.then(|| {
+                            group
+                                .label
+                                .strip_prefix("Custom: ")
+                                .unwrap_or(&group.label)
+                                .into()
+                        }),
+                        recompute: None,
                     });
                 }
             }
@@ -161,7 +197,7 @@ impl Menu {
         let parts = Layout::vertical([
             Constraint::Length(2),
             Constraint::Min(1),
-            Constraint::Length(if self.edit.is_some() { 14 } else { 9 }),
+            Constraint::Length(if self.edit.is_some() { 19 } else { 13 }),
         ])
         .split(inner);
         frame.render_widget(
@@ -200,14 +236,25 @@ impl Menu {
                 } else {
                     "-"
                 };
-                Line::styled(
+                let label = format!(
+                    "{} [{check}] {}  {}/{} atoms",
+                    if i + 1 == self.selected { ">" } else { " " },
+                    g.label,
+                    g.selected,
+                    g.count
+                );
+                let row = if g.custom {
+                    let column = usize::from(inner.width).saturating_sub(19);
+                    let label: String = label.chars().take(column).collect();
                     format!(
-                        "{} [{check}] {}  {}/{} atoms",
-                        if i + 1 == self.selected { ">" } else { " " },
-                        g.label,
-                        g.selected,
-                        g.count
-                    ),
+                        "{label:column$} Recompute: [{}]",
+                        if g.recompute { "on " } else { "off" }
+                    )
+                } else {
+                    label
+                };
+                Line::styled(
+                    row,
                     Style::default().fg(if i + 1 == self.selected {
                         Color::Cyan
                     } else {
@@ -233,32 +280,45 @@ impl Menu {
                 "{} expression (Ctrl+R changes operation)",
                 ["REPLACE", "ADD", "REMOVE"][self.mode]
             )));
+            footer.push(Line::raw(""));
             footer.push(Line::styled(
                 format!(
                     "Expression: {}{}",
                     tail(&edit.expression),
-                    if edit.naming { "" } else { "_" }
+                    if edit.field == 0 { "_" } else { "" }
                 ),
-                Style::default().fg(if edit.naming {
-                    Color::White
-                } else {
+                Style::default().fg(if edit.field == 0 {
                     Color::Cyan
+                } else {
+                    Color::White
                 }),
             ));
             footer.push(Line::styled(
                 format!(
                     "Name (optional): {}{}",
                     tail(&edit.name),
-                    if edit.naming { "_" } else { "" }
+                    if edit.field == 1 { "_" } else { "" }
                 ),
-                Style::default().fg(if edit.naming {
+                Style::default().fg(if edit.field == 1 {
                     Color::Cyan
                 } else {
                     Color::White
                 }),
             ));
+            footer.push(Line::styled(
+                format!(
+                    "Recompute each frame: [{}]",
+                    if edit.recompute { "on" } else { "off" }
+                ),
+                Style::default().fg(if edit.field == 2 {
+                    Color::Cyan
+                } else {
+                    Color::White
+                }),
+            ));
+            footer.push(Line::raw(""));
             footer.push(Line::raw(
-                "Tab: complete   Ctrl+N/Shift+Tab: expression/name   Enter: apply   Esc: cancel",
+                "Tab: complete   Ctrl+N/Shift+Tab: next field   Space: on/off   Enter: apply   Esc: cancel",
             ));
             footer.push(Line::raw(crate::completion::hint(
                 &edit.expression,
@@ -271,10 +331,15 @@ impl Menu {
             footer.push(Line::raw(
                 "Up/Down: choose   r: representation layer   Esc/G: close",
             ));
+            footer.push(Line::raw(
+                "u/Right: toggle Recompute for the selected custom group (default: off)",
+            ));
         }
+        footer.push(Line::raw(""));
         for line in crate::completion::REFERENCE {
             footer.push(Line::raw(*line));
         }
+        footer.push(Line::raw(""));
         footer.push(Line::raw(
             "Example: resname ZN2 or (water and within 5 of (protein))",
         ));
@@ -320,6 +385,7 @@ mod tests {
         let request = menu.handle(key(KeyCode::Enter)).unwrap();
         assert_eq!(request.name.as_deref(), Some("Zinc"));
         assert_eq!(request.expression, "resname ZN2");
+        assert_eq!(request.recompute, Some(false));
         menu.handle(key(KeyCode::Char('n')));
         for c in "protein or nucleic".chars() {
             menu.handle(key(KeyCode::Char(c)));
@@ -331,10 +397,25 @@ mod tests {
             expression: "resname ZN2".into(),
             count: 1,
             selected: 1,
+            custom: true,
+            recompute: false,
         });
         menu.handle(key(KeyCode::Down));
         let request = menu.handle(key(KeyCode::Enter)).unwrap();
         assert_eq!(request.mode, "toggle");
-        assert!(request.name.is_none());
+        assert_eq!(request.name.as_deref(), Some("Zinc"));
+        assert_eq!(request.recompute, None);
+        let request = menu.handle(key(KeyCode::Char('u'))).unwrap();
+        assert_eq!(request.mode, "recompute");
+        assert_eq!(request.recompute, Some(true));
+        menu.handle(key(KeyCode::Char('n')));
+        for c in "protein".chars() {
+            menu.handle(key(KeyCode::Char(c)));
+        }
+        menu.handle(key(KeyCode::Down));
+        menu.handle(key(KeyCode::Down));
+        menu.handle(key(KeyCode::Char(' ')));
+        let request = menu.handle(key(KeyCode::Enter)).unwrap();
+        assert_eq!(request.recompute, Some(true));
     }
 }

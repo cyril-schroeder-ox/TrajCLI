@@ -308,6 +308,8 @@ class Reader:
                 required = required | group
         self.catalog = self._catalog()
         self.custom_groups = {}
+        self.selection_steps = []
+        self.query_u = None
         self.layer_specs = []
         self.layer_static = {}
         self.completion_values = self._completion_values()
@@ -508,14 +510,14 @@ class Reader:
             )
         return atoms
 
-    def _validate_spatial_query(self, expression):
+    def _validate_spatial_query(self, expression, universe=None):
         """MD distance selections must never silently fall back to Cartesian."""
         spatial = re.search(
             r"\b(within|around|sphzone|sphlayer|cyzone|cylayer|point)\b", expression
         )
         if not spatial:
             return
-        ts = self.original_u.trajectory.ts
+        ts = (self.original_u if universe is None else universe).trajectory.ts
         dimensions = ts.dimensions
         if dimensions is None:
             if not self.config["static_scene"]:
@@ -673,7 +675,65 @@ class Reader:
             self.layer_specs, self.layer_static = old_specs, old_static
             raise
 
-    def reselect(self, expression, mode, target, aligned=True, name=None):
+    def _query(self, expression, target):
+        # Query raw coordinates independently of display unwrapping/alignment.
+        self._validate_spatial_query(expression)
+        if self.query_u is None:
+            self.query_u = mda.Universe(
+                self.config["topology"], self.config["trajectory"],
+                convert_units=True, to_guess=(),
+            )
+        self.query_u.trajectory[int(target)]
+        self._validate_spatial_query(expression, self.query_u)
+        return self.query_u.select_atoms(
+            selection_expression(expression), periodic=True
+        ).indices.copy()
+
+    def update_frame(self, target, aligned=True, arrays=False):
+        """Replay selection operations with only opted-in group memberships updated."""
+        groups = {name: dict(group) for name, group in self.custom_groups.items()}
+        changed = False
+        for group in groups.values():
+            if group["recompute"]:
+                indices = self._query(group["expression"], target)
+                changed |= not np.array_equal(indices, group["indices"])
+                group["indices"] = indices
+        if not changed:
+            return self, self.frame(target, aligned, arrays=arrays), False
+        indices = np.array([], dtype=np.intp)
+        for step in self.selection_steps:
+            matched = (groups[step["group"]]["indices"]
+                       if step.get("group") is not None else step["indices"])
+            indices = (matched if step["mode"] == "replace" else
+                       np.union1d(indices, matched) if step["mode"] == "add" else
+                       np.setdiff1d(indices, matched))
+        current = self.original_indices[self.selected.indices]
+        if not np.array_equal(indices, current):
+            text = self.selection_text
+            expression = "index " + " ".join(str(int(i)) for i in indices) if len(indices) else "not all"
+            candidate, frame = self.reselect(expression, "replace", target, aligned, _record=False)
+            candidate.selection_text = text
+        else:
+            candidate, frame = self, self.frame(target, aligned, arrays=arrays)
+        candidate.custom_groups = groups
+        return candidate, frame, True
+
+    def reselect(self, expression, mode, target, aligned=True, name=None,
+                 recompute=None, _record=True):
+        if recompute is not None and not isinstance(recompute, bool):
+            raise ValueError("Recompute must be on or off")
+        if mode == "recompute":
+            if name not in self.custom_groups or recompute is None:
+                raise ValueError("Choose a custom group to change recomputation")
+            previous = self.custom_groups
+            self.custom_groups = {key: dict(value) for key, value in previous.items()}
+            self.custom_groups[name]["recompute"] = recompute
+            try:
+                candidate, frame, _ = self.update_frame(target, aligned, arrays=True)
+                return candidate, frame
+            except Exception:
+                self.custom_groups = previous
+                raise
         if mode not in ("replace", "add", "remove", "toggle"):
             raise ValueError("Unknown selection mode")
         if len(expression) > 65536:
@@ -690,20 +750,10 @@ class Reader:
             name = name.strip() or expression.strip()
             if name not in self.custom_groups and len(self.custom_groups) >= 128:
                 raise ValueError("At most 128 custom groups per session")
-        # Queries always use original topology indices and the requested frame's
-        # periodic cell, including atoms omitted by the current coordinate cache.
         u = self.original_u
-        if u is not self.u:
-            u.trajectory[int(target)]
-        dimensions = u.trajectory.ts.dimensions
-        if self.pbc != "none" and (
-            dimensions is None or not np.isfinite(dimensions).all()
-        ):
-            raise ValueError("Periodic selections require a valid frame cell")
-        self._validate_spatial_query(expression)
-        matched = u.select_atoms(
-            selection_expression(expression), periodic=True
-        ).indices
+        existing = name is not None and name in self.custom_groups and mode == "toggle"
+        matched = (self.custom_groups[name]["indices"].copy() if existing
+                   else self._query(expression, target))
         current = self.original_indices[self.selected.indices]
         if mode == "toggle":
             mode = "remove" if np.isin(matched, current).all() else "add"
@@ -715,6 +765,15 @@ class Reader:
             else np.setdiff1d(current, matched)
         )
         indices = np.asarray(indices, dtype=np.intp)
+        groups = self.custom_groups.copy()
+        if name is not None and not existing:
+            groups[name] = dict(expression=expression, indices=matched.copy(),
+                                recompute=bool(recompute))
+        steps = self.selection_steps.copy() or [dict(mode="replace", group=None, indices=current.copy(), expression=self.selection_text)]
+        if _record:
+            if mode == "replace":
+                steps = []
+            steps.append(dict(mode=mode, group=name, indices=matched.copy(), expression=expression))
         lookup = {int(index): i for i, index in enumerate(self.original_indices)}
         if all(int(index) in lookup for index in indices):
             old = (
@@ -736,8 +795,9 @@ class Reader:
                 ):
                     self.ion_reference = self.selected
                 frame = self.frame(target, aligned, arrays=True)
-                if name is not None:
-                    self.custom_groups[name] = expression
+                if _record:
+                    self.custom_groups = groups
+                    self.selection_steps = steps
                 return self, frame
             except Exception:
                 (
@@ -761,10 +821,118 @@ class Reader:
         candidate.layer_specs = self.layer_specs.copy()
         candidate.layer_static = self.layer_static.copy()
         candidate.completion_values = self.completion_values
+        candidate.query_u = self.query_u
         frame = candidate.frame(target, aligned, arrays=True)
-        candidate.custom_groups = self.custom_groups.copy()
-        if name is not None:
-            candidate.custom_groups[name] = expression
+        candidate.custom_groups = groups if _record else self.custom_groups.copy()
+        candidate.selection_steps = steps if _record else self.selection_steps.copy()
+        return candidate, frame
+
+    def topology_identity(self):
+        """Identity/order gate; paths and display subsets are not identities."""
+        u = self.original_u
+        fields = [u.atoms.names.tolist(), u.atoms.resnames.tolist(),
+                  u.atoms.resids.tolist(), u.atoms.segids.tolist()]
+        for attribute in ("chainIDs", "molnums"):
+            try:
+                fields.append(getattr(u.atoms, attribute).tolist())
+            except (AttributeError, mda.exceptions.NoDataError):
+                fields.append(None)
+        try:
+            fields.append(u.bonds.indices.tolist())
+        except (AttributeError, mda.exceptions.NoDataError):
+            fields.append([])
+        return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
+
+    def capture_state(self):
+        return dict(
+            version=1, identity=self.topology_identity(), config=self.config.copy(),
+            frame=self.current, selection_text=self.selection_text,
+            indices=self.original_indices[self.selected.indices].tolist(),
+            origin=None if self.origin is None else self.origin.tolist(),
+            reference=None if self.reference is None else self.reference.tolist(),
+            custom_groups={name: dict(group, indices=group["indices"].tolist())
+                           for name, group in self.custom_groups.items()},
+            selection_steps=[dict(step, indices=step["indices"].tolist())
+                             for step in self.selection_steps],
+            layer_specs=self.layer_specs,
+            layer_static={str(key): value.tolist() for key, value in self.layer_static.items()},
+        )
+
+    def restore_state(self, state, settings=False, target=None, aligned=True):
+        """Construct a replacement before committing; state files contain data only."""
+        if state.get("version") != 1:
+            raise ValueError("Unsupported reader state version")
+        if not settings and state.get("identity") != self.topology_identity():
+            raise ValueError("Topology atom identities/order differ; use Apply settings to re-evaluate expressions")
+        target = int(self.current if settings else state["frame"]) if target is None else int(target)
+        if not 0 <= target < len(self.u.trajectory):
+            raise ValueError("Saved frame is outside this trajectory")
+        config = self.config.copy() if settings else dict(state["config"])
+        # Never follow a saved worker path when applying to an already loaded scene.
+        config["topology"] = self.config["topology"]
+        config["trajectory"] = self.config["trajectory"]
+        if set(config) != set(self.config):
+            raise ValueError("Invalid saved trajectory configuration")
+        def indices(value):
+            if not isinstance(value, list) or any(type(i) is not int or i < 0 or i >= self.original_count for i in value):
+                raise ValueError("Saved atom index outside topology")
+            result = np.asarray(value, dtype=np.intp)
+            if len(np.unique(result)) != len(result):
+                raise ValueError("Duplicate saved atom indices")
+            return result
+        groups = {}
+        if len(state["custom_groups"]) > 128 or len(state["selection_steps"]) > 16384:
+            raise ValueError("Saved selection state exceeds limits")
+        for name, group in state["custom_groups"].items():
+            expression = group["expression"]
+            if not isinstance(name, str) or len(name.encode()) > 256 or any(ord(c) < 32 for c in name):
+                raise ValueError("Invalid saved group name")
+            if not isinstance(expression, str) or not expression.strip() or len(expression) > 65536:
+                raise ValueError("Invalid saved group expression")
+            if type(group["recompute"]) is not bool:
+                raise ValueError("Invalid saved recompute flag")
+            groups[name] = dict(expression=expression, recompute=group["recompute"],
+                                indices=self._query(expression, target) if settings else indices(group["indices"]))
+        steps = []
+        for step in state["selection_steps"]:
+            if step["mode"] not in ("replace", "add", "remove"):
+                raise ValueError("Invalid saved selection operation")
+            group = step.get("group")
+            if group is not None and group not in groups:
+                raise ValueError("Unknown saved selection group")
+            expression = step.get("expression")
+            matched = (indices(step["indices"]) if not settings else
+                       groups[group]["indices"] if group is not None else self._query(expression, target))
+            steps.append(dict(mode=step["mode"], group=group, expression=expression, indices=matched))
+        selected = indices(state["indices"]) if not settings else np.array([], dtype=np.intp)
+        if settings:
+            if not steps:
+                selected = self._query(state["selection_text"], target)
+            for step in steps:
+                selected = (step["indices"] if step["mode"] == "replace" else
+                            np.union1d(selected, step["indices"]) if step["mode"] == "add" else
+                            np.setdiff1d(selected, step["indices"]))
+        selection = "index " + " ".join(str(int(i)) for i in selected) if len(selected) else "all"
+        origin = self.origin if settings else state["origin"]
+        reference = self.reference if settings else state["reference"]
+        origin = None if origin is None else np.asarray(origin, dtype=np.float64)
+        reference = None if reference is None else np.asarray(reference, dtype=np.float64)
+        if origin is not None and (origin.shape != (3,) or not np.isfinite(origin).all()):
+            raise ValueError("Invalid saved origin")
+        if reference is not None and (reference.ndim != 2 or reference.shape[1] != 3 or not np.isfinite(reference).all()):
+            raise ValueError("Invalid saved alignment reference")
+        candidate = Reader(selection=selection, origin=origin, reference=reference, **config)
+        if candidate.fit is not None and reference is not None and reference.shape != (len(candidate.fit), 3):
+            raise ValueError("Saved alignment reference does not match fit atoms")
+        if not len(selected):
+            candidate, _ = candidate.reselect("not all", "replace", target, aligned)
+        candidate.custom_groups = groups
+        candidate.selection_steps = steps
+        candidate.selection_text = state["selection_text"]
+        candidate, frame = candidate.set_layers(state["layer_specs"], target, aligned)
+        if not settings:
+            candidate.layer_static = {int(key): indices(value) for key, value in state["layer_static"].items()}
+            frame = candidate.frame(target, aligned, arrays=True)
         return candidate, frame
 
     def _selected_bonds(self):
@@ -777,19 +945,13 @@ class Reader:
                 if int(a) in positions and int(b) in positions]
 
     def metadata(self):
-        # The display/cache universe can be ahead of the full topology reader.
-        # Named spatial queries must use the same saved frame and periodic cell.
-        if self.custom_groups and self.original_u is not self.u:
-            self.original_u.trajectory[max(0, self.current)]
         custom = [
             (
                 f"Custom: {name}",
-                expression,
-                self.original_u.select_atoms(
-                    selection_expression(expression), periodic=True
-                ).indices,
+                group["expression"],
+                group["indices"],
             )
-            for name, expression in self.custom_groups.items()
+            for name, group in self.custom_groups.items()
         ]
         return dict(
             type="topology",
@@ -813,6 +975,8 @@ class Reader:
                 dict(
                     label=g[0],
                     expression=g[1],
+                    custom=g[0].startswith("Custom: "),
+                    recompute=self.custom_groups[g[0][8:]]["recompute"] if g[0].startswith("Custom: ") else False,
                     count=len(g[2]),
                     selected=int(
                         np.isin(
@@ -1089,7 +1253,16 @@ def serve(reader, binary=False):
     for line in sys.stdin:
         request = json.loads(line)
         try:
-            if "layers" in request:
+            if "capture_state" in request:
+                frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
+                frame["reader_state"] = reader.capture_state()
+            elif "restore_state" in request:
+                reader, frame = reader.restore_state(request["restore_state"], request.get("settings", False),
+                                                      request["frame"], request.get("aligned", True))
+                frame["restored_state"] = True
+                frame["membership_update"] = True
+                emit(reader.metadata())
+            elif "layers" in request:
                 reader, frame = reader.set_layers(request["layers"], request["frame"], request.get("aligned", True))
                 emit(reader.metadata())
             elif "selection" in request:
@@ -1099,13 +1272,17 @@ def serve(reader, binary=False):
                     request["frame"],
                     request.get("aligned", True),
                     request.get("name"),
+                    request.get("recompute"),
                 )
                 reader = updated
                 emit(reader.metadata())
             else:
-                frame = reader.frame(
+                reader, frame, changed = reader.update_frame(
                     request["frame"], request.get("aligned", True), arrays=binary
                 )
+                if changed:
+                    frame["membership_update"] = True
+                    emit(reader.metadata())
             if binary:
                 positions = np.ascontiguousarray(frame.pop("positions"), dtype="<f4")
                 frame.update(type="frame_binary", count=len(positions))

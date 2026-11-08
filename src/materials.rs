@@ -257,7 +257,7 @@ impl Library {
         library.validate()?;
         Ok(library)
     }
-    fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         ensure!(self.version == 1, "Unsupported material library version");
         ensure!(
             [self.helix_width, self.sheet_width]
