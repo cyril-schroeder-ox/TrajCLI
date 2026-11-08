@@ -260,6 +260,7 @@ impl Capture {
                 self.style = Some(menu.style);
             }
             KeyCode::Tab => menu.preset = (menu.preset + 1) % 3,
+            KeyCode::BackTab => menu.preset = (menu.preset + 2) % 3,
             KeyCode::Char('t') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                 menu.transparent = !menu.transparent
             }

@@ -117,12 +117,26 @@ impl Menu {
         }
         match key.code {
             KeyCode::Esc | KeyCode::Char('G') => self.open = false,
-            KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
-            KeyCode::Down | KeyCode::Char('j') => {
-                self.selected = (self.selected + 1).min(self.groups.len())
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.selected = crate::ui::cycle_selection(self.selected, self.groups.len() + 1, -1)
             }
-            KeyCode::PageUp => self.selected = self.selected.saturating_sub(10),
-            KeyCode::PageDown => self.selected = (self.selected + 10).min(self.groups.len()),
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.selected = crate::ui::cycle_selection(self.selected, self.groups.len() + 1, 1)
+            }
+            KeyCode::PageUp => {
+                self.selected = if self.selected == 0 {
+                    self.groups.len()
+                } else {
+                    self.selected.saturating_sub(10)
+                }
+            }
+            KeyCode::PageDown => {
+                self.selected = if self.selected == self.groups.len() {
+                    0
+                } else {
+                    (self.selected + 10).min(self.groups.len())
+                }
+            }
             KeyCode::Home => self.selected = 0,
             KeyCode::End => self.selected = self.groups.len(),
             KeyCode::Char('n' | 'e') if !self.loading => self.create(),
@@ -179,6 +193,22 @@ impl Menu {
     pub fn editing(&self) -> bool {
         self.edit.is_some()
     }
+    fn name_width(&self, available: usize) -> usize {
+        let names = self
+            .groups
+            .iter()
+            .map(|g| Line::raw(g.label.as_str()).width())
+            .max()
+            .unwrap_or(5)
+            .max(5);
+        let counts = self
+            .groups
+            .iter()
+            .map(|g| format!("{}/{} atoms", g.selected, g.count).len())
+            .max()
+            .unwrap_or(5);
+        names.min(available.saturating_sub(6 + 2 + 9 + 2 + counts))
+    }
     pub fn render(&self, frame: &mut Frame) {
         let whole = frame.area();
         let width = 110.min(whole.width);
@@ -195,11 +225,12 @@ impl Menu {
         let inner = block.inner(area);
         frame.render_widget(block, area);
         let parts = Layout::vertical([
-            Constraint::Length(2),
+            Constraint::Length(4),
             Constraint::Min(1),
             Constraint::Length(if self.edit.is_some() { 19 } else { 13 }),
         ])
         .split(inner);
+        let name_width = self.name_width(usize::from(inner.width));
         frame.render_widget(
             Paragraph::new(vec![
                 Line::raw("Original indices; distances use the current periodic cell."),
@@ -214,6 +245,11 @@ impl Menu {
                         Color::White
                     }),
                 ),
+                Line::raw(""),
+                Line::raw(format!(
+                    "      {}  Recompute  Atoms",
+                    fit_name("Group", name_width)
+                )),
             ]),
             parts[0],
         );
@@ -236,23 +272,20 @@ impl Menu {
                 } else {
                     "-"
                 };
-                let label = format!(
-                    "{} [{check}] {}  {}/{} atoms",
+                let row = format!(
+                    "{} [{check}] {}  {:^9}  {}/{} atoms",
                     if i + 1 == self.selected { ">" } else { " " },
-                    g.label,
+                    fit_name(&g.label, name_width),
+                    if !g.custom {
+                        "—"
+                    } else if g.recompute {
+                        "[x]"
+                    } else {
+                        "[ ]"
+                    },
                     g.selected,
                     g.count
                 );
-                let row = if g.custom {
-                    let column = usize::from(inner.width).saturating_sub(19);
-                    let label: String = label.chars().take(column).collect();
-                    format!(
-                        "{label:column$} Recompute: [{}]",
-                        if g.recompute { "on " } else { "off" }
-                    )
-                } else {
-                    label
-                };
                 Line::styled(
                     row,
                     Style::default().fg(if i + 1 == self.selected {
@@ -308,7 +341,7 @@ impl Menu {
             footer.push(Line::styled(
                 format!(
                     "Recompute each frame: [{}]",
-                    if edit.recompute { "on" } else { "off" }
+                    if edit.recompute { "x" } else { " " }
                 ),
                 Style::default().fg(if edit.field == 2 {
                     Color::Cyan
@@ -363,6 +396,21 @@ impl Menu {
         }
         frame.render_widget(Paragraph::new(footer), parts[2]);
     }
+}
+
+fn fit_name(name: &str, width: usize) -> String {
+    let mut text = name.to_string();
+    if Line::raw(text.as_str()).width() > width {
+        while Line::raw(text.as_str()).width() + 1 > width && !text.is_empty() {
+            text.pop();
+        }
+        if width > 0 {
+            text.push('…');
+        }
+    }
+    let padding = width.saturating_sub(Line::raw(text.as_str()).width());
+    text.push_str(&" ".repeat(padding));
+    text
 }
 
 #[cfg(test)]

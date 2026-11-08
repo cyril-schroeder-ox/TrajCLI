@@ -81,8 +81,10 @@ impl Menu {
             let direction = if key.code == KeyCode::Left { -1 } else { 1 };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Up | KeyCode::BackTab => edit.row = edit.row.saturating_sub(1),
-                KeyCode::Down => edit.row = (edit.row + 1).min(5),
+                KeyCode::Up | KeyCode::BackTab => {
+                    edit.row = crate::ui::cycle_selection(edit.row, 6, -1)
+                }
+                KeyCode::Down => edit.row = crate::ui::cycle_selection(edit.row, 6, 1),
                 KeyCode::Tab if edit.row == 1 => {
                     completion::complete(&mut edit.layer.expression, &self.values)
                 }
@@ -216,8 +218,14 @@ impl Menu {
         }
         match key.code {
             KeyCode::Esc | KeyCode::Char('T') => self.open = false,
-            KeyCode::Up => self.selected = self.selected.saturating_sub(1),
-            KeyCode::Down => self.selected = (self.selected + 1).min(self.state.items.len()),
+            KeyCode::Up => {
+                self.selected =
+                    crate::ui::cycle_selection(self.selected, self.state.items.len() + 1, -1)
+            }
+            KeyCode::Down => {
+                self.selected =
+                    crate::ui::cycle_selection(self.selected, self.state.items.len() + 1, 1)
+            }
             KeyCode::Char('n') => self.new_layer(String::new()),
             KeyCode::Char(' ') => {
                 let mut state = self.state.clone();

@@ -993,9 +993,23 @@ fn main() -> Result<()> {
                 event::AppEvent::Key(key) => {
                     log!(logfile, "key: {:?}", key.code);
                     if app.show_help {
+                        let size = terminal.size()?;
+                        let positions = bindings
+                            .help_groups(size.width)
+                            .len()
+                            .saturating_sub(usize::from(size.height.saturating_sub(3)))
+                            + 1;
                         match key.code {
-                            KeyCode::Up => help_scroll = help_scroll.saturating_sub(1),
-                            KeyCode::Down => help_scroll = help_scroll.saturating_add(1),
+                            KeyCode::Up => {
+                                help_scroll =
+                                    ui::cycle_selection(usize::from(help_scroll), positions, -1)
+                                        as u16
+                            }
+                            KeyCode::Down => {
+                                help_scroll =
+                                    ui::cycle_selection(usize::from(help_scroll), positions, 1)
+                                        as u16
+                            }
                             KeyCode::PageUp => help_scroll = help_scroll.saturating_sub(10),
                             KeyCode::PageDown => help_scroll = help_scroll.saturating_add(10),
                             KeyCode::Home => help_scroll = 0,

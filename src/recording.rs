@@ -301,6 +301,7 @@ impl Recorder {
             match key.code {
                 KeyCode::Esc | KeyCode::Char('V') => self.state = State::Idle,
                 KeyCode::Tab
+                | KeyCode::BackTab
                 | KeyCode::Left
                 | KeyCode::Right
                 | KeyCode::Up

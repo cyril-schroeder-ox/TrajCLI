@@ -26,7 +26,7 @@ selection language below. Reusing a name updates that group's expression.
 **Recompute each frame** defaults to **off**: the group keeps the atom identities
 matched when it was created, including when hidden and restored later. Switch it
 **on** for a distance/coordinate selection whose membership should follow each
-displayed frame. The list shows `Recompute: [off/on]` in a second column; `u` or
+displayed frame. The aligned **Recompute** column shows `[ ]` for fixed custom groups and `[x]` for live groups (a dash for built-in groups); `u` or
 Right toggles it for the selected custom group. Turning it off freezes the current
 membership. Selections use original atom indices and the current periodic cell;
 backward seeks re-evaluate the requested frame. Opted-in queries also update while
@@ -115,3 +115,5 @@ heuristics; PBC-correct distances do not add angular or protonation validation.
 [Selection reference, completion and representation layers](LAYERS.md) cover
 atom/residue number aliases and per-group styles. Highlight a group and press
 `r` to create a representation layer from it.
+
+Menu lists wrap in both directions with Up/Down (and j/k where supported).

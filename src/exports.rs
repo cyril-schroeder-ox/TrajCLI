@@ -63,7 +63,12 @@ impl ReplacePrompt {
             KeyCode::Char('y' | 'Y') => Some(true),
             KeyCode::Char('n' | 'N') | KeyCode::Esc => Some(false),
             KeyCode::Enter => Some(self.yes),
-            KeyCode::Tab | KeyCode::Left | KeyCode::Right => {
+            KeyCode::Tab
+            | KeyCode::BackTab
+            | KeyCode::Left
+            | KeyCode::Right
+            | KeyCode::Up
+            | KeyCode::Down => {
                 self.yes = !self.yes;
                 None
             }

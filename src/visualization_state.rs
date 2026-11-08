@@ -745,8 +745,12 @@ impl Manager {
         }
         match key.code {
             KeyCode::Esc | KeyCode::Char('U') => self.open = false,
-            KeyCode::Up => self.selected = self.selected.saturating_sub(1),
-            KeyCode::Down => self.selected = (self.selected + 1).min(self.files.len()),
+            KeyCode::Up => {
+                self.selected = crate::ui::cycle_selection(self.selected, self.files.len() + 1, -1)
+            }
+            KeyCode::Down => {
+                self.selected = crate::ui::cycle_selection(self.selected, self.files.len() + 1, 1)
+            }
             KeyCode::Char('r') => self.relative_paths = !self.relative_paths,
             KeyCode::Char('n' | 's') => {
                 self.edit_action = 0;

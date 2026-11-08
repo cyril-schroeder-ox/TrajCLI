@@ -170,8 +170,12 @@ impl Menu {
                     self.row = self.row.min(parameters(self.target).len());
                     self.message.clear();
                 }
-                KeyCode::Up => self.row = self.row.saturating_sub(1),
-                KeyCode::Down => self.row = (self.row + 1).min(params.len()),
+                KeyCode::Up => {
+                    self.row = crate::ui::cycle_selection(self.row, params.len() + 1, -1)
+                }
+                KeyCode::Down => {
+                    self.row = crate::ui::cycle_selection(self.row, params.len() + 1, 1)
+                }
                 KeyCode::Left | KeyCode::Right => {
                     let direction = if key.code == KeyCode::Left { -1.0 } else { 1.0 };
                     if self.row == 0 {

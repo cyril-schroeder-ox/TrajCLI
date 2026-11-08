@@ -1,0 +1,93 @@
+"""PTY checks for menu wrapping and aligned recomputation checkboxes."""
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+UP, DOWN, ESC = '\x1b[A', '\x1b[B', '\x1b'
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--binary', required=True, type=Path)
+    args = parser.parse_args()
+    fixture = module('fixture', ROOT/'tests/trajectory/test_reader.py')
+    tui = module('tui', ROOT/'scripts/check_tui.py')
+    fixture.ReaderTests.setUpClass()
+    folder = fixture.ReaderTests.root
+    session = None
+    previous = Path.cwd()
+    os.chdir(folder)
+    try:
+        session = tui.Session(args.binary.resolve(), fixture.ReaderTests.top, fixture.ReaderTests.xtc)
+        session.resize(207,54)
+        session.pump(0.3)
+        def selected():
+            rows = [line[line.index('> '):].strip(' │') for line in session.screen.display if '> ' in line and '→' not in line]
+            assert len(rows)==1, rows
+            return rows[0]
+        def wraps():
+            first=selected(); seen=[first]
+            for _ in range(200):
+                session.send(DOWN)
+                row=selected()
+                if row==first:break
+                assert row not in seen, (first,row,seen)
+                seen.append(row)
+            else:raise AssertionError('Menu never wrapped')
+            session.send(UP);assert selected()==seen[-1]
+            session.send(DOWN);assert selected()==first
+            return len(seen)
+        session.send('G');session.wait('Recompute')
+        counts={'selections':wraps()}
+        assert counts['selections']>2
+        for name in ('Short','A much longer custom group name'):
+            session.send('eprotein\x0e'+name+'\r');session.wait('Custom: '+name)
+        def group_row(name):
+            return next(line for line in session.screen.display if 'Custom: '+name in line)
+        short=group_row('Short');long=group_row('A much longer custom group name')
+        header=next(line for line in session.screen.display if 'Recompute  Atoms' in line)
+        column=header.index('Recompute')+3
+        assert short[column:column+3]==long[column:column+3]=='[ ]', (header,short,long)
+        session.send('\x1b[H'+DOWN+DOWN);session.wait('> [x] Custom: A much longer custom group name')
+        session.send('u');session.pump(0.4)
+        assert group_row('A much longer custom group name')[column:column+3]=='[x]'
+        session.send('u');session.pump(0.4)
+        assert group_row('A much longer custom group name')[column:column+3]=='[ ]'
+        session.resize(80,36);session.pump(0.3)
+        narrow='\n'.join(session.screen.display)
+        assert 'Recompute' in narrow and '[ ]' in narrow
+        session.resize(207,54);session.pump(0.3)
+        session.send(ESC);session.send('T');session.wait('Representation layers')
+        assert wraps()==1 # only the base row
+        session.send('nprotein');session.wait('> Expression: protein')
+        # Six editor fields: move to the first, then wrap both ways.
+        session.send(UP);assert wraps()==6
+        session.send('\r');session.wait('Sidechains + CA')
+        counts['layers']=wraps();assert counts['layers']==2
+        session.send(ESC);session.send('E');session.wait('Colours - live preview')
+        counts['colours']=wraps();assert counts['colours']>2
+        session.send(ESC);session.send('K');session.wait('Rendering: materials and geometry')
+        for _ in range(4):
+            assert wraps()>=6
+            session.send('\t')
+        counts['materials']='all four targets'
+        session.send(ESC);session.send('U');session.wait('Saved visualization versions')
+        assert wraps()==1
+        for name in ('First','Second'):
+            session.send('n'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
+        counts['views']=wraps();assert counts['views']==3
+        print(json.dumps({'status':'passed','menus':counts,'recompute':'aligned, off/on/off, narrow terminal'}))
+    finally:
+        if session is not None:session.close()
+        os.chdir(previous)
+        fixture.ReaderTests.tearDownClass()
+
+if __name__=='__main__':main()

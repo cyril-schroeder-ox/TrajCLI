@@ -247,9 +247,12 @@ impl Menu {
         } else {
             match key.code {
                 KeyCode::Esc | KeyCode::Char('E') | KeyCode::Char('q') => self.open = false,
-                KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.selected =
+                        crate::ui::cycle_selection(self.selected, self.targets.len(), -1)
+                }
                 KeyCode::Down | KeyCode::Char('j') => {
-                    self.selected = (self.selected + 1).min(self.targets.len() - 1)
+                    self.selected = crate::ui::cycle_selection(self.selected, self.targets.len(), 1)
                 }
                 KeyCode::Enter => {
                     let text = hex(self.color(app, target).unwrap_or([16, 24, 32]))[1..].to_owned();
