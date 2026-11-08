@@ -50,8 +50,8 @@ def main():
                 assert row not in seen, (first,row,seen)
                 seen.append(row)
             else:raise AssertionError('Menu never wrapped')
-            session.send(UP);assert selected()==seen[-1]
-            session.send(DOWN);assert selected()==first
+            session.send(UP);session.wait(seen[-1]);assert selected()==seen[-1], (first,selected(),seen)
+            session.send(DOWN);session.wait(first);assert selected()==first, (first,selected(),seen)
             return len(seen)
         session.send('G');session.wait('Recompute')
         counts={'selections':wraps()}
@@ -83,10 +83,14 @@ def main():
         session.send('nprotein');session.wait('> Expression: protein')
         lines=session.screen.display
         def row_of(text):return next(i for i,line in enumerate(lines) if text in line)
-        assert lines[row_of('> Expression: protein')+1][-107:-1].strip()==''
+        assert 'Name (optional):' in lines[row_of('> Expression: protein')+1]
+        assert lines[row_of('> Expression: protein')+2][-107:-1].strip()==''
         assert lines[row_of('Tab: complete expression')+1][-107:-1].strip()==''
-        # Six editor fields: move to the first, then wrap both ways.
-        session.send(UP);assert wraps()==6
+        # Start on Expression, then move down through Name to Representation.
+        session.send(DOWN+'Layer name'+DOWN);session.wait('> Representation:')
+        session.send(UP);session.wait('> Name (optional): Layer name')
+        session.send(UP);session.wait('> Expression: protein')
+        assert wraps()==6
         session.send(UP);session.wait('> Colour: element')
         session.send('\x1b[C');session.wait('> Colour: inherit')
         session.send('\x1b[C');session.wait('> Colour: hex #FFFFFF')

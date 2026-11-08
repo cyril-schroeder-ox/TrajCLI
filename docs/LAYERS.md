@@ -122,3 +122,5 @@ use finer surface geometry; text rendering uses spatial dithering for opacity.
 On the Colour row, Left/Right cycles element → inherit → hex (and back).
 Hex mode shows a live colour swatch; type six hex digits to replace the value.
 Switching modes retains the last hex colour.
+
+Layer editors start on Expression, with Name immediately underneath, followed by representation and appearance settings.

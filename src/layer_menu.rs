@@ -66,7 +66,7 @@ impl Menu {
                 element_colours: true,
                 visible: true,
             },
-            row: 1,
+            row: 0,
             colour: "element".into(),
             opacity: "1".into(),
             hex_colour: "FFFFFF".into(),
@@ -89,7 +89,7 @@ impl Menu {
                     edit.row = crate::ui::cycle_selection(edit.row, 6, -1)
                 }
                 KeyCode::Down => edit.row = crate::ui::cycle_selection(edit.row, 6, 1),
-                KeyCode::Tab if edit.row == 1 => {
+                KeyCode::Tab if edit.row == 0 => {
                     completion::complete(&mut edit.layer.expression, &self.values)
                 }
                 KeyCode::Tab => edit.row = (edit.row + 1) % 6,
@@ -192,8 +192,8 @@ impl Menu {
                 }
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     match edit.row {
-                        0 => edit.layer.name.clear(),
-                        1 => edit.layer.expression.clear(),
+                        1 => edit.layer.name.clear(),
+                        0 => edit.layer.expression.clear(),
                         4 => edit.opacity.clear(),
                         5 => {
                             edit.colour.clear();
@@ -204,10 +204,10 @@ impl Menu {
                 }
                 KeyCode::Backspace => match edit.row {
                     0 => {
-                        edit.layer.name.pop();
+                        edit.layer.expression.pop();
                     }
                     1 => {
-                        edit.layer.expression.pop();
+                        edit.layer.name.pop();
                     }
                     4 => {
                         edit.opacity.pop();
@@ -233,8 +233,8 @@ impl Menu {
                         edit.replace_colour = false;
                     }
                     let target = match edit.row {
-                        0 => Some(&mut edit.layer.name),
-                        1 => Some(&mut edit.layer.expression),
+                        1 => Some(&mut edit.layer.name),
+                        0 => Some(&mut edit.layer.expression),
                         4 => Some(&mut edit.opacity),
                         5 => Some(&mut edit.colour),
                         _ => None,
@@ -302,7 +302,7 @@ impl Menu {
                         replace_colour: false,
                         opacity: layer.material.opacity.to_string(),
                         layer,
-                        row: 2,
+                        row: 0,
                     });
                 }
             }
@@ -327,7 +327,7 @@ impl Menu {
                     replace_colour: false,
                     opacity: layer.material.opacity.to_string(),
                     layer,
-                    row: 1,
+                    row: 0,
                 });
             }
             _ => {}
@@ -356,8 +356,8 @@ impl Menu {
                 .map(|(n, _)| n.as_str())
                 .unwrap_or("Custom / opacity override");
             let fields = [
-                format!("Name (optional): {}", edit.layer.name),
                 format!("Expression: {}", edit.layer.expression),
+                format!("Name (optional): {}", edit.layer.name),
                 format!("Representation: {}", edit.layer.style.label()),
                 format!("Material preset: {material}"),
                 format!("Opacity: {}", edit.opacity),
