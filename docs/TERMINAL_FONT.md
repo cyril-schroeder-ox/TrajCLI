@@ -15,8 +15,8 @@ and rendering stay on the HPC. No new SSH connection or per-run wrapper is neede
 From a Git checkout **on the computer displaying the terminal**, outside SSH:
 
 ```sh
-git clone https://github.com/cyril-schroeder-ox/ProteinView-MD.git
-cd ProteinView-MD
+git clone https://github.com/cyril-schroeder-ox/ProteinView-light.git
+cd ProteinView-light
 python3 scripts/install.py --terminal-only
 ```
 

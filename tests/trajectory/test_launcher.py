@@ -2,10 +2,10 @@ import contextlib
 import importlib.machinery
 import importlib.util
 import io
-from pathlib import Path
 import struct
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 path = Path(__file__).resolve().parents[2] / "scripts/proteinview-md"
@@ -102,6 +102,38 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(p["mode"], "existing-allocation-step")
         self.assertIn("--jobid=123", p["command"])
         self.assertFalse(any(x.startswith("--partition") for x in p["command"]))
+
+    def test_local_bypasses_scheduler_and_respects_existing_cpu_limit(self):
+        p = self.plan(
+            env={"SLURM_JOB_ID": "123", "SLURM_CPUS_PER_TASK": "1"},
+            local=True,
+            cpus="4",
+        )
+        self.assertEqual(p["mode"], "local")
+        self.assertNotIn("srun", p["command"])
+        self.assertEqual(p["command"][-2:], ["--threads", "1"])
+
+    def test_local_respects_cpu_affinity(self):
+        with patch.object(
+            launcher.os, "sched_getaffinity", return_value={0}, create=True
+        ):
+            p = self.plan(local=True, cpus="4")
+        self.assertEqual(p["cpus"], 1)
+        self.assertNotIn("srun", p["command"])
+
+    def test_local_execution_does_not_query_or_start_scheduler(self):
+        with (
+            patch.object(launcher.os, "environ", {}),
+            patch.object(launcher.shutil, "which", return_value="/usr/bin/srun"),
+            patch.object(launcher.os, "execvp") as execute,
+            patch.object(launcher.subprocess, "run") as scheduler,
+        ):
+            launcher.main([str(self.xtc), "--local"])
+        scheduler.assert_not_called()
+        self.assertEqual(
+            execute.call_args.args[0], str(path.parent.parent / "bin/proteinview")
+        )
+        self.assertNotIn("srun", execute.call_args.args[1])
 
     def test_explicit_resources_and_selection_remain_argument_arrays(self):
         p = self.plan(

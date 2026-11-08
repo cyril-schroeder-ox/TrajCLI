@@ -1,6 +1,6 @@
 # Gallery provenance
 
-These images were newly generated with ProteinView MD. No screenshot or video
+These images were newly generated with ProteinView-light. No screenshot or video
 was copied from the original repository. The molecular structures are public
 example inputs inherited from that repository.
 

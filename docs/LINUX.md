@@ -19,8 +19,8 @@ On Ubuntu/Debian the system prerequisites are `build-essential`, `python3`,
 input (PDB with XTC is also supported when the topology and PBC settings allow it).
 
 ```sh
-git clone https://github.com/cyril-schroeder-ox/ProteinView-MD.git
-cd ProteinView-MD
+git clone https://github.com/cyril-schroeder-ox/ProteinView-light.git
+cd ProteinView-light
 python3 scripts/install.py --with-trajectories --with-video
 # Open a new terminal after installation.
 pv structure.pdb
@@ -40,7 +40,21 @@ is needed by hand. Custom prefixes and paths with spaces are supported.
 
 A normal Linux workstation runs locally. On a Slurm cluster the launcher can
 request a CPU allocation or reuse an existing allocation. `--local` explicitly
-bypasses the scheduler; use it only where running locally is permitted.
+bypasses the scheduler and runs in the current terminal session, including over
+SSH. It requires no Slurm installation and creates no job:
+
+```sh
+pv topology.tpr trajectory.xtc --local
+pv topology.tpr trajectory.xtc --local --cpus 2
+pv structure.pdb --local
+```
+
+CPU affinity and existing Slurm CPU limits still bound the render thread count.
+The default is two render threads (four for large trajectories); `--cpus N`
+changes it. The trajectory decoder uses a separate process. Direct mode consumes
+the session's available memory; it does not reserve resources. Use it where local
+execution is permitted by your HPC, such as a compute node or existing allocation.
+The viewer needs neither a GPU nor a graphical desktop.
 
 ## Controls and recording
 

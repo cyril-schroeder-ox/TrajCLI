@@ -1,4 +1,4 @@
-# ProteinView MD
+# ProteinView-light
 
 Explore molecular structures and GROMACS trajectories in your terminal.
 Run directly on the HPC over SSH, with the data staying where it is.
@@ -11,8 +11,8 @@ Requires [Rust/Cargo](https://rust-lang.org/tools/install/) 1.88+ and Python 3.
 For trajectories, Python 3.12 is the tested configuration; TPR input also needs GROMACS.
 
 ```sh
-git clone https://github.com/cyril-schroeder-ox/ProteinView-MD.git
-cd ProteinView-MD
+git clone https://github.com/cyril-schroeder-ox/ProteinView-light.git
+cd ProteinView-light
 python3 scripts/install.py --with-trajectories
 ```
 
@@ -27,8 +27,17 @@ pv topology.tpr trajectory.xtc
 pv topology.tpr trajectory.xtc --speed 8 --stride 4
 ```
 
-On Slurm, the launcher requests a CPU allocation or reuses your current one.
-See [installation and optional video support](docs/LINUX.md).
+To run directly in the current terminal session, without submitting a Slurm job:
+
+```sh
+pv topology.tpr trajectory.xtc --local
+pv structure.pdb --local
+```
+
+`--cpus N` sets the render thread count; local execution respects CPU affinity
+and any existing Slurm CPU limit. Without `--local`, the launcher requests a CPU
+allocation on Slurm or reuses your current one. Use direct mode where local
+execution is permitted by your HPC. See [installation and optional video support](docs/LINUX.md).
 
 ## Playback and periodic boundaries
 
@@ -159,6 +168,6 @@ binding affinities. See the linked documentation for scientific limits.
 ## Credits and licence
 
 Based on [ProteinView](https://github.com/001TMF/ProteinView) by Tristan Farmer.
-Upstream history and the [MIT licence](LICENSE) are preserved. ProteinView MD adds
+Upstream history and the [MIT licence](LICENSE) are preserved. ProteinView-light adds
 GROMACS trajectory playback, PBC-aware selections/analysis, recording and terminal
 appearance tools. The geometric font is constructed from original project shapes.

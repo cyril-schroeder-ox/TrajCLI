@@ -5,7 +5,7 @@ Checked on 8 November 2026 against upstream `master`, commit
 That is also this adaptation's upstream foundation. The original static-viewer
 features remain in the source; this project adds an MD reader and terminal controls.
 
-| Feature | ProteinView MD |
+| Feature | ProteinView-light |
 |---|---|
 | Cartoon, backbone, wireframe | Retained; `v` cycles, or `--mode cartoon/backbone/wireframe` |
 | DNA/RNA and base-type colours | Retained; use a selection containing `nucleic`; structure colouring shows base types |

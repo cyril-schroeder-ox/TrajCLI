@@ -1,4 +1,4 @@
-# ProteinView MD — general terminal trajectory viewer
+# ProteinView-light — general terminal trajectory viewer
 
 Adapted from ProteinView 0.3.0, reviewed commit `9b9a0790bc78f1d2a7c0923905049d27c67c05e2`.
 This is a general molecular trajectory viewer, not a two-protein-specific application.

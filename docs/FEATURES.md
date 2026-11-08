@@ -1,6 +1,6 @@
 # Feature gallery and controls
 
-All images below come from ProteinView MD and the bundled example structures.
+All images below come from ProteinView-light and the bundled example structures.
 Text captures decode real terminal output using the recorder's geometric
 glyphs, with system-font fallback for UI symbols. They are not screenshots of a
 specific desktop terminal.
