@@ -45,7 +45,7 @@ pub fn export_image(
     }
     image
 }
-struct Scene {
+pub(crate) struct Scene {
     protein: crate::model::protein::Protein,
     camera: crate::render::camera::Camera,
     colours: crate::render::color::ColorScheme,
@@ -60,7 +60,7 @@ struct Scene {
     bond_cell: Option<crate::periodic::BoxCorners>,
 }
 impl Scene {
-    fn capture(app: &App, area: Rect) -> Self {
+    pub(crate) fn capture(app: &App, area: Rect) -> Self {
         let (fw, fh) = app.picker.font_size();
         let graphics = app.render_mode == RenderMode::FullHD
             && app.picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks
@@ -96,15 +96,20 @@ impl Scene {
             background: app.appearance.background.unwrap_or([16, 24, 32]),
         }
     }
-    fn save(
+    pub(crate) fn with_quality(mut self, quality: crate::render::quality::Quality) -> Self {
+        self.render_options.quality = quality;
+        self
+    }
+    pub(crate) fn prepare(
         mut self,
-        path: &Path,
         width: u32,
         height: u32,
-        transparent: bool,
-        replace: bool,
-    ) -> Result<()> {
-        validate_dimensions(width, height)?;
+        dither: bool,
+    ) -> Result<PreparedScene> {
+        ensure!(
+            width > 0 && height > 0 && u64::from(width) * u64::from(height) <= 8_388_608,
+            "Render dimensions exceed the 8 Mi-pixel budget"
+        );
         self.render_options.high_quality = true;
         let scale = (f64::from(width) / self.source[0].max(1.0))
             .min(f64::from(height) / self.source[1].max(1.0));
@@ -148,33 +153,78 @@ impl Scene {
             share * (slots - 2),
             None,
         )?;
-        let mut fb = hd::render_hd_framebuffer(
-            &self.protein,
-            &self.camera,
-            &self.colours,
-            self.mode,
-            f64::from(width),
-            f64::from(height),
-            crate::render::mesh::MeshView {
-                batches: [&mesh, &layers, &[]],
-            },
-            self.ligands,
-            &self.interactions,
-            self.render_options,
-        );
-        if let Some(corners) = self.cell {
-            crate::periodic::draw(&mut fb, &self.camera, &corners, [150, 170, 190]);
-        }
+        self.render_options.dither = dither;
+        Ok(PreparedScene {
+            scene: self,
+            mesh,
+            layers,
+            width,
+            height,
+            fb: crate::render::framebuffer::Framebuffer::new(1, 1),
+        })
+    }
+    fn save(
+        self,
+        path: &Path,
+        width: u32,
+        height: u32,
+        transparent: bool,
+        replace: bool,
+    ) -> Result<()> {
+        validate_dimensions(width, height)?;
+        let mut scene = self.prepare(width, height, false)?;
+        let camera = scene.camera();
+        let background = scene.background();
+        let fb = scene.render(&camera);
         let image = DynamicImage::ImageRgba8(export_image(
-            &fb,
-            if transparent {
-                None
-            } else {
-                Some(self.background)
-            },
+            fb,
+            if transparent { None } else { Some(background) },
             transparent,
         ));
         save_image(path, &image, replace)
+    }
+}
+
+/// Frozen atom data and geometry; only projection/rasterization changes per turn.
+pub(crate) struct PreparedScene {
+    scene: Scene,
+    mesh: Vec<crate::render::ribbon::RibbonTriangle>,
+    layers: Vec<crate::render::ribbon::RibbonTriangle>,
+    width: u32,
+    height: u32,
+    fb: crate::render::framebuffer::Framebuffer,
+}
+impl PreparedScene {
+    pub(crate) fn camera(&self) -> crate::render::camera::Camera {
+        self.scene.camera.clone()
+    }
+    pub(crate) fn background(&self) -> [u8; 3] {
+        self.scene.background
+    }
+    pub(crate) fn render(
+        &mut self,
+        camera: &crate::render::camera::Camera,
+    ) -> &crate::render::framebuffer::Framebuffer {
+        let s = &self.scene;
+        hd::render_hd_framebuffer_into(
+            &mut self.fb,
+            &s.protein,
+            camera,
+            &s.colours,
+            s.mode,
+            f64::from(self.width),
+            f64::from(self.height),
+            crate::render::mesh::MeshView {
+                batches: [&self.mesh, &self.layers, &[]],
+            },
+            s.ligands,
+            &s.interactions,
+            s.render_options,
+        );
+        if let Some(corners) = s.cell {
+            crate::periodic::draw(&mut self.fb, camera, &corners, [150, 170, 190]);
+        }
+        &self.fb
     }
 }
 

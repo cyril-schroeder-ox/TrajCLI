@@ -113,7 +113,7 @@ class TerminalCapture:
         binary,
         structure,
         render,
-        mode="cartoon",
+        mode="newcartoon",
         color="chain",
         python="python3",
         columns=160,

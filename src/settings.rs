@@ -8,6 +8,7 @@ use ratatui::{
 };
 use std::path::Path;
 
+#[allow(clippy::too_many_arguments)]
 pub fn render(
     frame: &mut Frame,
     directory: Option<&Path>,
@@ -16,10 +17,12 @@ pub fn render(
     selected: usize,
     keyboard_layout: crate::keybindings::KeyboardLayout,
     notice: &str,
+    silhouette: crate::render::silhouette::Silhouette,
+    backups: &crate::backup::Scheduler,
 ) {
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(19);
+    let height = whole.height.min(31);
     if width < 20 || height < 6 {
         return;
     }
@@ -32,7 +35,7 @@ pub fn render(
     frame.render_widget(Clear, area);
     let block = Block::default()
         .borders(Borders::ALL)
-        .title(" Export settings ")
+        .title(" Viewer settings ")
         .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
     let inner = block.inner(area);
     frame.render_widget(block, area);
@@ -66,9 +69,105 @@ pub fn render(
             if selected == 2 { ">" } else { " " },
             keyboard_layout.label()
         )),
+        Line::raw(""),
+        Line::raw("Rendering"),
+        Line::raw(format!(
+            "{} Silhouette outlines: [{}] (Space: toggle)",
+            if selected == 3 { ">" } else { " " },
+            if silhouette.enabled { "x" } else { " " }
+        )),
+        Line::raw(format!(
+            "{} Outline width: {} px (Left/Right)",
+            if selected == 4 { ">" } else { " " },
+            silhouette.width
+        )),
+        Line::raw(format!(
+            "{} Outline depth jump: {:.3} (Left/Right)",
+            if selected == 5 { ">" } else { " " },
+            silhouette.depth_jump
+        )),
+        Line::raw(""),
+        Line::raw("Session backup"),
+        Line::raw(format!(
+            "{} Automatic backup: [{}] (Space: toggle)",
+            if selected == 6 { ">" } else { " " },
+            if backups.settings.enabled { "x" } else { " " }
+        )),
+        Line::raw(format!(
+            "{} Backup interval: {} min (Left/Right)",
+            if selected == 7 { ">" } else { " " },
+            backups.settings.minutes
+        )),
+        Line::raw(format!(
+            "{} Back up now (Enter)",
+            if selected == 8 { ">" } else { " " }
+        )),
+        Line::raw(backups.status.as_str()),
+        Line::raw("One latest backup; S / Ctrl+O: load view; pv --backup: restore"),
+        Line::raw(""),
         Line::raw("English: chains [ / ], zoom + / -; Swiss: chains j / k, zoom y / x"),
         Line::raw(notice),
-        Line::raw("Up/Down: field   Esc: close   --export-dir: viewer folder"),
+        Line::raw("Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
     ];
-    frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let line: usize = [3, 7, 9, 12, 13, 14, 17, 18, 19][selected.min(8)];
+    let scroll = line.saturating_sub(usize::from(inner.height).saturating_sub(2));
+    frame.render_widget(
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .scroll((scroll as u16, 0)),
+        inner,
+    );
+}
+
+/// Shared navigation policy: Space is a checkbox, arrows adjust numeric values.
+pub fn edit_rendering(
+    key: crossterm::event::KeyEvent,
+    row: usize,
+    options: &mut crate::render::hd::RenderOptions,
+) {
+    use crossterm::event::KeyCode;
+    let s = &mut options.silhouette;
+    match key.code {
+        KeyCode::Char(' ') if row == 3 => s.enabled = !s.enabled,
+        KeyCode::Left | KeyCode::Right if row == 4 => {
+            s.width = (i16::from(s.width) + if key.code == KeyCode::Right { 1 } else { -1 })
+                .clamp(1, 6) as u8;
+        }
+        KeyCode::Left | KeyCode::Right if row == 5 => {
+            s.depth_jump = (s.depth_jump
+                + if key.code == KeyCode::Right {
+                    0.01
+                } else {
+                    -0.01
+                })
+            .clamp(0.001, 1.0);
+        }
+        KeyCode::Char('r') => match row {
+            3 => s.enabled = false,
+            4 => s.width = 1,
+            5 => s.depth_jump = 0.02,
+            _ => {}
+        },
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn silhouette_controls_use_space_arrows_and_reset() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+        let mut options = crate::render::hd::RenderOptions::default();
+        let k = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        edit_rendering(k(KeyCode::Char(' ')), 3, &mut options);
+        assert!(options.silhouette.enabled);
+        edit_rendering(k(KeyCode::Right), 4, &mut options);
+        assert_eq!(options.silhouette.width, 2);
+        edit_rendering(k(KeyCode::Left), 5, &mut options);
+        assert_eq!(options.silhouette.depth_jump, 0.01);
+        edit_rendering(k(KeyCode::Char('r')), 4, &mut options);
+        assert_eq!(options.silhouette.width, 1);
+        options.silhouette.validate().unwrap();
+    }
 }

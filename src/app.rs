@@ -18,24 +18,46 @@ pub enum VizMode {
     Cartoon,
     Wireframe,
     Surface,
+    Tube,
+    VmdCartoon,
 }
 
 impl VizMode {
+    pub fn uses_mesh(self) -> bool {
+        matches!(
+            self,
+            Self::Cartoon | Self::Surface | Self::Tube | Self::VmdCartoon
+        )
+    }
+
+    pub fn ribbon_style(self) -> crate::render::ribbon::BackboneStyle {
+        use crate::render::ribbon::BackboneStyle;
+        match self {
+            Self::Tube => BackboneStyle::Tube,
+            Self::VmdCartoon => BackboneStyle::Cartoon,
+            _ => BackboneStyle::NewCartoon,
+        }
+    }
+
     pub fn next(&self) -> Self {
         match self {
-            Self::Backbone => Self::Cartoon,
+            Self::Backbone => Self::Tube,
             Self::Cartoon => Self::Wireframe,
             Self::Wireframe => Self::Surface,
             Self::Surface => Self::Backbone,
+            Self::Tube => Self::VmdCartoon,
+            Self::VmdCartoon => Self::Cartoon,
         }
     }
 
     pub fn name(&self) -> &str {
         match self {
             Self::Backbone => "Backbone",
-            Self::Cartoon => "Cartoon",
+            Self::Cartoon => "NewCartoon",
             Self::Wireframe => "Wireframe",
             Self::Surface => "Surface",
+            Self::Tube => "Tube",
+            Self::VmdCartoon => "Cartoon",
         }
     }
 }
@@ -147,7 +169,7 @@ pub struct App {
     surface_key: Option<[u64; 7]>,
     pub layers: crate::layers::State,
     layer_mesh_cache: Vec<RibbonTriangle>,
-    layer_mesh_key: Option<[u64; 10]>,
+    layer_mesh_key: Option<[u64; 11]>,
     pub full_detail: bool,
     pub geometry_error: Option<String>,
     /// ratatui-image protocol picker for Sixel/Kitty/iTerm2 graphics.
@@ -582,7 +604,8 @@ impl App {
             self.render_options.helix_width,
             self.render_options.sheet_width,
         )
-        .with_quality(self.render_options.quality);
+        .with_quality(self.render_options.quality)
+        .with_radius(self.render_options.tube_radius_scale);
         self.render_options.base_visible = self.layers.base_visible;
         // Each active base mesh and layer receives a share of one scene budget.
         // Reserving the base share while hidden avoids rebuilding all overlays for a visibility toggle.
@@ -607,7 +630,7 @@ impl App {
                     .layers
                     .items
                     .iter()
-                    .any(|l| l.visible && l.style == crate::layers::Style::Cartoon)
+                    .any(|l| l.visible && l.style.uses_spline())
             {
                 0
             } else {
@@ -615,6 +638,7 @@ impl App {
             },
             share as u64,
             self.render_options.quality as u64,
+            self.render_options.tube_radius_scale.to_bits(),
         ];
         let surface_key = [
             self.viz_mode as u64,
@@ -670,10 +694,10 @@ impl App {
                 if surface_changed {
                     self.surface_cache = Vec::new();
                 }
-                if self.layers.base_visible
-                    && matches!(self.viz_mode, VizMode::Cartoon | VizMode::Surface)
-                {
-                    let bounded = lod.bounded(&self.protein, share)?;
+                if self.layers.base_visible && self.viz_mode.uses_mesh() {
+                    let bounded = lod
+                        .with_style(self.viz_mode.ribbon_style())
+                        .bounded(&self.protein, share)?;
                     crate::render::ribbon::generate_ribbon_mesh_with_lod(
                         &self.protein,
                         &self.color_scheme,

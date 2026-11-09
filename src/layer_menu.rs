@@ -451,7 +451,15 @@ impl Menu {
                 } else {
                     format!("Colour: hex #{}", edit.colour.trim_start_matches('#'))
                 },
-                format!("Atom radius multiplier: {}", edit.radius),
+                format!(
+                    "{}: {}",
+                    if edit.layer.style.uses_spline() {
+                        "Backbone size multiplier"
+                    } else {
+                        "Atom radius multiplier"
+                    },
+                    edit.radius
+                ),
                 format!("Bond width multiplier: {}", edit.bond),
             ];
             for (i, field) in fields.into_iter().enumerate() {

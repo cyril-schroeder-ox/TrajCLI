@@ -51,11 +51,14 @@ class Session:
             stderr=slave,
             start_new_session=True,
             env=dict(os.environ, TERM="xterm-256color", PYTHONWARNINGS="ignore",
-                     XDG_CONFIG_HOME=str(Path(topology).parent / "config")),
+                     XDG_CONFIG_HOME=str(Path(topology).parent / "config"),
+                     XDG_STATE_HOME=str(Path(topology).parent / "state"),
+                     XDG_CACHE_HOME=str(Path(topology).parent / "cache")),
         )
         os.close(slave)
         self.wait("stride")
         self.wait("quit")  # Wait for the complete first paint, including the footer.
+        assert self.screen.display[-1].startswith("  "), "Controls should align with Chain text"
 
     def resize(self, columns, rows):
         fcntl.ioctl(
@@ -179,7 +182,7 @@ def main():
         assert b"\x1b[?1002l" in session.raw
         session.send("Q")
         session.send("D")
-        session.wait("Export settings")
+        session.wait("Viewer settings")
         session.send("\r")
         session.wait("Setup requested")
         session.send("\x1b")
@@ -197,8 +200,8 @@ def main():
         session.send("\x1b")
         session.send("vv")
         session.wait("Surface")
-        session.send("vv")
-        session.wait("Cartoon")
+        session.send("vvvv")
+        session.wait("NewCartoon")
         session.send("H")
         session.wait("High-resolution screenshot")
         session.raw.clear()

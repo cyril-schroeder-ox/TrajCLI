@@ -20,6 +20,8 @@ class FineDotFontTests(unittest.TestCase):
             self.assertEqual(base['hhea'].descent,fine['hhea'].descent)
             self.assertEqual(base['hhea'].lineGap,fine['hhea'].lineGap)
             self.assertLess(len(fine.getGlyphOrder()),65535)
+            self.assertEqual(fine['head'].xMin,base['head'].xMin)
+            self.assertEqual(fine['hhea'].minLeftSideBearing,0)
 
     def test_all_patterns_represent_fifteen_independent_positions(self):
         with TTFont(FINE) as fine:
@@ -27,7 +29,7 @@ class FineDotFontTests(unittest.TestCase):
             for mask in range(1<<15):
                 glyph=fine['glyf'][cmap[START+mask]]
                 actual=[] if not mask else [c.getComponentInfo()[1][-2:] for c in glyph.components]
-                expected=[(100+(bit%3)*200,780-(bit//3)*240) for bit in range(15) if mask&(1<<bit)]
+                expected=[((bit%3)*200,780-(bit//3)*240) for bit in range(15) if mask&(1<<bit)]
                 self.assertEqual(actual,expected,mask)
                 self.assertEqual(fine['hmtx'][cmap[START+mask]][0],600)
 

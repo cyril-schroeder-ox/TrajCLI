@@ -28,6 +28,14 @@ const LARGE_SPLINE_SUBDIVISIONS: usize = 4;
 /// Reduced coil segments for large structures (>5000 residues).
 const LARGE_COIL_SEGMENTS: usize = 6;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BackboneStyle {
+    #[default]
+    NewCartoon,
+    Cartoon,
+    Tube,
+}
+
 /// Level-of-detail configuration for ribbon mesh generation.
 /// Large structures use reduced subdivision counts to cut triangle count
 /// with zero visible difference at terminal resolution.
@@ -37,9 +45,19 @@ pub struct RibbonLod {
     coil_segments: usize,
     helix_width: f64,
     sheet_width: f64,
+    radius_scale: f64,
+    style: BackboneStyle,
 }
 
 impl RibbonLod {
+    pub fn with_style(mut self, style: BackboneStyle) -> Self {
+        self.style = style;
+        self
+    }
+    pub fn with_radius(mut self, scale: f64) -> Self {
+        self.radius_scale = scale;
+        self
+    }
     pub fn with_widths(mut self, helix: f64, sheet: f64) -> Self {
         self.helix_width = helix;
         self.sheet_width = sheet;
@@ -50,6 +68,8 @@ impl RibbonLod {
         Self {
             helix_width: 1.0,
             sheet_width: 1.0,
+            radius_scale: 1.0,
+            style: BackboneStyle::NewCartoon,
             spline_subdivisions: ((zoom * 4.0 / 2.0).ceil() as usize)
                 .clamp(2, DEFAULT_SPLINE_SUBDIVISIONS),
             coil_segments: if zoom * COIL_RADIUS < 1.5 {
@@ -102,6 +122,8 @@ impl RibbonLod {
         Self {
             helix_width: 1.0,
             sheet_width: 1.0,
+            radius_scale: 1.0,
+            style: BackboneStyle::NewCartoon,
             spline_subdivisions: DEFAULT_SPLINE_SUBDIVISIONS,
             coil_segments: DEFAULT_COIL_SEGMENTS,
         }
@@ -111,6 +133,8 @@ impl RibbonLod {
         Self {
             helix_width: 1.0,
             sheet_width: 1.0,
+            radius_scale: 1.0,
+            style: BackboneStyle::NewCartoon,
             spline_subdivisions: LARGE_SPLINE_SUBDIVISIONS,
             coil_segments: LARGE_COIL_SEGMENTS,
         }
@@ -511,8 +535,8 @@ fn coil_cross_section(sp: &SplinePoint, lod: &RibbonLod) -> Vec<V3> {
         let angle = 2.0 * std::f64::consts::PI * (i as f64) / (segs as f64);
         let (sin_a, cos_a) = angle.sin_cos();
         let offset = v3_add(
-            v3_scale(n, cos_a * COIL_RADIUS),
-            v3_scale(b, sin_a * COIL_RADIUS),
+            v3_scale(n, cos_a * COIL_RADIUS * lod.radius_scale),
+            v3_scale(b, sin_a * COIL_RADIUS * lod.radius_scale),
         );
         pts.push(v3_add(sp.pos, offset));
     }
@@ -690,10 +714,18 @@ pub fn append_ribbon_mesh_with_lod(
     for chain in &protein.chains {
         match chain.molecule_type {
             MoleculeType::Protein => {
-                generate_chain_ribbon(chain, color_scheme, &lod, triangles);
+                if lod.style == BackboneStyle::NewCartoon {
+                    generate_chain_ribbon(chain, color_scheme, &lod, triangles);
+                } else {
+                    generate_backbone_style(chain, color_scheme, &lod, triangles);
+                }
             }
             MoleculeType::RNA | MoleculeType::DNA => {
-                generate_nucleic_acid_ribbon(chain, color_scheme, &lod, triangles);
+                if lod.style == BackboneStyle::Tube {
+                    generate_backbone_style(chain, color_scheme, &lod, triangles);
+                } else {
+                    generate_nucleic_acid_ribbon(chain, color_scheme, &lod, triangles);
+                }
             }
             MoleculeType::SmallMolecule => {
                 // Small molecule rendering handled separately; skip in ribbon pass
@@ -707,12 +739,161 @@ pub fn append_ribbon_mesh_with_lod(
 // ---------------------------------------------------------------------------
 
 /// C-alpha record extracted from a residue.
+#[derive(Clone)]
 struct CaRecord {
     pos: V3,
     ss: SecondaryStructure,
     color: [u8; 3],
     /// Carbonyl C→O direction hint for sheet frame orientation.
     frame_hint: Option<V3>,
+}
+
+/// Smooth C-alpha/C4' tubes and the original VMD-style helix-cylinder cartoon.
+/// These transforms affect temporary geometry records, never stored coordinates.
+fn generate_backbone_style(
+    chain: &crate::model::protein::Chain,
+    colours: &ColorScheme,
+    lod: &RibbonLod,
+    out: &mut Vec<RibbonTriangle>,
+) {
+    let protein = chain.molecule_type == MoleculeType::Protein;
+    let mut records = Vec::new();
+    let flush = |records: &mut Vec<CaRecord>, out: &mut Vec<RibbonTriangle>| {
+        if lod.style == BackboneStyle::Tube {
+            for r in records.iter_mut() {
+                r.ss = SecondaryStructure::Coil;
+            }
+            build_spline_tube(records, lod, out);
+        } else {
+            build_cylinder_cartoon(records, lod, out);
+        }
+        records.clear();
+    };
+    for residue in &chain.residues {
+        let atom = residue.atoms.iter().find(|a| {
+            if protein {
+                a.name.trim() == "CA"
+            } else {
+                matches!(a.name.trim(), "C4'" | "C4*")
+            }
+        });
+        let Some(atom) = atom else {
+            flush(&mut records, out);
+            continue;
+        };
+        let pos = [atom.x, atom.y, atom.z];
+        if records.last().is_some_and(|r: &CaRecord| {
+            v3_len(v3_sub(pos, r.pos)) > if protein { 6.0 } else { 10.0 }
+        }) {
+            flush(&mut records, out);
+        }
+        records.push(CaRecord {
+            pos,
+            ss: residue.secondary_structure,
+            color: color_to_rgb(colours.residue_color(residue, chain)),
+            frame_hint: residue_frame_hint(residue),
+        });
+    }
+    flush(&mut records, out);
+}
+
+/// Principal axis of a helix: largest eigenvector of its C-alpha covariance.
+fn helix_axis(records: &[CaRecord]) -> (V3, V3) {
+    let centre = v3_scale(
+        records.iter().fold([0.0; 3], |s, r| v3_add(s, r.pos)),
+        1.0 / records.len() as f64,
+    );
+    let mut covariance = [[0.0; 3]; 3];
+    for r in records {
+        let d = v3_sub(r.pos, centre);
+        for i in 0..3 {
+            for j in 0..3 {
+                covariance[i][j] += d[i] * d[j];
+            }
+        }
+    }
+    // Try all coordinate seeds, so an unfortunate seed cannot miss the largest
+    // eigenvector. The 3x3 solve is bounded and adds no linear-algebra dependency.
+    let mut best = ([0.0; 3], -1.0);
+    for seed in 0..3 {
+        let mut axis = [0.0; 3];
+        axis[seed] = 1.0;
+        for _ in 0..32 {
+            let next = std::array::from_fn(|i| v3_dot(covariance[i], axis));
+            if v3_len(next) < 1e-12 {
+                break;
+            }
+            axis = v3_normalize(next);
+        }
+        let eigenvalue = v3_dot(axis, std::array::from_fn(|i| v3_dot(covariance[i], axis)));
+        if eigenvalue > best.1 {
+            best = (axis, eigenvalue);
+        }
+    }
+    let mut axis = best.0;
+    if v3_dot(axis, v3_sub(records.last().unwrap().pos, records[0].pos)) < 0.0 {
+        axis = v3_scale(axis, -1.0);
+    }
+    (centre, axis)
+}
+
+fn build_cylinder_cartoon(records: &[CaRecord], lod: &RibbonLod, out: &mut Vec<RibbonTriangle>) {
+    let mut connecting = Vec::new();
+    let mut i = 0;
+    while i < records.len() {
+        let begin = i;
+        let ss = records[i].ss;
+        while i < records.len() && records[i].ss == ss {
+            i += 1;
+        }
+        let run = &records[begin..i];
+        if ss == SecondaryStructure::Helix && run.len() >= 3 {
+            let (centre, axis) = helix_axis(run);
+            let project = |p| v3_add(centre, v3_scale(axis, v3_dot(v3_sub(p, centre), axis)));
+            let a = project(run[0].pos);
+            let b = project(run.last().unwrap().pos);
+            if v3_len(v3_sub(b, a)) < 1e-6 {
+                connecting.extend(run.iter().cloned().map(|mut r| {
+                    r.ss = SecondaryStructure::Coil;
+                    r
+                }));
+                continue;
+            }
+            let mut start = run[0].clone();
+            start.pos = a;
+            start.ss = SecondaryStructure::Coil;
+            connecting.push(start);
+            build_spline_tube(&connecting, lod, out);
+            connecting.clear();
+            let axis_records: Vec<_> = run
+                .iter()
+                .enumerate()
+                .map(|(j, r)| {
+                    let mut r = r.clone();
+                    r.pos = v3_add(a, v3_scale(v3_sub(b, a), j as f64 / (run.len() - 1) as f64));
+                    r.ss = SecondaryStructure::Coil;
+                    r
+                })
+                .collect();
+            let cylinder_lod = lod.with_radius(HELIX_HALF_WIDTH * lod.helix_width / COIL_RADIUS);
+            build_spline_tube(&axis_records, &cylinder_lod, out);
+            let mut end = run.last().unwrap().clone();
+            end.pos = b;
+            end.ss = SecondaryStructure::Coil;
+            connecting.push(end);
+        } else {
+            for (j, r) in run.iter().enumerate() {
+                let mut r = r.clone();
+                if ss == SecondaryStructure::Sheet && j + 1 < run.len() {
+                    r.pos = v3_scale(v3_add(r.pos, run[j + 1].pos), 0.5);
+                } else if ss == SecondaryStructure::Helix {
+                    r.ss = SecondaryStructure::Coil;
+                }
+                connecting.push(r);
+            }
+        }
+    }
+    build_spline_tube(&connecting, lod, out);
 }
 
 // ---------------------------------------------------------------------------
@@ -1469,5 +1650,78 @@ mod tests {
                 i
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod backbone_style_tests {
+    use super::*;
+    #[test]
+    fn classic_cartoon_helix_is_a_straight_fitted_cylinder() {
+        let records: Vec<_> = (0..24)
+            .map(|i| {
+                let t = i as f64 * 1.75;
+                CaRecord {
+                    pos: [2.3 * t.cos(), 2.3 * t.sin(), i as f64 * 1.5],
+                    ss: SecondaryStructure::Helix,
+                    color: [200, 100, 20],
+                    frame_hint: None,
+                }
+            })
+            .collect();
+        let (centre, axis) = helix_axis(&records);
+        assert!(axis[2] > 0.99);
+        let lod = RibbonLod::normal().with_style(BackboneStyle::Cartoon);
+        let mut mesh = Vec::new();
+        build_cylinder_cartoon(&records, &lod, &mut mesh);
+        assert!(!mesh.is_empty());
+        let mut radial_max: f64 = 0.0;
+        for p in mesh.iter().flat_map(|t| t.verts) {
+            let d = v3_sub(p, centre);
+            let radial = v3_len(v3_sub(d, v3_scale(axis, v3_dot(d, axis))));
+            assert!(radial <= HELIX_HALF_WIDTH + 1e-8);
+            radial_max = radial_max.max(radial);
+        }
+        assert!((radial_max - HELIX_HALF_WIDTH).abs() < 1e-8);
+        let translated: Vec<_> = records
+            .iter()
+            .cloned()
+            .map(|mut r| {
+                r.pos = v3_add(r.pos, [100.0, -50.0, 200.0]);
+                r
+            })
+            .collect();
+        let (c2, a2) = helix_axis(&translated);
+        assert!(v3_len(v3_sub(c2, v3_add(centre, [100.0, -50.0, 200.0]))) < 1e-8);
+        assert!(v3_dot(axis, a2) > 0.999999);
+    }
+    #[test]
+    fn tube_honours_chain_breaks_sizes_and_mesh_budget_without_mutating_atoms() {
+        let mut p = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        for r in p.chains[0].residues.iter_mut().skip(38) {
+            for a in &mut r.atoms {
+                a.x += 1000.0;
+            }
+        }
+        let original = p.chains[0].residues[0].atoms[0].x;
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            p.residue_count(),
+        );
+        let mut mesh = Vec::new();
+        let lod = RibbonLod::normal()
+            .with_style(BackboneStyle::Tube)
+            .with_radius(2.0)
+            .bounded(&p, 100_000)
+            .unwrap();
+        generate_ribbon_mesh_with_lod(&p, &colours, lod, &mut mesh);
+        assert!(!mesh.is_empty() && mesh.len() <= 100_000);
+        for t in &mesh {
+            for i in 0..3 {
+                assert!(v3_len(v3_sub(t.verts[i], t.verts[(i + 1) % 3])) < 20.0);
+                assert!(t.verts[i].iter().all(|v| v.is_finite()));
+            }
+        }
+        assert_eq!(p.chains[0].residues[0].atoms[0].x, original);
     }
 }

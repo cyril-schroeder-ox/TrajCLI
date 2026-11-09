@@ -632,7 +632,6 @@ impl Trajectory {
             !self.is_busy(),
             "Wait for the current frame/selection to finish"
         );
-        self.playing = false;
         self.requests
             .send(FrameRequest::Capture(self.frame, self.aligned))?;
         self.busy = true;
@@ -764,7 +763,7 @@ impl Trajectory {
         }
     }
 
-    pub fn poll(&mut self) -> Option<Frame> {
+    pub fn poll(&mut self, advance: bool) -> Option<Frame> {
         let mut ready = None;
         if let Some(response) = self
             .pending_response
@@ -792,7 +791,8 @@ impl Trajectory {
                 }
             }
         }
-        if !self.busy
+        if advance
+            && !self.busy
             && !self.dirty
             && self.playing
             && playback_interval(self.speed)

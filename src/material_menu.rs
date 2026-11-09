@@ -21,6 +21,7 @@ enum Parameter {
     IonRadius,
     LigandRadius,
     BondWidth,
+    TubeRadius,
 }
 impl Parameter {
     fn label(self) -> &'static str {
@@ -38,6 +39,7 @@ impl Parameter {
             Self::IonRadius => "Ion radius multiplier",
             Self::LigandRadius => "Atom radius multiplier",
             Self::BondWidth => "Base bond width multiplier",
+            Self::TubeRadius => "Tube/coil radius multiplier",
         }
     }
     fn value(self, library: &Library, target: usize) -> f64 {
@@ -49,6 +51,7 @@ impl Parameter {
             Self::IonRadius => library.ion_radius_scale,
             Self::LigandRadius => library.ligand_radius_scale,
             Self::BondWidth => library.bond_scale,
+            Self::TubeRadius => library.tube_radius_scale,
         }
     }
     fn range(self) -> (f64, f64, f64) {
@@ -57,7 +60,7 @@ impl Parameter {
             Self::Material(_) => (0.0, 1.0, 0.05),
             Self::Helix | Self::Sheet => (0.1, 3.0, 0.1),
             Self::Grid => (0.75, 4.0, 0.25),
-            Self::IonRadius | Self::LigandRadius => (0.1, 5.0, 0.1),
+            Self::TubeRadius | Self::IonRadius | Self::LigandRadius => (0.1, 5.0, 0.1),
             Self::BondWidth => (0.1, 3.0, 0.1),
         }
     }
@@ -83,6 +86,7 @@ impl Parameter {
             Self::IonRadius => library.ion_radius_scale = value,
             Self::LigandRadius => library.ligand_radius_scale = value,
             Self::BondWidth => library.bond_scale = value,
+            Self::TubeRadius => library.tube_radius_scale = value,
         }
         Ok(())
     }
@@ -90,7 +94,7 @@ impl Parameter {
 fn parameters(target: usize) -> Vec<Parameter> {
     let mut items = (0..5).map(Parameter::Material).collect::<Vec<_>>();
     if target == 0 {
-        items.extend([Parameter::Helix, Parameter::Sheet]);
+        items.extend([Parameter::Helix, Parameter::Sheet, Parameter::TubeRadius]);
     }
     if target == 3 {
         items.push(Parameter::Grid);
@@ -327,6 +331,8 @@ impl Menu {
                 _ => {}
             }
         }
+        app.render_options.tube_radius_scale = library.tube_radius_scale;
+        app.render_options.silhouette = library.silhouette;
         app.render_options.materials = library.active;
         app.render_options.helix_width = library.helix_width;
         app.render_options.sheet_width = library.sheet_width;
@@ -343,7 +349,7 @@ impl Menu {
     ) {
         let whole = frame.area();
         let width = whole.width.min(84);
-        let height = whole.height.min(26);
+        let height = whole.height.min(29);
         if width < 25 || height < 12 {
             return;
         }
@@ -359,7 +365,7 @@ impl Menu {
                 "{} Target: {}  (Left/Right changes)",
                 if self.row == 0 { ">" } else { " " },
                 [
-                    "Protein cartoon",
+                    "Protein representations",
                     "Ligand spheres",
                     "Ion spheres",
                     "Gaussian surface"

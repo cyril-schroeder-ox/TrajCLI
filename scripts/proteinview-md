@@ -68,6 +68,16 @@ def topology_for(trajectory):
 
 
 def resolve_input(args):
+    backup_requested = bool(args and args[0] == "--backup")
+    if backup_requested:
+        state_home = os.environ.get("XDG_STATE_HOME", "")
+        state_home = Path(state_home) if state_home and Path(state_home).is_absolute() else Path.home()/".local/state"
+        args = ["--load-state", str(state_home/"proteinview/latest-session.pvstate.json.gz"), *args[1:]]
+    if args and args[0].split("=")[0] == "--fetch":
+        identifier = option_value(args, "--fetch")
+        if not identifier:
+            raise ValueError("--fetch needs an RCSB ID or AlphaFold accession")
+        return args, None, None
     # State paths are data, resolved relative to the state file, never shell text.
     if args and (args[0] in ("--load-state", "--state") or args[0].startswith(("--load-state=", "--state="))):
         first, separator, inline = args[0].partition("=")
@@ -101,7 +111,7 @@ def resolve_input(args):
         args = [topology]
         if trajectory is not None:
             args += ["--trajectory", referenced(trajectory)]
-        args += ["--load-state", str(state_path), *remaining]
+        args += (["--backup"] if backup_requested else ["--load-state", str(state_path)]) + remaining
     if not args or args[0].startswith("-"):
         raise ValueError(
             "Put the input first: pv trajectory.xtc, pv simulation_directory/, or pv topology.tpr --trajectory trajectory.xtc"
@@ -177,7 +187,7 @@ def make_plan(args, options, install_dir, environ=None):
     if trajectory is not None and trajectory.suffix.lower() != ".xtc":
         raise ValueError("Automatic sizing currently supports XTC; use an XTC input")
     atoms = (
-        xtc_atoms(trajectory) if trajectory else max(1, topology.stat().st_size // 50)
+        xtc_atoms(trajectory) if trajectory else max(1, topology.stat().st_size // 50) if topology else 100_000
     )
     requested_threads = option_value(viewer, "--threads")
     cpus = int(options["cpus"] or requested_threads or (4 if atoms > 500000 else 2))
@@ -274,7 +284,8 @@ def make_plan(args, options, install_dir, environ=None):
         "memory": str(memory),
         "time": options["time"],
         "partition": options["partition"],
-        "topology": str(topology),
+        "topology": str(topology) if topology else None,
+        "atoms_estimated": topology is None,
         "trajectory": str(trajectory) if trajectory else None,
         "command": (
             scheduler + command
@@ -335,7 +346,7 @@ def main(args=None):
     if not viewer or any(arg in ("--help", "-h", "--version", "-V") for arg in viewer):
         if not viewer or "--help" in viewer or "-h" in viewer:
             print(
-                "Usage: pv trajectory.xtc [viewer options]\n       pv simulation_directory/\n       pv structure.pdb\n       pv topology.tpr\n       pv topology.tpr trajectory.xtc\n       pv topology.pdb --trajectory trajectory.xtc\n"
+                "Usage: pv trajectory.xtc [viewer options]\n       pv simulation_directory/\n       pv structure.pdb\n       pv topology.tpr\n       pv topology.tpr trajectory.xtc\n       pv topology.pdb --trajectory trajectory.xtc\n       pv --backup\n       pv --fetch P69905\n"
                 "Allocation options: --cpus N --mem 2G --time 01:00:00 --partition cpu\n"
                 "--plan: print sizing/command without allocating; --local: explicitly bypass Slurm.\n",
                 flush=True,
@@ -365,7 +376,7 @@ def main(args=None):
             )
         print(
             "ProteinView: {} | {:,} atoms; requesting {} CPUs, {}, {}. Files remain here.".format(
-                Path(plan["trajectory"] or plan["topology"]).name,
+                Path(plan["trajectory"] or plan["topology"] or (option_value(viewer, "--fetch") or "structure")).name,
                 plan["atoms"],
                 plan["cpus"],
                 plan["memory"],

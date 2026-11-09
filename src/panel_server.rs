@@ -121,7 +121,7 @@ impl PanelSession {
         camera.zoom = fit_zoom(&protein, options.width, options.height);
         let color_scheme = ColorScheme::new(base_color, total_residues)
             .with_residue_colors(options.residue_colors.clone());
-        let (mesh_cache, mesh_dirty) = if matches!(viz_mode, VizMode::Cartoon | VizMode::Surface) {
+        let (mesh_cache, mesh_dirty) = if viz_mode.uses_mesh() {
             (
                 crate::render::surface::scene_mesh(
                     &protein,
@@ -215,8 +215,7 @@ impl PanelSession {
             self.color_dirty = false;
             self.mesh_dirty = true;
         }
-        if matches!(self.settings.viz_mode, VizMode::Cartoon | VizMode::Surface) && self.mesh_dirty
-        {
+        if self.settings.viz_mode.uses_mesh() && self.mesh_dirty {
             self.mesh_cache = crate::render::surface::scene_mesh(
                 &self.protein,
                 &self.color_scheme,
@@ -520,6 +519,8 @@ impl From<WireColor> for ColorSchemeType {
 enum WireVizMode {
     Backbone,
     Cartoon,
+    NewCartoon,
+    Tube,
     Wireframe,
     Surface,
 }
@@ -528,7 +529,9 @@ impl From<WireVizMode> for VizMode {
     fn from(value: WireVizMode) -> Self {
         match value {
             WireVizMode::Backbone => Self::Backbone,
-            WireVizMode::Cartoon => Self::Cartoon,
+            WireVizMode::Cartoon => Self::VmdCartoon,
+            WireVizMode::NewCartoon => Self::Cartoon,
+            WireVizMode::Tube => Self::Tube,
             WireVizMode::Wireframe => Self::Wireframe,
             WireVizMode::Surface => Self::Surface,
         }
@@ -819,7 +822,9 @@ fn validate_positive_finite(name: &str, value: f64) -> std::result::Result<(), P
 fn viz_mode_name(mode: VizMode) -> &'static str {
     match mode {
         VizMode::Backbone => "backbone",
-        VizMode::Cartoon => "cartoon",
+        VizMode::Cartoon => "newcartoon",
+        VizMode::VmdCartoon => "cartoon",
+        VizMode::Tube => "tube",
         VizMode::Wireframe => "wireframe",
         VizMode::Surface => "surface",
     }

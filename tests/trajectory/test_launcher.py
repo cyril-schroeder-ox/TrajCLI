@@ -38,6 +38,24 @@ class LauncherTests(unittest.TestCase):
                 env or {},
             )
 
+    def test_backup_reopens_latest_source_pair_without_a_load_state_conflict(self):
+        import gzip, json, os
+        folder=self.root/"state/proteinview";folder.mkdir(parents=True)
+        (folder/"latest-session.pvstate.json.gz").write_bytes(gzip.compress(json.dumps(dict(version=1,source=dict(topology=str(self.tpr),trajectory=str(self.xtc)))).encode()))
+        with patch.dict(os.environ,{"XDG_STATE_HOME":str(folder.parent)}):
+            plan=self.plan(["--backup"],local=True)
+        self.assertEqual(plan["topology"],str(self.tpr))
+        self.assertEqual(plan["trajectory"],str(self.xtc))
+        self.assertIn("--backup",plan["command"])
+        self.assertNotIn("--load-state",plan["command"])
+
+    def test_fetch_plan_defers_network_until_execution_and_labels_atom_estimate(self):
+        plan=self.plan(["--fetch","P69905"],local=True)
+        self.assertIsNone(plan["topology"])
+        self.assertTrue(plan["atoms_estimated"])
+        self.assertIn("P69905",plan["command"])
+        self.assertIn("braille",plan["command"])
+
     def test_xtc_and_directory_find_matching_topology(self):
         for value in (self.xtc, self.root):
             p = self.plan([str(value)])

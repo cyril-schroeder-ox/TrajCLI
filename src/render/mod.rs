@@ -13,3 +13,5 @@ pub mod sphere;
 pub mod surface;
 
 pub mod fine_dots;
+
+pub mod silhouette;

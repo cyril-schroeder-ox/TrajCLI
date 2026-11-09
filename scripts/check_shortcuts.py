@@ -149,7 +149,7 @@ def main():
         session.send(ESC)
         session.send(ESC)
         session.close();session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
-        session.send('D'+UP);see('> Keyboard layout: Swiss German')
+        session.send('D'+UP*7);see('> Keyboard layout: Swiss German')
         session.send(LEFT);see('> Keyboard layout: English')
         session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('j');see('Chain A')
         session.send('[');see('Chain B')

@@ -27,12 +27,12 @@ def build(source, output):
     order = original_order.copy()
     pen = TTGlyphPen(None)
     r = 84
-    pen.moveTo((r, 0))
+    pen.moveTo((100+r, 0))
     for points in [((r,r),(0,r)),((-r,r),(-r,0)),((-r,-r),(0,-r)),((r,-r),(r,0))]:
-        pen.qCurveTo(*points)
+        pen.qCurveTo(*[(x+100,y) for x,y in points])
     pen.closePath()
     font['glyf']['fineDot'] = pen.glyph()
-    font['hmtx']['fineDot'] = (600, -r)
+    font['hmtx']['fineDot'] = (600, 100-r)
     order.append('fineDot')
     cmap = font.getBestCmap().copy()
     for mask in range(1 << 15):
@@ -40,7 +40,7 @@ def build(source, output):
         pen = TTGlyphPen(font['glyf'])
         for bit in range(15):
             if mask & (1 << bit):
-                pen.addComponent('fineDot', (1,0,0,1,100+(bit%3)*200,780-(bit//3)*240))
+                pen.addComponent('fineDot', (1,0,0,1,(bit%3)*200,780-(bit//3)*240))
         glyph = pen.glyph()
         glyph.recalcBounds(font['glyf'])
         font['glyf'][name] = glyph
@@ -58,12 +58,13 @@ def build(source, output):
         table.platformID, table.platEncID, table.language = platform, encoding, 0
         table.cmap = cmap.copy()
         font['cmap'].tables.append(table)
-    labels = {1:FAMILY,3:POSTSCRIPT+'-1.000',4:FAMILY+' Regular',5:'Version 1.000',6:POSTSCRIPT,16:FAMILY,18:FAMILY+' Regular'}
+    labels = {1:FAMILY,3:POSTSCRIPT+'-1.001',4:FAMILY+' Regular',5:'Version 1.001',6:POSTSCRIPT,16:FAMILY,18:FAMILY+' Regular'}
     for name in font['name'].names:
         if name.nameID in labels:
             name.string = labels[name.nameID].encode(name.getEncoding())
     output = Path(output)
     output.parent.mkdir(parents=True,exist_ok=True)
+    font['head'].fontRevision = 1.002
     font.save(output)
     with TTFont(output) as fine, TTFont(source) as base:
         for name in original_order:

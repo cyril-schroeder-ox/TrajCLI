@@ -18,7 +18,7 @@ use std::{
     process::{Command, Stdio},
     sync::{
         Arc,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
     },
     time::{Duration, Instant},
@@ -45,6 +45,37 @@ struct Sample {
     source: Source,
     elapsed: u64,
 }
+#[derive(Clone, Copy)]
+struct Turntable {
+    axis: u8,
+    frames: u16,
+    fps: u8,
+}
+impl Default for Turntable {
+    fn default() -> Self {
+        Self {
+            axis: 1,
+            frames: 120,
+            fps: 20,
+        }
+    }
+}
+fn turn_camera(
+    base: &crate::render::camera::Camera,
+    turn: Turntable,
+    frame: u16,
+) -> crate::render::camera::Camera {
+    let mut camera = base.clone();
+    camera.stop_auto_rotate();
+    let angle = std::f64::consts::TAU * f64::from(frame) / f64::from(turn.frames);
+    match turn.axis {
+        0 => camera.rot_x -= angle,
+        2 => camera.rot_z -= angle,
+        _ => camera.rot_y -= angle,
+    }
+    camera
+}
+
 pub struct Clip {
     file: NamedTempFile,
     frames: u64,
@@ -65,6 +96,11 @@ enum State {
     Setup,
     Active(Active),
     Finishing(Receiver<Result<Clip>>),
+    Turning {
+        rx: Receiver<Result<Clip>>,
+        cancel: Arc<AtomicBool>,
+        progress: Arc<AtomicU64>,
+    },
     // Keep polling the bounded encoder after cancellation so temporary files
     // are reclaimed and shutdown can wait without trapping keyboard input.
     Discarding(Receiver<Result<Clip>>),
@@ -78,6 +114,9 @@ enum State {
 }
 pub struct Recorder {
     setup_row: usize,
+    full_turn: bool,
+    turn_requested: bool,
+    turn: Turntable,
     completed: bool,
     save_dismissed: bool,
     pub style: crate::exports::Style,
@@ -91,6 +130,9 @@ impl Default for Recorder {
     fn default() -> Self {
         Self {
             setup_row: 0,
+            full_turn: false,
+            turn_requested: false,
+            turn: Turntable::default(),
             completed: false,
             save_dismissed: false,
             style: crate::exports::Style::Viewport,
@@ -123,6 +165,9 @@ impl Recorder {
         matches!(self.state, State::Setup)
     }
     pub fn finish_for_quit(&mut self) {
+        if matches!(self.state, State::Turning { .. }) {
+            self.cancel();
+        }
         if self.active() {
             self.stop();
         }
@@ -207,6 +252,44 @@ impl Recorder {
         });
         Ok(())
     }
+    pub fn start_requested(&mut self, app: &crate::app::App, area: Rect) {
+        if !std::mem::take(&mut self.turn_requested) {
+            return;
+        }
+        let result = (|| -> Result<_> {
+            ensure!(!area.is_empty(), "Empty viewport");
+            let width = u32::from(area.width) * 8;
+            let height = u32::from(area.height) * 16;
+            ensure!(
+                u64::from(width) * u64::from(height) <= MAX_PIXELS
+                    && width <= u16::MAX.into()
+                    && height <= u16::MAX.into(),
+                "Viewport too large for rotation export"
+            );
+            let scene = crate::screenshot::Scene::capture(app, area).with_quality(self.quality);
+            let turn = self.turn;
+            let style = self.style;
+            let mode = app.render_mode;
+            let (tx, rx) = mpsc::channel();
+            let cancel = Arc::new(AtomicBool::new(false));
+            let progress = Arc::new(AtomicU64::new(0));
+            let stopped = cancel.clone();
+            let done = progress.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(encode_turn(scene, area, style, mode, turn, &stopped, &done));
+            });
+            Ok(State::Turning {
+                rx,
+                cancel,
+                progress,
+            })
+        })();
+        match result {
+            Ok(state) => self.state = state,
+            Err(e) => self.notice = format!("Rotation: {e}"),
+        }
+    }
+
     pub fn capture(
         &mut self,
         cells: Option<&Buffer>,
@@ -276,6 +359,11 @@ impl Recorder {
             self.stop();
         }
         self.state = match std::mem::replace(&mut self.state, State::Idle) {
+            State::Turning { rx, cancel, .. } => {
+                cancel.store(true, Ordering::Release);
+                self.notice = "Turn cancelled; cleaning up in background".into();
+                State::Discarding(rx)
+            }
             State::Finishing(rx) | State::Discarding(rx) => {
                 self.notice = "Recording discarded; cleaning up in background".into();
                 State::Discarding(rx)
@@ -321,7 +409,16 @@ impl Recorder {
                 self.last_notice = Instant::now();
                 changed = true;
             }
-            State::Finishing(rx) => {
+            State::Finishing(rx) | State::Turning { rx, .. } => {
+                if let State::Turning { progress, .. } = &self.state {
+                    let notice = format!(
+                        "Rendering full turn: {}/{} frames; Esc: cancel",
+                        progress.load(Ordering::Relaxed),
+                        self.turn.frames
+                    );
+                    changed = notice != self.notice;
+                    self.notice = notice;
+                }
                 if let Some(result) = recording_result(rx) {
                     match result {
                         Ok(clip) => {
@@ -386,7 +483,11 @@ impl Recorder {
     }
     pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
         let key = crate::shortcuts::form_key(key);
-        if matches!(self.state, State::Finishing(_) | State::Saving(_)) && self.modal() {
+        if matches!(
+            self.state,
+            State::Finishing(_) | State::Saving(_) | State::Turning { .. }
+        ) && self.modal()
+        {
             if key.code == KeyCode::Esc {
                 self.cancel();
             }
@@ -395,32 +496,68 @@ impl Recorder {
         if matches!(self.state, State::Setup) {
             match key.code {
                 KeyCode::Esc => self.state = State::Idle,
-                KeyCode::Up | KeyCode::Down => self.setup_row = 1 - self.setup_row,
+                KeyCode::Up | KeyCode::Down => {
+                    self.setup_row = crate::ui::cycle_selection(
+                        self.setup_row,
+                        6,
+                        if key.code == KeyCode::Down { 1 } else { -1 },
+                    )
+                }
                 KeyCode::Left | KeyCode::Right => {
-                    if self.setup_row == 0 {
-                        self.toggle_style();
-                    } else {
-                        self.quality = if key.code == KeyCode::Left {
-                            self.quality.next().next()
-                        } else {
-                            self.quality.next()
-                        };
+                    let delta = if key.code == KeyCode::Right { 1 } else { -1 };
+                    match self.setup_row {
+                        0 => self.toggle_style(),
+                        1 => {
+                            self.quality = if delta < 0 {
+                                self.quality.next().next()
+                            } else {
+                                self.quality.next()
+                            }
+                        }
+                        2 => self.full_turn = !self.full_turn,
+                        3 => {
+                            self.turn.axis =
+                                crate::ui::cycle_selection(usize::from(self.turn.axis), 3, delta)
+                                    as u8
+                        }
+                        4 => {
+                            let values = [36, 60, 120, 180];
+                            let i = values
+                                .iter()
+                                .position(|&v| v == self.turn.frames)
+                                .unwrap_or(2);
+                            self.turn.frames = values[crate::ui::cycle_selection(i, 4, delta)];
+                        }
+                        5 => {
+                            let values = [10, 20, 25, 30];
+                            let i = values.iter().position(|&v| v == self.turn.fps).unwrap_or(1);
+                            self.turn.fps = values[crate::ui::cycle_selection(i, 4, delta)];
+                        }
+                        _ => {}
                     }
                 }
                 KeyCode::Char('q') if crate::shortcuts::ctrl(key, 'q') => {
                     self.quality = self.quality.next()
                 }
-                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => {
-                    if self.setup_row == 0 {
-                        self.style = crate::exports::Style::Viewport;
+                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => match self.setup_row {
+                    0 => self.style = crate::exports::Style::Viewport,
+                    1 => self.quality = Default::default(),
+                    2 => self.full_turn = false,
+                    3 => self.turn.axis = 1,
+                    4 => self.turn.frames = 120,
+                    5 => self.turn.fps = 20,
+                    _ => {}
+                },
+                KeyCode::Enter => {
+                    if self.full_turn {
+                        self.turn_requested = true;
                     } else {
-                        self.quality = Default::default();
+                        match self.start(area) {
+                            Ok(()) => self.notice = "REC".into(),
+                            Err(e) => self.notice = format!("Recording: {e}"),
+                        }
                     }
                 }
-                KeyCode::Enter => match self.start(area) {
-                    Ok(()) => self.notice = "REC".into(),
-                    Err(e) => self.notice = format!("Recording: {e}"),
-                },
                 _ => {}
             }
             return true;
@@ -514,7 +651,7 @@ impl Recorder {
         if matches!(self.state, State::Setup) {
             let whole = frame.area();
             let width = whole.width.min(82);
-            let height = whole.height.min(14);
+            let height = whole.height.min(21);
             if width < 20 || height < 8 {
                 return;
             }
@@ -525,12 +662,35 @@ impl Recorder {
                 height,
             );
             frame.render_widget(Clear, area);
+            let labels = [
+                format!("Appearance: {}", self.style.label()),
+                format!(
+                    "Mesh quality: {} (Ctrl+Q; smooth render)",
+                    self.quality.label()
+                ),
+                format!(
+                    "Capture: {}",
+                    if self.full_turn {
+                        "One full turn"
+                    } else {
+                        "Live recording"
+                    }
+                ),
+                format!(
+                    "Turn axis: {}",
+                    ["X", "Y", "Z"][usize::from(self.turn.axis)]
+                ),
+                format!("Frames per turn: {}", self.turn.frames),
+                format!("Turn frame rate: {} fps", self.turn.fps),
+            ];
+            let fields = labels
+                .iter()
+                .enumerate()
+                .map(|(i, s)| format!("{} {s}", if self.setup_row == i { ">" } else { " " }))
+                .collect::<Vec<_>>()
+                .join("\n");
             let lines = format!(
-                "Terminal view: current Braille, blocks, ASCII or graphics\nSmooth render: shaded molecular rendering\n\n{} Appearance: {}\n{} Mesh quality: {} (Ctrl+Q; smooth render)\n\nUp/Down: field   Left/Right: change\nEnter: start   Ctrl+R: reset field   Esc: cancel\nThe appearance is fixed for this recording.\n{}",
-                if self.setup_row == 0 { ">" } else { " " },
-                self.style.label(),
-                if self.setup_row == 1 { ">" } else { " " },
-                self.quality.label(),
+                "Terminal view: current dots, blocks, ASCII or graphics\nSmooth render: shaded molecular rendering\n\n{fields}\n\nUp/Down: field   Left/Right: change\nEnter: start   Ctrl+R: reset field   Esc: cancel\nFull turn freezes this frame and returns to its starting view.\n{}",
                 self.notice
             );
             frame.render_widget(
@@ -543,6 +703,22 @@ impl Recorder {
                     ),
                 area,
             );
+            return;
+        }
+        if let State::Turning { progress, .. } = &self.state {
+            let whole = frame.area();
+            let width = whole.width.min(70);
+            let height = whole.height.min(6);
+            let area = Rect::new(
+                whole.x + (whole.width - width) / 2,
+                whole.y + (whole.height - height) / 2,
+                width,
+                height,
+            );
+            frame.render_widget(Clear, area);
+            frame.render_widget(Paragraph::new(format!("Rendering full turn: {}/{} frames\nScene and camera are frozen for this export.\nEsc: cancel",progress.load(Ordering::Relaxed),self.turn.frames))
+                .style(Style::default().fg(Color::White).bg(Color::Rgb(20,24,32)))
+                .block(Block::default().borders(Borders::ALL).title(" Seamless rotation ")),area);
             return;
         }
         if let State::Naming {
@@ -773,6 +949,115 @@ fn raster(source: Source, width: u16, height: u16, glyphs: &HashMap<char, [u8; 1
     }
     output
 }
+/// Stream exact angular samples into the existing GIF codec: bounded memory,
+/// shared palette, one frozen mesh build, and no duplicated 360-degree frame.
+fn encode_turn(
+    scene: crate::screenshot::Scene,
+    area: Rect,
+    style: crate::exports::Style,
+    mode: crate::app::RenderMode,
+    turn: Turntable,
+    cancel: &AtomicBool,
+    progress: &AtomicU64,
+) -> Result<Clip> {
+    use crate::app::RenderMode;
+    use ratatui::widgets::Widget;
+    ensure!(
+        (1..=360).contains(&turn.frames) && (1..=60).contains(&turn.fps),
+        "Invalid turn timing"
+    );
+    let text = style == crate::exports::Style::Viewport && mode != RenderMode::FullHD;
+    let scale = if mode == RenderMode::FineDots { 3 } else { 2 };
+    let cols = u32::from(area.width);
+    let rows = u32::from(area.height);
+    let (rw, rh) = if text {
+        (cols * scale, rows * scale * 2)
+    } else {
+        (cols * 8, rows * 16)
+    };
+    let mut scene = scene.prepare(rw, rh, text)?;
+    let background = scene.background();
+    let base = scene.camera();
+    let width = (cols * 8) as u16;
+    let height = (rows * 16) as u16;
+    let file = NamedTempFile::new()?;
+    let mut writer = BufWriter::new(file.reopen()?);
+    let mut encoder = Encoder::new(&mut writer, width, height, &palette())?;
+    encoder.set_repeat(Repeat::Infinite)?;
+    let glyphs = glyphs();
+    let rect = Rect::new(0, 0, area.width, area.height);
+    let mut cells = Buffer::empty(rect);
+    for frame in 0..turn.frames {
+        ensure!(!cancel.load(Ordering::Acquire), "Rotation cancelled");
+        let camera = turn_camera(&base, turn, frame);
+        let fb = scene.render(&camera);
+        let source = if text {
+            let depth = (2.0
+                / (camera.zoom
+                    / if mode == RenderMode::FineDots {
+                        1.5
+                    } else {
+                        1.0
+                    })
+                .max(1e-6)) as f32;
+            if mode == RenderMode::FineDots {
+                crate::render::fine_dots::FineDots {
+                    framebuffer: fb,
+                    depth_window: depth,
+                    truecolor: true,
+                }
+                .render(rect, &mut cells);
+            } else {
+                let mut widget = match mode {
+                    RenderMode::Ascii => {
+                        crate::render::framebuffer::framebuffer_to_ascii_widget(fb, depth)
+                    }
+                    RenderMode::Blocks => {
+                        crate::render::framebuffer::framebuffer_to_blocks_widget(fb, depth)
+                    }
+                    RenderMode::Octant => {
+                        crate::render::framebuffer::framebuffer_to_octant_widget(fb, depth)
+                    }
+                    _ => crate::render::framebuffer::framebuffer_to_braille_widget(fb, depth),
+                };
+                widget.truecolor = true;
+                widget.render(rect, &mut cells);
+            }
+            Source::Text {
+                cols: cols as usize,
+                rows: rows as usize,
+                cells: cells
+                    .content
+                    .iter()
+                    .map(|c| Cell {
+                        glyph: c.symbol().chars().next().unwrap_or(' '),
+                        foreground: index(c.fg, 15),
+                        background: index(
+                            c.bg,
+                            index(Color::Rgb(background[0], background[1], background[2]), 0),
+                        ),
+                    })
+                    .collect(),
+            }
+        } else {
+            Source::Pixels(fb.to_rgb_image_with_background(background))
+        };
+        let pixels = raster(source, width, height, &glyphs);
+        let start = u64::from(frame) * 100 / u64::from(turn.fps);
+        let end = (u64::from(frame) + 1) * 100 / u64::from(turn.fps);
+        write_gif_frame(&mut encoder, &pixels, width, height, end - start)?;
+        progress.store(u64::from(frame) + 1, Ordering::Relaxed);
+    }
+    ensure!(!cancel.load(Ordering::Acquire), "Rotation cancelled");
+    drop(encoder);
+    writer.flush()?;
+    file.as_file().sync_all()?;
+    Ok(Clip {
+        file,
+        frames: u64::from(turn.frames),
+    })
+}
+
 fn encode(
     file: NamedTempFile,
     rx: Receiver<Sample>,
@@ -936,6 +1221,109 @@ fn save(clip: &Clip, path: &Path, replace: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn rotation_scene() -> (crate::app::App, Rect) {
+        use crate::app::{App, AppConfig, RenderMode, VizMode};
+        let app = App::new(
+            crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap(),
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::FineDots,
+                viz_mode: VizMode::Cartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            30,
+            18,
+            ratatui_image::picker::Picker::halfblocks(),
+            false,
+        );
+        (app, Rect::new(0, 0, 20, 12))
+    }
+    #[test]
+    fn full_turn_has_exact_angles_uniform_timing_and_no_duplicate_end_frame() {
+        let (app, area) = rotation_scene();
+        let before = serde_json::to_value(&app.camera).unwrap();
+        let turn = Turntable {
+            axis: 1,
+            frames: 12,
+            fps: 20,
+        };
+        let base = &app.camera;
+        let first = turn_camera(base, turn, 0);
+        let last = turn_camera(base, turn, 11);
+        assert_eq!(first.rot_y, base.rot_y);
+        assert!((last.rot_y - (base.rot_y - std::f64::consts::TAU * 11.0 / 12.0)).abs() < 1e-12);
+        let looped = turn_camera(base, turn, 12);
+        assert!((looped.rot_y.cos() - first.rot_y.cos()).abs() < 1e-12);
+        for style in [
+            crate::exports::Style::Pixels,
+            crate::exports::Style::Viewport,
+        ] {
+            let scene = crate::screenshot::Scene::capture(&app, area);
+            let clip = encode_turn(
+                scene,
+                area,
+                style,
+                app.render_mode,
+                turn,
+                &AtomicBool::new(false),
+                &AtomicU64::new(0),
+            )
+            .unwrap();
+            let mut options = gif::DecodeOptions::new();
+            options.set_color_output(gif::ColorOutput::Indexed);
+            let mut decoder = options.read_info(clip.file.reopen().unwrap()).unwrap();
+            assert_eq!(decoder.repeat(), gif::Repeat::Infinite);
+            let mut frames = 0;
+            let mut duration = 0;
+            while let Some(frame) = decoder.read_next_frame().unwrap() {
+                frames += 1;
+                duration += u64::from(frame.delay);
+            }
+            assert_eq!(frames, 12);
+            assert_eq!(duration, 60);
+        }
+        assert_eq!(serde_json::to_value(&app.camera).unwrap(), before);
+    }
+    #[test]
+    fn rotation_cancellation_remains_recoverable_and_keeps_the_live_camera() {
+        let (app, area) = rotation_scene();
+        let cancel = AtomicBool::new(true);
+        let scene = crate::screenshot::Scene::capture(&app, area);
+        assert!(
+            encode_turn(
+                scene,
+                area,
+                crate::exports::Style::Pixels,
+                app.render_mode,
+                Turntable {
+                    frames: 12,
+                    ..Default::default()
+                },
+                &cancel,
+                &AtomicU64::new(0)
+            )
+            .is_err()
+        );
+        let mut recorder = Recorder {
+            full_turn: true,
+            turn_requested: true,
+            ..Default::default()
+        };
+        recorder.turn.frames = 12;
+        recorder.start_requested(&app, area);
+        assert!(matches!(recorder.state, State::Turning { .. }));
+        recorder.cancel();
+        assert!(!recorder.modal());
+        let until = Instant::now() + Duration::from_secs(10);
+        while recorder.busy() {
+            recorder.poll();
+            assert!(Instant::now() < until);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     #[test]
     fn escape_discards_active_and_finishing_recordings_without_blocking_input() {
         let mut recorder = Recorder::default();

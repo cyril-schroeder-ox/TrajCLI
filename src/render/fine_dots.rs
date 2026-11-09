@@ -40,17 +40,23 @@ impl Widget for FineDots<'_> {
                 let cell = &mut buffer[(x, y)];
                 cell.reset();
                 let mut nearest = f32::INFINITY;
+                let mut nearest_body = f32::INFINITY;
                 for dy in 0..6 {
                     for dx in 0..3 {
                         if px + dx < fb.width && py + dy < fb.height {
-                            nearest = nearest.min(fb.depth[(py + dy) * fb.width + px + dx]);
+                            let i = (py + dy) * fb.width + px + dx;
+                            nearest = nearest.min(fb.depth[i]);
+                            if !fb.is_outline(i) {
+                                nearest_body = nearest_body.min(fb.depth[i]);
+                            }
                         }
                     }
                 }
                 if !nearest.is_finite() {
                     continue;
                 }
-                let far = nearest + self.depth_window.max(0.001);
+                let body = nearest_body.is_finite();
+                let far = if body { nearest_body } else { nearest } + self.depth_window.max(0.001);
                 let mut mask = 0u32;
                 let mut sum = [0u32; 3];
                 let mut count = 0u32;
@@ -65,6 +71,7 @@ impl Widget for FineDots<'_> {
                             if px + dx < fb.width && py + sy < fb.height {
                                 let i = (py + sy) * fb.width + px + dx;
                                 if fb.depth[i].is_finite()
+                                    && (!body || !fb.is_outline(i))
                                     && sample.is_none_or(|j| fb.depth[i] < fb.depth[j])
                                 {
                                     sample = Some(i);
@@ -126,6 +133,38 @@ mod tests {
             assert_eq!(pattern(cell.symbol().chars().next().unwrap()), Some(0x7fff));
             assert_eq!(cell.fg, Color::Rgb(230, 150, 20));
         }
+    }
+
+    #[test]
+    fn mixed_outline_cell_keeps_body_colour_and_uses_gaps_for_the_outline() {
+        let mut fb = Framebuffer::new(3, 6);
+        fb.depth.fill(1.0);
+        fb.color.fill([200, 120, 20]);
+        fb.outline = vec![false; 18];
+        fb.outline[0] = true;
+        fb.color[0] = [0, 0, 0];
+        let area = Rect::new(0, 0, 1, 1);
+        let mut buffer = Buffer::empty(area);
+        FineDots {
+            framebuffer: &fb,
+            depth_window: 1.0,
+            truecolor: true,
+        }
+        .render(area, &mut buffer);
+        assert_eq!(
+            pattern(buffer[(0, 0)].symbol().chars().next().unwrap()),
+            Some(0x7ffe)
+        );
+        assert_eq!(buffer[(0, 0)].fg, Color::Rgb(200, 120, 20));
+        fb.outline.fill(true);
+        fb.color.fill([0, 0, 0]);
+        FineDots {
+            framebuffer: &fb,
+            depth_window: 1.0,
+            truecolor: true,
+        }
+        .render(area, &mut buffer);
+        assert_eq!(buffer[(0, 0)].fg, Color::Rgb(0, 0, 0));
     }
 
     #[test]

@@ -342,12 +342,11 @@ pub fn scene_mesh_bounded(
 ) -> anyhow::Result<Vec<RibbonTriangle>> {
     options.high_quality = true;
     let mut mesh = Vec::new();
-    if matches!(
-        mode,
-        crate::app::VizMode::Cartoon | crate::app::VizMode::Surface
-    ) {
+    if mode.uses_mesh() {
         let lod = super::ribbon::RibbonLod::for_residue_count(protein.residue_count())
             .with_widths(options.helix_width, options.sheet_width)
+            .with_radius(options.tube_radius_scale)
+            .with_style(mode.ribbon_style())
             .with_quality(options.quality)
             .bounded(protein, budget / 2)?;
         super::ribbon::generate_ribbon_mesh_with_lod(protein, colours, lod, &mut mesh);

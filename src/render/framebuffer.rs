@@ -34,6 +34,8 @@ pub struct Framebuffer {
     /// Uses f32 to halve memory bandwidth for depth operations and improve
     /// cache utilization (~7 decimal digits is more than enough for screen-space z).
     pub depth: Vec<f32>,
+    /// Reused only when silhouette outlines are enabled.
+    pub outline: Vec<bool>,
     pub(super) transparency: Option<Transparency>,
     pub(super) accumulating: bool,
     resolved: bool,
@@ -67,6 +69,7 @@ impl Framebuffer {
             height,
             color: vec![[0, 0, 0]; n],
             depth: vec![f32::INFINITY; n],
+            outline: Vec::new(),
             transparency: None,
             accumulating: false,
             resolved: false,
@@ -80,6 +83,7 @@ impl Framebuffer {
         self.accumulating = false;
         self.color.fill([0, 0, 0]);
         self.depth.fill(f32::INFINITY);
+        self.outline.clear();
     }
 
     /// Reuse allocated pixel/depth storage when the viewport dimensions change.
@@ -89,6 +93,10 @@ impl Framebuffer {
         self.color.resize(self.width * self.height, [0, 0, 0]);
         self.depth.resize(self.width * self.height, f32::INFINITY);
         self.clear();
+    }
+
+    pub fn is_outline(&self, index: usize) -> bool {
+        self.outline.get(index).copied().unwrap_or(false)
     }
 
     /// Set a single pixel if it passes the z-buffer test.
@@ -989,16 +997,21 @@ impl Widget for TextWidget<'_> {
                 let rows = 4.min(fb.height - py);
                 let cols = 2.min(fb.width - px);
                 let mut nearest = f32::INFINITY;
+                let mut nearest_body = f32::INFINITY;
                 for dy in 0..rows {
                     let start = (py + dy) * fb.width + px;
-                    for &depth in &fb.depth[start..start + cols] {
+                    for (dx, &depth) in fb.depth[start..start + cols].iter().enumerate() {
                         nearest = nearest.min(depth);
+                        if !fb.is_outline(start + dx) {
+                            nearest_body = nearest_body.min(depth);
+                        }
                     }
                 }
                 if !nearest.is_finite() {
                     continue;
                 }
-                let far = nearest + self.depth_window.max(0.001);
+                let body = nearest_body.is_finite();
+                let far = if body { nearest_body } else { nearest } + self.depth_window.max(0.001);
                 let mut bits = 0;
                 let mut sum = [0u32; 3];
                 let mut count = 0;
@@ -1008,7 +1021,9 @@ impl Widget for TextWidget<'_> {
                     for (dx, &bit) in row_bits.iter().enumerate().take(cols) {
                         let i = start + dx;
                         let rgb = fb.color[i];
-                        if fb.depth[i].is_finite() {
+                        if fb.depth[i].is_finite() && (!body || !fb.is_outline(i)) {
+                            // A mixed text cell has one foreground colour:
+                            // reserve background gaps for the black silhouette.
                             // Pixel occlusion is already resolved. Restrict
                             // colour averaging to the nearest band, never
                             // geometry: slopes otherwise acquire striped holes.

@@ -18,7 +18,7 @@ use crate::render::kitty_png::KittyPngImage;
 /// Retain rasterized terminal cells while only controls/header/status change.
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<([u64; 28], [u64; 20], [u64; 8])>,
+    key: Option<([u64; 28], [u64; 20], [u64; 12])>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
@@ -103,6 +103,10 @@ pub fn render_viewport_cached(
             app.render_options.quality as u64,
             app.render_options.ion_radius_scale.to_bits(),
             app.render_options.ligand_radius_scale.to_bits(),
+            app.render_options.tube_radius_scale.to_bits(),
+            app.render_options.silhouette.enabled as u64,
+            u64::from(app.render_options.silhouette.width),
+            app.render_options.silhouette.depth_jump.to_bits(),
         ],
     );
     if cache.key != Some(key) || cache.buffer.is_none() {

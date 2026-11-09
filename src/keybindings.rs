@@ -391,7 +391,10 @@ impl KeyBindings {
                     ("selection", "Species / atom selection"),
                     ("colour", "Colour scheme"),
                     ("palette", "Chain palette"),
-                    ("representation", "Representation"),
+                    (
+                        "representation",
+                        "Representation: Tube / Cartoon / NewCartoon",
+                    ),
                     ("hydrogens", "Show/hide H atoms"),
                     ("render", "Text renderer: Braille / FineDots"),
                     ("fullhd", "FullHD graphics"),
@@ -411,10 +414,13 @@ impl KeyBindings {
             (
                 "Recording and navigation",
                 &[
-                    ("record", "Start/stop recording"),
+                    ("record", "Recording / seamless full turn"),
                     ("record_style", "Recording appearance"),
                     ("screenshot", "High-resolution PNG"),
-                    ("settings", "Settings: keyboard / downloads"),
+                    (
+                        "settings",
+                        "Settings: backup / silhouettes / keyboard / downloads",
+                    ),
                     ("help", "Open help"),
                     ("close_help", "Close help"),
                     ("quit", "Quit viewer"),

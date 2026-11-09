@@ -235,6 +235,10 @@ pub struct Library {
     pub ligand_radius_scale: f64,
     #[serde(default = "default_bond_scale")]
     pub bond_scale: f64,
+    #[serde(default = "default_scale")]
+    pub tube_radius_scale: f64,
+    #[serde(default)]
+    pub silhouette: crate::render::silhouette::Silhouette,
     pub custom: BTreeMap<String, Material>,
 }
 impl Default for Library {
@@ -254,6 +258,8 @@ impl Default for Library {
             ion_radius_scale: 1.0,
             ligand_radius_scale: 1.0,
             bond_scale: 0.8,
+            tube_radius_scale: 1.0,
+            silhouette: Default::default(),
             custom: BTreeMap::new(),
         }
     }
@@ -290,6 +296,11 @@ impl Library {
                 && (0.1..=3.0).contains(&self.bond_scale),
             "Atom radii must be 0.1..5; bond width 0.1..3"
         );
+        ensure!(
+            (0.1..=5.0).contains(&self.tube_radius_scale),
+            "Tube radius must be 0.1..5"
+        );
+        self.silhouette.validate()?;
         ensure!(self.custom.len() <= 128, "At most 128 custom materials");
         for target in 0..4 {
             self.active.get(target).validate()?;

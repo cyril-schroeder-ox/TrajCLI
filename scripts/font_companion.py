@@ -30,6 +30,21 @@ PRESENCE = re.compile(
 LEASE_SECONDS = 6.0
 
 
+def validate_font_size(size):
+    if size is not None and (type(size) is not int or not 5 <= size <= 72):
+        raise RuntimeError("Viewer font size must be an integer from 5 to 72")
+    return size
+
+
+def read_font_size(root):
+    path = Path(root) / "font-settings.json"
+    if not path.exists():
+        return None
+    if path.stat().st_size > 1024:
+        raise RuntimeError("Font settings exceed 1 KiB")
+    return validate_font_size(json.loads(path.read_text())["font_size"])
+
+
 def presence(title):
     match = PRESENCE.search(title)
     return None if not match else (match[1], int(match[2]) * 60 + int(match[3]))
@@ -43,7 +58,8 @@ class Companion:
     Inactive viewer tabs retain their font; returning checks the lease again.
     """
 
-    def __init__(self, change, state=None):
+    def __init__(self, change, state=None, font_size=None):
+        self.font_size = validate_font_size(font_size)
         self.change = change
         self.state = Path(state) if state else None
         self.active = {}
@@ -129,7 +145,7 @@ class Companion:
             self.active[key] = saved
             self.save()
             try:
-                self.change(saved, FONT_NAME, record["size"])
+                self.change(saved, FONT_NAME, self.font_size or record["size"])
             except RuntimeError:
                 # Keep the journal until the next observation confirms rollback
                 # or restores a change that completed before the API failed.
@@ -199,13 +215,14 @@ def check_health(root, label="selected tab(s) verified using the font"):
     return 0
 
 
-def install(source, home=None, python=None, run=subprocess.run):
+def install(source, home=None, python=None, run=subprocess.run, font_size=None):
     if sys.platform != "darwin":
         raise RuntimeError(
             "The font companion is macOS-only; the HPC viewer stays on Linux"
         )
     home = Path(home) if home else Path.home()
     source = Path(source)
+    font_size = validate_font_size(font_size)
     root, plist = locations(home)
 
     # Preflight all files before touching an existing installation.
@@ -265,6 +282,14 @@ def install(source, home=None, python=None, run=subprocess.run):
         font = source / "assets/fonts" / filename
         if font.resolve() != (assets / font.name).resolve():
             shutil.copyfile(font, assets / font.name)
+    if font_size is not None:
+        with tempfile.NamedTemporaryFile(mode="w", dir=root, delete=False) as output:
+            staging = Path(output.name)
+            json.dump({"font_size": font_size}, output)
+        try:
+            staging.replace(root / "font-settings.json")
+        finally:
+            staging.unlink(missing_ok=True)
     plist.parent.mkdir(parents=True, exist_ok=True)
     config = {
         "Label": LABEL,
@@ -299,7 +324,10 @@ def main(argv=None):
     )
     action.add_argument("--status", action="store_true")
     action.add_argument("--run", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--font-size", type=int, choices=range(5,73), help="Mac viewer font size; multiples of 5 avoid rounded cell spacing; shell size is restored on exit")
     args = parser.parse_args(argv)
+    if args.font_size is not None and (not args.install or sys.platform != "darwin"):
+        parser.error("--font-size requires --install on macOS")
     if sys.platform == "linux":
         from gnome_console import main as gnome_main
 
@@ -309,7 +337,7 @@ def main(argv=None):
     root, _plist = locations(Path.home())
     service = "gui/" + str(os.getuid()) + "/" + LABEL
     if args.install:
-        root, _plist = install(Path(__file__).resolve().parents[1])
+        root, _plist = install(Path(__file__).resolve().parents[1], font_size=args.font_size)
         print(
             "Installed the Mac font companion. Allow Terminal automation if macOS asks."
         )
@@ -340,7 +368,7 @@ def main(argv=None):
         from download_setup import Downloads
 
         downloads = Downloads(root)
-        companion = Companion(change_font, root / "appearance.json")
+        companion = Companion(change_font, root / "appearance.json", font_size=read_font_size(root))
         stopping = False
 
         def stop(_signal, _frame):

@@ -20,6 +20,21 @@ import terminal_font
 
 
 class TerminalSetupTests(unittest.TestCase):
+    def test_known_project_font_upgrade_keeps_a_backup_and_refuses_unknown_files(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);source=root/"new.ttf";source.write_bytes(b"new owned font")
+            folder=root/"fonts";folder.mkdir();target=folder/terminal_font.FINE_FONT_FILE
+            target.write_bytes(b"old owned font")
+            digest=hashlib.sha256(target.read_bytes()).hexdigest()
+            with patch.object(terminal_font,"PREVIOUS_FINE_SHA256",digest):
+                terminal_font.install_terminal_font(source,folder,filename=terminal_font.FINE_FONT_FILE)
+            self.assertEqual(target.read_bytes(),source.read_bytes())
+            self.assertEqual(next(folder.glob("*.previous-*")).read_bytes(),b"old owned font")
+            target.write_bytes(b"unknown user font")
+            with self.assertRaises(RuntimeError):terminal_font.install_terminal_font(source,folder,filename=terminal_font.FINE_FONT_FILE)
+            self.assertEqual(target.read_bytes(),b"unknown user font")
+
     def test_linux_user_paths_follow_xdg_and_ignore_relative_values(self):
         with patch.object(sys, "platform", "linux"):
             home = Path("/home/test-scientist")

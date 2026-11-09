@@ -27,6 +27,10 @@ pub struct RenderOptions {
     pub ion_radius_scale: f64,
     #[serde(default = "crate::materials::default_scale")]
     pub ligand_radius_scale: f64,
+    #[serde(default = "crate::materials::default_scale")]
+    pub tube_radius_scale: f64,
+    #[serde(default)]
+    pub silhouette: super::silhouette::Silhouette,
     pub dither: bool,
     pub base_visible: bool,
     pub high_quality: bool,
@@ -43,6 +47,8 @@ impl Default for RenderOptions {
             surface_spacing: 2.0,
             ion_radius_scale: 1.0,
             ligand_radius_scale: 1.0,
+            tube_radius_scale: 1.0,
+            silhouette: Default::default(),
             dither: false,
             base_visible: true,
             high_quality: false,
@@ -137,7 +143,7 @@ pub fn render_hd_framebuffer_into<'a>(
 
     if options.base_visible {
         match viz_mode {
-            VizMode::Cartoon | VizMode::Surface => {}
+            VizMode::Cartoon | VizMode::Surface | VizMode::Tube | VizMode::VmdCartoon => {}
             VizMode::Backbone => {
                 render_backbone_fb(fb, protein, &cache, color_scheme, half_w, half_h, ts)
             }
@@ -152,8 +158,7 @@ pub fn render_hd_framebuffer_into<'a>(
             ),
         }
     }
-    let include_base =
-        options.base_visible && matches!(viz_mode, VizMode::Cartoon | VizMode::Surface);
+    let include_base = options.base_visible && viz_mode.uses_mesh();
     let ctx = TiledRenderCtx {
         half_w,
         half_h,
@@ -239,6 +244,8 @@ pub fn render_hd_framebuffer_into<'a>(
     // based on their z-buffer depth.  This gives uniform depth cues across all
     // rendering modes (triangles, lines, circles).
     fb.apply_depth_tint([40, 50, 70], 0.35);
+
+    super::silhouette::apply(fb, options.silhouette);
 
     // Render interaction lines AFTER depth tint so their color coding stays vivid.
     if !interactions.is_empty() {

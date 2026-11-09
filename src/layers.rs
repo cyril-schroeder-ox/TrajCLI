@@ -18,24 +18,33 @@ pub enum Style {
     Sticks,
     Sidechains,
     Spheres,
+    Tube,
+    VmdCartoon,
 }
 impl Style {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Cartoon,
+        Self::VmdCartoon,
+        Self::Tube,
         Self::Surface,
         Self::Backbone,
         Self::Sticks,
         Self::Sidechains,
         Self::Spheres,
     ];
+    pub fn uses_spline(self) -> bool {
+        matches!(self, Self::Cartoon | Self::Tube | Self::VmdCartoon)
+    }
     pub fn label(self) -> &'static str {
         match self {
-            Self::Cartoon => "Cartoon",
+            Self::Cartoon => "NewCartoon",
             Self::Surface => "Surface",
             Self::Backbone => "Backbone",
             Self::Sticks => "Ball and stick",
             Self::Sidechains => "Sidechains + CA",
             Self::Spheres => "Spheres",
+            Self::Tube => "Tube",
+            Self::VmdCartoon => "Cartoon",
         }
     }
 }
@@ -206,8 +215,8 @@ impl State {
                 colours
             };
             match layer.style {
-                Style::Cartoon | Style::Surface => {
-                    let subset = subset(protein, &selected, layer.style == Style::Cartoon);
+                Style::Cartoon | Style::Tube | Style::VmdCartoon | Style::Surface => {
+                    let subset = subset(protein, &selected, layer.style.uses_spline());
                     if layer.style == Style::Surface {
                         out.extend(crate::render::surface::generate_bounded(
                             &subset, colours, options, true, share,
@@ -223,7 +232,18 @@ impl State {
                                     )
                                     .with_quality(options.quality)
                                 })
-                                .with_widths(options.helix_width, options.sheet_width)
+                                .with_widths(
+                                    options.helix_width * layer.radius_scale,
+                                    options.sheet_width * layer.radius_scale,
+                                )
+                                .with_radius(options.tube_radius_scale * layer.radius_scale)
+                                .with_style(match layer.style {
+                                    Style::Tube => crate::render::ribbon::BackboneStyle::Tube,
+                                    Style::VmdCartoon => {
+                                        crate::render::ribbon::BackboneStyle::Cartoon
+                                    }
+                                    _ => crate::render::ribbon::BackboneStyle::NewCartoon,
+                                })
                                 .bounded(&subset, share)?,
                             out,
                         );

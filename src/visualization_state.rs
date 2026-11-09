@@ -91,6 +91,38 @@ mod tests {
         )
     }
     #[test]
+    fn new_styles_and_outlines_roundtrip_and_old_ribbon_states_keep_their_geometry() {
+        let mut app = app();
+        app.viz_mode = VizMode::VmdCartoon;
+        app.render_options.silhouette.enabled = true;
+        app.render_options.silhouette.width = 2;
+        app.render_options.tube_radius_scale = 1.5;
+        let source = Source::new("examples/1UBQ.pdb", None).unwrap();
+        let saved = SavedState::capture(
+            &app,
+            &materials::Library::default(),
+            None,
+            &source,
+            Rect::new(0, 0, 80, 24),
+        );
+        let mut data = serde_json::to_value(saved).unwrap();
+        let next: SavedState = serde_json::from_value(data.clone()).unwrap();
+        next.validate().unwrap();
+        assert_eq!(next.viz_mode, VizMode::VmdCartoon);
+        assert!(next.render_options.silhouette.enabled);
+        data["viz_mode"] = serde_json::json!("Cartoon");
+        let options = data["render_options"].as_object_mut().unwrap();
+        options.remove("silhouette");
+        options.remove("tube_radius_scale");
+        let old: SavedState = serde_json::from_value(data).unwrap();
+        old.validate().unwrap();
+        assert_eq!(old.viz_mode, VizMode::Cartoon);
+        assert_eq!(old.viz_mode.name(), "NewCartoon");
+        assert!(!old.render_options.silhouette.enabled);
+        assert_eq!(old.render_options.tube_radius_scale, 1.0);
+    }
+
+    #[test]
     fn streamed_limit_does_not_replace_existing_file_and_save_worker_finishes() {
         let mut app = app();
         let library = materials::Library::default();
@@ -465,6 +497,11 @@ impl SavedState {
             .all(|v| (0.1..=5.0).contains(v)),
             "Invalid atom radius scale"
         );
+        self.render_options.silhouette.validate()?;
+        ensure!(
+            (0.1..=5.0).contains(&self.render_options.tube_radius_scale),
+            "Invalid tube radius"
+        );
         ensure!(self.layers.len() <= 16, "At most 16 representation layers");
         ensure!(
             self.colors.chain_palette() < 7,
@@ -565,6 +602,8 @@ impl SavedState {
             imported.custom.entry(name.clone()).or_insert(*material);
         }
         imported.bond_scale = self.render_options.bond_scale;
+        imported.tube_radius_scale = self.render_options.tube_radius_scale;
+        imported.silhouette = self.render_options.silhouette;
         imported.ion_radius_scale = self.render_options.ion_radius_scale;
         imported.ligand_radius_scale = self.render_options.ligand_radius_scale;
         imported.validate()?;
@@ -676,6 +715,8 @@ impl SavedState {
             imported.custom.entry(name.clone()).or_insert(*material);
         }
         imported.bond_scale = self.render_options.bond_scale;
+        imported.tube_radius_scale = self.render_options.tube_radius_scale;
+        imported.silhouette = self.render_options.silhouette;
         imported.ion_radius_scale = self.render_options.ion_radius_scale;
         imported.ligand_radius_scale = self.render_options.ligand_radius_scale;
         imported.validate()?;
@@ -757,6 +798,10 @@ impl Manager {
             })
             .collect();
         self.files.sort();
+        let backup = crate::backup::state_path();
+        if backup.is_file() {
+            self.files.insert(0, backup);
+        }
         self.selected = self.selected.min(self.files.len());
     }
     pub fn busy(&self) -> bool {
@@ -965,6 +1010,8 @@ impl Manager {
                     imported.custom.entry(name.clone()).or_insert(*material);
                 }
                 imported.bond_scale = saved.render_options.bond_scale;
+                imported.tube_radius_scale = saved.render_options.tube_radius_scale;
+                imported.silhouette = saved.render_options.silhouette;
                 imported.ion_radius_scale = saved.render_options.ion_radius_scale;
                 imported.ligand_radius_scale = saved.render_options.ligand_radius_scale;
                 imported.validate()?;
@@ -1166,7 +1213,11 @@ impl Manager {
                 format!(
                     "{} {}",
                     if self.selected == i + 1 { ">" } else { " " },
-                    path.file_name().unwrap_or_default().to_string_lossy()
+                    if *path == crate::backup::state_path() {
+                        std::borrow::Cow::Borrowed("Latest automatic backup")
+                    } else {
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    }
                 ),
                 Style::default().fg(if self.selected == i + 1 {
                     Color::Cyan
@@ -1191,7 +1242,7 @@ impl Manager {
                     "absolute"
                 }
             )),
-            Line::raw("Ctrl+O: load exact view   a: apply settings to current files/frame"),
+            Line::raw("Ctrl+O: load view   a: apply settings to current files/frame"),
             Line::raw(
                 "Ctrl+N: new   Ctrl+S: save over selected   Ctrl+D: duplicate   Shift+O: reopen files   Esc: close",
             ),

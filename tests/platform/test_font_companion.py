@@ -57,6 +57,23 @@ class FontPresenceTests(unittest.TestCase):
         worker.tick([record(title="shell", font=FONT_NAME)], 31)
         self.assertEqual(change.call_args.args[1:], ("SFMono-Regular", 14))
 
+    def test_viewer_size_preference_restores_the_original_shell_size(self):
+        change=Mock(); worker=fonts.Companion(change,font_size=10)
+        worker.tick([record()],0);worker.tick([record(1)],1)
+        self.assertEqual(change.call_args.args[1:],(FONT_NAME,10))
+        shown=record(2,font=FONT_NAME);shown["size"]=10
+        worker.tick([shown],2)
+        worker.tick([record(title="shell",font=FONT_NAME)],3)
+        self.assertEqual(change.call_args.args[1:],("SFMono-Regular",14))
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);p=root/"font-settings.json"
+            self.assertIsNone(fonts.read_font_size(root))
+            p.write_text('{"font_size":10}')
+            self.assertEqual(fonts.read_font_size(root),10)
+            for value in (True,0,100,11.5):
+                p.write_text(json.dumps({"font_size":value}))
+                with self.assertRaises(RuntimeError):fonts.read_font_size(root)
+
     def test_status_reports_actual_switching_health_instead_of_only_a_running_process(
         self,
     ):

@@ -1,6 +1,7 @@
 mod analysis_worker;
 mod app;
 mod appearance;
+mod backup;
 mod completion;
 mod event;
 mod exports;
@@ -63,6 +64,10 @@ struct Cli {
     /// Reopen a saved visualization, including referenced files (or restore onto FILE)
     #[arg(long, alias = "state", conflicts_with = "apply_state")]
     load_state: Option<PathBuf>,
+
+    /// Restore the latest automatic session backup, reopening its source files
+    #[arg(long, conflicts_with_all = ["load_state", "apply_state", "fetch", "panel_server", "snapshot", "trajectory_info"])]
+    backup: bool,
 
     /// Apply saved visualization settings to FILE/current trajectory; re-evaluate selections
     #[arg(long, requires = "file")]
@@ -202,11 +207,11 @@ struct Cli {
     #[arg(long, value_name = "SELECTOR=RRGGBB")]
     residue_color: Vec<ResidueColorSpec>,
 
-    /// Visualization mode: cartoon, backbone, wireframe, surface
-    #[arg(long, default_value = "cartoon")]
+    /// Visualization mode: newcartoon, cartoon (helix cylinders), tube, backbone, wireframe, surface
+    #[arg(long, default_value = "newcartoon")]
     mode: String,
 
-    /// Fetch structure from RCSB PDB by ID
+    /// Fetch an RCSB PDB ID (1UBQ) or AlphaFold DB accession (P69905)
     #[arg(long)]
     fetch: Option<String>,
 
@@ -245,6 +250,18 @@ struct Cli {
     /// Show hydrogen/deuterium/tritium atoms in atomistic representations (J toggles)
     #[arg(long)]
     hydrogens: bool,
+    /// Draw black silhouettes around shapes and depth discontinuities
+    #[arg(long, num_args=0..=1, default_missing_value="true")]
+    silhouette: Option<bool>,
+    /// Silhouette width in raster pixels (1..6)
+    #[arg(long)]
+    silhouette_width: Option<u8>,
+    /// Silhouette depth discontinuity threshold as a fraction of scene depth
+    #[arg(long)]
+    silhouette_depth_jump: Option<f64>,
+    /// Tube and coil radius multiplier (0.1..5)
+    #[arg(long)]
+    tube_radius_scale: Option<f64>,
     /// Base-view bond thickness multiplier, 0.1 to 3.0; layer sizes are independent
     #[arg(long)]
     bond_scale: Option<f64>,
@@ -318,6 +335,9 @@ struct Cli {
 
 fn main() -> Result<()> {
     let mut cli = Cli::parse();
+    if cli.backup {
+        cli.load_state = Some(backup::state_path());
+    }
     let loaded_state = cli
         .load_state
         .as_deref()
@@ -330,6 +350,14 @@ fn main() -> Result<()> {
             !cli.panel_server && cli.snapshot.is_none() && !cli.trajectory_info,
             "Load states in the interactive viewer; H exports the restored view"
         );
+        if cli.backup {
+            backup::check_sources(
+                &saved.source,
+                cli.file.as_deref(),
+                cli.trajectory.as_deref(),
+            )?;
+            cli.file = None; // Reopen the complete verified source pair from the backup.
+        }
         if cli.file.is_none() {
             saved.source.check_files()?;
             cli.file = Some(saved.source.topology.to_string_lossy().into_owned());
@@ -391,6 +419,19 @@ fn main() -> Result<()> {
         material_library.active.surface.set(4, value)?;
     }
 
+    if let Some(v) = cli.silhouette {
+        material_library.silhouette.enabled = v;
+    }
+    if let Some(v) = cli.silhouette_width {
+        material_library.silhouette.width = v;
+    }
+    if let Some(v) = cli.silhouette_depth_jump {
+        material_library.silhouette.depth_jump = v;
+    }
+    if let Some(v) = cli.tube_radius_scale {
+        material_library.tube_radius_scale = v;
+    }
+    material_library.validate()?;
     let render_options = render::hd::RenderOptions {
         hydrogens: cli.hydrogens,
         bond_scale: material_library.bond_scale,
@@ -400,6 +441,8 @@ fn main() -> Result<()> {
         helix_width: material_library.helix_width,
         sheet_width: material_library.sheet_width,
         surface_spacing: material_library.surface_spacing,
+        tube_radius_scale: material_library.tube_radius_scale,
+        silhouette: material_library.silhouette,
         dither: false,
         base_visible: true,
         high_quality: false,
@@ -439,17 +482,31 @@ fn main() -> Result<()> {
         Err(e) => eprintln!("Warning: failed to initialize rayon thread pool: {e}"),
     }
 
-    // Keep fetched input alive for lazy selection loading. RAII cleanup covers
-    // normal exit, early headless returns and parser failures.
-    let fetched_path = cli
+    // Persistent archive snapshots remain available for lazy selections and saved views.
+    let fetched = cli
         .fetch
         .as_deref()
-        .map(parser::fetch::fetch_pdb)
+        .map(|id| parser::fetch::fetch_structure(id, &cli.python))
         .transpose()?;
-    let _fetched_cleanup = fetched_path
+    if let Some(model) = &fetched {
+        eprintln!(
+            "Downloaded {} from {}{}",
+            model.accession,
+            if model.provider == "alphafold" {
+                "AlphaFold DB"
+            } else {
+                "RCSB PDB"
+            },
+            model
+                .metadata
+                .get("latestVersion")
+                .map(|v| format!(" (model version {v}; pLDDT colours)"))
+                .unwrap_or_default()
+        );
+    }
+    let fetched_path = fetched
         .as_ref()
-        .map(|path| tempfile::TempPath::try_from_path(PathBuf::from(path)))
-        .transpose()?;
+        .map(|v| v.path.to_string_lossy().into_owned());
     let file_path = if let Some(path) = fetched_path.as_ref() {
         path.clone()
     } else if let Some(path) = &cli.file {
@@ -639,21 +696,29 @@ fn main() -> Result<()> {
         }
     };
 
-    if !is_xyz && !user_explicit_color && !protein.has_plddt() {
+    if !user_explicit_color && let Some(model) = &fetched {
+        color_override = Some(if model.provider == "alphafold" {
+            render::color::ColorSchemeType::Plddt
+        } else {
+            render::color::ColorSchemeType::Chain
+        });
+    } else if !is_xyz && !user_explicit_color && !protein.has_plddt() {
         color_override = Some(render::color::ColorSchemeType::Chain);
     }
 
     // Parse CLI visualization mode override.
-    let user_explicit_mode = !cli.mode.eq_ignore_ascii_case("cartoon")
+    let user_explicit_mode = !cli.mode.eq_ignore_ascii_case("newcartoon")
         || std::env::args().any(|a| a == "--mode" || a.starts_with("--mode="));
     let mut viz_mode = match cli.mode.to_ascii_lowercase().as_str() {
-        "cartoon" => VizMode::Cartoon,
+        "newcartoon" => VizMode::Cartoon,
+        "cartoon" => VizMode::VmdCartoon,
+        "tube" => VizMode::Tube,
         "backbone" => VizMode::Backbone,
         "wireframe" => VizMode::Wireframe,
         "surface" => VizMode::Surface,
         _ => {
             eprintln!(
-                "Warning: unknown visualization mode '{}', using cartoon",
+                "Warning: unknown visualization mode '{}', using newcartoon",
                 cli.mode
             );
             VizMode::Cartoon
@@ -823,6 +888,9 @@ fn main() -> Result<()> {
         picker,
         trajectory.is_some(),
     );
+    app.has_plddt |= fetched
+        .as_ref()
+        .is_some_and(|model| model.provider == "alphafold");
     app.render_options = render_options;
     app.full_detail = cli.detail == "full";
     app.show_box = !cli.no_box && app.box_geometry.is_some();
@@ -897,6 +965,7 @@ fn main() -> Result<()> {
     let mut settings_row = 0;
     let mut settings_notice = String::new();
     let mut states = visualization_state::Manager::default();
+    let mut backups = backup::Scheduler::new(backup::Settings::load()?, Instant::now());
     let mut downloads_requested = false;
     let mut selections =
         scene_selection::Controller::new(cli.python.clone(), file_path.clone(), native_origin);
@@ -984,6 +1053,7 @@ fn main() -> Result<()> {
             states.fail(error);
         }
         recording_changed |= states.poll(&mut trajectory);
+        backups.observe(&states);
         if quit_after_background {
             recorder.finish_for_quit();
         }
@@ -1071,8 +1141,8 @@ fn main() -> Result<()> {
                         };
                         match key.code {
                             KeyCode::Esc => settings_open = false,
-                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 3, -1),
-                            KeyCode::Down => settings_row = ui::cycle_selection(settings_row, 3, 1),
+                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 9, -1),
+                            KeyCode::Down => settings_row = ui::cycle_selection(settings_row, 9, 1),
                             KeyCode::Left | KeyCode::Right if settings_row == 2 => {
                                 let layout = keyboard_layout.other();
                                 let result = keybindings::KeyBindings::for_layout(
@@ -1101,11 +1171,45 @@ fn main() -> Result<()> {
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
                             }
+                            KeyCode::Enter if settings_row == 8 => {
+                                backups.request();
+                                settings_notice = "Backup requested".into();
+                            }
+                            KeyCode::Char(' ')
+                            | KeyCode::Left
+                            | KeyCode::Right
+                            | KeyCode::Char('r')
+                                if (6..=7).contains(&settings_row) =>
+                            {
+                                let mut next = backups.settings;
+                                next.edit(key, settings_row);
+                                match next.save() {
+                                    Ok(()) => {
+                                        backups.configure(next, Instant::now());
+                                        settings_notice = "Backup preference remembered".into();
+                                    }
+                                    Err(e) => settings_notice = e.to_string(),
+                                }
+                            }
                             KeyCode::Enter if settings_row == 0 => {
                                 font_title.configure_downloads();
                                 downloads_requested = true;
                             }
-                            _ => {}
+                            KeyCode::Char('s') => {
+                                material_library.silhouette = app.render_options.silhouette;
+                                settings_notice = match material_library.save(&material_path) {
+                                    Ok(()) => "Saved rendering choices for future runs".into(),
+                                    Err(e) => e.to_string(),
+                                };
+                            }
+                            _ => {
+                                settings::edit_rendering(
+                                    key,
+                                    settings_row,
+                                    &mut app.render_options,
+                                );
+                                material_library.silhouette = app.render_options.silhouette;
+                            }
                         }
                         continue;
                     }
@@ -1139,6 +1243,7 @@ fn main() -> Result<()> {
                         continue;
                     }
                     if recorder.handle(key, last_viewport) {
+                        recorder.start_requested(&app, last_viewport);
                         continue;
                     }
                     if let Some(menu) = material_menu.as_mut() {
@@ -1506,7 +1611,11 @@ fn main() -> Result<()> {
             {
                 tick_rate = tick_rate.min(interval);
             }
-            if let Some(frame) = reader.poll() {
+            let hold = backups.due(
+                Instant::now(),
+                !states.open && !states.busy() && !selections.is_open(),
+            );
+            if let Some(frame) = reader.poll(!hold) {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
                 let mut frame = frame;
@@ -1550,12 +1659,22 @@ fn main() -> Result<()> {
         let status_changed = trajectory
             .as_ref()
             .is_some_and(|r| trajectory_header.update(r, had_input));
+        let backup_ready = !app.should_quit
+            && !quit_after_background
+            && !states.open
+            && !states.busy()
+            && last_viewport.width > 0
+            && last_viewport.height > 0
+            && trajectory.as_ref().is_none_or(|r| !r.is_busy())
+            && !selections.is_open();
+        let backup_due = backups.due(Instant::now(), backup_ready);
         if trajectory.is_some()
             && !had_input
             && !new_frame
             && !app.camera.is_auto_rotating()
             && !recorder.active()
             && !recording_changed
+            && !backup_due
             && !app.needs_clear
             && !status_changed
             && !app.ssh_hd_warning
@@ -1575,7 +1694,7 @@ fn main() -> Result<()> {
         if app.follow_center && (new_frame || had_input) {
             app.update_geometry_center();
         }
-        if !states.open && !states.busy() {
+        if !states.open && (!states.busy() || backups.active()) {
             app.tick();
         } else {
             app.camera.reset_tick_timer();
@@ -1584,12 +1703,24 @@ fn main() -> Result<()> {
         // Absorb newly computed colors before generating/caching the mesh.
         if (!app.show_help || recorder.active())
             && app.secondary_dirty
-            && (matches!(app.viz_mode, VizMode::Cartoon | VizMode::Surface)
+            && (app.viz_mode.uses_mesh()
                 || app.color_scheme.scheme_type == render::color::ColorSchemeType::Structure)
         {
             trajectory::update_secondary(&mut app.protein);
             app.secondary_dirty = false;
         }
+        if backup_due {
+            let result = states.execute(
+                visualization_state::Action::Save(backup::state_path(), true),
+                &mut app,
+                &mut material_library,
+                &mut trajectory,
+                &state_source,
+                last_viewport,
+            );
+            backups.started(Instant::now(), result.map(|_| ()));
+        }
+
         let viewing_quality = app.render_options.quality;
         if recorder.active() && recorder.style == exports::Style::Pixels {
             app.render_options.quality = recorder.quality;
@@ -1686,6 +1817,15 @@ fn main() -> Result<()> {
                 cli.truecolor,
             );
             ui::statusbar::render_statusbar(frame, chunks[2], &app);
+            // Match the status text after its "│ " prefix, including sidebars.
+            let controls = chunks[3];
+            let inset = controls.width.min(2);
+            let controls = Rect::new(
+                controls.x + inset,
+                controls.y,
+                controls.width - inset,
+                controls.height,
+            );
             if let Some(value) = &seek_input {
                 let prompt = if stride_input {
                     "Show every N-th frame (N >= 1)".to_string()
@@ -1699,7 +1839,7 @@ fn main() -> Result<()> {
                     ratatui::widgets::Paragraph::new(format!(
                         "{prompt}: {value}_   Enter: apply   Esc: cancel"
                     )),
-                    chunks[3],
+                    controls,
                 );
             } else if !screenshot.notice.is_empty() && !screenshot.is_open() && !recorder.busy() {
                 frame.render_widget(
@@ -1707,7 +1847,7 @@ fn main() -> Result<()> {
                         "{} | {}",
                         screenshot.notice, compact_hints
                     )),
-                    chunks[3],
+                    controls,
                 );
             } else if !recorder.notice.is_empty() {
                 frame.render_widget(
@@ -1716,13 +1856,13 @@ fn main() -> Result<()> {
                         ratatui::text::Span::raw(" | "),
                         ratatui::text::Span::raw(record_hints.as_str()),
                     ])),
-                    chunks[3],
+                    controls,
                 );
             } else {
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(
-                        if usize::from(chunks[3].width) < control_hints.chars().count() {
-                            if usize::from(chunks[3].width) < medium_hints.chars().count() {
+                        if usize::from(controls.width) < control_hints.chars().count() {
+                            if usize::from(controls.width) < medium_hints.chars().count() {
                                 compact_hints.as_str()
                             } else {
                                 medium_hints.as_str()
@@ -1731,7 +1871,7 @@ fn main() -> Result<()> {
                             control_hints.as_str()
                         },
                     ),
-                    chunks[3],
+                    controls,
                 );
             }
 
@@ -1753,6 +1893,8 @@ fn main() -> Result<()> {
                     settings_row,
                     keyboard_layout,
                     &settings_notice,
+                    app.render_options.silhouette,
+                    &backups,
                 );
             }
             states.render(frame);

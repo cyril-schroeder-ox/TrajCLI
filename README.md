@@ -206,3 +206,8 @@ Based on [ProteinView](https://github.com/001TMF/ProteinView) by Tristan Farmer.
 Upstream history and the [MIT licence](LICENSE) are preserved. ProteinView-light adds
 GROMACS trajectory playback, PBC-aware selections/analysis, recording and terminal
 appearance tools. The geometric font is constructed from original project shapes.
+
+Tube, Cartoon (helix cylinders), NewCartoon (ribbons), and optional silhouette outlines are described in [Rendering styles](docs/RENDERING_STYLES.md).
+
+Public archive downloads and full-turn GIF export: [Downloads and rotations](docs/DOWNLOADS_AND_ROTATIONS.md).
+Optional rolling session backup and `pv --backup`: [Session backup](docs/SESSION_BACKUP.md).
