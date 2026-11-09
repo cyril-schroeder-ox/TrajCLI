@@ -125,6 +125,7 @@ struct Edit {
     replace: bool,
 }
 pub struct Menu {
+    clipboard: Option<[u8; 3]>,
     targets: Vec<Target>,
     selected: usize,
     edit: Option<Edit>,
@@ -156,6 +157,7 @@ impl Menu {
         targets.extend(ligands.into_iter().map(Target::Ligand));
         targets.extend(ions.into_iter().map(Target::Ion));
         Self {
+            clipboard: None,
             targets,
             selected: 0,
             edit: None,
@@ -254,7 +256,15 @@ impl Menu {
                 KeyCode::Down | KeyCode::Char('j') => {
                     self.selected = crate::ui::cycle_selection(self.selected, self.targets.len(), 1)
                 }
-                KeyCode::Enter => {
+                KeyCode::Char('c') => {
+                    self.clipboard = Some(self.color(app, target).unwrap_or([16, 24, 32]))
+                }
+                KeyCode::Char('v') => {
+                    if let Some(colour) = self.clipboard {
+                        app.set_appearance_color(target, Some(colour));
+                    }
+                }
+                KeyCode::Enter | KeyCode::Char('e') => {
                     let text = hex(self.color(app, target).unwrap_or([16, 24, 32]))[1..].to_owned();
                     self.edit = Some(Edit {
                         original: app.appearance.get(target),
@@ -324,8 +334,10 @@ impl Menu {
             lines.push(Line::raw(format!("Hex: #{}_", edit.text)));
             lines.push(Line::raw("Enter: keep   Esc: undo edit"));
         } else {
-            lines.push(Line::raw("Up/Down: choose   Enter: edit hex"));
-            lines.push(Line::raw("r: random colour   d: default   Esc/E: close"));
+            lines.push(Line::raw("Up/Down: choose   Enter/e: edit hex"));
+            lines.push(Line::raw(
+                "c/v: copy/paste   r: random   d: default   Esc/E: close",
+            ));
         }
         lines.push(Line::raw("Preview uses the terminal's supported colours."));
         frame.render_widget(Paragraph::new(lines), inner);

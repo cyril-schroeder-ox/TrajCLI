@@ -93,20 +93,48 @@ pub struct Frame {
     pub metrics: Option<serde_json::Value>,
     #[serde(default)]
     pub layer_masks: Vec<crate::layers::Mask>,
+    #[serde(default = "default_true")]
+    pub layer_masks_changed: bool,
 }
 
-fn read_message<T: for<'a> Deserialize<'a>>(reader: &mut impl BufRead) -> Result<T> {
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type")]
+enum WorkerMessage {
+    #[serde(rename = "topology")]
+    Topology(Topology),
+    #[serde(rename = "frame")]
+    Frame(Frame),
+    #[serde(rename = "frame_binary")]
+    Binary {
+        count: usize,
+        #[serde(flatten)]
+        frame: Frame,
+    },
+    #[serde(rename = "error")]
+    Error { error: String },
+}
+fn read_message(reader: &mut impl BufRead) -> Result<WorkerMessage> {
     let mut line = String::new();
+    // Bound headers before allocation can grow without limit (large states are allowed).
+    let read = std::io::Read::take(reader, 128 * 1024 * 1024 + 1).read_line(&mut line)?;
     ensure!(
-        reader.read_line(&mut line)? > 0,
+        read > 0,
         "Trajectory worker exited; check --python and MDAnalysis==2.11.0"
     );
-    let value: serde_json::Value =
+    ensure!(
+        read <= 128 * 1024 * 1024,
+        "Trajectory response exceeds 128 MiB"
+    );
+    let message: WorkerMessage =
         serde_json::from_str(&line).context("Invalid trajectory worker response")?;
-    if let Some(error) = value.get("error").and_then(|v| v.as_str()) {
+    if let WorkerMessage::Error { error } = message {
         bail!("Trajectory: {error}");
     }
-    Ok(serde_json::from_value(value)?)
+    Ok(message)
 }
 
 #[cfg(test)]
@@ -120,25 +148,25 @@ fn read_frame_into(
     data: &mut Vec<u8>,
     mut positions: Vec<[f32; 3]>,
 ) -> Result<Frame> {
-    let mut header: serde_json::Value = read_message(reader)?;
-    let topology: Option<Topology> = if header["type"] == "topology" {
-        let top = serde_json::from_value(header)?;
-        header = read_message(reader)?;
+    let mut message = read_message(reader)?;
+    let topology = if let WorkerMessage::Topology(top) = message {
+        message = read_message(reader)?;
         Some(top)
     } else {
         None
     };
     let atoms = topology.as_ref().map(|t| t.atoms.len()).unwrap_or(atoms);
-    if header["type"] != "frame_binary" {
-        let mut frame: Frame = serde_json::from_value(header)?;
-        frame.topology = topology;
-        return Ok(frame);
-    }
-    ensure!(
-        header["count"].as_u64() == Some(atoms as u64),
-        "Binary frame atom count changed"
-    );
-    let mut frame: Frame = serde_json::from_value(header)?;
+    let mut frame = match message {
+        WorkerMessage::Frame(mut frame) => {
+            frame.topology = topology;
+            return Ok(frame);
+        }
+        WorkerMessage::Binary { count, frame } => {
+            ensure!(count == atoms, "Binary frame atom count changed");
+            frame
+        }
+        _ => bail!("Expected a trajectory frame"),
+    };
     let bytes = atoms.checked_mul(12).context("Frame size overflow")?;
     data.resize(bytes, 0);
     std::io::Read::read_exact(reader, data).context("Truncated binary frame")?;
@@ -385,9 +413,17 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 
 enum FrameRequest {
     Capture(usize, bool),
-    Restore(serde_json::Value, bool, usize, bool),
+    Restore(std::sync::Arc<serde_json::Value>, bool, usize, bool),
     Frame(usize, bool, Vec<[f32; 3]>),
-    Select(String, String, Option<String>, Option<bool>, usize, bool),
+    Select(
+        String,
+        String,
+        Option<String>,
+        Option<bool>,
+        Option<String>,
+        usize,
+        bool,
+    ),
     Layers(Vec<crate::layers::Spec>, usize, bool),
 }
 
@@ -458,7 +494,9 @@ impl Trajectory {
         let result = (|| -> Result<_> {
             let mut input = child.stdin.take().context("Worker stdin")?;
             let mut output = BufReader::new(child.stdout.take().context("Worker stdout")?);
-            let topology: Topology = read_message(&mut output)?;
+            let WorkerMessage::Topology(topology) = read_message(&mut output)? else {
+                bail!("Expected trajectory topology");
+            };
             ensure!(initial < topology.frames, "Initial --frame out of range");
             let (mut protein, mapping) = topology.protein()?;
             writeln!(input, "{}", serde_json::json!({"frame": initial}))?;
@@ -502,10 +540,11 @@ impl Trajectory {
                                 mode,
                                 name,
                                 recompute,
+                                source,
                                 frame,
                                 aligned,
                             ) => (
-                                serde_json::json!({"selection":expression,"mode":mode,"name":name,"recompute":recompute,"frame":frame,"aligned":aligned}),
+                                serde_json::json!({"selection":expression,"mode":mode,"name":name,"recompute":recompute,"source":source,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
                             ),
                         };
@@ -603,7 +642,7 @@ impl Trajectory {
 
     pub fn restore_state(
         &mut self,
-        state: serde_json::Value,
+        state: std::sync::Arc<serde_json::Value>,
         settings: bool,
         frame: usize,
         aligned: bool,
@@ -625,7 +664,7 @@ impl Trajectory {
     /// Startup restore happens before the input loop exists.
     pub fn restore_state_now(
         &mut self,
-        state: serde_json::Value,
+        state: std::sync::Arc<serde_json::Value>,
         settings: bool,
         frame: usize,
         aligned: bool,
@@ -650,6 +689,16 @@ impl Trajectory {
         name: Option<String>,
         recompute: Option<bool>,
     ) -> Result<()> {
+        self.select_group(expression, mode, name, recompute, None)
+    }
+    pub fn select_group(
+        &mut self,
+        expression: String,
+        mode: String,
+        name: Option<String>,
+        recompute: Option<bool>,
+        source: Option<String>,
+    ) -> Result<()> {
         ensure!(!self.selecting, "A selection is already loading");
         self.playing = false;
         self.dirty = false;
@@ -659,6 +708,7 @@ impl Trajectory {
             mode,
             name,
             recompute,
+            source,
             self.frame,
             self.aligned,
         ))?;
@@ -893,6 +943,7 @@ mod tests {
             restored_state: false,
             membership_update: false,
             layer_masks: Vec::new(),
+            layer_masks_changed: true,
             topology: None,
             frame: 0,
             time_ps: 100.0,
@@ -920,6 +971,7 @@ mod tests {
             restored_state: false,
             membership_update: false,
             layer_masks: Vec::new(),
+            layer_masks_changed: true,
             topology: None,
             frame: 0,
             time_ps: 0.0,

@@ -310,6 +310,20 @@ impl Library {
         self.custom.insert(name.into(), material);
         Ok(())
     }
+    pub fn update(&mut self, name: &str, material: Material) -> Result<()> {
+        material.validate()?;
+        ensure!(
+            self.custom.contains_key(name),
+            "Choose a custom material or duplicate a preset first"
+        );
+        self.custom.insert(name.into(), material);
+        for target in 0..4 {
+            if self.selected[target] == name {
+                self.active.set(target, material);
+            }
+        }
+        Ok(())
+    }
     pub fn save(&self, path: &Path) -> Result<()> {
         self.validate()?;
         let parent = path

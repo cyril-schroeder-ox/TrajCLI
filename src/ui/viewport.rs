@@ -18,7 +18,7 @@ use crate::render::kitty_png::KittyPngImage;
 /// Retain rasterized terminal cells while only controls/header/status change.
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<([u64; 28], [u64; 20], [u64; 5])>,
+    key: Option<([u64; 28], [u64; 20], [u64; 6])>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
@@ -40,6 +40,14 @@ pub fn render_viewport_cached(
     geometry: u64,
     truecolor: bool,
 ) {
+    if let Some(error) = &app.geometry_error {
+        frame.render_widget(
+            ratatui::widgets::Paragraph::new(error.as_str())
+                .wrap(ratatui::widgets::Wrap { trim: true }),
+            area,
+        );
+        return;
+    }
     if area.is_empty() {
         return;
     }
@@ -92,6 +100,7 @@ pub fn render_viewport_cached(
             app.render_options.surface_spacing.to_bits(),
             app.layers.revision,
             app.layers.base_visible as u64,
+            app.render_options.quality as u64,
         ],
     );
     if cache.key != Some(key) || cache.buffer.is_none() {
@@ -137,7 +146,7 @@ fn render_text_buffer(
         app.viz_mode,
         area.width as f64 * 2.0,
         area.height as f64 * 4.0,
-        &app.mesh_cache,
+        app.scene_mesh(),
         app.show_ligands,
         interactions,
         hd::RenderOptions {
@@ -171,7 +180,7 @@ fn render_fullhd_viewport(
     area: Rect,
     app: &App,
     interactions: &[Interaction],
-    capture: Option<&mut TextViewportCache>,
+    mut capture: Option<&mut TextViewportCache>,
 ) {
     let proto = app.picker.protocol_type();
     let (font_w, font_h) = app.picker.font_size();
@@ -211,14 +220,19 @@ fn render_fullhd_viewport(
         cam.pan_x *= scale;
         cam.pan_y *= scale;
     }
-    let mut fb = hd::render_hd_framebuffer(
+    let mut fb = capture
+        .as_mut()
+        .and_then(|c| c.framebuffer.take())
+        .unwrap_or_else(|| Framebuffer::new(1, 1));
+    hd::render_hd_framebuffer_into(
+        &mut fb,
         &app.protein,
         &cam,
         &app.color_scheme,
         app.viz_mode,
         px_w,
         px_h,
-        &app.mesh_cache,
+        app.scene_mesh(),
         app.show_ligands,
         interactions,
         hd::RenderOptions {
@@ -233,7 +247,7 @@ fn render_fullhd_viewport(
         crate::periodic::draw(&mut fb, &cam, corners, [150, 170, 190]);
     }
 
-    if let Some(cache) = capture
+    if let Some(cache) = capture.as_mut()
         && cache.capture_requested
     {
         cache.recording_pixels = if is_graphics {
@@ -286,6 +300,9 @@ fn render_fullhd_viewport(
     // Fallback: colored braille character rendering (always works).
     let widget = framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32);
     frame.render_widget(widget, area);
+    if let Some(cache) = capture {
+        cache.framebuffer = Some(fb);
+    }
 }
 
 #[cfg(test)]

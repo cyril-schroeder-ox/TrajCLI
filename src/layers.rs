@@ -54,8 +54,9 @@ pub struct Layer {
 pub struct Spec {
     pub id: u64,
     pub expression: String,
+    pub visible: bool,
 }
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct Mask {
     pub id: u64,
     pub indices: Vec<usize>,
@@ -86,6 +87,7 @@ impl State {
             .map(|l| Spec {
                 id: l.id,
                 expression: l.expression.clone(),
+                visible: l.visible,
             })
             .collect()
     }
@@ -119,25 +121,54 @@ impl State {
             );
             next_bonds.push([inverse[a], inverse[b]]);
         }
-        self.masks = next;
-        self.bonds = next_bonds;
-        self.revision = self.revision.wrapping_add(1);
+        if self.masks != next || self.bonds != next_bonds {
+            self.masks = next;
+            self.bonds = next_bonds;
+            self.revision = self.revision.wrapping_add(1);
+        }
         Ok(())
     }
-    pub fn mesh(
+    pub fn mesh_bounded(
         &self,
         protein: &Protein,
         colours: &ColorScheme,
         options: RenderOptions,
         cell: Option<&crate::periodic::Cell>,
-    ) -> Vec<RibbonTriangle> {
+        budget: usize,
+        text_lod: Option<crate::render::ribbon::RibbonLod>,
+    ) -> anyhow::Result<Vec<RibbonTriangle>> {
         let mut out = Vec::new();
+        self.mesh_into(protein, colours, options, cell, budget, text_lod, &mut out)?;
+        Ok(out)
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn mesh_into(
+        &self,
+        protein: &Protein,
+        colours: &ColorScheme,
+        options: RenderOptions,
+        cell: Option<&crate::periodic::Cell>,
+        budget: usize,
+        text_lod: Option<crate::render::ribbon::RibbonLod>,
+        out: &mut Vec<RibbonTriangle>,
+    ) -> anyhow::Result<()> {
+        out.clear();
+        if out.capacity() > budget.saturating_mul(2) {
+            *out = Vec::new();
+        }
+        let mut selected = vec![false; protein.atom_count()];
+        let active = self
+            .items
+            .iter()
+            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .count();
+        let share = budget / active.max(1);
         for layer in self
             .items
             .iter()
             .filter(|l| l.visible && l.material.opacity > 0.0)
         {
-            let mut selected = vec![false; protein.atom_count()];
+            selected.fill(false);
             if let Some(mask) = self.masks.iter().find(|m| m.id == layer.id) {
                 for &i in &mask.indices {
                     if let Some(v) = selected.get_mut(i) {
@@ -162,23 +193,28 @@ impl State {
                 Style::Cartoon | Style::Surface => {
                     let subset = subset(protein, &selected, layer.style == Style::Cartoon);
                     if layer.style == Style::Surface {
-                        out.extend(crate::render::surface::generate(
-                            &subset, colours, options, true,
+                        out.extend(crate::render::surface::generate_bounded(
+                            &subset, colours, options, true, share,
                         ));
                     } else {
-                        crate::render::ribbon::generate_ribbon_mesh_with_lod(
+                        crate::render::ribbon::append_ribbon_mesh_with_lod(
                             &subset,
                             colours,
-                            crate::render::ribbon::RibbonLod::for_residue_count(
-                                subset.residue_count(),
-                            )
-                            .with_widths(options.helix_width, options.sheet_width),
-                            &mut out,
+                            text_lod
+                                .unwrap_or_else(|| {
+                                    crate::render::ribbon::RibbonLod::for_residue_count(
+                                        subset.residue_count(),
+                                    )
+                                    .with_quality(options.quality)
+                                })
+                                .with_widths(options.helix_width, options.sheet_width)
+                                .bounded(&subset, share)?,
+                            out,
                         );
                     }
                 }
                 _ => atoms_and_bonds(
-                    &mut out,
+                    out,
                     protein,
                     colours,
                     &selected,
@@ -186,7 +222,8 @@ impl State {
                     layer.style,
                     options,
                     cell,
-                ),
+                    share,
+                )?,
             }
             let material = std::sync::Arc::new(layer.material);
             for triangle in &mut out[start..] {
@@ -197,7 +234,25 @@ impl State {
                 }
             }
         }
-        out
+        Ok(())
+    }
+    #[cfg(test)]
+    pub fn mesh(
+        &self,
+        protein: &Protein,
+        colours: &ColorScheme,
+        options: RenderOptions,
+        cell: Option<&crate::periodic::Cell>,
+    ) -> Vec<RibbonTriangle> {
+        self.mesh_bounded(
+            protein,
+            colours,
+            options,
+            cell,
+            crate::render::mesh::SCENE_TRIANGLES,
+            None,
+        )
+        .unwrap()
     }
 }
 /// Never join cartoon paths across an unselected residue. Surface uses exact atoms.
@@ -290,7 +345,15 @@ fn triangle(out: &mut Vec<RibbonTriangle>, verts: [[f64; 3]; 3], colour: [u8; 3]
         normal,
     });
 }
-fn cylinder(out: &mut Vec<RibbonTriangle>, a: [f64; 3], b: [f64; 3], radius: f64, colour: [u8; 3]) {
+fn cylinder(
+    out: &mut Vec<RibbonTriangle>,
+    a: [f64; 3],
+    b: [f64; 3],
+    radius: f64,
+    colour: [u8; 3],
+    quality: crate::render::quality::Quality,
+) {
+    let segments = 8 * quality.scale();
     let direction = unit(sub(b, a));
     if norm(sub(b, a)) < 1e-6 {
         return;
@@ -304,14 +367,14 @@ fn cylinder(out: &mut Vec<RibbonTriangle>, a: [f64; 3], b: [f64; 3], radius: f64
         },
     ));
     let v = cross(direction, u);
-    let ring: Vec<_> = (0..8)
+    let ring: Vec<_> = (0..segments)
         .map(|i| {
-            let t = i as f64 * std::f64::consts::TAU / 8.0;
+            let t = i as f64 * std::f64::consts::TAU / segments as f64;
             scale(add(scale(u, t.cos()), scale(v, t.sin())), radius)
         })
         .collect();
-    for i in 0..8 {
-        let j = (i + 1) % 8;
+    for i in 0..segments {
+        let j = (i + 1) % segments;
         let aa = add(a, ring[i]);
         let ab = add(a, ring[j]);
         let ba = add(b, ring[i]);
@@ -320,19 +383,27 @@ fn cylinder(out: &mut Vec<RibbonTriangle>, a: [f64; 3], b: [f64; 3], radius: f64
         triangle(out, [aa, bb, ba], colour);
     }
 }
-fn sphere(out: &mut Vec<RibbonTriangle>, centre: [f64; 3], radius: f64, colour: [u8; 3]) {
+fn sphere(
+    out: &mut Vec<RibbonTriangle>,
+    centre: [f64; 3],
+    radius: f64,
+    colour: [u8; 3],
+    quality: crate::render::quality::Quality,
+) {
+    let latitudes = 6 * quality.scale();
+    let longitudes = 8 * quality.scale();
     // A small cached mesh is sufficient for selected sidechains; shared rasterizer
     // gives proper depth and opacity without a second atom-rendering pipeline.
     let point = |lat: usize, lon: usize| {
-        let t = lat as f64 * std::f64::consts::PI / 6.0;
-        let p = lon as f64 * std::f64::consts::TAU / 8.0;
+        let t = lat as f64 * std::f64::consts::PI / latitudes as f64;
+        let p = lon as f64 * std::f64::consts::TAU / longitudes as f64;
         add(
             centre,
             scale([t.sin() * p.cos(), t.sin() * p.sin(), t.cos()], radius),
         )
     };
-    for lat in 0..6 {
-        for lon in 0..8 {
+    for lat in 0..latitudes {
+        for lon in 0..longitudes {
             let a = point(lat, lon);
             let b = point(lat, lon + 1);
             let c = point(lat + 1, lon + 1);
@@ -340,7 +411,7 @@ fn sphere(out: &mut Vec<RibbonTriangle>, centre: [f64; 3], radius: f64, colour: 
             if lat > 0 {
                 triangle(out, [a, b, c], colour);
             }
-            if lat < 5 {
+            if lat + 1 < latitudes {
                 triangle(out, [a, c, d], colour);
             }
         }
@@ -356,7 +427,8 @@ fn atoms_and_bonds(
     style: Style,
     options: RenderOptions,
     cell: Option<&crate::periodic::Cell>,
-) {
+    budget: usize,
+) -> anyhow::Result<()> {
     let mut atoms = Vec::with_capacity(selected.len());
     let mut rgb = Vec::with_capacity(selected.len());
     let mut residue_ids = Vec::with_capacity(selected.len());
@@ -393,6 +465,16 @@ fn atoms_and_bonds(
                 && (style != Style::Backbone || matches!(a.name.as_str(), "CA" | "C4'"))
         })
         .collect();
+    let atom_triangles = mask
+        .iter()
+        .filter(|&&v| v)
+        .count()
+        .saturating_mul(options.quality.sphere_triangles());
+    anyhow::ensure!(
+        atom_triangles <= budget,
+        "Atom representation exceeds the scene geometry budget; reduce the selection or hide a layer"
+    );
+    let max_links = (budget - atom_triangles) / (32 * options.quality.scale());
     let delta = |a: usize, b: usize| {
         let d = sub(position(atoms[b]), position(atoms[a]));
         cell.map_or(d, |c| c.displacement(d))
@@ -410,6 +492,10 @@ fn atoms_and_bonds(
                         && residue_ids[i] == residue_ids[j] + 1
                         && norm(delta(j, i)) < 8.0
                     {
+                        anyhow::ensure!(
+                            links.len() < max_links,
+                            "Bonds exceed the scene geometry budget"
+                        );
                         links.push([j, i]);
                     }
                     last = Some(i);
@@ -420,7 +506,8 @@ fn atoms_and_bonds(
                 bonds
                     .iter()
                     .copied()
-                    .filter(|[a, b]| mask.get(*a) == Some(&true) && mask.get(*b) == Some(&true)),
+                    .filter(|[a, b]| mask.get(*a) == Some(&true) && mask.get(*b) == Some(&true))
+                    .take(max_links + 1),
             );
         } else {
             // Visual fallback only when the file has no bonds. Restrict guesses
@@ -441,11 +528,19 @@ fn atoms_and_bonds(
                         * (crate::render::bond::covalent_radius(&atoms[a].element)
                             + crate::render::bond::covalent_radius(&atoms[b].element));
                     if length > 0.4 && length <= cutoff {
+                        anyhow::ensure!(
+                            links.len() < max_links,
+                            "Bonds exceed the scene geometry budget"
+                        );
                         links.push([a, b]);
                     }
                 }
             }
         }
+        anyhow::ensure!(
+            links.len() <= max_links,
+            "Bonds exceed the scene geometry budget"
+        );
         for [a, b] in links {
             let p = position(atoms[a]);
             let q = position(atoms[b]);
@@ -453,8 +548,22 @@ fn atoms_and_bonds(
             let radius = 0.10 * options.bond_scale;
             // Two MIC half-bonds stay attached to their own displayed atoms even
             // when a deliberately wrapped view places them in different images.
-            cylinder(out, p, add(p, scale(d, 0.5)), radius, rgb[a]);
-            cylinder(out, sub(q, scale(d, 0.5)), q, radius, rgb[b]);
+            cylinder(
+                out,
+                p,
+                add(p, scale(d, 0.5)),
+                radius,
+                rgb[a],
+                options.quality,
+            );
+            cylinder(
+                out,
+                sub(q, scale(d, 0.5)),
+                q,
+                radius,
+                rgb[b],
+                options.quality,
+            );
         }
     }
     for (i, a) in atoms.iter().enumerate() {
@@ -464,14 +573,157 @@ fn atoms_and_bonds(
             } else {
                 0.22
             };
-            sphere(out, position(a), radius, rgb[i]);
+            sphere(out, position(a), radius, rgb[i], options.quality);
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sphere_quality_keeps_radius_and_emits_requested_subdivisions() {
+        let centre = [1.2, 3.4, 5.6];
+        let radius = 2.0;
+        let mut previous = 0;
+        for quality in [
+            crate::render::quality::Quality::Low,
+            crate::render::quality::Quality::Medium,
+            crate::render::quality::Quality::High,
+        ] {
+            let mut mesh = Vec::new();
+            sphere(&mut mesh, centre, radius, [20, 30, 40], quality);
+            assert_eq!(mesh.len(), quality.sphere_triangles());
+            assert!(mesh.len() > previous);
+            previous = mesh.len();
+            for vertex in mesh.iter().flat_map(|t| t.verts) {
+                assert!((norm(sub(vertex, centre)) - radius).abs() < 1e-10);
+            }
+        }
+    }
+    #[test]
+    fn scene_budget_rejects_atom_mesh_before_emitting_and_bounds_surfaces() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            protein.residue_count(),
+        );
+        let mut state = State::default();
+        for id in 1..=4 {
+            state.items.push(Layer {
+                id,
+                name: format!("{id}"),
+                expression: "protein".into(),
+                style: Style::Surface,
+                material: Material::MATTE,
+                colour: None,
+                element_colours: false,
+                visible: true,
+            });
+            state.masks.push(Mask {
+                id,
+                indices: (0..protein.atom_count()).collect(),
+            });
+        }
+        let mesh = state
+            .mesh_bounded(
+                &protein,
+                &colours,
+                RenderOptions::default(),
+                None,
+                8000,
+                None,
+            )
+            .unwrap();
+        assert!(!mesh.is_empty());
+        assert!(mesh.len() <= 8000);
+        state.items[0].style = Style::Spheres;
+        assert!(
+            state
+                .mesh_bounded(
+                    &protein,
+                    &colours,
+                    RenderOptions::default(),
+                    None,
+                    8000,
+                    None
+                )
+                .is_err()
+        );
+    }
+    #[test]
+    fn cartoon_layer_must_append_without_losing_previous_geometry() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            protein.residue_count(),
+        );
+        let layer = |id, style| Layer {
+            id,
+            name: format!("Layer {id}"),
+            expression: "all".into(),
+            style,
+            material: Material::MATTE,
+            colour: None,
+            element_colours: false,
+            visible: true,
+        };
+        let mask = |id| Mask {
+            id,
+            indices: (0..protein.atom_count()).collect(),
+        };
+        let mut state = State {
+            items: vec![layer(1, Style::Spheres)],
+            masks: vec![mask(1), mask(2)],
+            ..Default::default()
+        };
+        let first = state
+            .mesh(&protein, &colours, RenderOptions::default(), None)
+            .len();
+        state.items = vec![layer(2, Style::Cartoon)];
+        let second = state
+            .mesh(&protein, &colours, RenderOptions::default(), None)
+            .len();
+        state.items = vec![layer(1, Style::Spheres), layer(2, Style::Cartoon)];
+        let combined = state.mesh(&protein, &colours, RenderOptions::default(), None);
+        assert_eq!(combined.len(), first + second);
+        let first_colour = [10, 20, 30];
+        let second_colour = [40, 50, 60];
+        state.items[0].colour = Some(first_colour);
+        state.items[1].colour = Some(second_colour);
+        for reverse in [false, true] {
+            if reverse {
+                state.items.reverse();
+            }
+            let mesh = state.mesh(&protein, &colours, RenderOptions::default(), None);
+            let split = if reverse { second } else { first };
+            assert!(
+                mesh[..split]
+                    .iter()
+                    .all(|t| t.color == if reverse { second_colour } else { first_colour })
+            );
+            assert!(
+                mesh[split..]
+                    .iter()
+                    .all(|t| t.color == if reverse { first_colour } else { second_colour })
+            );
+        }
+        state.items = vec![layer(1, Style::Cartoon), layer(2, Style::Cartoon)];
+        assert_eq!(
+            state
+                .mesh(&protein, &colours, RenderOptions::default(), None)
+                .len(),
+            second * 2
+        );
+        state.masks[0].indices.clear();
+        assert_eq!(
+            state
+                .mesh(&protein, &colours, RenderOptions::default(), None)
+                .len(),
+            second
+        );
+    }
     #[test]
     fn masks_remap_and_single_colour_sidechains_preserve_the_source() {
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();

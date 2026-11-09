@@ -220,9 +220,13 @@ class Reader:
         reference=None,
         native_chains=False,
         static_scene=False,
+        _source=None,
     ):
         # No guessed bonds: bonded connectivity must come from the topology.
-        self.u = mda.Universe(topology, trajectory, convert_units=True, to_guess=())
+        self.u = mda.Universe(
+            topology if _source is None else _source.original_u._topology,
+            trajectory, convert_units=True, to_guess=(),
+        )
         if self.u.atoms.n_atoms != self.u.trajectory.n_atoms:
             raise ValueError("Topology/trajectory atom counts differ")
         self.config = dict(
@@ -306,13 +310,23 @@ class Reader:
         for group in (self.fit, self.a, self.b, self.image, self.ion_reference):
             if group is not None:
                 required = required | group
-        self.catalog = self._catalog()
+        self.catalog = self._catalog() if _source is None else _source.catalog
         self.custom_groups = {}
         self.selection_steps = []
         self.query_u = None
+        self.raw_target = None
+        self.raw_positions = None
+        self.raw_dimensions = None
+        self.raw_time = None
+        self.parsed_queries = {}
+        self.wire_lookup = None
+        self.wire_selection = None
+        self.layer_wire_cache = {}
+        self.selection_history_limit = 64 * 1024**2
+        self._selection_mask = None
         self.layer_specs = []
         self.layer_static = {}
-        self.completion_values = self._completion_values()
+        self.completion_values = self._completion_values() if _source is None else _source.completion_values
         self.atom_records = self._atom_metadata()
         if water_cache:
             self._strip_water(topology, trajectory, required)
@@ -320,6 +334,8 @@ class Reader:
             for group in (self.fit, self.a, self.b, self.image, self.ion_reference):
                 if group is not None:
                     required = required | group
+        if _source is not None and not water_cache:
+            required = self.u.atoms  # Stream once; preserve image history for later expansion.
         self.fragments = list(required.fragments) if pbc != "none" else []
         self.trees = [BondTree(fragment) for fragment in self.fragments]
         # Compare the cached reconstruction to MDAnalysis on the first frame.
@@ -599,31 +615,33 @@ class Reader:
         result["resnr"] = result.get("resnum", [])
         return result
 
+    def _wire_map(self):
+        if self.wire_selection is not self.selected:
+            self.wire_lookup = np.full(self.original_count, -1, dtype=np.int32)
+            self.wire_lookup[self.original_indices[self.selected.indices]] = np.arange(len(self.selected))
+            self.wire_selection = self.selected
+            self.layer_wire_cache.clear()
+        return self.wire_lookup
+
     def layer_memberships(self, target):
         if not self.layer_specs:
             return []
-        if self.original_u is not self.u:
-            self.original_u.trajectory[int(target)]
-        positions = {
-            int(index): i
-            for i, index in enumerate(self.original_indices[self.selected.indices])
-        }
+        lookup = self._wire_map()
         result = []
         for spec in self.layer_specs:
-            expression = spec["expression"]
-            if spec["id"] in self.layer_static:
-                matched = self.layer_static[spec["id"]]
+            identifier = spec["id"]
+            if not spec.get("visible", True):
+                indices = []
+            elif identifier in self.layer_static:
+                if identifier not in self.layer_wire_cache:
+                    wire = lookup[self.layer_static[identifier]]
+                    self.layer_wire_cache[identifier] = wire[wire >= 0].tolist()
+                indices = self.layer_wire_cache[identifier]
             else:
-                self._validate_spatial_query(expression)
-                matched = self.original_u.select_atoms(
-                    selection_expression(expression), periodic=True
-                ).indices
-            result.append(
-                dict(
-                    id=spec["id"],
-                    indices=[positions[int(i)] for i in matched if int(i) in positions],
-                )
-            )
+                matched = self._query(spec["expression"], target)
+                wire = lookup[matched]
+                indices = wire[wire >= 0].tolist()
+            result.append(dict(id=identifier, indices=indices))
         return result
 
     def set_layers(self, specs, target, aligned=True):
@@ -636,9 +654,6 @@ class Reader:
             raise ValueError("At most 16 representation layers")
         identifiers = set()
         static = {}
-        u = self.original_u
-        if u is not self.u:
-            u.trajectory[int(target)]
         for spec in specs:
             identifier, expression = spec["id"], spec["expression"]
             if (
@@ -654,10 +669,9 @@ class Reader:
             ):
                 raise ValueError("Use a nonempty selection up to 65536 characters")
             identifiers.add(identifier)
-            self._validate_spatial_query(expression)
-            indices = u.select_atoms(
-                selection_expression(expression), periodic=True
-            ).indices
+            if type(spec.get("visible", True)) is not bool:
+                raise ValueError("Layer visibility must be on or off")
+            indices = self._query(expression, target)
             if not re.search(
                 r"\b(within|around|sphzone|sphlayer|cyzone|cylayer|point|prop)\b",
                 expression,
@@ -666,28 +680,72 @@ class Reader:
         old_specs, old_static = self.layer_specs, self.layer_static
         try:
             self.layer_specs = [
-                dict(id=s["id"], expression=s["expression"]) for s in specs
+                dict(s) for s in specs
             ]
             self.layer_static = static
+            self.layer_wire_cache.clear()
             frame = self.frame(target, aligned, arrays=True)
             return self, frame
         except Exception:
             self.layer_specs, self.layer_static = old_specs, old_static
             raise
 
+    def _remember_raw(self, ts):
+        if self.raw_target != ts.frame:
+            self.raw_positions = ts.positions.copy()
+            self.raw_dimensions = None if ts.dimensions is None else ts.dimensions.copy()
+            self.raw_time = float(ts.time)
+            self.raw_target = ts.frame
+
     def _query(self, expression, target):
-        # Query raw coordinates independently of display unwrapping/alignment.
+        # One full decode per requested raw frame; query and display coordinates
+        # have separate ownership so no-jump/alignment never leaks into prop queries.
+        target = int(target)
         self._validate_spatial_query(expression)
+        if self.raw_target != target:
+            self._remember_raw(self.original_u.trajectory[target])
         if self.query_u is None:
-            self.query_u = mda.Universe(
-                self.config["topology"], self.config["trajectory"],
-                convert_units=True, to_guess=(),
-            )
-        self.query_u.trajectory[int(target)]
+            self.query_u = mda.Universe(self.original_u._topology,
+                self.raw_positions[None], format=mda.coordinates.memory.MemoryReader, to_guess=())
+        self.query_u.atoms.positions = self.raw_positions
+        self.query_u.dimensions = self.raw_dimensions
         self._validate_spatial_query(expression, self.query_u)
-        return self.query_u.select_atoms(
-            selection_expression(expression), periodic=True
-        ).indices.copy()
+        text = selection_expression(expression)
+        if text not in self.parsed_queries:
+            if len(self.parsed_queries) >= 256:
+                self.parsed_queries.pop(next(iter(self.parsed_queries)))
+            self.parsed_queries[text] = mda.core.selection.Parser.parse(text, {}, periodic=True)
+        return self.parsed_queries[text].apply(self.query_u.atoms).indices.astype(np.uint32)
+
+    def _combine(self, current, matched, mode):
+        if mode == "replace":
+            return matched
+        if len(current) + len(matched) > self.original_count // 8 and self.original_count <= 32_000_000:
+            if self._selection_mask is None:
+                self._selection_mask = np.zeros(self.original_count, dtype=bool)
+            self._selection_mask.fill(False)
+            self._selection_mask[current] = True
+            self._selection_mask[matched] = mode == "add"
+            return np.flatnonzero(self._selection_mask).astype(np.uint32)
+        return (np.union1d(current, matched) if mode == "add" else np.setdiff1d(current, matched)).astype(np.uint32)
+
+    def _check_history(self, steps, groups):
+        arrays = {id(g["indices"]): g["indices"] for g in groups.values()}
+        arrays.update({id(step["indices"]): step["indices"] for step in steps if step.get("indices") is not None})
+        size = sum(a.nbytes for a in arrays.values()) + sum(256 + len(s.get("expression", "").encode()) for s in steps)
+        if len(steps) > 16384 or size > self.selection_history_limit:
+            raise ValueError("Selection history exceeds its 64 MiB budget; replace the selection or reduce groups")
+
+    @staticmethod
+    def _compact_steps(steps):
+        out = []
+        for step in steps:
+            if (out and step.get("group") is not None and out[-1].get("group") == step["group"]
+                    and step["mode"] != "replace" and out[-1]["mode"] != "replace"):
+                out[-1] = step
+            else:
+                out.append(step)
+        return out
 
     def update_frame(self, target, aligned=True, arrays=False):
         """Replay selection operations with only opted-in group memberships updated."""
@@ -700,13 +758,12 @@ class Reader:
                 group["indices"] = indices
         if not changed:
             return self, self.frame(target, aligned, arrays=arrays), False
-        indices = np.array([], dtype=np.intp)
+        self._check_history(self.selection_steps, groups)
+        indices = np.array([], dtype=np.uint32)
         for step in self.selection_steps:
             matched = (groups[step["group"]]["indices"]
                        if step.get("group") is not None else step["indices"])
-            indices = (matched if step["mode"] == "replace" else
-                       np.union1d(indices, matched) if step["mode"] == "add" else
-                       np.setdiff1d(indices, matched))
+            indices = self._combine(indices, matched, step["mode"])
         current = self.original_indices[self.selected.indices]
         if not np.array_equal(indices, current):
             text = self.selection_text
@@ -717,6 +774,48 @@ class Reader:
             candidate, frame = self, self.frame(target, aligned, arrays=arrays)
         candidate.custom_groups = groups
         return candidate, frame, True
+
+    def edit_group(self, expression, name, source, duplicate, recompute, target, aligned=True):
+        if not isinstance(expression,str) or not expression.strip() or len(expression)>65536:
+            raise ValueError("Enter a selection expression up to 65536 characters")
+        if not isinstance(name,str) or not name.strip() or len(name.encode())>256 or any(ord(c)<32 for c in name):
+            raise ValueError("Enter a group name up to 256 bytes")
+        name=name.strip()
+        if source is not None and source not in self.custom_groups:
+            raise ValueError("Source group no longer exists")
+        if not duplicate and source is None:
+            raise ValueError("Built-in groups are fixed; duplicate one to edit it")
+        if name in self.custom_groups and (duplicate or name!=source):
+            raise ValueError("A custom group with this name already exists")
+        if duplicate and len(self.custom_groups)>=128:
+            raise ValueError("At most 128 custom groups per session")
+        if type(recompute) is not bool:
+            raise ValueError("Recompute must be on or off")
+        old=self.custom_groups.get(source)
+        # Preserve a frozen snapshot exactly when copying or renaming without expression changes.
+        matched=old["indices"] if old is not None and expression==old["expression"] else self._query(expression,target)
+        groups=self.custom_groups.copy()
+        if not duplicate: del groups[source]
+        groups[name]=dict(expression=expression,indices=matched,recompute=recompute)
+        steps=[dict(step) for step in self.selection_steps]
+        if not duplicate:
+            for step in steps:
+                if step.get("group")==source:
+                    step["group"]=name
+                    step["expression"]=expression
+        self._check_history(steps,groups)
+        candidate=self
+        if not duplicate and any(step.get("group")==name for step in steps):
+            indices=np.array([],dtype=np.uint32)
+            for step in steps:
+                indices=self._combine(indices,groups[step["group"]]["indices"] if step.get("group") is not None else step["indices"],step["mode"])
+            text="index "+" ".join(str(int(i)) for i in indices) if len(indices) else "not all"
+            candidate,frame=self.reselect(text,"replace",target,aligned,_record=False)
+        else:
+            frame=self.frame(target,aligned,arrays=True)
+        candidate.custom_groups=groups
+        candidate.selection_steps=steps
+        return candidate,frame
 
     def reselect(self, expression, mode, target, aligned=True, name=None,
                  recompute=None, _record=True):
@@ -757,13 +856,7 @@ class Reader:
         current = self.original_indices[self.selected.indices]
         if mode == "toggle":
             mode = "remove" if np.isin(matched, current).all() else "add"
-        indices = (
-            matched
-            if mode == "replace"
-            else np.union1d(current, matched)
-            if mode == "add"
-            else np.setdiff1d(current, matched)
-        )
+        indices = self._combine(current, matched, mode)
         indices = np.asarray(indices, dtype=np.intp)
         groups = self.custom_groups.copy()
         if name is not None and not existing:
@@ -773,9 +866,17 @@ class Reader:
         if _record:
             if mode == "replace":
                 steps = []
-            steps.append(dict(mode=mode, group=name, indices=matched.copy(), expression=expression))
-        lookup = {int(index): i for i, index in enumerate(self.original_indices)}
-        if all(int(index) in lookup for index in indices):
+            steps.append(dict(mode=mode, group=name, indices=None if name is not None else matched.astype(np.uint32), expression=expression))
+            steps = self._compact_steps(steps)
+            self._check_history(steps, groups)
+        lookup = np.full(self.original_count, -1, dtype=np.int32)
+        lookup[self.original_indices] = np.arange(len(self.original_indices))
+        reconstructed = np.ones(self.original_count, dtype=bool)
+        if self.pbc != "none":
+            reconstructed.fill(False)
+            for fragment in self.fragments:
+                reconstructed[self.original_indices[fragment.indices]] = True
+        if np.all(lookup[indices] >= 0) and np.all(reconstructed[indices]):
             old = (
                 self.selected,
                 self.atom_records,
@@ -784,7 +885,7 @@ class Reader:
                 self.ion_reference,
             )
             try:
-                self.selected = self.u.atoms[[lookup[int(index)] for index in indices]]
+                self.selected = self.u.atoms[lookup[indices]]
                 self.atom_records = self._atom_metadata(u.atoms[indices], original=True)
                 self.selection_text = expression
                 if self.ion_candidates is not None:
@@ -811,17 +912,15 @@ class Reader:
         # Expanding beyond a cached subset is transactional: reconstruct from
         # frame zero with the SAME origin, fit reference and initial image anchor.
         selection = "index " + " ".join(str(int(i)) for i in indices)
-        candidate = Reader(
-            selection=selection,
-            origin=self.origin,
-            reference=self.reference,
-            **self.config,
-        )
+        # Once runtime selection expands, share immutable topology and stream
+        # the full input. Never build a new whole-trajectory cache per expansion.
+        config = dict(self.config, water_cache=False)
+        candidate = Reader(selection=selection, origin=self.origin,
+                           reference=self.reference, _source=self, **config)
         candidate.selection_text = expression
         candidate.layer_specs = self.layer_specs.copy()
         candidate.layer_static = self.layer_static.copy()
         candidate.completion_values = self.completion_values
-        candidate.query_u = self.query_u
         frame = candidate.frame(target, aligned, arrays=True)
         candidate.custom_groups = groups if _record else self.custom_groups.copy()
         candidate.selection_steps = steps if _record else self.selection_steps.copy()
@@ -844,15 +943,29 @@ class Reader:
         return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
 
     def capture_state(self):
+        # Check a conservative serialized bound before converting shared arrays
+        # into independent Python lists (copies of large groups can otherwise
+        # multiply the transient object graph even with a small runtime history).
+        arrays = [self.original_indices[self.selected.indices]]
+        arrays += [g["indices"] for g in self.custom_groups.values()]
+        arrays += [s["indices"] for s in self.selection_steps if s.get("indices") is not None]
+        arrays += list(self.layer_static.values())
+        estimate = sum(a.size for a in arrays) * (len(str(max(0, self.original_count - 1))) + 2)
+        estimate += (0 if self.reference is None else self.reference.size * 26)
+        estimate += sum(len(g["expression"].encode()) + len(name.encode()) + 256 for name,g in self.custom_groups.items())
+        estimate += sum(len(s.get("expression", "").encode()) + 256 for s in self.selection_steps)
+        estimate += sum(len(s["expression"].encode()) + 256 for s in self.layer_specs) + 4096
+        if estimate > 64 * 1024 * 1024:
+            raise ValueError("View state exceeds its 64 MiB serialization budget; reduce groups or selections")
         return dict(
-            version=1, identity=self.topology_identity(), config=self.config.copy(),
+            version=1, identity=self.topology_identity(), config=dict(self.config, topology=None, trajectory=None),
             frame=self.current, selection_text=self.selection_text,
             indices=self.original_indices[self.selected.indices].tolist(),
             origin=None if self.origin is None else self.origin.tolist(),
             reference=None if self.reference is None else self.reference.tolist(),
             custom_groups={name: dict(group, indices=group["indices"].tolist())
                            for name, group in self.custom_groups.items()},
-            selection_steps=[dict(step, indices=step["indices"].tolist())
+            selection_steps=[dict(step, indices=None if step["indices"] is None else step["indices"].tolist())
                              for step in self.selection_steps],
             layer_specs=self.layer_specs,
             layer_static={str(key): value.tolist() for key, value in self.layer_static.items()},
@@ -901,17 +1014,23 @@ class Reader:
             if group is not None and group not in groups:
                 raise ValueError("Unknown saved selection group")
             expression = step.get("expression")
-            matched = (indices(step["indices"]) if not settings else
-                       groups[group]["indices"] if group is not None else self._query(expression, target))
+            # Version-1 files with redundant named-group snapshots stay readable.
+            if group is not None:
+                if step.get("indices") is not None:
+                    indices(step["indices"])
+                matched = None
+            else:
+                matched = self._query(expression, target) if settings else indices(step["indices"]).astype(np.uint32)
             steps.append(dict(mode=step["mode"], group=group, expression=expression, indices=matched))
+        steps = self._compact_steps(steps)
+        self._check_history(steps, groups)
         selected = indices(state["indices"]) if not settings else np.array([], dtype=np.intp)
         if settings:
             if not steps:
                 selected = self._query(state["selection_text"], target)
             for step in steps:
-                selected = (step["indices"] if step["mode"] == "replace" else
-                            np.union1d(selected, step["indices"]) if step["mode"] == "add" else
-                            np.setdiff1d(selected, step["indices"]))
+                matched = groups[step["group"]]["indices"] if step["group"] is not None else step["indices"]
+                selected = self._combine(selected, matched, step["mode"])
         selection = "index " + " ".join(str(int(i)) for i in selected) if len(selected) else "all"
         origin = self.origin if settings else state["origin"]
         reference = self.reference if settings else state["reference"]
@@ -1043,6 +1162,8 @@ class Reader:
                 self.current = base
             for index in range(self.current + 1, target + 1):
                 ts = self.u.trajectory[index]
+                if self.u is self.original_u and self.query_u is not None and index == target:
+                    self._remember_raw(ts)
                 self._whole(ts)
                 self.current = index
                 # Count entry overhead too: zero-fragment states have nbytes=0.
@@ -1065,6 +1186,8 @@ class Reader:
                             del self.checkpoints[min(candidates)]
         else:
             ts = self.u.trajectory[target]
+            if self.u is self.original_u and self.query_u is not None:
+                self._remember_raw(ts)
             self.previous = None
             if self.pbc == "whole":
                 self._whole(ts)
@@ -1250,6 +1373,7 @@ def main():
 
 def serve(reader, binary=False):
     emit(reader.metadata())
+    last_masks = None
     for line in sys.stdin:
         request = json.loads(line)
         try:
@@ -1266,7 +1390,10 @@ def serve(reader, binary=False):
                 reader, frame = reader.set_layers(request["layers"], request["frame"], request.get("aligned", True))
                 emit(reader.metadata())
             elif "selection" in request:
-                updated, frame = reader.reselect(
+                if request.get("mode") in ("duplicate","edit"):
+                    updated,frame=reader.edit_group(request["selection"],request.get("name"),request.get("source"),request["mode"]=="duplicate",request.get("recompute",False),request["frame"],request.get("aligned",True))
+                else:
+                    updated, frame = reader.reselect(
                     request["selection"],
                     request.get("mode", "replace"),
                     request["frame"],
@@ -1283,6 +1410,11 @@ def serve(reader, binary=False):
                 if changed:
                     frame["membership_update"] = True
                     emit(reader.metadata())
+            masks = frame["layer_masks"]
+            frame["layer_masks_changed"] = masks != last_masks or request.get("restore_state") is not None or "selection" in request or "layers" in request
+            if not frame["layer_masks_changed"]:
+                frame["layer_masks"] = []
+            last_masks = masks
             if binary:
                 positions = np.ascontiguousarray(frame.pop("positions"), dtype="<f4")
                 frame.update(type="frame_binary", count=len(positions))

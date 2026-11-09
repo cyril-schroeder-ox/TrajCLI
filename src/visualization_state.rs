@@ -17,6 +17,7 @@ use ratatui::{
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
 
 const LIMIT: u64 = 64 * 1024 * 1024;
 pub const SUFFIX: &str = ".pvstate.json.gz";
@@ -42,6 +43,24 @@ fn read_bytes(path: &Path) -> Result<Vec<u8>> {
         "Decompressed visualization state exceeds 64 MiB"
     );
     Ok(bytes)
+}
+
+struct LimitedWriter<W> {
+    inner: W,
+    remaining: u64,
+}
+impl<W: Write> Write for LimitedWriter<W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if bytes.len() as u64 > self.remaining {
+            return Err(std::io::Error::other("Visualization state exceeds 64 MiB"));
+        }
+        let n = self.inner.write(bytes)?;
+        self.remaining -= n as u64;
+        Ok(n)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush()
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -70,6 +89,45 @@ mod tests {
             ratatui_image::picker::Picker::halfblocks(),
             false,
         )
+    }
+    #[test]
+    fn streamed_limit_does_not_replace_existing_file_and_save_worker_finishes() {
+        let mut app = app();
+        let library = materials::Library::default();
+        app.render_options.quality = crate::render::quality::Quality::High;
+        let source = Source::new("examples/1UBQ.pdb", None).unwrap();
+        let saved = SavedState::capture(&app, &library, None, &source, Rect::new(0, 0, 80, 24));
+        let mut sink = Vec::new();
+        assert!(
+            LimitedWriter {
+                inner: &mut sink,
+                remaining: 2
+            }
+            .write_all(b"three")
+            .is_err()
+        );
+        assert!(sink.is_empty());
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("async.pvstate.json.gz");
+        let mut manager = Manager::default();
+        manager
+            .start_write(path.clone(), saved.clone(), false)
+            .unwrap();
+        assert!(manager.busy());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while manager.busy() {
+            manager.poll(&mut None);
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        }
+        assert!(manager.message.starts_with("Saved "));
+        assert_eq!(
+            SavedState::read(&path).unwrap().render_options.quality,
+            crate::render::quality::Quality::High
+        );
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(saved.write(&path, false, false).is_err());
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
     }
     #[test]
     fn native_roundtrip_restores_camera_colours_and_embedded_materials_with_relative_paths() {
@@ -262,8 +320,8 @@ pub struct SavedState {
     layers: Vec<layers::Layer>,
     pub materials: materials::Library,
     pub playback: Option<Playback>,
-    pub reader: Option<serde_json::Value>,
-    native_identity: serde_json::Value,
+    pub reader: Option<Arc<serde_json::Value>>,
+    native_identity: Arc<serde_json::Value>,
     secondary: Vec<crate::model::protein::SecondaryStructure>,
     viewport: [u16; 2],
 }
@@ -340,7 +398,7 @@ impl SavedState {
                 has_alignment: r.has_alignment,
             }),
             reader: None,
-            native_identity: native_identity(app),
+            native_identity: Arc::new(native_identity(app)),
             secondary: app
                 .protein
                 .chains
@@ -451,19 +509,17 @@ impl SavedState {
                 .map(|p| absolute(p).map(|p| relative(&p, &parent)))
                 .transpose()?;
         }
-        // Worker paths are rebound to the loaded files; source is authoritative.
-        if let Some(reader) = saved.reader.as_mut() {
-            reader["config"]["topology"] = serde_json::to_value(&saved.source.topology)?;
-            reader["config"]["trajectory"] = serde_json::to_value(&saved.source.trajectory)?;
-        }
-        let bytes = serde_json::to_vec_pretty(&saved)?;
-        ensure!(
-            bytes.len() as u64 <= LIMIT,
-            "Visualization state exceeds 64 MiB"
-        );
+        // Source paths are authoritative. The worker rebinds its paths on restore.
+        // Stream compact JSON directly into gzip: never allocate a second JSON image.
         let tmp = tempfile::NamedTempFile::new_in(&parent)?;
         let mut compressed = GzEncoder::new(tmp.as_file(), Compression::default());
-        compressed.write_all(&bytes)?;
+        serde_json::to_writer(
+            LimitedWriter {
+                inner: &mut compressed,
+                remaining: LIMIT,
+            },
+            &saved,
+        )?;
         compressed.finish()?;
         tmp.as_file().sync_all()?;
         if overwrite {
@@ -556,7 +612,7 @@ impl SavedState {
         settings: bool,
     ) -> Result<()> {
         ensure!(
-            settings || self.native_identity == native_identity(app),
+            settings || *self.native_identity == native_identity(app),
             "Different atom identities; use Apply settings or Reopen saved files"
         );
         ensure!(
@@ -608,6 +664,7 @@ pub enum Action {
     Save(PathBuf, bool),
     Load(PathBuf, bool),
     Reopen(PathBuf),
+    Duplicate(PathBuf, PathBuf),
 }
 struct PendingLoad {
     saved: SavedState,
@@ -620,11 +677,13 @@ pub struct Manager {
     selected: usize,
     edit: Option<String>,
     edit_action: u8,
+    copy_source: Option<PathBuf>,
     relative_paths: bool,
     overwrite: bool,
     pub message: String,
     pending_save: Option<(PathBuf, SavedState, bool)>,
     pending_load: Option<PendingLoad>,
+    write_rx: Option<mpsc::Receiver<Result<PathBuf, String>>>,
     restore_viewport: Rect,
     pub reopen: Option<PathBuf>,
 }
@@ -636,11 +695,13 @@ impl Default for Manager {
             selected: 0,
             edit: None,
             edit_action: 0,
+            copy_source: None,
             relative_paths: true,
             overwrite: false,
             message: String::new(),
             pending_save: None,
             pending_load: None,
+            write_rx: None,
             restore_viewport: Rect::default(),
             reopen: None,
         }
@@ -671,7 +732,7 @@ impl Manager {
         self.selected = self.selected.min(self.files.len());
     }
     pub fn busy(&self) -> bool {
-        self.pending_save.is_some() || self.pending_load.is_some()
+        self.pending_save.is_some() || self.pending_load.is_some() || self.write_rx.is_some()
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Action> {
         if !self.open {
@@ -685,6 +746,10 @@ impl Manager {
         }
         if let Some(text) = self.edit.as_mut() {
             match key.code {
+                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    text.clear();
+                    self.overwrite = false;
+                }
                 KeyCode::Esc => {
                     self.edit = None;
                     self.overwrite = false;
@@ -699,11 +764,13 @@ impl Manager {
                         return None;
                     }
                     let mut path = PathBuf::from(text.trim());
-                    if path.components().count() == 1 && (self.edit_action == 0 || !path.exists()) {
+                    if path.components().count() == 1
+                        && (matches!(self.edit_action, 0 | 4) || !path.exists())
+                    {
                         path = Path::new("proteinview-views").join(path);
                     }
                     if !path.to_string_lossy().ends_with(SUFFIX)
-                        && (self.edit_action == 0 || !path.exists())
+                        && (matches!(self.edit_action, 0 | 4) || !path.exists())
                     {
                         path.set_file_name(format!(
                             "{}{}",
@@ -714,6 +781,13 @@ impl Manager {
                                 SUFFIX
                             }
                         ));
+                    }
+                    if self.edit_action == 4 {
+                        if path.exists() {
+                            self.message = "Choose a new name for the copied version".into();
+                            return None;
+                        }
+                        return Some(Action::Duplicate(self.copy_source.clone()?, path));
                     }
                     if self.edit_action != 0 {
                         return Some(match self.edit_action {
@@ -750,6 +824,24 @@ impl Manager {
             }
             KeyCode::Down => {
                 self.selected = crate::ui::cycle_selection(self.selected, self.files.len() + 1, 1)
+            }
+            KeyCode::Char('d') if self.selected > 0 => {
+                let source = self.files.get(self.selected - 1)?.clone();
+                let file = source.file_name()?.to_string_lossy();
+                let base = file
+                    .strip_suffix(SUFFIX)
+                    .or_else(|| file.strip_suffix(LEGACY_SUFFIX))
+                    .unwrap_or(&file);
+                let name = crate::ui::copy_name(base, |name| {
+                    Path::new("proteinview-views")
+                        .join(format!("{name}{SUFFIX}"))
+                        .exists()
+                });
+                self.edit = Some(name);
+                self.edit_action = 4;
+                self.copy_source = Some(source);
+                self.message =
+                    "Copy saved version: edit the name, Enter saves. Ctrl+U clears.".into();
             }
             KeyCode::Char('r') => self.relative_paths = !self.relative_paths,
             KeyCode::Char('n' | 's') => {
@@ -820,10 +912,7 @@ impl Manager {
                     self.pending_save = Some((path, saved, overwrite));
                     self.message = "Saving current view and exact atom memberships…".into();
                 } else {
-                    saved.write(&path, self.relative_paths, overwrite)?;
-                    self.message = format!("Saved {}", path.display());
-                    self.edit = None;
-                    self.refresh();
+                    self.start_write(path, saved, overwrite)?;
                 }
             }
             Action::Load(path, settings) => {
@@ -849,6 +938,10 @@ impl Manager {
                     return Ok(trajectory.is_none());
                 }
             }
+            Action::Duplicate(source, path) => {
+                let saved = SavedState::read(&source)?;
+                self.start_write(path, saved, false)?;
+            }
             Action::Reopen(path) => {
                 SavedState::read(&path)?.source.check_files()?;
                 self.reopen = Some(absolute(&path)?);
@@ -857,7 +950,51 @@ impl Manager {
         }
         Ok(false)
     }
-    pub fn poll(&mut self, trajectory: &mut Option<Trajectory>) {
+    fn start_write(&mut self, path: PathBuf, saved: SavedState, overwrite: bool) -> Result<()> {
+        ensure!(
+            self.write_rx.is_none(),
+            "A visualization is already being saved"
+        );
+        let relative = self.relative_paths;
+        let (tx, rx) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("view-save".into())
+            .spawn(move || {
+                let result = saved
+                    .write(&path, relative, overwrite)
+                    .map(|()| path)
+                    .map_err(|e| format!("{e:#}"));
+                let _ = tx.send(result);
+            })?;
+        self.write_rx = Some(rx);
+        self.message = "Compressing and saving view…".into();
+        Ok(())
+    }
+    pub fn poll(&mut self, trajectory: &mut Option<Trajectory>) -> bool {
+        let mut changed = false;
+        if let Some(result) = self.write_rx.as_ref().map(|rx| rx.try_recv()) {
+            match result {
+                Ok(result) => {
+                    self.write_rx = None;
+                    match result {
+                        Ok(path) => {
+                            self.message = format!("Saved {}", path.display());
+                            self.edit = None;
+                            self.refresh();
+                        }
+                        Err(error) => self.message = error,
+                    }
+                    changed = true;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.write_rx = None;
+                    self.message =
+                        "View save worker stopped; the previous file is unchanged".into();
+                    changed = true;
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
         if let Some(reader) = trajectory.as_mut() {
             if let Some(error) = reader.error.as_ref()
                 && self.busy()
@@ -895,6 +1032,7 @@ impl Manager {
                 }
             }
         }
+        changed
     }
     pub fn on_frame(
         &mut self,
@@ -906,11 +1044,8 @@ impl Manager {
         if let Some(state) = frame.reader_state.take()
             && let Some((path, mut saved, overwrite)) = self.pending_save.take()
         {
-            saved.reader = Some(state);
-            saved.write(&path, self.relative_paths, overwrite)?;
-            self.message = format!("Saved {}", path.display());
-            self.edit = None;
-            self.refresh();
+            saved.reader = Some(Arc::new(state));
+            self.start_write(path, saved, overwrite)?;
             // A capture is a read of the displayed frame, not a scene change.
             return Ok(true);
         }
@@ -1012,7 +1147,9 @@ impl Manager {
                 }
             )),
             Line::raw("Enter: load exact view   a: apply settings to current files/frame"),
-            Line::raw("o: reopen saved files   n/s: save new   l: load path   Esc/U: close"),
+            Line::raw(
+                "o: reopen files   n/s: save new   d: duplicate   l: load path   Esc/U: close",
+            ),
             Line::raw(""),
             Line::raw(self.message.clone()),
         ]);

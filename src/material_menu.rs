@@ -62,7 +62,9 @@ impl Parameter {
                 let mut material = library.active.get(target);
                 material.set(i, value)?;
                 library.active.set(target, material);
-                library.selected[target] = "Custom".into();
+                if !library.custom.contains_key(&library.selected[target]) {
+                    library.selected[target] = "Custom".into();
+                }
             }
             Self::Helix => library.helix_width = value,
             Self::Sheet => library.sheet_width = value,
@@ -113,6 +115,9 @@ impl Menu {
         if let Some(edit) = &mut self.edit {
             match key.code {
                 KeyCode::Esc => self.edit = None,
+                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => match edit {
+                    Edit::Value(s) | Edit::Name(s) => s.clear(),
+                },
                 KeyCode::Backspace => match edit {
                     Edit::Value(s) | Edit::Name(s) => {
                         s.pop();
@@ -206,13 +211,51 @@ impl Menu {
                     self.message =
                         "Name the material copy; the original preset stays unchanged.".into();
                 }
+                KeyCode::Char('d') => {
+                    let name =
+                        crate::ui::copy_name_limit(&library.selected[self.target], 128, |name| {
+                            library.choices().iter().any(|(n, _)| n == name)
+                        });
+                    self.edit = Some(Edit::Name(name));
+                    self.message =
+                        "Edit the copy name, then Enter saves it. Parameters remain editable."
+                            .into();
+                }
+                KeyCode::Char('e') => {
+                    if library.custom.contains_key(&library.selected[self.target]) {
+                        self.row = 1;
+                        self.message = "Edit parameters, then s saves this custom material.".into();
+                    } else {
+                        self.edit = Some(Edit::Name(crate::ui::copy_name_limit(
+                            &library.selected[self.target],
+                            128,
+                            |name| library.choices().iter().any(|(n, _)| n == name),
+                        )));
+                        self.message = "Name a copy of this built-in preset to edit.".into();
+                    }
+                }
+                KeyCode::Char('q') => {
+                    app.render_options.quality = app.render_options.quality.next()
+                }
                 KeyCode::Char('s') => {
-                    self.message = match library.save(&self.path) {
-                        Ok(()) => "Saved rendering choices for future runs.".into(),
+                    let mut candidate = library.clone();
+                    let selected = candidate.selected[self.target].clone();
+                    if candidate.custom.contains_key(&selected)
+                        && let Err(error) =
+                            candidate.update(&selected, candidate.active.get(self.target))
+                    {
+                        self.message = error.to_string();
+                        return;
+                    }
+                    self.message = match candidate.save(&self.path) {
+                        Ok(()) => {
+                            *library = candidate;
+                            "Saved rendering choices and custom material for future runs.".into()
+                        }
                         Err(e) => e.to_string(),
                     }
                 }
-                KeyCode::Char('d') => {
+                KeyCode::Char('r') => {
                     library.active.set(self.target, materials::Material::MATTE);
                     library.selected[self.target] = "Matte".into();
                 }
@@ -224,7 +267,12 @@ impl Menu {
         app.render_options.sheet_width = library.sheet_width;
         app.render_options.surface_spacing = library.surface_spacing;
     }
-    pub fn render(&self, frame: &mut Frame, library: &Library) {
+    pub fn render(
+        &self,
+        frame: &mut Frame,
+        library: &Library,
+        quality: crate::render::quality::Quality,
+    ) {
         let whole = frame.area();
         let width = whole.width.min(84);
         let height = whole.height.min(22);
@@ -268,8 +316,12 @@ impl Menu {
         }
         lines.extend([
             Line::raw(""),
+            Line::raw(format!(
+                "Mesh quality: {} (q changes; independent of pixels)",
+                quality.label()
+            )),
             Line::raw("Up/Down: parameter   Left/Right: change   Enter: type value"),
-            Line::raw("c: save a named copy   s: save choices   d: Matte   Esc/K: close"),
+            Line::raw("d/c: duplicate   e: edit   s: save   r: Matte   Esc/K: close"),
             Line::raw("Opacity: 0 transparent, 1 opaque. Higher shininess = smaller highlight."),
             Line::raw("Colours: E. Pixel alpha / text dithering. All exports use these settings."),
         ]);

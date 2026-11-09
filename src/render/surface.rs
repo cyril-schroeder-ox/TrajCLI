@@ -59,11 +59,27 @@ fn points(
     }
     points
 }
+#[cfg(test)]
 pub fn generate(
     protein: &Protein,
     colours: &ColorScheme,
     options: RenderOptions,
     ligands: bool,
+) -> Vec<RibbonTriangle> {
+    generate_bounded(
+        protein,
+        colours,
+        options,
+        ligands,
+        options.quality.triangle_budget(),
+    )
+}
+pub fn generate_bounded(
+    protein: &Protein,
+    colours: &ColorScheme,
+    options: RenderOptions,
+    ligands: bool,
+    budget: usize,
 ) -> Vec<RibbonTriangle> {
     let atoms = points(protein, colours, options, ligands);
     if atoms.is_empty() {
@@ -78,19 +94,21 @@ pub fn generate(
         }
     }
     let extent = (0..3).map(|i| high[i] - low[i]).fold(0.0, f64::max);
-    let max_axis = if options.high_quality { 128 } else { MAX_AXIS };
+    let max_axis =
+        (if options.high_quality { 128 } else { MAX_AXIS }) + (options.quality.scale() - 1) * 24;
     let max_triangles = if options.high_quality {
         750_000
     } else {
         MAX_TRIANGLES
     };
+    let max_triangles = (max_triangles * options.quality.scale()).min(budget);
     let requested = if options.high_quality {
         options.surface_spacing.min(1.0)
     } else {
         options.surface_spacing
     };
-    let mut spacing = requested
-        .clamp(0.75, 4.0)
+    let mut spacing = (requested.clamp(0.75, 4.0) / (options.quality.scale() as f64).sqrt())
+        .max(0.4)
         .max(extent / (max_axis - 2) as f64);
     loop {
         let dimensions =
@@ -117,7 +135,7 @@ fn grid(
             std::array::from_fn(|i| (centre[i] - radius).ceil().max(0.0) as usize);
         let end: [usize; 3] =
             std::array::from_fn(|i| ((centre[i] + radius).floor() as usize).min(n[i] - 1));
-        let mut weights = [[0.0f32; 16]; 3];
+        let mut weights = [[0.0f32; 32]; 3];
         for axis in 0..3 {
             for cell in start[axis]..=end[axis] {
                 let d = (cell as f64 - centre[axis]) * spacing;
@@ -302,9 +320,26 @@ pub fn scene_mesh(
     protein: &Protein,
     colours: &ColorScheme,
     mode: crate::app::VizMode,
+    options: RenderOptions,
+    ligands: bool,
+) -> anyhow::Result<Vec<RibbonTriangle>> {
+    scene_mesh_bounded(
+        protein,
+        colours,
+        mode,
+        options,
+        ligands,
+        options.quality.triangle_budget(),
+    )
+}
+pub fn scene_mesh_bounded(
+    protein: &Protein,
+    colours: &ColorScheme,
+    mode: crate::app::VizMode,
     mut options: RenderOptions,
     ligands: bool,
-) -> Vec<RibbonTriangle> {
+    budget: usize,
+) -> anyhow::Result<Vec<RibbonTriangle>> {
     options.high_quality = true;
     let mut mesh = Vec::new();
     if matches!(
@@ -312,13 +347,21 @@ pub fn scene_mesh(
         crate::app::VizMode::Cartoon | crate::app::VizMode::Surface
     ) {
         let lod = super::ribbon::RibbonLod::for_residue_count(protein.residue_count())
-            .with_widths(options.helix_width, options.sheet_width);
+            .with_widths(options.helix_width, options.sheet_width)
+            .with_quality(options.quality)
+            .bounded(protein, budget / 2)?;
         super::ribbon::generate_ribbon_mesh_with_lod(protein, colours, lod, &mut mesh);
         if mode == crate::app::VizMode::Surface {
-            mesh.extend(generate(protein, colours, options, ligands));
+            mesh.extend(generate_bounded(
+                protein,
+                colours,
+                options,
+                ligands,
+                budget / 2,
+            ));
         }
     }
-    mesh
+    Ok(mesh)
 }
 
 #[cfg(test)]
@@ -413,7 +456,7 @@ mod tests {
                 ..Default::default()
             };
             let started = Instant::now();
-            let mesh = scene_mesh(&protein, &colours, mode, options, false);
+            let mesh = scene_mesh(&protein, &colours, mode, options, false).unwrap();
             let build_ms = started.elapsed().as_secs_f64() * 1000.0;
             let mut fb = Framebuffer::new(400, 180);
             let started = Instant::now();

@@ -13,9 +13,32 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph},
 };
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
+enum Field {
+    Expression,
+    Name,
+    Representation,
+    Material,
+    Opacity,
+    Colour,
+}
+impl Field {
+    const ALL: [Self; 6] = [
+        Self::Expression,
+        Self::Name,
+        Self::Representation,
+        Self::Material,
+        Self::Opacity,
+        Self::Colour,
+    ];
+    fn cycle(self, direction: isize) -> Self {
+        Self::ALL[crate::ui::cycle_selection(self as usize, Self::ALL.len(), direction)]
+    }
+}
 struct Editor {
     layer: Layer,
-    row: usize,
+    row: Field,
     colour: String,
     opacity: String,
     hex_colour: String,
@@ -66,7 +89,7 @@ impl Menu {
                 element_colours: true,
                 visible: true,
             },
-            row: 0,
+            row: Field::Expression,
             colour: "element".into(),
             opacity: "1".into(),
             hex_colour: "FFFFFF".into(),
@@ -85,15 +108,13 @@ impl Menu {
             let direction = if key.code == KeyCode::Left { -1 } else { 1 };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Up | KeyCode::BackTab => {
-                    edit.row = crate::ui::cycle_selection(edit.row, 6, -1)
-                }
-                KeyCode::Down => edit.row = crate::ui::cycle_selection(edit.row, 6, 1),
-                KeyCode::Tab if edit.row == 0 => {
+                KeyCode::Up | KeyCode::BackTab => edit.row = edit.row.cycle(-1),
+                KeyCode::Down => edit.row = edit.row.cycle(1),
+                KeyCode::Tab if edit.row == Field::Expression => {
                     completion::complete(&mut edit.layer.expression, &self.values)
                 }
-                KeyCode::Tab => edit.row = (edit.row + 1) % 6,
-                KeyCode::Left | KeyCode::Right if edit.row == 2 => {
+                KeyCode::Tab => edit.row = edit.row.cycle(1),
+                KeyCode::Left | KeyCode::Right if edit.row == Field::Representation => {
                     let i = Representation::ALL
                         .iter()
                         .position(|s| *s == edit.layer.style)
@@ -107,7 +128,7 @@ impl Menu {
                         edit.opacity = "0.35".into();
                     }
                 }
-                KeyCode::Left | KeyCode::Right if edit.row == 3 => {
+                KeyCode::Left | KeyCode::Right if edit.row == Field::Material => {
                     let i = self
                         .choices
                         .iter()
@@ -119,12 +140,12 @@ impl Menu {
                     edit.layer.material = material;
                     edit.opacity = material.opacity.to_string();
                 }
-                KeyCode::Left | KeyCode::Right if edit.row == 4 => {
+                KeyCode::Left | KeyCode::Right if edit.row == Field::Opacity => {
                     let value = edit.opacity.parse::<f64>().unwrap_or(1.0);
                     edit.opacity =
                         format!("{:.2}", (value + direction as f64 * 0.05).clamp(0.0, 1.0));
                 }
-                KeyCode::Left | KeyCode::Right if edit.row == 5 => {
+                KeyCode::Left | KeyCode::Right if edit.row == Field::Colour => {
                     let current = match edit.colour.as_str() {
                         "element" => 0,
                         "inherit" | "" => 1,
@@ -192,10 +213,10 @@ impl Menu {
                 }
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     match edit.row {
-                        1 => edit.layer.name.clear(),
-                        0 => edit.layer.expression.clear(),
-                        4 => edit.opacity.clear(),
-                        5 => {
+                        Field::Name => edit.layer.name.clear(),
+                        Field::Expression => edit.layer.expression.clear(),
+                        Field::Opacity => edit.opacity.clear(),
+                        Field::Colour => {
                             edit.colour.clear();
                             edit.replace_colour = false;
                         }
@@ -203,16 +224,16 @@ impl Menu {
                     }
                 }
                 KeyCode::Backspace => match edit.row {
-                    0 => {
+                    Field::Expression => {
                         edit.layer.expression.pop();
                     }
-                    1 => {
+                    Field::Name => {
                         edit.layer.name.pop();
                     }
-                    4 => {
+                    Field::Opacity => {
                         edit.opacity.pop();
                     }
-                    5 => {
+                    Field::Colour => {
                         edit.replace_colour = false;
                         edit.colour.pop();
                     }
@@ -224,7 +245,7 @@ impl Menu {
                             KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                         ) =>
                 {
-                    if edit.row == 5
+                    if edit.row == Field::Colour
                         && (edit.replace_colour
                             || (matches!(edit.colour.as_str(), "element" | "inherit")
                                 && (c.is_ascii_hexdigit() || c == '#')))
@@ -233,14 +254,14 @@ impl Menu {
                         edit.replace_colour = false;
                     }
                     let target = match edit.row {
-                        1 => Some(&mut edit.layer.name),
-                        0 => Some(&mut edit.layer.expression),
-                        4 => Some(&mut edit.opacity),
-                        5 => Some(&mut edit.colour),
+                        Field::Name => Some(&mut edit.layer.name),
+                        Field::Expression => Some(&mut edit.layer.expression),
+                        Field::Opacity => Some(&mut edit.opacity),
+                        Field::Colour => Some(&mut edit.colour),
                         _ => None,
                     };
                     if let Some(text) = target
-                        && text.len() < if edit.row == 5 { 7 } else { 65536 }
+                        && text.len() < if edit.row == Field::Colour { 7 } else { 65536 }
                     {
                         text.push(c);
                     }
@@ -282,7 +303,9 @@ impl Menu {
                 if self.state.items.len() < 16 {
                     let mut layer = self.state.items[self.selected - 1].clone();
                     layer.id = self.state.next_id();
-                    layer.name.push_str(" copy");
+                    layer.name = crate::ui::copy_name(&layer.name, |name| {
+                        self.state.items.iter().any(|l| l.name == name)
+                    });
                     self.edit = Some(Editor {
                         colour: layer
                             .colour
@@ -302,11 +325,13 @@ impl Menu {
                         replace_colour: false,
                         opacity: layer.material.opacity.to_string(),
                         layer,
-                        row: 0,
+                        row: Field::Expression,
                     });
+                } else {
+                    self.error = "At most 16 layers; remove one first.".into();
                 }
             }
-            KeyCode::Enter if self.selected > 0 => {
+            KeyCode::Enter | KeyCode::Char('e') if self.selected > 0 => {
                 let layer = self.state.items[self.selected - 1].clone();
                 self.edit = Some(Editor {
                     colour: layer
@@ -327,7 +352,7 @@ impl Menu {
                     replace_colour: false,
                     opacity: layer.material.opacity.to_string(),
                     layer,
-                    row: 0,
+                    row: Field::Expression,
                 });
             }
             _ => {}
@@ -373,7 +398,7 @@ impl Menu {
                 }
                 let mut spans = vec![Span::raw(format!(
                     "{} {field}",
-                    if i == edit.row { ">" } else { " " }
+                    if i == edit.row as usize { ">" } else { " " }
                 ))];
                 if i == 5 && !matches!(edit.colour.as_str(), "element" | "inherit") {
                     spans.push(Span::raw("  "));
@@ -383,13 +408,13 @@ impl Menu {
                         spans.push(Span::raw("[  ] (6 hex digits)"));
                     }
                 }
-                lines.push(
-                    Line::from(spans).style(Style::default().fg(if i == edit.row {
+                lines.push(Line::from(spans).style(Style::default().fg(
+                    if i == edit.row as usize {
                         Color::Cyan
                     } else {
                         Color::White
-                    })),
-                );
+                    },
+                )));
             }
             lines.extend([
                 Line::raw(""),
@@ -451,7 +476,7 @@ impl Menu {
             lines.extend([
                 Line::raw(""),
                 Line::raw(
-                    "n: new   Enter: edit   d: duplicate   Space: show/hide   Delete: remove",
+                    "n: new   Enter/e: edit   d: duplicate   Space: show/hide   Delete: remove",
                 ),
                 Line::raw("Esc/T: close. G → choose a group → r creates a layer from that group."),
                 Line::raw(""),

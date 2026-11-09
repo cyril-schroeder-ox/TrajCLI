@@ -10,15 +10,30 @@ use ratatui::{
 };
 
 pub struct Request {
+    pub source: Option<String>,
     pub expression: String,
     pub mode: String,
     pub name: Option<String>,
     pub recompute: Option<bool>,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
+enum Field {
+    Expression,
+    Name,
+    Recompute,
+}
+impl Field {
+    const ALL: [Self; 3] = [Self::Expression, Self::Name, Self::Recompute];
+    fn cycle(self, direction: isize) -> Self {
+        Self::ALL[crate::ui::cycle_selection(self as usize, Self::ALL.len(), direction)]
+    }
+}
 struct Editor {
+    source: Option<String>,
     expression: String,
     name: String,
-    field: usize,
+    field: Field,
     recompute: bool,
 }
 pub struct Menu {
@@ -75,12 +90,47 @@ impl Menu {
     fn create(&mut self) {
         self.notice.clear();
         self.edit = Some(Editor {
+            source: None,
             expression: String::new(),
             name: String::new(),
-            field: 0,
+            field: Field::Expression,
             recompute: false,
         });
         self.mode = 0;
+        self.error.clear();
+    }
+    fn edit_group(&mut self, duplicate: bool) {
+        let Some(group) = self.groups.get(self.selected.wrapping_sub(1)).cloned() else {
+            self.create();
+            return;
+        };
+        let source = group.custom.then(|| {
+            group
+                .label
+                .strip_prefix("Custom: ")
+                .unwrap_or(&group.label)
+                .to_owned()
+        });
+        let duplicate = duplicate || !group.custom;
+        let original = source.clone().unwrap_or_else(|| group.label.clone());
+        let name = if duplicate {
+            crate::ui::copy_name(&original, |name| {
+                self.groups
+                    .iter()
+                    .any(|g| g.label == format!("Custom: {name}"))
+            })
+        } else {
+            original
+        };
+        self.edit = Some(Editor {
+            source,
+            expression: group.expression,
+            name,
+            field: Field::Expression,
+            recompute: group.recompute,
+        });
+        self.mode = if duplicate { 3 } else { 4 };
+        self.notice.clear();
         self.error.clear();
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Request> {
@@ -90,36 +140,45 @@ impl Menu {
         }
         if let Some(edit) = &mut self.edit {
             let has_expression = !edit.expression.trim().is_empty();
-            let text = if edit.field == 1 {
+            let text = if edit.field == Field::Name {
                 &mut edit.name
             } else {
                 &mut edit.expression
             };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Tab if edit.field == 0 => {
+                KeyCode::Tab if edit.field == Field::Expression => {
                     crate::completion::complete(text, &self.completion_values)
                 }
-                KeyCode::BackTab | KeyCode::Tab | KeyCode::Down => {
-                    edit.field = (edit.field + 1) % 3
-                }
-                KeyCode::Up => edit.field = (edit.field + 2) % 3,
+                KeyCode::BackTab | KeyCode::Tab | KeyCode::Down => edit.field = edit.field.cycle(1),
+                KeyCode::Up => edit.field = edit.field.cycle(-1),
                 KeyCode::Char('n') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    edit.field = (edit.field + 1) % 3
+                    edit.field = edit.field.cycle(1)
                 }
                 KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    self.mode = (self.mode + 1) % 3
+                    if self.mode < 3 {
+                        self.mode = (self.mode + 1) % 3;
+                    }
                 }
-                KeyCode::Char(' ') | KeyCode::Left | KeyCode::Right if edit.field == 2 => {
+                KeyCode::Char(' ') | KeyCode::Left | KeyCode::Right
+                    if edit.field == Field::Recompute =>
+                {
                     edit.recompute = !edit.recompute;
                 }
-                KeyCode::Backspace if edit.field != 2 => {
+                KeyCode::Char('u')
+                    if key.modifiers.contains(KeyModifiers::CONTROL)
+                        && edit.field != Field::Recompute =>
+                {
+                    text.clear()
+                }
+                KeyCode::Backspace if edit.field != Field::Recompute => {
                     text.pop();
                 }
                 KeyCode::Enter if !self.loading && has_expression => {
                     let request = Request {
+                        source: edit.source.clone(),
                         expression: edit.expression.trim().into(),
-                        mode: ["replace", "add", "remove"][self.mode].into(),
+                        mode: ["replace", "add", "remove", "duplicate", "edit"][self.mode].into(),
                         // Empty means use the expression itself as the group label.
                         name: Some(edit.name.trim().into()),
                         recompute: Some(edit.recompute),
@@ -138,11 +197,16 @@ impl Menu {
                 }
                 KeyCode::Char(c)
                     if !c.is_control()
-                        && edit.field != 2
+                        && edit.field != Field::Recompute
                         && !key.modifiers.intersects(
                             KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                         )
-                        && text.len() < if edit.field == 1 { 256 } else { 65536 } =>
+                        && text.len()
+                            < if edit.field == Field::Name {
+                                256
+                            } else {
+                                65536
+                            } =>
                 {
                     text.push(c);
                 }
@@ -174,7 +238,9 @@ impl Menu {
             }
             KeyCode::Home => self.selected = 0,
             KeyCode::End => self.selected = self.groups.len(),
-            KeyCode::Char('n' | 'e') if !self.loading => self.create(),
+            KeyCode::Char('n') if !self.loading => self.create(),
+            KeyCode::Char('e') if !self.loading => self.edit_group(false),
+            KeyCode::Char('d') if !self.loading => self.edit_group(true),
             KeyCode::Char('u') | KeyCode::Right if !self.loading => {
                 if let Some(group) = self.groups.get(self.selected.wrapping_sub(1))
                     && group.custom
@@ -183,6 +249,7 @@ impl Menu {
                     self.notice = format!("Updating recomputation: {}", group.label);
                     self.error.clear();
                     return Some(Request {
+                        source: None,
                         expression: group.expression.clone(),
                         mode: "recompute".into(),
                         name: Some(
@@ -204,6 +271,7 @@ impl Menu {
                 } else if let Some(group) = self.groups.get(self.selected - 1) {
                     self.error.clear();
                     return Some(Request {
+                        source: None,
                         expression: group.expression.clone(),
                         mode: "toggle".into(),
                         name: group.custom.then(|| {
@@ -351,16 +419,20 @@ impl Menu {
             };
             footer.push(Line::raw(format!(
                 "{} expression (Ctrl+R changes operation)",
-                ["REPLACE", "ADD", "REMOVE"][self.mode]
+                ["REPLACE", "ADD", "REMOVE", "DUPLICATE GROUP", "EDIT GROUP"][self.mode]
             )));
             footer.push(Line::raw(""));
             footer.push(Line::styled(
                 format!(
                     "Expression: {}{}",
                     tail(&edit.expression),
-                    if edit.field == 0 { "_" } else { "" }
+                    if edit.field == Field::Expression {
+                        "_"
+                    } else {
+                        ""
+                    }
                 ),
-                Style::default().fg(if edit.field == 0 {
+                Style::default().fg(if edit.field == Field::Expression {
                     Color::Cyan
                 } else {
                     Color::White
@@ -370,9 +442,9 @@ impl Menu {
                 format!(
                     "Name (optional): {}{}",
                     tail(&edit.name),
-                    if edit.field == 1 { "_" } else { "" }
+                    if edit.field == Field::Name { "_" } else { "" }
                 ),
-                Style::default().fg(if edit.field == 1 {
+                Style::default().fg(if edit.field == Field::Name {
                     Color::Cyan
                 } else {
                     Color::White
@@ -383,7 +455,7 @@ impl Menu {
                     "Recompute each frame: [{}]",
                     if edit.recompute { "x" } else { " " }
                 ),
-                Style::default().fg(if edit.field == 2 {
+                Style::default().fg(if edit.field == Field::Recompute {
                     Color::Cyan
                 } else {
                     Color::White
@@ -399,7 +471,7 @@ impl Menu {
             )));
         } else {
             footer.push(Line::raw(
-                "n/e: new selection   Enter/Space: open or toggle selected row",
+                "n: new   e: edit   d: duplicate   Enter/Space: open or toggle",
             ));
             footer.push(Line::raw(
                 "Up/Down: choose   r: representation layer   Esc/G: close",

@@ -1,5 +1,3 @@
-use std::sync::mpsc;
-
 use ratatui_image::picker::Picker;
 
 use crate::model::interface::{InterfaceAnalysis, analyze_scene};
@@ -7,7 +5,7 @@ use crate::model::protein::Protein;
 use crate::model::selection::ResidueColorOverrides;
 use crate::render::camera::Camera;
 use crate::render::color::{ColorScheme, ColorSchemeType};
-use crate::render::ribbon::{RibbonTriangle, generate_ribbon_mesh};
+use crate::render::ribbon::RibbonTriangle;
 
 /// Structures with more residues than this threshold trigger performance
 /// optimizations (background interface analysis, backbone default, reduced LOD).
@@ -143,11 +141,12 @@ pub struct App {
     mesh_dirty: bool,
     mesh_lod: Option<crate::render::ribbon::RibbonLod>,
     surface_cache: Vec<RibbonTriangle>,
-    surface_key: Option<[u64; 6]>,
+    surface_key: Option<[u64; 7]>,
     pub layers: crate::layers::State,
     layer_mesh_cache: Vec<RibbonTriangle>,
-    layer_mesh_key: Option<[u64; 7]>,
+    layer_mesh_key: Option<[u64; 10]>,
     pub full_detail: bool,
+    pub geometry_error: Option<String>,
     /// ratatui-image protocol picker for Sixel/Kitty/iTerm2 graphics.
     pub picker: Picker,
     /// Detected connection type (local vs SSH).
@@ -172,7 +171,7 @@ pub struct App {
     /// the toggle is a no-op until the next frame.
     pub(crate) interface_computed: bool,
     /// Receiver for background interface analysis (large structures only).
-    interface_rx: Option<mpsc::Receiver<InterfaceAnalysis>>,
+    interface_worker: crate::analysis_worker::Worker,
     /// Cached result of `total_residues > LARGE_STRUCTURE_THRESHOLD`, set once
     /// in `App::new` to avoid per-frame O(n) `residue_count()` calls.
     pub is_large: bool,
@@ -246,22 +245,10 @@ impl App {
         let analysis_error = validation.as_ref().err().map(ToString::to_string);
         let analysis_cell = validation.ok().flatten();
 
-        // For large structures, start interface analysis on a background thread
-        // so it's ready by the time the user presses 'f'.
-        let interface_rx = if is_large && !trajectory_mode && analysis_error.is_none() {
-            let bg_protein = protein.clone();
-            let bg_cell = analysis_cell.clone();
-            let (tx, rx) = mpsc::channel();
-            std::thread::spawn(move || {
-                let ia = analyze_scene(&bg_protein, 4.5, bg_cell.as_ref());
-                let _ = tx.send(ia);
-            });
-            // Interface analysis is running in the background — it'll be ready
-            // by the time the user presses 'f'.
-            Some(rx)
-        } else {
-            None
-        };
+        let mut interface_worker = crate::analysis_worker::Worker::new();
+        if is_large && !trajectory_mode && analysis_error.is_none() {
+            interface_worker.request(&protein, analysis_cell.clone());
+        }
 
         let (interface_analysis, interface_computed) =
             if is_large || trajectory_mode || analysis_error.is_some() {
@@ -296,11 +283,7 @@ impl App {
             .with_residue_colors(residue_colors.clone());
         // Only build ribbon mesh eagerly if we're actually in Cartoon mode.
         // For Backbone/Wireframe, defer until the user switches to Cartoon.
-        let (mesh_cache, mesh_dirty) = if viz_mode == VizMode::Cartoon {
-            (generate_ribbon_mesh(&protein, &color_scheme), false)
-        } else {
-            (Vec::new(), true)
-        };
+        let (mesh_cache, mesh_dirty) = (Vec::new(), true);
 
         let connection_type = ConnectionType::detect();
 
@@ -338,6 +321,7 @@ impl App {
             layer_mesh_cache: Vec::new(),
             layer_mesh_key: None,
             full_detail: false,
+            geometry_error: None,
             picker,
             connection_type,
             ssh_hd_warning: false,
@@ -346,7 +330,7 @@ impl App {
             saved_color_scheme_type: initial_scheme,
             residue_colors,
             interface_computed,
-            interface_rx,
+            interface_worker,
             is_large,
         }
     }
@@ -399,7 +383,7 @@ impl App {
         self.mesh_cache.clear();
         // Dropping the receiver prevents an old frame's background result from
         // replacing the current frame. Static Cartesian contacts are not PBC-safe.
-        self.interface_rx = None;
+        self.interface_worker.cancel();
         self.interface_computed = false;
         self.show_interface = false;
         self.show_interactions = false;
@@ -456,18 +440,14 @@ impl App {
         }
         if self.interface_requested {
             self.interface_requested = false;
+            self.interface_worker.cancel();
             return;
         }
         self.interface_requested = true;
         self.interactions_requested = interactions;
-        if !self.interface_computed && self.interface_rx.is_none() {
-            let protein = self.protein.clone();
-            let cell = self.analysis_cell.clone();
-            let (tx, rx) = mpsc::channel();
-            self.interface_rx = Some(rx);
-            std::thread::spawn(move || {
-                let _ = tx.send(analyze_scene(&protein, 4.5, cell.as_ref()));
-            });
+        if !self.interface_computed && !self.interface_worker.busy() {
+            self.interface_worker
+                .request(&self.protein, self.analysis_cell.clone());
         }
         self.poll_background_interface();
     }
@@ -477,23 +457,15 @@ impl App {
             self.activate_requested_interface();
             return;
         }
-        if let Some(rx) = &self.interface_rx {
-            match rx.try_recv() {
+        if let Some(result) = self.interface_worker.poll() {
+            match result {
                 Ok(ia) => {
                     self.interface_analysis = ia;
                     self.interface_computed = true;
-                    self.interface_rx = None;
                 }
-                Err(mpsc::TryRecvError::Empty) => {
-                    // Still computing — nothing to do yet.
-                }
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    // Background thread panicked or dropped the sender.
-                    // Drop the rx and fall back to synchronous computation.
-                    self.interface_rx = None;
-                    let ia = analyze_scene(&self.protein, 4.5, self.analysis_cell.as_ref());
-                    self.interface_analysis = ia;
-                    self.interface_computed = true;
+                Err(error) => {
+                    self.analysis_error = Some(error);
+                    self.interface_requested = false;
                 }
             }
         }
@@ -554,39 +526,10 @@ impl App {
         }
         self.show_interface = !self.show_interface;
         if self.show_interface {
-            // Check if background analysis is ready, otherwise compute synchronously.
             if !self.interface_computed {
-                // Determine background thread status without holding a
-                // long-lived borrow on self.interface_rx.
-                let bg_status = self.interface_rx.as_ref().map(|rx| rx.try_recv());
-                match bg_status {
-                    Some(Ok(ia)) => {
-                        self.interface_analysis = ia;
-                        self.interface_computed = true;
-                        self.interface_rx = None;
-                    }
-                    Some(Err(mpsc::TryRecvError::Empty)) => {
-                        // Still computing — don't enter interface mode yet.
-                        // poll_background_interface() will absorb the result
-                        // when ready; the user can press `f` again.
-                        self.show_interface = false;
-                        return;
-                    }
-                    Some(Err(mpsc::TryRecvError::Disconnected)) => {
-                        // Thread panicked — drop the rx and fall through to
-                        // synchronous computation below.
-                        self.interface_rx = None;
-                    }
-                    None => {
-                        // No background thread was spawned.
-                    }
-                }
-                // If we still don't have it (no rx, or disconnected), compute synchronously.
-                if !self.interface_computed {
-                    let ia = analyze_scene(&self.protein, 4.5, self.analysis_cell.as_ref());
-                    self.interface_analysis = ia;
-                    self.interface_computed = true;
-                }
+                self.show_interface = false;
+                self.request_interface(false);
+                return;
             }
             // Save the user's current color scheme before switching to Interface
             self.saved_color_scheme_type = self.color_scheme.scheme_type;
@@ -614,20 +557,40 @@ impl App {
     }
 
     /// Get the cached ribbon mesh, regenerating if dirty.
-    pub fn ribbon_mesh(&mut self) -> &[RibbonTriangle] {
-        let lod = if self.full_detail
+    pub fn scene_mesh(&self) -> crate::render::mesh::MeshView<'_> {
+        crate::render::mesh::MeshView {
+            batches: [
+                &self.mesh_cache,
+                &self.surface_cache,
+                &self.layer_mesh_cache,
+            ],
+        }
+    }
+    pub fn ribbon_mesh(&mut self) -> crate::render::mesh::MeshView<'_> {
+        let detailed = self.full_detail
             || self.render_mode == RenderMode::FullHD
-            || self.render_options.high_quality
-        {
+            || self.render_options.high_quality;
+        let lod = if detailed {
             crate::render::ribbon::RibbonLod::for_residue_count(self.protein.residue_count())
         } else {
             crate::render::ribbon::RibbonLod::for_text(self.camera.zoom)
-        };
-        let lod = lod.with_widths(
+        }
+        .with_widths(
             self.render_options.helix_width,
             self.render_options.sheet_width,
-        );
+        )
+        .with_quality(self.render_options.quality);
         self.render_options.base_visible = self.layers.base_visible;
+        // Each active base mesh and layer receives a share of one scene budget.
+        // Reserving the base share while hidden avoids rebuilding all overlays for a visibility toggle.
+        let active = self
+            .layers
+            .items
+            .iter()
+            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .count();
+        let slots = active + 2;
+        let share = self.render_options.quality.triangle_budget() / slots;
         let layer_key = [
             self.layers.revision,
             self.render_options.hydrogens as u64,
@@ -635,60 +598,111 @@ impl App {
             self.render_options.sheet_width.to_bits(),
             self.render_options.surface_spacing.to_bits(),
             self.render_options.bond_scale.to_bits(),
-            self.render_options.high_quality as u64,
+            detailed as u64,
+            if detailed
+                || !self
+                    .layers
+                    .items
+                    .iter()
+                    .any(|l| l.visible && l.style == crate::layers::Style::Cartoon)
+            {
+                0
+            } else {
+                lod.key()
+            },
+            share as u64,
+            self.render_options.quality as u64,
         ];
-        let rebuild_layers = self.mesh_dirty || self.layer_mesh_key != Some(layer_key);
-        if rebuild_layers {
-            self.layer_mesh_cache = self.layers.mesh(
-                &self.protein,
-                &self.color_scheme,
-                self.render_options,
-                self.analysis_cell.as_ref(),
-            );
-            self.layer_mesh_key = Some(layer_key);
-        }
-        let key = [
+        let surface_key = [
             self.viz_mode as u64,
             self.render_options.surface_spacing.to_bits(),
             self.show_ligands as u64,
             self.render_options.hydrogens as u64,
             self.layers.base_visible as u64,
             self.render_options.high_quality as u64,
+            self.render_options.quality as u64,
         ];
-        let rebuild_surface = self.mesh_dirty || self.surface_key != Some(key);
-        if self.mesh_dirty
+        let layers_changed = self.mesh_dirty
+            || (self.geometry_error.is_some() && self.surface_key != Some(surface_key))
+            || self.layer_mesh_key != Some(layer_key);
+        let surface_changed = self.mesh_dirty
+            || self.surface_key != Some(surface_key)
+            || self.layer_mesh_key.is_none_or(|k| k[8] != share as u64);
+        let base_changed = self.mesh_dirty
+            || (self.geometry_error.is_some() && self.layer_mesh_key != Some(layer_key))
             || self.mesh_lod != Some(lod)
-            || self.surface_key != Some(key)
-            || rebuild_layers
-        {
-            if self.layers.base_visible && self.viz_mode == VizMode::Surface && rebuild_surface {
-                self.surface_cache = crate::render::surface::generate(
+            || self.surface_key != Some(surface_key)
+            || self.layer_mesh_key.is_none_or(|k| k[8] != share as u64);
+        if !layers_changed && !base_changed {
+            return self.scene_mesh();
+        }
+        self.geometry_error = None;
+        if self.layer_mesh_key.is_some_and(|k| k[8] != share as u64) {
+            self.mesh_cache = Vec::new();
+            self.surface_cache = Vec::new();
+            self.layer_mesh_cache = Vec::new();
+        }
+        let result: anyhow::Result<()> = (|| {
+            anyhow::ensure!(
+                share >= 100,
+                "Too many visible layers for the scene geometry budget"
+            );
+            if layers_changed {
+                // Release the previous allocation before constructing its replacement.
+                self.layers.mesh_into(
                     &self.protein,
                     &self.color_scheme,
                     self.render_options,
-                    self.show_ligands,
-                );
+                    self.analysis_cell.as_ref(),
+                    share * active,
+                    if detailed { None } else { Some(lod) },
+                    &mut self.layer_mesh_cache,
+                )?;
             }
-            self.surface_key = Some(key);
-            self.mesh_cache.clear();
-            if self.layers.base_visible
-                && matches!(self.viz_mode, VizMode::Cartoon | VizMode::Surface)
-            {
-                crate::render::ribbon::generate_ribbon_mesh_with_lod(
-                    &self.protein,
-                    &self.color_scheme,
-                    lod,
-                    &mut self.mesh_cache,
-                );
-                if self.viz_mode == VizMode::Surface {
-                    self.mesh_cache.extend_from_slice(&self.surface_cache);
+            if base_changed {
+                self.mesh_cache.clear();
+                if self.mesh_cache.capacity() > share * 2 {
+                    self.mesh_cache = Vec::new();
+                }
+                if surface_changed {
+                    self.surface_cache = Vec::new();
+                }
+                if self.layers.base_visible
+                    && matches!(self.viz_mode, VizMode::Cartoon | VizMode::Surface)
+                {
+                    let bounded = lod.bounded(&self.protein, share)?;
+                    crate::render::ribbon::generate_ribbon_mesh_with_lod(
+                        &self.protein,
+                        &self.color_scheme,
+                        bounded,
+                        &mut self.mesh_cache,
+                    );
+                    if self.viz_mode == VizMode::Surface && surface_changed {
+                        self.surface_cache = crate::render::surface::generate_bounded(
+                            &self.protein,
+                            &self.color_scheme,
+                            self.render_options,
+                            self.show_ligands,
+                            share,
+                        );
+                    }
                 }
             }
-            self.mesh_cache.extend_from_slice(&self.layer_mesh_cache);
-            self.mesh_lod = Some(lod);
-            self.mesh_dirty = false;
+            Ok(())
+        })();
+        if let Err(error) = result {
+            self.geometry_error = Some(error.to_string());
+            self.mesh_cache = Vec::new();
+            self.surface_cache = Vec::new();
+            self.layer_mesh_cache = Vec::new();
+            // Rebuild both after the user changes any relevant control.
         }
-        &self.mesh_cache
+        self.layer_mesh_key = Some(layer_key);
+        self.surface_key = Some(surface_key);
+        self.mesh_lod = Some(lod);
+        self.mesh_dirty = false;
+        debug_assert!(self.scene_mesh().len() <= self.render_options.quality.triangle_budget());
+        self.scene_mesh()
     }
 
     pub fn next_chain(&mut self) {

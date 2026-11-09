@@ -55,6 +55,7 @@ struct Active {
     started: Instant,
     last_capture: Option<Instant>,
     end: Arc<AtomicU64>,
+    queued: Arc<AtomicU64>,
     width: u16,
     height: u16,
     dropped: u64,
@@ -75,6 +76,7 @@ enum State {
 pub struct Recorder {
     completed: bool,
     pub style: crate::exports::Style,
+    pub quality: crate::render::quality::Quality,
     directory: Option<PathBuf>,
     state: State,
     pub notice: String,
@@ -85,6 +87,7 @@ impl Default for Recorder {
         Self {
             completed: false,
             style: crate::exports::Style::Viewport,
+            quality: Default::default(),
             directory: None,
             state: State::Idle,
             notice: String::new(),
@@ -120,9 +123,11 @@ impl Recorder {
     }
     pub fn due(&self) -> bool {
         match &self.state {
-            State::Active(a) => a
-                .last_capture
-                .is_none_or(|t| t.elapsed() >= CAPTURE_INTERVAL),
+            State::Active(a) => {
+                a.queued.load(Ordering::Relaxed) < 2
+                    && a.last_capture
+                        .is_none_or(|t| t.elapsed() >= CAPTURE_INTERVAL)
+            }
             _ => false,
         }
     }
@@ -153,11 +158,14 @@ impl Recorder {
         let (done, rx) = mpsc::channel();
         let end = Arc::new(AtomicU64::new(0));
         let worker_end = end.clone();
+        let queued = Arc::new(AtomicU64::new(0));
+        let worker_queued = queued.clone();
         std::thread::spawn(move || {
             let _ = done.send(encode(
                 file,
                 frames,
                 worker_end,
+                Some(worker_queued),
                 width as u16,
                 height as u16,
             ));
@@ -168,6 +176,7 @@ impl Recorder {
             started: Instant::now(),
             last_capture: None,
             end,
+            queued,
             width: width as u16,
             height: height as u16,
             dropped: 0,
@@ -213,10 +222,15 @@ impl Recorder {
             source,
             elapsed: nanos(a.started.elapsed()),
         };
+        a.queued.fetch_add(1, Ordering::Relaxed);
         match a.tx.try_send(sample) {
             Ok(()) => {}
-            Err(TrySendError::Full(_)) => a.dropped += 1,
+            Err(TrySendError::Full(_)) => {
+                a.queued.fetch_sub(1, Ordering::Relaxed);
+                a.dropped += 1;
+            }
             Err(TrySendError::Disconnected(_)) => {
+                a.queued.fetch_sub(1, Ordering::Relaxed);
                 self.stop();
                 return;
             }
@@ -307,6 +321,7 @@ impl Recorder {
                 | KeyCode::Up
                 | KeyCode::Down
                 | KeyCode::Char('W') => self.toggle_style(),
+                KeyCode::Char('q') => self.quality = self.quality.next(),
                 KeyCode::Enter => match self.start(area) {
                     Ok(()) => self.notice = "REC".into(),
                     Err(e) => self.notice = format!("Recording: {e}"),
@@ -415,9 +430,10 @@ impl Recorder {
             frame.render_widget(Clear, area);
             let selected = |style| if self.style == style { ">" } else { " " };
             let lines = format!(
-                "Choose what to record\n\n{} Terminal view: current Braille, blocks, ASCII or graphics view\n{} Smooth render: shaded molecular rendering\n\nTab / arrows: choose   Enter: start   Esc: cancel\nThe appearance is fixed for this recording.\n{}",
+                "Choose what to record\n\n{} Terminal view: current Braille, blocks, ASCII or graphics view\n{} Smooth render: shaded molecular rendering\n\nMesh quality: {} (q changes; smooth render)\nTab / arrows: choose   Enter: start   Esc: cancel\nThe appearance is fixed for this recording.\n{}",
                 selected(crate::exports::Style::Viewport),
                 selected(crate::exports::Style::Pixels),
+                self.quality.label(),
                 self.notice
             );
             frame.render_widget(
@@ -649,6 +665,7 @@ fn encode(
     file: NamedTempFile,
     rx: Receiver<Sample>,
     end: Arc<AtomicU64>,
+    queued: Option<Arc<AtomicU64>>,
     width: u16,
     height: u16,
 ) -> Result<Clip> {
@@ -661,6 +678,9 @@ fn encode(
     let mut previous_time = 0;
     let mut frames = 0;
     for sample in rx {
+        if let Some(queued) = &queued {
+            queued.fetch_sub(1, Ordering::Relaxed);
+        }
         let pixels = raster(sample.source, width, height, &glyphs);
         let time = sample.elapsed / 10_000_000;
         if previous.as_ref() == Some(&pixels) {
@@ -824,7 +844,7 @@ mod tests {
             .unwrap();
         }
         drop(tx);
-        encode(file, rx, end, 8, 16).unwrap()
+        encode(file, rx, end, None, 8, 16).unwrap()
     }
     #[test]
     fn viewport_png_keeps_cell_geometry_and_transparent_background() {

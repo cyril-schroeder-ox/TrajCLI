@@ -1,3 +1,4 @@
+mod analysis_worker;
 mod app;
 mod appearance;
 mod completion;
@@ -230,6 +231,9 @@ struct Cli {
     /// Screenshot appearance; Ctrl+R switches it in the H menu
     #[arg(long, value_enum, default_value_t = exports::Style::Pixels)]
     screenshot_style: exports::Style,
+    /// Mesh subdivisions, independent of pixel resolution
+    #[arg(long,value_enum,default_value_t=render::quality::Quality::Low)]
+    quality: render::quality::Quality,
     /// Recording appearance; W switches it before starting a recording
     #[arg(long, value_enum, default_value_t = exports::Style::Viewport)]
     record_style: exports::Style,
@@ -380,6 +384,7 @@ fn main() -> Result<()> {
         dither: false,
         base_visible: true,
         high_quality: false,
+        quality: cli.quality,
     };
     let bindings = keybindings::KeyBindings::load(cli.keys.as_deref(), &cli.bind)?;
 
@@ -872,9 +877,11 @@ fn main() -> Result<()> {
     let mut trajectory_header = ui::header::TrajectoryHeader::default();
     let mut geometry_version = 0u64;
     let mut recorder = recording::Recorder::new(export_dir.clone(), cli.record_style);
+    recorder.quality = app.render_options.quality;
     let mut screenshot = screenshot::Capture::new(export_dir.clone(), cli.screenshot_style);
     let mut last_viewport = ratatui::layout::Rect::default();
-    let mut quit_after_recording = false;
+    let mut quit_after_background = false;
+    let mut recording_framebuffer = render::framebuffer::Framebuffer::new(1, 1);
     let mut help_scroll = 0u16;
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
@@ -946,8 +953,8 @@ fn main() -> Result<()> {
         if let Some(error) = selections.initialization_error.take() {
             states.fail(error);
         }
-        states.poll(&mut trajectory);
-        if quit_after_recording && !recorder.busy() {
+        recording_changed |= states.poll(&mut trajectory);
+        if quit_after_background && !recorder.busy() && !states.busy() {
             app.should_quit = true;
         }
         // Drain all queued input from the dedicated input thread
@@ -1306,7 +1313,7 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('W') => recorder.toggle_style(),
                         KeyCode::Char('V') => recorder.toggle(),
-                        KeyCode::Char('H') => screenshot.open(),
+                        KeyCode::Char('H') => screenshot.open(app.render_options.quality),
                         KeyCode::Char('B') => {
                             app.show_box = !app.show_box;
                         }
@@ -1429,11 +1436,11 @@ fn main() -> Result<()> {
         }
 
         if app.should_quit {
-            if recorder.busy() {
+            if recorder.busy() || states.busy() {
                 if recorder.active() {
                     recorder.stop();
                 }
-                quit_after_recording = true;
+                quit_after_background = true;
                 app.should_quit = false;
             } else {
                 break;
@@ -1536,6 +1543,10 @@ fn main() -> Result<()> {
         {
             trajectory::update_secondary(&mut app.protein);
             app.secondary_dirty = false;
+        }
+        let viewing_quality = app.render_options.quality;
+        if recorder.active() && recorder.style == exports::Style::Pixels {
+            app.render_options.quality = recorder.quality;
         }
         // Ensure ribbon mesh cache is fresh (rebuilds only when color scheme changes).
         // Must happen outside terminal.draw() since ribbon_mesh() needs &mut self.
@@ -1680,7 +1691,7 @@ fn main() -> Result<()> {
                 menu.render(frame, &app);
             }
             if let Some(menu) = &material_menu {
-                menu.render(frame, &material_library);
+                menu.render(frame, &material_library, app.render_options.quality);
             }
             if settings_open {
                 settings::render(
@@ -1709,7 +1720,8 @@ fn main() -> Result<()> {
             let pixel_override = (recorder.style == exports::Style::Pixels
                 && app.render_mode != RenderMode::FullHD)
                 .then(|| {
-                    screenshot::render_current_pixels(
+                    screenshot::render_current_pixels_into(
+                        &mut recording_framebuffer,
                         &app,
                         last_viewport,
                         u32::from(last_viewport.width) * 8,
@@ -1730,6 +1742,7 @@ fn main() -> Result<()> {
                 app.appearance.background,
             );
         }
+        app.render_options.quality = viewing_quality;
         last_draw_duration = draw_start.elapsed();
 
         // Sleep for the remaining requested tick period; real throughput is hardware-limited.

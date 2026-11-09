@@ -117,3 +117,16 @@ atom/residue number aliases and per-group styles. Highlight a group and press
 `r` to create a representation layer from it.
 
 Menu lists wrap in both directions with Up/Down (and j/k where supported).
+
+## Copy and edit groups
+
+Select a row in G and press **d** to duplicate or **e** to edit. The editor keeps
+Expression, Name and Recompute in that order. **Ctrl+U** clears a field; Enter
+applies and Esc cancels. Built-in species/chain groups open a custom copy.
+Copying a frozen custom group preserves its exact atom membership. Changing its
+expression evaluates the new expression at the current frame. Renaming updates
+references in selection history; recompute remains off unless enabled.
+Group copies alone retain the current displayed selection. Toggle them normally
+to add/remove their atoms. Invalid expressions or duplicate names leave the
+existing groups intact. Named history entries reference group memberships and
+share a 64 MiB runtime budget instead of retaining a new array on every toggle.

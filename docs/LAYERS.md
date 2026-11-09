@@ -124,3 +124,9 @@ Hex mode shows a live colour swatch; type six hex digits to replace the value.
 Switching modes retains the last hex colour.
 
 Layer editors start on Expression, with Name immediately underneath, followed by representation and appearance settings.
+
+Select a layer and press **d** to duplicate, or **Enter/e** to edit. A copy keeps
+its expression, representation, visibility, colours and material; its independent
+ID and unique suggested name prevent overwriting the original. Edit Expression
+then Name using the usual field controls; Ctrl+U clears a field. Enter applies,
+Esc cancels. K's mesh quality also applies to these layers.

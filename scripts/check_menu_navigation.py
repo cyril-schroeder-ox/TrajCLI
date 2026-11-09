@@ -59,7 +59,7 @@ def main():
         session.send('u');session.wait('Choose a custom group first')
         session.send(DOWN+'u');session.wait('Built-in groups have fixed membership')
         for name in ('Short','A much longer custom group name'):
-            session.send('eprotein\x0e'+name+'\r');session.wait('> [x] Custom: '+name)
+            session.send('nprotein\x0e'+name+'\r');session.wait('> [x] Custom: '+name)
             # No navigation after creation: both toggle keys must target this group.
             session.send('u');session.wait('Recompute each frame ON: Custom: '+name)
             session.send('\x1b[C');session.wait('Recompute each frame OFF: Custom: '+name)
@@ -74,6 +74,11 @@ def main():
         assert group_row('A much longer custom group name')[column:column+3]=='[x]'
         session.send('u');session.pump(0.4)
         assert group_row('A much longer custom group name')[column:column+3]=='[ ]'
+        # Copies open the expression/name editor; editing preserves the recompute flag.
+        session.send('d');session.wait('DUPLICATE GROUP expression')
+        session.send('\x15segid A\x0e\x15Copied group\r');session.wait('Custom: Copied group')
+        session.send('e');session.wait('EDIT GROUP expression')
+        session.send('\x15segid B\x0e\x15Edited group\r');session.wait('Custom: Edited group')
         session.resize(80,36);session.pump(0.3)
         narrow='\n'.join(session.screen.display)
         assert 'Recompute' in narrow and '[ ]' in narrow
@@ -107,6 +112,8 @@ def main():
         session.send('\x1b[C\x1b[C');session.wait('> Colour: hex #12aB34')
         session.send('\r');session.wait('Sidechains + CA')
         counts['layers']=wraps();assert counts['layers']==2
+        session.send(DOWN+'d');session.wait('> Expression: protein')
+        session.send(DOWN+'\x15Layer copy edited\r');session.wait('Layer copy edited | Sidechains + CA')
         session.send(ESC);session.send('E');session.wait('Colours - live preview')
         counts['colours']=wraps();assert counts['colours']>2
         session.send(ESC);session.send('K');session.wait('Rendering: materials and geometry')
@@ -114,6 +121,13 @@ def main():
             assert wraps()>=6
             session.send('\t')
         counts['materials']='all four targets'
+        session.send('d');session.wait('Copy name:')
+        session.send('\x15Reusable material\r');session.wait('Saved material: Reusable material')
+        session.send('e\x1b[Cs');session.wait('Saved rendering choices and custom material')
+        material=json.loads((folder/'materials.json').read_text())
+        assert 'Reusable material' in material['custom']
+        assert material['custom']['Reusable material']==material['active']['ions']
+        session.send('q');session.wait('Mesh quality: Medium')
         session.send(ESC);session.send('U');session.wait('Saved visualization versions')
         assert wraps()==1
         for name in ('First','Second'):
@@ -122,6 +136,19 @@ def main():
         saved=json.loads(gzip.decompress((folder/'proteinview-views/First.pvstate.json.gz').read_bytes()))
         assert saved['layers'][0]['colour']==[18,171,52]
         assert saved['layers'][0]['element_colours'] is False
+        assert saved['render_options']['quality']=='Medium'
+        assert saved['reader']['custom_groups']['Edited group']['expression']=='segid B'
+        assert saved['reader']['custom_groups']['Edited group']['recompute'] is False
+        assert saved['layers'][1]['name']=='Layer copy edited'
+        assert saved['layers'][1]['colour']==saved['layers'][0]['colour']
+        session.send(DOWN+'d\r');session.wait('Saved proteinview-views/First copy.pvstate.json.gz')
+        copied=json.loads(gzip.decompress((folder/'proteinview-views/First copy.pvstate.json.gz').read_bytes()))
+        assert copied['reader']==saved['reader'] and copied['camera']==saved['camera']
+        session.send(ESC);session.send('H');session.wait('Mesh quality: Medium')
+        session.send('\x11');session.wait('Mesh quality: High')
+        session.send('\t');session.wait('Resolution: 2560x1440');session.wait('Mesh quality: High')
+        session.send(ESC);session.send('Vq');session.wait('Mesh quality: Medium')
+        session.send(ESC)
         print(json.dumps({'status':'passed','menus':counts,'recompute':'aligned, off/on/off, narrow terminal','layer_colour':'both-direction mode cycling, preserved hex, live RGB swatch and saved value'}))
     finally:
         if session is not None:session.close()

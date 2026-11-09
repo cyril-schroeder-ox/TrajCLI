@@ -62,6 +62,42 @@ impl RibbonLod {
         }
     }
 
+    pub fn with_quality(mut self, quality: super::quality::Quality) -> Self {
+        self.spline_subdivisions *= quality.scale();
+        self.coil_segments *= quality.scale();
+        self
+    }
+    pub fn key(self) -> u64 {
+        (self.spline_subdivisions * 100 + self.coil_segments) as u64
+    }
+    pub fn bounded(mut self, protein: &Protein, budget: usize) -> anyhow::Result<Self> {
+        // Rings have max(coil_segments,4) vertices; nucleic base plates add 12 triangles.
+        let bound = |lod: Self| {
+            protein
+                .chains
+                .iter()
+                .map(|c| {
+                    c.residues.len().saturating_mul(
+                        2 * lod.spline_subdivisions * lod.coil_segments.max(4)
+                            + 2 * lod.coil_segments.max(4)
+                            + 12,
+                    )
+                })
+                .sum::<usize>()
+        };
+        while bound(self) > budget && (self.spline_subdivisions > 1 || self.coil_segments > 4) {
+            if self.spline_subdivisions > 1 {
+                self.spline_subdivisions -= 1;
+            } else {
+                self.coil_segments = self.coil_segments.saturating_sub(2).max(4);
+            }
+        }
+        anyhow::ensure!(
+            bound(self) <= budget,
+            "Cartoon exceeds the scene geometry budget; hide a layer or reduce the selection"
+        );
+        Ok(self)
+    }
     fn normal() -> Self {
         Self {
             helix_width: 1.0,
@@ -93,6 +129,31 @@ impl RibbonLod {
 #[cfg(test)]
 mod text_lod_tests {
     use super::*;
+    #[test]
+    fn quality_increases_cartoon_geometry_without_changing_coordinates() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colour = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Chain,
+            protein.residue_count(),
+        );
+        let before = protein.chains[0].residues[0].atoms[0].x;
+        let mut previous = 0;
+        for quality in [
+            super::super::quality::Quality::Low,
+            super::super::quality::Quality::Medium,
+            super::super::quality::Quality::High,
+        ] {
+            let lod = RibbonLod::for_residue_count(protein.residue_count())
+                .with_quality(quality)
+                .bounded(&protein, quality.triangle_budget() / 2)
+                .unwrap();
+            let mut mesh = Vec::new();
+            generate_ribbon_mesh_with_lod(&protein, &colour, lod, &mut mesh);
+            assert!(mesh.len() > previous);
+            previous = mesh.len();
+            assert_eq!(protein.chains[0].residues[0].atoms[0].x, before);
+        }
+    }
     #[test]
     fn helix_and_sheet_widths_change_geometry_without_changing_the_backbone() {
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
@@ -591,6 +652,7 @@ fn resample_ring(ring: &[V3], target_count: usize) -> Vec<V3> {
 ///
 /// The returned triangles are in world space.  The caller should project each
 /// vertex through the camera and then rasterize.
+#[cfg(test)]
 pub fn generate_ribbon_mesh(protein: &Protein, color_scheme: &ColorScheme) -> Vec<RibbonTriangle> {
     let mut triangles = Vec::new();
     generate_ribbon_mesh_into(protein, color_scheme, &mut triangles);
@@ -598,6 +660,7 @@ pub fn generate_ribbon_mesh(protein: &Protein, color_scheme: &ColorScheme) -> Ve
 }
 
 /// Rebuild geometry while retaining triangle storage across trajectory frames.
+#[cfg(test)]
 pub fn generate_ribbon_mesh_into(
     protein: &Protein,
     color_scheme: &ColorScheme,
@@ -614,6 +677,16 @@ pub fn generate_ribbon_mesh_with_lod(
     triangles: &mut Vec<RibbonTriangle>,
 ) {
     triangles.clear();
+    append_ribbon_mesh_with_lod(protein, color_scheme, lod, triangles);
+}
+
+/// Append geometry without invalidating preceding layers.
+pub fn append_ribbon_mesh_with_lod(
+    protein: &Protein,
+    color_scheme: &ColorScheme,
+    lod: RibbonLod,
+    triangles: &mut Vec<RibbonTriangle>,
+) {
     for chain in &protein.chains {
         match chain.molecule_type {
             MoleculeType::Protein => {

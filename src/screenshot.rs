@@ -3,7 +3,7 @@ use crate::{
     app::{App, RenderMode},
     render::{hd, snapshot::validate_dimensions},
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use image::{DynamicImage, ImageFormat, RgbaImage};
 use ratatui::{
@@ -111,27 +111,43 @@ impl Scene {
         self.camera.zoom *= scale;
         self.camera.pan_x *= scale;
         self.camera.pan_y *= scale;
-        let mut mesh = crate::render::surface::scene_mesh(
-            &self.protein,
-            &self.colours,
-            self.mode,
-            self.render_options,
-            self.ligands,
+        let slots = self
+            .layers
+            .items
+            .iter()
+            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .count()
+            + 2;
+        let share = self.render_options.quality.triangle_budget() / slots;
+        ensure!(
+            share >= 100,
+            "Too many visible layers for the scene geometry budget"
         );
-        if !self.layers.base_visible {
-            mesh.clear();
-        }
+        let mesh = if self.layers.base_visible {
+            crate::render::surface::scene_mesh_bounded(
+                &self.protein,
+                &self.colours,
+                self.mode,
+                self.render_options,
+                self.ligands,
+                share * 2,
+            )?
+        } else {
+            Vec::new()
+        };
         let cell = self
             .bond_cell
             .as_ref()
             .map(crate::periodic::Cell::from_corners)
             .transpose()?;
-        mesh.extend(self.layers.mesh(
+        let layers = self.layers.mesh_bounded(
             &self.protein,
             &self.colours,
             self.render_options,
             cell.as_ref(),
-        ));
+            share * (slots - 2),
+            None,
+        )?;
         let mut fb = hd::render_hd_framebuffer(
             &self.protein,
             &self.camera,
@@ -139,7 +155,9 @@ impl Scene {
             self.mode,
             f64::from(width),
             f64::from(height),
-            &mesh,
+            crate::render::mesh::MeshView {
+                batches: [&mesh, &layers, &[]],
+            },
             self.ligands,
             &self.interactions,
             self.render_options,
@@ -165,6 +183,7 @@ struct Menu {
     transparent: bool,
     preset: usize,
     style: crate::exports::Style,
+    quality: crate::render::quality::Quality,
     message: String,
     confirm: Option<crate::exports::ReplacePrompt>,
 }
@@ -188,12 +207,13 @@ impl Capture {
     pub fn is_open(&self) -> bool {
         self.menu.is_some() || self.worker.is_some()
     }
-    pub fn open(&mut self) {
+    pub fn open(&mut self, quality: crate::render::quality::Quality) {
         if self.menu.is_none() {
             self.menu = Some(Menu {
                 path: String::new(),
                 transparent: false,
                 preset: 0,
+                quality,
                 style: self.style.unwrap_or(crate::exports::Style::Pixels),
                 message: String::new(),
                 confirm: None,
@@ -259,6 +279,9 @@ impl Capture {
                 menu.style = menu.style.other();
                 self.style = Some(menu.style);
             }
+            KeyCode::Char('q') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                menu.quality = menu.quality.next()
+            }
             KeyCode::Tab => menu.preset = (menu.preset + 1) % 3,
             KeyCode::BackTab => menu.preset = (menu.preset + 2) % 3,
             KeyCode::Char('t') if key.modifiers.contains(KeyModifiers::CONTROL) => {
@@ -305,7 +328,8 @@ impl Capture {
                     menu.message = "Viewport exceeds the export pixel limit; resize the terminal or choose pixels".into();
                     return true;
                 }
-                let scene = Scene::capture(app, area);
+                let mut scene = Scene::capture(app, area);
+                scene.render_options.quality = menu.quality;
                 let viewport = if menu.style == crate::exports::Style::Viewport {
                     if app.render_mode != RenderMode::FullHD {
                         cache.recording_cells().map(|cells| {
@@ -362,7 +386,7 @@ impl Capture {
         };
         let whole = frame.area();
         let w = 100.min(whole.width);
-        let h = 13.min(whole.height);
+        let h = 15.min(whole.height);
         if w < 20 || h < 8 {
             return;
         }
@@ -375,8 +399,9 @@ impl Capture {
         frame.render_widget(Clear, area);
         let resolution = ["1920x1080", "2560x1440", "3840x2160"][menu.preset];
         let text = format!(
-            "Current frame, camera, colours and visible species\n\nPNG path: {}_\nResolution: {resolution}  (Tab changes)\nAppearance: {} (Ctrl+R changes)\nTransparent: {}  (Ctrl+T toggles)\nWhite/light grey geometry becomes black for transparency.\n\nEnter: capture  Esc: close\n{}",
+            "Current frame, camera, colours and visible species\n\nPNG path: {}_\nResolution: {resolution}  (Tab changes)\nMesh quality: {} (Ctrl+Q changes; smooth render)\nAppearance: {} (Ctrl+R changes)\nTransparent: {}  (Ctrl+T toggles)\nWhite/light grey geometry becomes black for transparency.\n\nEnter: capture  Esc: close\n{}",
             menu.path,
+            menu.quality.label(),
             menu.style.label(),
             if menu.transparent { "yes" } else { "no" },
             menu.confirm
@@ -449,6 +474,23 @@ pub fn render_current_pixels(
     height: u32,
     transparent: bool,
 ) -> DynamicImage {
+    render_current_pixels_into(
+        &mut crate::render::framebuffer::Framebuffer::new(1, 1),
+        app,
+        area,
+        width,
+        height,
+        transparent,
+    )
+}
+pub fn render_current_pixels_into(
+    fb: &mut crate::render::framebuffer::Framebuffer,
+    app: &App,
+    area: Rect,
+    width: u32,
+    height: u32,
+    transparent: bool,
+) -> DynamicImage {
     let mut camera = app.camera.clone();
     let (fw, fh) = app.picker.font_size();
     let graphics = app.render_mode == RenderMode::FullHD
@@ -472,23 +514,24 @@ pub fn render_current_pixels(
     } else {
         &[]
     };
-    let mut fb = hd::render_hd_framebuffer(
+    hd::render_hd_framebuffer_into(
+        fb,
         &app.protein,
         &camera,
         &app.color_scheme,
         app.viz_mode,
         f64::from(width),
         f64::from(height),
-        &app.mesh_cache,
+        app.scene_mesh(),
         app.show_ligands,
         interactions,
         app.render_options,
     );
     if let Some(corners) = app.box_geometry.filter(|_| app.show_box) {
-        crate::periodic::draw(&mut fb, &camera, &corners, [150, 170, 190]);
+        crate::periodic::draw(fb, &camera, &corners, [150, 170, 190]);
     }
     DynamicImage::ImageRgba8(export_image(
-        &fb,
+        fb,
         if transparent {
             None
         } else {

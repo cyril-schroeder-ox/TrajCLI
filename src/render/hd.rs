@@ -1,3 +1,4 @@
+use super::mesh::MeshView;
 use crate::app::VizMode;
 use crate::model::interface::{Interaction, InteractionType};
 use crate::model::protein::{LigandType, MoleculeType, Protein};
@@ -7,12 +8,15 @@ use crate::render::color::{ColorScheme, color_to_rgb};
 use crate::render::framebuffer::Framebuffer;
 #[cfg(test)]
 use crate::render::framebuffer::default_light_dir;
+#[cfg(test)]
 use crate::render::ribbon::RibbonTriangle;
 use rayon::prelude::*;
 
 /// Visual-only atom/bond controls; topology and periodic analysis stay intact.
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RenderOptions {
+    #[serde(default)]
+    pub quality: super::quality::Quality,
     pub hydrogens: bool,
     pub bond_scale: f64,
     pub materials: crate::materials::Materials,
@@ -26,6 +30,7 @@ pub struct RenderOptions {
 impl Default for RenderOptions {
     fn default() -> Self {
         Self {
+            quality: Default::default(),
             hydrogens: false,
             bond_scale: 0.8,
             materials: Default::default(),
@@ -52,18 +57,19 @@ fn visible(element: &str, options: RenderOptions) -> bool {
 /// the result -- either via braille characters or via a graphics-protocol
 /// image (Sixel / Kitty) through ratatui-image.
 #[allow(clippy::too_many_arguments)]
-pub fn render_hd_framebuffer(
+pub fn render_hd_framebuffer<'a>(
     protein: &Protein,
     camera: &Camera,
     color_scheme: &ColorScheme,
     viz_mode: VizMode,
     width: f64,
     height: f64,
-    mesh: &[RibbonTriangle],
+    mesh: impl Into<MeshView<'a>>,
     show_ligands: bool,
     interactions: &[Interaction],
     options: RenderOptions,
 ) -> Framebuffer {
+    let mesh = mesh.into();
     let px_w = width as usize;
     let px_h = height as usize;
     if px_w == 0 || px_h == 0 {
@@ -89,7 +95,7 @@ pub fn render_hd_framebuffer(
 
 /// Rasterize into reusable storage instead of allocating two pixel arrays per frame.
 #[allow(clippy::too_many_arguments)]
-pub fn render_hd_framebuffer_into(
+pub fn render_hd_framebuffer_into<'a>(
     fb: &mut Framebuffer,
     protein: &Protein,
     camera: &Camera,
@@ -97,11 +103,12 @@ pub fn render_hd_framebuffer_into(
     viz_mode: VizMode,
     width: f64,
     height: f64,
-    mesh: &[RibbonTriangle],
+    mesh: impl Into<MeshView<'a>>,
     show_ligands: bool,
     interactions: &[Interaction],
     options: RenderOptions,
 ) {
+    let mesh = mesh.into();
     let px_w = width as usize;
     let px_h = height as usize;
     fb.resize_and_clear(px_w, px_h);
@@ -283,6 +290,13 @@ struct RenderedTile {
     framebuffer: Framebuffer,
 }
 
+#[derive(Default)]
+pub(super) struct RasterScratch {
+    projected: Vec<ProjectedTriangle>,
+    bins: Vec<Vec<usize>>,
+    tiles: Vec<RenderedTile>,
+}
+
 /// Render the cartoon mesh using tile-based parallel rasterization.
 ///
 /// 1. Project all triangles serially (Lambert shade).
@@ -292,7 +306,7 @@ struct RenderedTile {
 /// 4. Merge tile results back into the main framebuffer.
 fn render_cartoon_tiled(
     fb: &mut Framebuffer,
-    mesh: &[RibbonTriangle],
+    mesh: MeshView<'_>,
     cache: &crate::render::camera::ProjectionCache,
     ctx: &TiledRenderCtx,
 ) {
@@ -306,83 +320,98 @@ fn render_cartoon_tiled(
     // ------------------------------------------------------------------
     let protein_shader = ctx.materials.protein.shader();
     let surface_shader = ctx.materials.surface.shader();
-    let projected: Vec<ProjectedTriangle> = mesh
-        .iter()
-        .filter_map(|tri| {
-            if tri.material.is_none() && !ctx.include_base {
-                return None;
-            }
-            let material = tri.material.as_deref().copied().unwrap_or(if tri.surface {
-                ctx.materials.surface
-            } else {
-                ctx.materials.protein
-            });
-            if material.opacity <= 0.0 || (material.opacity < 1.0) != ctx.transparent {
-                return None;
-            }
-            let v0 = cache.project(tri.verts[0][0], tri.verts[0][1], tri.verts[0][2]);
-            let v1 = cache.project(tri.verts[1][0], tri.verts[1][1], tri.verts[1][2]);
-            let v2 = cache.project(tri.verts[2][0], tri.verts[2][1], tri.verts[2][2]);
+    let mut scratch = fb.raster.take().unwrap_or_default();
+    scratch.projected.clear();
+    scratch.projected.extend(mesh.iter().filter_map(|tri| {
+        if tri.material.is_none() && !ctx.include_base {
+            return None;
+        }
+        let material = tri.material.as_deref().copied().unwrap_or(if tri.surface {
+            ctx.materials.surface
+        } else {
+            ctx.materials.protein
+        });
+        if material.opacity <= 0.0 || (material.opacity < 1.0) != ctx.transparent {
+            return None;
+        }
+        let v0 = cache.project(tri.verts[0][0], tri.verts[0][1], tri.verts[0][2]);
+        let v1 = cache.project(tri.verts[1][0], tri.verts[1][1], tri.verts[1][2]);
+        let v2 = cache.project(tri.verts[2][0], tri.verts[2][1], tri.verts[2][2]);
 
-            if ![v0, v1, v2]
-                .iter()
-                .all(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite())
-            {
-                return None;
-            }
-            let sv0 = to_pixel(v0.x, v0.y, v0.z, half_w, half_h);
-            let sv1 = to_pixel(v1.x, v1.y, v1.z, half_w, half_h);
-            let sv2 = to_pixel(v2.x, v2.y, v2.z, half_w, half_h);
+        if ![v0, v1, v2]
+            .iter()
+            .all(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite())
+        {
+            return None;
+        }
+        let sv0 = to_pixel(v0.x, v0.y, v0.z, half_w, half_h);
+        let sv1 = to_pixel(v1.x, v1.y, v1.z, half_w, half_h);
+        let sv2 = to_pixel(v2.x, v2.y, v2.z, half_w, half_h);
 
-            // Screen-space bounding box clamped to framebuffer.
-            let fmin_x = sv0[0].min(sv1[0]).min(sv2[0]).floor() as isize;
-            let fmax_x = sv0[0].max(sv1[0]).max(sv2[0]).ceil() as isize;
-            let fmin_y = sv0[1].min(sv1[1]).min(sv2[1]).floor() as isize;
-            let fmax_y = sv0[1].max(sv1[1]).max(sv2[1]).ceil() as isize;
+        // Screen-space bounding box clamped to framebuffer.
+        let fmin_x = sv0[0].min(sv1[0]).min(sv2[0]).floor() as isize;
+        let fmax_x = sv0[0].max(sv1[0]).max(sv2[0]).ceil() as isize;
+        let fmin_y = sv0[1].min(sv1[1]).min(sv2[1]).floor() as isize;
+        let fmax_y = sv0[1].max(sv1[1]).max(sv2[1]).ceil() as isize;
 
-            let min_x = fmin_x.max(0) as usize;
-            let max_x = (fmax_x.max(0) as usize).min(px_w.saturating_sub(1));
-            let min_y = fmin_y.max(0) as usize;
-            let max_y = (fmax_y.max(0) as usize).min(px_h.saturating_sub(1));
+        let min_x = fmin_x.max(0) as usize;
+        let max_x = (fmax_x.max(0) as usize).min(px_w.saturating_sub(1));
+        let min_y = fmin_y.max(0) as usize;
+        let max_y = (fmax_y.max(0) as usize).min(px_h.saturating_sub(1));
 
-            if min_x > max_x || min_y > max_y {
-                return None;
-            }
+        if min_x > max_x || min_y > max_y {
+            return None;
+        }
 
-            let rn = cache.rotate_normal(tri.normal[0], tri.normal[1], tri.normal[2]);
-            let override_shader = tri.material.as_ref().map(|_| material.shader());
-            let shader = override_shader.as_ref().unwrap_or(if tri.surface {
-                &surface_shader
-            } else {
-                &protein_shader
-            });
-            let shaded = shader.shade(tri.color, rn, true);
-            let shaded_vertices = tri.smooth.as_ref().map(|vertices| {
-                vertices.vertices().map(|(normal, colour)| {
-                    let colour = if tri.colour_override {
-                        tri.color
-                    } else {
-                        colour
-                    };
-                    let rn = cache.rotate_normal(normal[0], normal[1], normal[2]);
-                    shader.shade(colour, rn, true)
-                })
-            });
-
-            Some(ProjectedTriangle {
-                verts: [sv0, sv1, sv2],
-                shaded,
-                shaded_vertices,
-                opacity: material.opacity,
-                min_x,
-                max_x,
-                min_y,
-                max_y,
+        let rn = cache.rotate_normal(tri.normal[0], tri.normal[1], tri.normal[2]);
+        let override_shader = tri.material.as_ref().map(|_| material.shader());
+        let shader = override_shader.as_ref().unwrap_or(if tri.surface {
+            &surface_shader
+        } else {
+            &protein_shader
+        });
+        let shaded = shader.shade(tri.color, rn, true);
+        let shaded_vertices = tri.smooth.as_ref().map(|vertices| {
+            vertices.vertices().map(|(normal, colour)| {
+                let colour = if tri.colour_override {
+                    tri.color
+                } else {
+                    colour
+                };
+                let rn = cache.rotate_normal(normal[0], normal[1], normal[2]);
+                shader.shade(colour, rn, true)
             })
-        })
-        .collect();
+        });
 
+        Some(ProjectedTriangle {
+            verts: [sv0, sv1, sv2],
+            shaded,
+            shaded_vertices,
+            opacity: material.opacity,
+            min_x,
+            max_x,
+            min_y,
+            max_y,
+        })
+    }));
+    let projected = &scratch.projected;
     if projected.is_empty() {
+        fb.raster = Some(scratch);
+        return;
+    }
+    // Tiny scenes and extreme overlapping bounds are cheaper/bounded without bins.
+    let references = projected
+        .iter()
+        .map(|t| {
+            (t.max_x / TILE_SIZE - t.min_x / TILE_SIZE + 1)
+                .saturating_mul(t.max_y / TILE_SIZE - t.min_y / TILE_SIZE + 1)
+        })
+        .sum::<usize>();
+    if projected.len() < 128 || references > 8_000_000 {
+        for triangle in projected {
+            rasterize_into_tile(fb, 0, 0, triangle);
+        }
+        fb.raster = Some(scratch);
         return;
     }
 
@@ -392,7 +421,12 @@ fn render_cartoon_tiled(
     let cols = px_w.div_ceil(TILE_SIZE);
     let rows = px_h.div_ceil(TILE_SIZE);
     let num_tiles = cols * rows;
-    let mut tile_triangles: Vec<Vec<usize>> = vec![Vec::new(); num_tiles];
+    scratch.bins.resize_with(num_tiles, Vec::new);
+    scratch.bins.truncate(num_tiles);
+    for bin in &mut scratch.bins {
+        bin.clear();
+    }
+    let tile_triangles = &mut scratch.bins;
 
     for (tri_idx, tri) in projected.iter().enumerate() {
         let tc0 = tri.min_x / TILE_SIZE;
@@ -410,47 +444,63 @@ fn render_cartoon_tiled(
     // Step 3: Rasterize tiles in parallel.
     // ------------------------------------------------------------------
     // Each tile produces its own local color and depth buffers.
-    let tiles: Vec<RenderedTile> = tile_triangles
-        .into_par_iter()
-        .enumerate()
-        .filter(|(_, triangles)| !triangles.is_empty())
-        .map(|(tile_idx, tri_indices)| {
-            let tx = (tile_idx % cols) * TILE_SIZE;
-            let ty = (tile_idx / cols) * TILE_SIZE;
-            let tw = TILE_SIZE.min(px_w.saturating_sub(tx));
-            let th = TILE_SIZE.min(px_h.saturating_sub(ty));
-
-            let mut tile = Framebuffer::new(tw, th);
-            tile.dither = ctx.dither;
-            // Only the second pass needs the already rendered opaque scene.
-            if ctx.transparent || !ctx.include_base {
-                for ly in 0..th {
-                    let local = ly * tw;
-                    let global = (ty + ly) * px_w + tx;
-                    tile.color[local..local + tw].copy_from_slice(&fb.color[global..global + tw]);
-                    tile.depth[local..local + tw].copy_from_slice(&fb.depth[global..global + tw]);
-                }
+    scratch.tiles.resize_with(num_tiles, || RenderedTile {
+        x: 0,
+        y: 0,
+        w: 0,
+        h: 0,
+        framebuffer: Framebuffer::new(1, 1),
+    });
+    scratch.tiles.truncate(num_tiles);
+    let render_tile = |(tile_idx, tile): (usize, &mut RenderedTile)| {
+        let tri_indices = &tile_triangles[tile_idx];
+        if tri_indices.is_empty() {
+            tile.w = 0;
+            return;
+        }
+        let tx = (tile_idx % cols) * TILE_SIZE;
+        let ty = (tile_idx / cols) * TILE_SIZE;
+        let tw = TILE_SIZE.min(px_w - tx);
+        let th = TILE_SIZE.min(px_h - ty);
+        tile.x = tx;
+        tile.y = ty;
+        tile.w = tw;
+        tile.h = th;
+        let target = &mut tile.framebuffer;
+        target.resize_and_clear(tw, th);
+        target.dither = ctx.dither;
+        if ctx.transparent || !ctx.include_base {
+            for ly in 0..th {
+                let local = ly * tw;
+                let global = (ty + ly) * px_w + tx;
+                target.color[local..local + tw].copy_from_slice(&fb.color[global..global + tw]);
+                target.depth[local..local + tw].copy_from_slice(&fb.depth[global..global + tw]);
             }
-            if ctx.transparent && !ctx.dither {
-                tile.begin_transparency();
-            }
-            for &tri_idx in &tri_indices {
-                rasterize_into_tile(&mut tile, tx, ty, &projected[tri_idx]);
-            }
-            RenderedTile {
-                x: tx,
-                y: ty,
-                w: tw,
-                h: th,
-                framebuffer: tile,
-            }
-        })
-        .collect();
+        }
+        if ctx.transparent && !ctx.dither {
+            target.begin_transparency();
+        }
+        for &index in tri_indices {
+            rasterize_into_tile(target, tx, ty, &projected[index]);
+        }
+    };
+    if projected.len() < 512 || num_tiles < 4 {
+        scratch.tiles.iter_mut().enumerate().for_each(render_tile);
+    } else {
+        scratch
+            .tiles
+            .par_iter_mut()
+            .enumerate()
+            .for_each(render_tile);
+    }
 
     // ------------------------------------------------------------------
     // Step 4: Merge tiles back into the main framebuffer.
     // ------------------------------------------------------------------
-    for tile in &tiles {
+    for tile in &scratch.tiles {
+        if tile.w == 0 {
+            continue;
+        }
         for ly in 0..tile.h {
             let ti = ly * tile.w;
             let fi = (tile.y + ly) * px_w + tile.x;
@@ -466,6 +516,16 @@ fn render_cartoon_tiled(
             }
         }
     }
+    // Release pathological old capacities after a major scene/viewport shrink.
+    if scratch.projected.capacity() > scratch.projected.len().max(4096) * 4 {
+        scratch.projected.shrink_to_fit();
+    }
+    for bin in &mut scratch.bins {
+        if bin.capacity() > bin.len().max(256) * 4 {
+            bin.shrink_to_fit();
+        }
+    }
+    fb.raster = Some(scratch);
 }
 
 /// Rasterize a single projected triangle into a tile's local buffers.

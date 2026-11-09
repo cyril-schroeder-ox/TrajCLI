@@ -116,7 +116,7 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
         viz_mode,
         options.render_options,
         options.show_ligands,
-    );
+    )?;
 
     let mut camera = Camera::default();
     camera.projection = options.projection;

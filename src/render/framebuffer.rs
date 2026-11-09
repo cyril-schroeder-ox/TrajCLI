@@ -25,6 +25,7 @@ pub(super) struct Transparency {
 /// For half-block rendering each terminal row maps to 2 pixel rows,
 /// so `height` should typically be `terminal_rows * 2`.
 pub struct Framebuffer {
+    pub(super) raster: Option<Box<super::hd::RasterScratch>>,
     pub width: usize,
     pub height: usize,
     /// RGB color per pixel, row-major: index = y * width + x
@@ -61,6 +62,7 @@ impl Framebuffer {
         let height = height.max(1);
         let n = width * height;
         Self {
+            raster: None,
             width,
             height,
             color: vec![[0, 0, 0]; n],

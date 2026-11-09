@@ -121,7 +121,10 @@ hex-code previews. Protein, DNA/RNA, ligands and ions are supported.
 translucent surfaces and residue detail, with element or single-colour styling.
 
 [Rendering controls](docs/RENDERING.md) include matte material presets, named
-custom materials, separate cartoon widths and translucent surfaces.
+custom materials, Low/Medium/High mesh detail, separate cartoon widths and translucent surfaces.
+Use `d` to duplicate and `e` to edit groups, layers and custom materials.
+The colour menu supports `c`/`v` to copy/paste a colour between targets.
+Saved views (`U`) support `d` to duplicate a version without loading it.
 
 [Selections](docs/SELECTIONS.md) include `resname`, atom numbers, chain/segment
 IDs, boolean combinations and periodic distance queries. Distances default to

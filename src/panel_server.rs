@@ -129,7 +129,7 @@ impl PanelSession {
                     viz_mode,
                     options.render_options,
                     true,
-                ),
+                )?,
                 false,
             )
         } else {
@@ -164,7 +164,7 @@ impl PanelSession {
     }
 
     fn render_next_revision(&mut self) -> Result<()> {
-        self.sync_render_state();
+        self.sync_render_state()?;
         let interactions = if self.settings.show_interface && self.settings.show_interactions {
             self.current_interface_analysis().interactions.as_slice()
         } else {
@@ -191,7 +191,7 @@ impl PanelSession {
         Ok(())
     }
 
-    fn sync_render_state(&mut self) {
+    fn sync_render_state(&mut self) -> Result<()> {
         if self.settings.show_interface {
             self.ensure_current_interface_analysis();
         }
@@ -223,9 +223,10 @@ impl PanelSession {
                 self.settings.viz_mode,
                 self.settings.render_options,
                 true,
-            );
+            )?;
             self.mesh_dirty = false;
         }
+        Ok(())
     }
 
     fn ensure_current_interface_analysis(&mut self) {

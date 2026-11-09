@@ -8,9 +8,11 @@ Press **K** to open Rendering. Changes preview live; colours remain in **E**.
 | Up / Down | Select a parameter |
 | Left / Right | Change a value or choose a preset |
 | Enter | Type an exact parameter value |
-| c | Save the current material as a new named copy |
-| s | Save current choices for future runs |
-| d | Reset this target to Matte |
+| d / c | Duplicate the current material (d suggests a unique name) |
+| e | Edit a custom material; built-ins open a copy |
+| q | Cycle Low / Medium / High mesh quality |
+| s | Save choices and edits to the selected custom material |
+| r | Reset this target to Matte |
 | Esc / K | Close |
 
 The presets are Matte, Translucent matte, Soft matte, Satin, Glossy and Unlit.
@@ -59,12 +61,40 @@ This is an approximate visual envelope, not a solvent-excluded surface or a
 surface-area measurement. It does not reproduce VMD's implementation or settings.
 
 The default spacing is 2 Å and opacity is 0.35. Smaller spacing gives a finer,
-more expensive mesh. Text-view grids are limited to 80 samples per axis and 250,000 triangles.
-Smooth PNG/recording/native-pixel output uses spacing no greater than 1 Å,
-a 128-sample axis budget and 750,000 triangles. Gradient normals and interpolated
-vertex shading remove the former flat-face lighting. These are still polygonal
-approximations; larger scenes are automatically coarsened as a whole.
-Very small features can disappear when this limit forces a coarse grid.
+more expensive mesh. Low uses the existing detail policy: 80 samples per axis
+for text and 128 for smooth exports. Medium and High refine the grid.
+Gradient normals and interpolated vertex shading preserve smooth lighting.
+Surfaces coarsen as a whole when the scene budget is reached; very small features
+can disappear. Atom/bond layers report a budget error rather than drawing a
+partial selection.
+
+## Mesh quality and memory
+
+Quality controls polygon density independently of pixel resolution:
+
+| Quality | Cartoon spline / ring subdivisions | Layer sphere latitude / longitude |
+| --- | --- | --- |
+| Low | Existing detail (14 / 12 for a full-detail small structure) | 6 / 8 |
+| Medium | 2× subdivisions in each direction | 12 / 16 |
+| High | 4× subdivisions in each direction | 24 / 32 |
+
+Text cartoons retain screen-space LOD. Analysis coordinates and camera framing
+are unchanged. Analytically shaded ligand/ion disks are already continuous;
+quality increases the explicit triangle meshes used for layer spheres and bonds.
+
+Use **K → q** for the live scene, **H → Ctrl+Q** for PNG, or **V → q** before
+recording. H retains its independent Tab-controlled pixel dimensions. Terminal-view
+exports preserve the displayed appearance; quality controls apply to smooth renders.
+The command-line equivalent is `--quality low|medium|high`. Saved views retain it;
+older saved views default to Low.
+
+The combined scene has a budget of 500,000 / 1,000,000 / 2,000,000 triangles for
+Low / Medium / High. Base meshes and visible layers share it. Cartoon/surface
+detail can adapt to fit; large atom/bond selections can require fewer visible
+layers. Retained/projected geometry can require roughly 0.5 / 1 / 2 GiB at these
+budgets, in addition to topology, grids, pixels and reader memory. Typical small
+scenes use much less. The budget bounds geometry, not total process RAM.
+Cached geometry is borrowed directly during rendering, avoiding combined copies.
 
 The envelope uses the visible selection and its existing PBC-processed
 coordinates, without independently wrapping atoms or refitting the camera.

@@ -58,6 +58,12 @@ impl Cell {
             orthogonal,
         })
     }
+    pub(crate) fn fractional(&self, point: [f64; 3]) -> [f64; 3] {
+        self.reciprocal.map(|r| dot(point, r))
+    }
+    pub(crate) fn fractional_extents(&self, radius: f64) -> [f64; 3] {
+        self.reciprocal.map(|r| radius * dot(r, r).sqrt() + 1e-10)
+    }
     pub fn displacement(&self, d: [f64; 3]) -> [f64; 3] {
         let f = self.reciprocal.map(|r| dot(d, r));
         let rounded = f.map(f64::round);

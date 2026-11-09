@@ -218,12 +218,23 @@ impl Controller {
         if let Some(request) = menu.handle(key)
             && let Some(reader) = trajectory.as_mut()
         {
-            match reader.select(
-                request.expression,
-                request.mode,
-                request.name,
-                request.recompute,
-            ) {
+            let result = if request.source.is_none() {
+                reader.select(
+                    request.expression,
+                    request.mode,
+                    request.name,
+                    request.recompute,
+                )
+            } else {
+                reader.select_group(
+                    request.expression,
+                    request.mode,
+                    request.name,
+                    request.recompute,
+                    request.source,
+                )
+            };
+            match result {
                 Ok(()) => menu.loading = true,
                 Err(error) => menu.error = error.to_string(),
             }
@@ -263,7 +274,7 @@ impl Controller {
         if topology_changed && let Some(state) = self.pending_layers.take() {
             app.layers = state;
         }
-        if !app.layers.items.is_empty() {
+        if !app.layers.items.is_empty() && (topology_changed || frame.layer_masks_changed) {
             app.layers
                 .update(&frame.layer_masks, &reader.topology.bonds, &reader.mapping)?;
         }

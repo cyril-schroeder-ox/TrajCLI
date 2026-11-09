@@ -99,6 +99,77 @@ class ReaderTests(unittest.TestCase):
     def open(self, **kwargs):
         return reader.Reader(self.top, self.xtc, **kwargs)
 
+    def test_capture_rejects_oversized_shared_groups_before_expanding_lists(self):
+        r = self.open()
+        r.custom_groups["Huge"] = dict(expression="all", recompute=False,
+            indices=np.broadcast_to(np.array([0], dtype=np.uint32), (64 * 1024 * 1024,)))
+        with self.assertRaisesRegex(ValueError, "serialization budget"):
+            r.capture_state()
+
+    def test_duplicate_and_edit_groups_preserve_frozen_membership_and_rename_references(self):
+        r = self.open(water_cache=False)
+        r, _ = r.reselect("prop x < 5", "add", 0, name="Frozen", recompute=False)
+        expected = r.custom_groups["Frozen"]["indices"].copy()
+        visible = r.original_indices[r.selected.indices].copy()
+        r.frame(3)
+        r, _ = r.edit_group("prop x < 5", "Frozen copy", "Frozen", True, False, 3)
+        np.testing.assert_array_equal(r.custom_groups["Frozen copy"]["indices"], expected)
+        np.testing.assert_array_equal(r.original_indices[r.selected.indices], visible)
+        r, _ = r.edit_group("index 10 11 12 13", "Renamed", "Frozen", False, False, 3)
+        self.assertNotIn("Frozen", r.custom_groups)
+        self.assertTrue(any(s.get("group") == "Renamed" for s in r.selection_steps))
+        self.assertFalse(any(s.get("group") == "Frozen" for s in r.selection_steps))
+        np.testing.assert_array_equal(r.custom_groups["Renamed"]["indices"], [10,11,12,13])
+        before = r.capture_state()
+        with self.assertRaisesRegex(ValueError,"already exists"):
+            r.edit_group("all", "Renamed", "Frozen copy", True, False, 3)
+        self.assertEqual(r.capture_state(),before)
+        r, _ = r.restore_state(before)
+        self.assertEqual(r.capture_state(),before)
+
+    def test_static_and_hidden_layers_do_not_decode_full_frames(self):
+        from unittest.mock import patch
+        r = self.open(selection="segid A")
+        r, _ = r.set_layers([dict(id=1, expression="protein"), dict(id=2, expression="around 4 protein", visible=False)], 0)
+        with patch.object(r.original_u.trajectory, "_read_frame", side_effect=AssertionError("unnecessary full decode")):
+            for frame in (1, 8, 0, 15):
+                result = r.frame(frame)
+                self.assertEqual(result["layer_masks"][1]["indices"], [])
+                self.assertEqual(result["layer_masks"][0]["indices"], [0,1,2,3])
+
+    def test_group_toggle_history_uses_references_and_compacts(self):
+        r = self.open()
+        r, _ = r.reselect("protein", "replace", 0, name="Large")
+        for _ in range(100):
+            r, _ = r.reselect("protein", "toggle", 0, name="Large")
+        self.assertLessEqual(len(r.selection_steps), 2)
+        self.assertTrue(all(step["indices"] is None for step in r.selection_steps))
+        saved = r.capture_state()
+        restored, _ = self.open().restore_state(saved)
+        self.assertEqual(restored.capture_state(), saved)
+        # Legacy version-1 files can still contain redundant group snapshots.
+        for step in saved["selection_steps"]:
+            step["indices"] = saved["custom_groups"]["Large"]["indices"]
+        restored, _ = self.open().restore_state(saved)
+        self.assertTrue(all(step["indices"] is None for step in restored.selection_steps))
+        r.selection_history_limit = 1
+        with self.assertRaisesRegex(ValueError, "budget"):
+            r.reselect("protein", "add", 0, name="Other")
+        self.assertNotIn("Other", r.custom_groups)
+
+    def test_queries_share_topology_and_one_raw_read_across_groups(self):
+        from unittest.mock import patch
+        r = self.open(selection="segid A")
+        with patch.object(r.original_u.trajectory, "_read_frame", wraps=r.original_u.trajectory._read_frame) as reads:
+            r._query("around 4 protein", 5)
+            r._query("prop x > 0", 5)
+            self.assertEqual(reads.call_count, 1)
+        self.assertIs(r.query_u._topology, r.original_u._topology)
+        raw = r._query("prop x > 0", 15)
+        r, _ = r.reselect("all", "add", 15)
+        r.frame(15)
+        np.testing.assert_array_equal(r._query("prop x > 0", 15), raw)
+
     def test_runtime_selection_expands_cache_without_changing_existing_images_or_fit(
         self,
     ):
