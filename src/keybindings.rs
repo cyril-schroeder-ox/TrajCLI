@@ -477,6 +477,9 @@ impl KeyBindings {
             "Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset",
             "Ctrl+Q mesh Quality everywhere; Tab complete expressions; Ctrl+U clear text",
             "Space toggle visibility/check boxes; c/v copy/paste colour or material",
+            "E colours: Enter opens RGB sliders / 2D HSV map / searchable named palette",
+            "E Colour map: Enter browses Matplotlib maps; type to find; Enter applies",
+            "Picker: arrows select/adjust; Shift larger steps; Enter on map edits S/V",
         ] {
             lines.push(Line::raw(hint));
         }

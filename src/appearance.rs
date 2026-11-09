@@ -121,14 +121,14 @@ pub fn hex(rgb: [u8; 3]) -> String {
 }
 struct Edit {
     original: Option<[u8; 3]>,
-    text: String,
-    replace: bool,
+    picker: crate::colour_picker::Picker,
 }
 pub struct Menu {
     clipboard: Option<[u8; 3]>,
     targets: Vec<Target>,
     selected: usize,
     edit: Option<Edit>,
+    maps: Option<crate::colours::Browser>,
     pub open: bool,
 }
 impl Menu {
@@ -161,6 +161,7 @@ impl Menu {
             targets,
             selected: 0,
             edit: None,
+            maps: None,
             open: true,
         }
     }
@@ -195,80 +196,89 @@ impl Menu {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return false;
         }
-        let key = if self.edit.is_some() {
-            crate::shortcuts::form_key(key)
-        } else {
-            let Some(key) = crate::shortcuts::list_key(key) else {
-                return true;
-            };
-            key
-        };
-        let target = &self.targets[self.selected];
+        if let Some(browser) = &mut self.maps {
+            match browser.handle(key) {
+                Some(crate::colours::Choice::Map(map)) => {
+                    app.set_colormap(map);
+                    self.maps = None;
+                }
+                Some(crate::colours::Choice::Cancel) => self.maps = None,
+                _ => {}
+            }
+            return true;
+        }
         if let Some(edit) = &mut self.edit {
-            match key.code {
-                KeyCode::Esc => {
+            let action = edit.picker.handle(key);
+            let target = &self.targets[self.selected];
+            match action {
+                Some(crate::colour_picker::Action::Cancel) => {
                     app.set_appearance_color(target, edit.original);
                     self.edit = None;
                 }
-                KeyCode::Enter => {
-                    if parse_hex(&edit.text).is_some() {
-                        self.edit = None;
-                    }
-                }
-                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => {
+                Some(crate::colour_picker::Action::Reset) => {
                     app.set_appearance_color(target, None);
                     self.edit = None;
                 }
-                KeyCode::Backspace => {
-                    if edit.replace {
-                        edit.text.clear();
+                Some(crate::colour_picker::Action::Apply(rgb)) => {
+                    app.set_appearance_color(target, Some(rgb));
+                    self.edit = None;
+                }
+                None => app.set_appearance_color(target, Some(edit.picker.rgb())),
+            }
+            return true;
+        }
+        let Some(key) = crate::shortcuts::list_key(key) else {
+            return true;
+        };
+        if self.selected >= self.targets.len() {
+            match key.code {
+                KeyCode::Esc => self.open = false,
+                KeyCode::Home => self.selected = 0,
+                KeyCode::End => self.selected = self.targets.len() + 1,
+                KeyCode::Up => {
+                    self.selected =
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, -1)
+                }
+                KeyCode::Down => {
+                    self.selected =
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, 1)
+                }
+                KeyCode::Left | KeyCode::Right if self.selected == self.targets.len() => {
+                    let count = if app.has_plddt { 6 } else { 5 };
+                    for _ in 0..if key.code == KeyCode::Left {
+                        count - 1
                     } else {
-                        edit.text.pop();
+                        1
+                    } {
+                        app.cycle_color();
                     }
-                    edit.replace = false;
                 }
-                KeyCode::Char('u') if crate::shortcuts::ctrl(key, 'u') => {
-                    edit.text.clear();
-                    edit.replace = false;
+                KeyCode::Char('r') if self.selected == self.targets.len() + 1 => {
+                    app.set_colormap(None)
                 }
-                KeyCode::Char('#') => {
-                    if edit.replace {
-                        edit.text.clear();
-                    }
-                    edit.replace = false;
-                }
-                KeyCode::Char(c)
-                    if c.is_ascii_hexdigit()
-                        && !key
-                            .modifiers
-                            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
-                {
-                    if edit.replace {
-                        edit.text.clear();
-                        edit.replace = false;
-                    }
-                    if edit.text.len() < 6 {
-                        edit.text.push(c.to_ascii_uppercase());
-                    }
+                KeyCode::Enter if self.selected == self.targets.len() + 1 => {
+                    self.maps = Some(crate::colours::Browser::new(
+                        crate::colours::Kind::Maps,
+                        app.color_scheme.colormap(),
+                    ))
                 }
                 _ => {}
             }
-            if let Some(edit) = &self.edit
-                && let Some(rgb) = parse_hex(&edit.text)
-            {
-                app.set_appearance_color(target, Some(rgb));
-            }
-        } else {
+            return true;
+        }
+        let target = &self.targets[self.selected];
+        {
             match key.code {
                 KeyCode::Home => self.selected = 0,
-                KeyCode::End => self.selected = self.targets.len().saturating_sub(1),
+                KeyCode::End => self.selected = self.targets.len() + 1,
                 KeyCode::Esc => self.open = false,
                 KeyCode::Up => {
                     self.selected =
-                        crate::ui::cycle_selection(self.selected, self.targets.len(), -1)
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, -1)
                 }
                 KeyCode::Down => {
-                    self.selected = crate::ui::cycle_selection(self.selected, self.targets.len(), 1)
+                    self.selected =
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, 1)
                 }
                 KeyCode::Char('c') => {
                     self.clipboard = Some(self.color(app, target).unwrap_or([16, 24, 32]))
@@ -279,11 +289,10 @@ impl Menu {
                     }
                 }
                 KeyCode::Enter => {
-                    let text = hex(self.color(app, target).unwrap_or([16, 24, 32]))[1..].to_owned();
+                    let rgb = self.color(app, target).unwrap_or([16, 24, 32]);
                     self.edit = Some(Edit {
                         original: app.appearance.get(target),
-                        text,
-                        replace: true,
+                        picker: crate::colour_picker::Picker::new(rgb),
                     });
                 }
                 KeyCode::Char('r') => app.set_appearance_color(target, None),
@@ -300,10 +309,33 @@ impl Menu {
         }
         true
     }
+    pub fn mouse(&mut self, event: crossterm::event::MouseEvent, whole: Rect, app: &mut App) {
+        if let Some(browser) = &mut self.maps {
+            match browser.mouse(event, whole) {
+                Some(crate::colours::Choice::Map(map)) => {
+                    app.set_colormap(map);
+                    self.maps = None;
+                }
+                Some(crate::colours::Choice::Cancel) => self.maps = None,
+                _ => {}
+            }
+        } else if let Some(edit) = &mut self.edit {
+            edit.picker.mouse(event, whole);
+            app.set_appearance_color(&self.targets[self.selected], Some(edit.picker.rgb()));
+        }
+    }
     pub fn render(&self, frame: &mut Frame, app: &App) {
+        if let Some(edit) = &self.edit {
+            edit.picker.render(frame);
+            return;
+        }
+        if let Some(maps) = &self.maps {
+            maps.render(frame);
+            return;
+        }
         let whole = frame.area();
         let width = 78.min(whole.width);
-        let height = (self.targets.len() as u16 + 7).min(whole.height).min(24);
+        let height = (self.targets.len() as u16 + 12).min(whole.height).min(30);
         let area = Rect::new(whole.right() - width, whole.y, width, height);
         if width < 10 || height < 5 {
             return;
@@ -315,8 +347,11 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let rows = inner.height.saturating_sub(4) as usize;
-        let start = self.selected.saturating_sub(rows.saturating_sub(1));
+        let rows = inner.height.saturating_sub(9) as usize;
+        let start = self
+            .selected
+            .min(self.targets.len().saturating_sub(1))
+            .saturating_sub(rows.saturating_sub(1));
         let mut lines = Vec::new();
         for (index, target) in self.targets.iter().enumerate().skip(start).take(rows) {
             let rgb = self.color(app, target);
@@ -344,18 +379,42 @@ impl Menu {
             ]));
         }
         lines.push(Line::raw(""));
-        if let Some(edit) = &self.edit {
-            lines.push(Line::raw(format!("Hex: #{}_", edit.text)));
-            lines.push(Line::raw(
-                "Enter: apply   Ctrl+U: clear   Ctrl+R: reset   Esc: undo",
-            ));
-        } else {
-            lines.push(Line::raw("Up/Down: choose   Enter: edit hex"));
-            lines.push(Line::raw(
-                "c/v: copy/paste   Ctrl+R: reset   Shift+R: random   Esc: close",
+        for (row, label) in [
+            format!(
+                "Colour scheme: {} (Left/Right)",
+                app.color_scheme.scheme_type.name()
+            ),
+            format!(
+                "Colour map: {} (Enter)",
+                app.color_scheme
+                    .colormap()
+                    .map_or("Native colours", crate::colours::Map::name)
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let selected = self.selected == self.targets.len() + row;
+            lines.push(Line::styled(
+                format!("{} {label}", if selected { ">" } else { " " }),
+                Style::default().fg(if selected { Color::Cyan } else { Color::White }),
             ));
         }
-        lines.push(Line::raw("Preview uses the terminal's supported colours."));
+        lines.push(Line::raw(""));
+        lines.push(Line::raw(
+            "Maps colour Chain, Rainbow (sequence), B-Factor (5–80), pLDDT (0–100).",
+        ));
+        lines.push(Line::raw(
+            "Picking a map switches Structure/Element/Interface to Chain.",
+        ));
+        lines.push(Line::raw(
+            "Explicit entity / residue / layer colours keep their overrides.",
+        ));
+        lines.push(Line::raw(""));
+        lines.push(Line::raw("Up/Down: choose   Enter: colour picker / maps"));
+        lines.push(Line::raw(
+            "c/v: copy/paste   Ctrl+R: reset   Shift+R: random   Esc: close",
+        ));
         frame.render_widget(Paragraph::new(lines), inner);
     }
 }
@@ -384,6 +443,39 @@ mod tests {
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent::new(code, KeyModifiers::NONE)
     }
+    #[test]
+    fn mapped_schemes_preserve_tables_and_entity_overrides() {
+        let mut app = app();
+        let map = crate::colours::Map::find("viridis").unwrap();
+        app.set_colormap(Some(map));
+        assert_eq!(
+            app.color_scheme.scheme_type,
+            crate::render::color::ColorSchemeType::Chain
+        );
+        assert_eq!(
+            crate::render::color::color_to_rgb(
+                app.color_scheme
+                    .residue_color(&app.protein.chains[0].residues[0], &app.protein.chains[0])
+            ),
+            map.sample(0.)
+        );
+        app.cycle_chain_palette();
+        assert_eq!(app.color_scheme.colormap(), Some(map));
+        let id = app.protein.chains[0].id.clone();
+        app.set_appearance_color(&Target::Chain(id), Some([1, 2, 3]));
+        for _ in 0..8 {
+            app.cycle_color();
+            assert_eq!(app.color_scheme.colormap(), Some(map));
+            assert_eq!(
+                crate::render::color::color_to_rgb(
+                    app.color_scheme
+                        .residue_color(&app.protein.chains[0].residues[0], &app.protein.chains[0])
+                ),
+                [1, 2, 3]
+            );
+        }
+    }
+
     #[test]
     fn random_colour_changes_only_the_selected_entity_and_updates_its_swatch() {
         let mut app = app();

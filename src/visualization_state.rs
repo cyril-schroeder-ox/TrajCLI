@@ -91,6 +91,29 @@ mod tests {
         )
     }
     #[test]
+    fn colour_maps_roundtrip_and_legacy_states_default_to_native() {
+        let mut app = app();
+        app.set_colormap(crate::colours::Map::find("viridis_r"));
+        let saved = SavedState::capture(
+            &app,
+            &materials::Library::default(),
+            None,
+            &Source::new("examples/1UBQ.pdb", None).unwrap(),
+            Rect::new(0, 0, 80, 24),
+        );
+        let mut data = serde_json::to_value(saved).unwrap();
+        assert_eq!(data["colors"]["colormap"], "viridis_r");
+        let restored: SavedState = serde_json::from_value(data.clone()).unwrap();
+        assert_eq!(restored.colors.colormap().unwrap().name(), "viridis_r");
+        data["colors"].as_object_mut().unwrap().remove("colormap");
+        let legacy: SavedState = serde_json::from_value(data.clone()).unwrap();
+        legacy.validate().unwrap();
+        assert!(legacy.colors.colormap().is_none());
+        data["colors"]["colormap"] = serde_json::json!("not-a-map");
+        assert!(serde_json::from_value::<SavedState>(data).is_err());
+    }
+
+    #[test]
     fn new_styles_and_outlines_roundtrip_and_old_ribbon_states_keep_their_geometry() {
         let mut app = app();
         app.viz_mode = VizMode::VmdCartoon;
@@ -625,6 +648,7 @@ impl SavedState {
                 app.protein.residue_count(),
             )
             .with_chain_palette(self.colors.chain_palette())
+            .with_colormap(self.colors.colormap())
             .with_residue_colors(residues)
             .with_entity_colors(app.appearance.entities.clone())
         } else {

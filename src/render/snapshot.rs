@@ -30,6 +30,7 @@ pub struct SnapshotOptions {
     pub width: u32,
     pub height: u32,
     pub color_override: Option<ColorSchemeType>,
+    pub colormap: Option<crate::colours::Map>,
     pub residue_colors: ResidueColorOverrides,
     pub viz_mode: VizMode,
     pub user_explicit_mode: bool,
@@ -100,16 +101,26 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
         .transpose()?;
     let interface_analysis = focus_chain
         .map(|chain| analyze_interface_for_chain_with_cell(&protein, 4.5, chain, cell.as_ref()));
+    let mut color_override = options.color_override.unwrap_or(ColorSchemeType::Structure);
+    if options.colormap.is_some()
+        && !matches!(
+            color_override,
+            ColorSchemeType::Chain
+                | ColorSchemeType::BFactor
+                | ColorSchemeType::Rainbow
+                | ColorSchemeType::Plddt
+        )
+    {
+        color_override = ColorSchemeType::Chain;
+    }
     let color_scheme =
         if let (Some(focus_chain), Some(analysis)) = (focus_chain, interface_analysis.as_ref()) {
             ColorScheme::new_interface(total_residues, focus_chain, analysis, &protein)
         } else {
-            ColorScheme::new(
-                options.color_override.unwrap_or(ColorSchemeType::Structure),
-                total_residues,
-            )
+            ColorScheme::new(color_override, total_residues)
         }
-        .with_residue_colors(options.residue_colors);
+        .with_residue_colors(options.residue_colors)
+        .with_colormap(options.colormap);
     let mesh = super::surface::scene_mesh(
         &protein,
         &color_scheme,

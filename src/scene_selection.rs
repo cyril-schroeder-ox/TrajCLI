@@ -293,6 +293,11 @@ impl Controller {
         app.invalidate_trajectory_caches();
         Ok(())
     }
+    pub fn mouse(&mut self, event: crossterm::event::MouseEvent, whole: ratatui::layout::Rect) {
+        if let Some(menu) = &mut self.layer_menu {
+            menu.mouse(event, whole);
+        }
+    }
     pub fn is_open(&self) -> bool {
         self.menu.is_some() || self.layer_menu.is_some()
     }

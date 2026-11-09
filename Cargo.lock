@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "proteinview"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "anyhow",
  "base64",

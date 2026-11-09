@@ -60,6 +60,7 @@ pub struct Menu {
     selected: usize,
     edit: Option<Editor>,
     choices: Vec<(String, Material)>,
+    picker: Option<crate::colour_picker::Picker>,
 }
 impl Menu {
     pub fn new(state: State, library: &Library, expression: Option<String>) -> Self {
@@ -73,6 +74,7 @@ impl Menu {
             selected: 0,
             edit: None,
             choices: library.choices(),
+            picker: None,
         };
         if let Some(expression) = expression {
             result.new_layer(expression);
@@ -111,6 +113,29 @@ impl Menu {
         if self.loading {
             if key.code == KeyCode::Esc {
                 self.open = false;
+            }
+            return None;
+        }
+        if let Some(picker) = &mut self.picker {
+            match picker.handle(key) {
+                Some(crate::colour_picker::Action::Cancel) => self.picker = None,
+                Some(crate::colour_picker::Action::Reset) => {
+                    if let Some(edit) = &mut self.edit {
+                        edit.colour = "element".into();
+                        edit.row = Field::Radius;
+                    }
+                    self.picker = None;
+                }
+                Some(crate::colour_picker::Action::Apply(rgb)) => {
+                    if let Some(edit) = &mut self.edit {
+                        edit.colour = crate::appearance::hex(rgb)[1..].into();
+                        edit.hex_colour = edit.colour.clone();
+                        edit.replace_colour = false;
+                        edit.row = Field::Radius;
+                    }
+                    self.picker = None;
+                }
+                None => {}
             }
             return None;
         }
@@ -186,6 +211,11 @@ impl Menu {
                         _ => edit.hex_colour.clone(),
                     };
                     edit.replace_colour = next == 2;
+                }
+                KeyCode::Enter if edit.row == Field::Colour => {
+                    self.picker = Some(crate::colour_picker::Picker::new(
+                        crate::appearance::parse_hex(&edit.colour).unwrap_or([255, 255, 255]),
+                    ));
                 }
                 KeyCode::Enter => {
                     let result = (|| -> anyhow::Result<Layer> {
@@ -419,7 +449,16 @@ impl Menu {
         }
         None
     }
+    pub fn mouse(&mut self, event: crossterm::event::MouseEvent, whole: Rect) {
+        if let Some(picker) = &mut self.picker {
+            picker.mouse(event, whole);
+        }
+    }
     pub fn render(&self, frame: &mut Frame) {
+        if let Some(picker) = &self.picker {
+            picker.render(frame);
+            return;
+        }
         let whole = frame.area();
         let width = whole.width.min(108);
         let height = whole.height.saturating_sub(2).min(36);
@@ -491,7 +530,7 @@ impl Menu {
                 Line::raw("Up/Down: field   Left/Right: change   Ctrl+U: clear"),
                 Line::raw("Tab: complete expression   Enter: apply   Esc: cancel"),
                 Line::raw(""),
-                Line::raw("Colour: arrows choose element / inherit / hex; type six hex digits."),
+                Line::raw("Colour: arrows choose element / inherit / hex; Enter: picker (RGB / map / names)."),
                 Line::raw("Sizes affect atom/bond styles; 1 keeps the existing size."),
                 Line::raw(completion::hint(&edit.layer.expression, &self.values)),
             ]);

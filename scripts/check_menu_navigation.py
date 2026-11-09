@@ -111,7 +111,7 @@ def main():
         session.send('\x1b[D');session.wait('> Colour: inherit')
         session.send('\x1b[D');session.wait('> Colour: element')
         session.send('\x1b[C\x1b[C');session.wait('> Colour: hex #12aB34')
-        session.send('\r');session.wait('Sidechains + CA')
+        session.send('\x1b[B\r');session.wait('Layer name | Sidechains + CA')
         counts['layers']=wraps();assert counts['layers']==2
         session.send(DOWN+'\x04');session.wait('> Expression: protein')
         session.send('\x1b[B\x15Layer copy edited\r');session.wait('Layer copy edited | Sidechains + CA')

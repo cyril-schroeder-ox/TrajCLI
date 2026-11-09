@@ -2,6 +2,8 @@ mod analysis_worker;
 mod app;
 mod appearance;
 mod backup;
+mod colour_picker;
+mod colours;
 mod completion;
 mod event;
 mod exports;
@@ -204,6 +206,10 @@ struct Cli {
     #[arg(long, default_value = "structure")]
     color: String,
 
+    /// Matplotlib colour map name (including _r reversed variants); E opens the browser
+    #[arg(long, value_parser = parse_colormap, conflicts_with = "panel_server")]
+    colormap: Option<colours::Map>,
+
     /// Override one exact polymer residue color: CHAIN:RES[ICODE]=RRGGBB
     #[arg(long, value_name = "SELECTOR=RRGGBB")]
     residue_color: Vec<ResidueColorSpec>,
@@ -335,6 +341,11 @@ struct Cli {
     /// Render threads; defaults to available CPUs, capped at 4
     #[arg(long)]
     threads: Option<usize>,
+}
+
+fn parse_colormap(name: &str) -> Result<colours::Map, String> {
+    colours::Map::find(name)
+        .ok_or_else(|| format!("Unknown Matplotlib colour map: {name}; open E for available maps"))
 }
 
 fn main() -> Result<()> {
@@ -788,9 +799,10 @@ fn main() -> Result<()> {
     // setup so it is safe to call from an agent tool running inside a TUI.
     if let Some(snapshot_name) = cli.snapshot.as_deref() {
         let snapshot_path = exports::path(&snapshot_name.to_string_lossy(), export_dir.as_deref())?;
-        if cli.snapshot_interface_chain.is_some() && user_explicit_color {
+        if cli.snapshot_interface_chain.is_some() && (user_explicit_color || cli.colormap.is_some())
+        {
             anyhow::bail!(
-                "--snapshot-interface-chain uses ProteinView's interface palette and cannot be combined with --color"
+                "--snapshot-interface-chain uses ProteinView's interface palette and cannot be combined with --color / --colormap"
             );
         }
         render::snapshot::save_png(
@@ -801,6 +813,7 @@ fn main() -> Result<()> {
                 width: cli.snapshot_width,
                 height: cli.snapshot_height,
                 color_override,
+                colormap: cli.colormap,
                 residue_colors: residue_colors.clone(),
                 viz_mode,
                 user_explicit_mode,
@@ -961,6 +974,9 @@ fn main() -> Result<()> {
     // Track how long the previous terminal.draw() took so we can skip frames
     // when rendering is too slow (prevents PTY buffer saturation & freezes).
     let mut last_draw_duration = Duration::ZERO;
+    if let Some(map) = cli.colormap {
+        app.set_colormap(Some(map));
+    }
     let mut appearance_menu: Option<appearance::Menu> = None;
     let mut material_menu: Option<material_menu::Menu> = None;
     let mut settings_open = false;
@@ -1076,6 +1092,21 @@ fn main() -> Result<()> {
                     resized = Some((cols, rows));
                 }
                 event::AppEvent::Mouse(mouse) => {
+                    if mouse_enabled
+                        && !app.show_help
+                        && !settings_open
+                        && !states.open
+                        && material_menu.is_none()
+                        && !screenshot.is_open()
+                        && !recorder.modal()
+                    {
+                        let whole = Rect::new(0, 0, term_cols, term_rows);
+                        if let Some(menu) = appearance_menu.as_mut() {
+                            menu.mouse(mouse, whole, &mut app);
+                        } else {
+                            selections.mouse(mouse, whole);
+                        }
+                    }
                     if mouse_enabled
                         && !app.show_help
                         && !settings_open

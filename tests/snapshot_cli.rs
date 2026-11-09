@@ -139,3 +139,59 @@ fn surface_snapshot_keeps_partial_alpha_and_accepts_geometry_controls() {
     assert!(image.pixels().any(|p| p[3] == 255));
     assert!(image.pixels().any(|p| p[3] == 0));
 }
+
+#[test]
+fn matplotlib_map_changes_pixels_and_unknown_maps_fail_before_creating_files() {
+    let folder = tempdir().unwrap();
+    let mut images = Vec::new();
+    for (name, expected) in [("viridis", [68, 1, 84]), ("viridis_r", [253, 231, 36])] {
+        let path = folder.path().join(format!("{name}.png"));
+        let output = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+            .args([
+                "examples/1UBQ.pdb",
+                "--snapshot",
+                path.to_str().unwrap(),
+                "--snapshot-width",
+                "160",
+                "--snapshot-height",
+                "120",
+                "--mode",
+                "backbone",
+                "--color",
+                "chain",
+                "--colormap",
+                name,
+                "--flat-colours",
+            ])
+            .env("XDG_CONFIG_HOME", folder.path())
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let rgb = image::open(path).unwrap().to_rgb8();
+        assert!(
+            rgb.pixels().any(|p| p.0 == expected),
+            "{name} endpoint missing"
+        );
+        images.push(rgb);
+    }
+    assert_ne!(images[0], images[1]);
+    let path = folder.path().join("invalid.png");
+    let output = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+        .args([
+            "examples/1UBQ.pdb",
+            "--snapshot",
+            path.to_str().unwrap(),
+            "--colormap",
+            "nonsense",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(!path.exists());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Unknown Matplotlib colour map"));
+}

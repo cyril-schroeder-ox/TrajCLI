@@ -18,7 +18,7 @@ use crate::render::kitty_png::KittyPngImage;
 /// Retain rasterized terminal cells while only controls/header/status change.
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<([u64; 28], [u64; 20], [u64; 13])>,
+    key: Option<([u64; 29], [u64; 20], [u64; 13])>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
@@ -77,6 +77,9 @@ pub fn render_viewport_cached(
         app.viz_mode as u64,
         app.color_scheme.scheme_type as u64,
         app.color_scheme.chain_palette() as u64,
+        app.color_scheme
+            .colormap()
+            .map_or(0, crate::colours::Map::key),
         app.show_ligands as u64,
         app.show_interface as u64,
         app.show_interactions as u64,
@@ -407,5 +410,15 @@ mod tests {
             .draw(|f| render_viewport_cached(f, Rect::new(1, 1, 60, 20), &app, &mut cache, 1, true))
             .unwrap();
         assert_eq!(cache.rasterizations, 9);
+        app.set_colormap(crate::colours::Map::find("viridis"));
+        terminal
+            .draw(|f| render_viewport_cached(f, Rect::new(1, 1, 60, 20), &app, &mut cache, 1, true))
+            .unwrap();
+        assert_eq!(cache.rasterizations, 10);
+        app.set_colormap(crate::colours::Map::find("viridis_r"));
+        terminal
+            .draw(|f| render_viewport_cached(f, Rect::new(1, 1, 60, 20), &app, &mut cache, 1, true))
+            .unwrap();
+        assert_eq!(cache.rasterizations, 11);
     }
 }

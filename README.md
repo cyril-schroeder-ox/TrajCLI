@@ -126,6 +126,9 @@ translucent surfaces and residue detail, with element or single-colour styling.
 custom materials, Low/Medium/High mesh detail, separate cartoon widths and translucent surfaces.
 Use Ctrl+D to duplicate groups, layers and materials. Enter edits groups/layers or a material parameter.
 The colour menu supports `c`/`v` to copy/paste a colour between targets.
+Entity and layer colours share RGB sliders, a live swatch, a 2D HSV map and a
+searchable palette of 158 named colours. E also offers all 182 Matplotlib colour
+maps, including reversed versions. See [Choosing colours](docs/COLOURS.md).
 Saved views (`S`) support Ctrl+D to duplicate a version without loading it.
 
 [Selections](docs/SELECTIONS.md) include `resname`, atom numbers, chain/segment

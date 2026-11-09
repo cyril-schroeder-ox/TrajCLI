@@ -391,7 +391,8 @@ impl App {
         self.color_scheme = ColorScheme::new(scheme, self.protein.residue_count())
             .with_residue_colors(self.residue_colors.clone())
             .with_entity_colors(self.appearance.entities.clone())
-            .with_chain_palette(self.color_scheme.chain_palette());
+            .with_chain_palette(self.color_scheme.chain_palette())
+            .with_colormap(self.color_scheme.colormap());
         self.follow_center = false;
         self.show_ligands = true;
         self.invalidate_trajectory_caches();
@@ -420,6 +421,29 @@ impl App {
         self.interface_analysis.interactions.clear();
     }
 
+    pub fn set_colormap(&mut self, map: Option<crate::colours::Map>) {
+        if map.is_some()
+            && !matches!(
+                self.color_scheme.scheme_type,
+                ColorSchemeType::Chain
+                    | ColorSchemeType::BFactor
+                    | ColorSchemeType::Rainbow
+                    | ColorSchemeType::Plddt
+            )
+        {
+            self.show_interface = false;
+            self.show_interactions = false;
+            self.saved_color_scheme_type = ColorSchemeType::Chain;
+            self.color_scheme =
+                ColorScheme::new(ColorSchemeType::Chain, self.protein.residue_count())
+                    .with_chain_palette(self.color_scheme.chain_palette())
+                    .with_residue_colors(self.residue_colors.clone())
+                    .with_entity_colors(self.appearance.entities.clone());
+        }
+        self.color_scheme = self.color_scheme.clone().with_colormap(map);
+        self.mesh_dirty = true;
+    }
+
     pub fn cycle_chain_palette(&mut self) {
         let palette = self.color_scheme.chain_palette() + 1;
         self.show_interface = false;
@@ -428,7 +452,8 @@ impl App {
         self.color_scheme = ColorScheme::new(ColorSchemeType::Chain, self.protein.residue_count())
             .with_residue_colors(self.residue_colors.clone())
             .with_entity_colors(self.appearance.entities.clone())
-            .with_chain_palette(palette);
+            .with_chain_palette(palette)
+            .with_colormap(self.color_scheme.colormap());
         self.mesh_dirty = true;
     }
 
@@ -442,7 +467,8 @@ impl App {
             self.color_scheme = ColorScheme::new(next, self.protein.residue_count())
                 .with_residue_colors(self.residue_colors.clone())
                 .with_entity_colors(self.appearance.entities.clone())
-                .with_chain_palette(self.color_scheme.chain_palette());
+                .with_chain_palette(self.color_scheme.chain_palette())
+                .with_colormap(self.color_scheme.colormap());
             self.mesh_dirty = true;
         }
     }
@@ -519,7 +545,8 @@ impl App {
         )
         .with_residue_colors(self.residue_colors.clone())
         .with_entity_colors(self.appearance.entities.clone())
-        .with_chain_palette(self.color_scheme.chain_palette());
+        .with_chain_palette(self.color_scheme.chain_palette())
+        .with_colormap(self.color_scheme.colormap());
         self.mesh_dirty = true;
     }
 
@@ -566,7 +593,8 @@ impl App {
                 ColorScheme::new(self.saved_color_scheme_type, self.protein.residue_count())
                     .with_residue_colors(self.residue_colors.clone())
                     .with_entity_colors(self.appearance.entities.clone())
-                    .with_chain_palette(self.color_scheme.chain_palette());
+                    .with_chain_palette(self.color_scheme.chain_palette())
+                    .with_colormap(self.color_scheme.colormap());
             self.mesh_dirty = true;
         }
     }

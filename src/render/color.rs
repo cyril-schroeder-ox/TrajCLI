@@ -56,6 +56,8 @@ pub struct ColorScheme {
     pub scheme_type: ColorSchemeType,
     total_residues: usize,
     chain_palette: usize,
+    #[serde(default)]
+    colormap: Option<crate::colours::Map>,
     /// For Interface mode: chain ID of the "focus" (antibody) chain
     focus_chain_id: String,
     /// For Interface mode: exact (chain, sequence number, insertion code) IDs.
@@ -71,6 +73,7 @@ impl ColorScheme {
             scheme_type,
             total_residues,
             chain_palette: 0,
+            colormap: None,
             focus_chain_id: String::new(),
             interface_residues_by_id: HashSet::new(),
             residue_colors: ResidueColorOverrides::default(),
@@ -93,6 +96,7 @@ impl ColorScheme {
             scheme_type: ColorSchemeType::Interface,
             total_residues,
             chain_palette: 0,
+            colormap: None,
             focus_chain_id,
             interface_residues_by_id: analysis.interface_residues_by_id_with_protein(protein),
             residue_colors: ResidueColorOverrides::default(),
@@ -107,6 +111,31 @@ impl ColorScheme {
     pub fn with_chain_palette(mut self, palette: usize) -> Self {
         self.chain_palette = palette % 7;
         self
+    }
+
+    pub fn colormap(&self) -> Option<crate::colours::Map> {
+        self.colormap
+    }
+
+    pub fn with_colormap(mut self, map: Option<crate::colours::Map>) -> Self {
+        self.colormap = map;
+        self
+    }
+
+    fn mapped(&self, value: f64) -> Option<Color> {
+        self.colormap.map(|map| {
+            let [r, g, b] = map.sample(value);
+            Color::Rgb(r, g, b)
+        })
+    }
+
+    fn chain_id_color(&self, id: &str) -> Color {
+        if let Some(map) = self.colormap {
+            let [r, g, b] = map.category(chain_index(id), self.chain_palette);
+            Color::Rgb(r, g, b)
+        } else {
+            chain_palette_color(id, self.chain_palette)
+        }
     }
 
     pub fn with_residue_colors(mut self, residue_colors: ResidueColorOverrides) -> Self {
@@ -216,25 +245,28 @@ impl ColorScheme {
                     ligand.atoms.iter().map(|a| a.b_factor).sum::<f64>() / ligand.atoms.len() as f64
                 };
                 let t = ((avg_b - 5.0) / 75.0).clamp(0.0, 1.0);
+                if let Some(color) = self.mapped(t) {
+                    return color;
+                }
                 let r = (t * 255.0) as u8;
                 let b = ((1.0 - t) * 255.0) as u8;
                 Color::Rgb(r, 0, b)
             }
-            ColorSchemeType::Chain => chain_palette_color(
-                &if matches!(ligand.ligand_type, LigandType::Ion | LigandType::NearbyIon) {
-                    format!(
-                        "species:{}",
-                        ligand
-                            .atoms
-                            .first()
-                            .map(|a| a.element.to_ascii_uppercase())
-                            .unwrap_or_else(|| ligand.name.clone())
-                    )
-                } else {
-                    ligand.chain_id.clone()
-                },
-                self.chain_palette,
-            ),
+            ColorSchemeType::Chain => self.chain_id_color(&if matches!(
+                ligand.ligand_type,
+                LigandType::Ion | LigandType::NearbyIon
+            ) {
+                format!(
+                    "species:{}",
+                    ligand
+                        .atoms
+                        .first()
+                        .map(|a| a.element.to_ascii_uppercase())
+                        .unwrap_or_else(|| ligand.name.clone())
+                )
+            } else {
+                ligand.chain_id.clone()
+            }),
             ColorSchemeType::Rainbow => Color::Rgb(255, 0, 255),
             ColorSchemeType::Interface => Color::Rgb(255, 255, 255), // bright white to stand out
             // pLDDT mode: fall back to Structure-mode colors for ligands
@@ -273,7 +305,7 @@ impl ColorScheme {
     }
 
     fn chain_color(&self, chain: &Chain) -> Color {
-        chain_palette_color(&chain.id, self.chain_palette)
+        self.chain_id_color(&chain.id)
     }
 
     fn bfactor_color(&self, residue: &Residue) -> Color {
@@ -283,6 +315,9 @@ impl ColorScheme {
             residue.atoms.iter().map(|a| a.b_factor).sum::<f64>() / residue.atoms.len() as f64
         };
         let t = ((avg_b - 5.0) / 75.0).clamp(0.0, 1.0);
+        if let Some(color) = self.mapped(t) {
+            return color;
+        }
         let r = (t * 255.0) as u8;
         let b = ((1.0 - t) * 255.0) as u8;
         Color::Rgb(r, 0, b)
@@ -293,6 +328,9 @@ impl ColorScheme {
             return Color::White;
         }
         let t = residue.seq_num as f64 / self.total_residues as f64;
+        if let Some(color) = self.mapped(t) {
+            return color;
+        }
         let hue = (1.0 - t) * 300.0;
         let (r, g, b) = hsv_to_rgb(hue, 1.0, 1.0);
         Color::Rgb(r, g, b)
@@ -324,7 +362,8 @@ impl ColorScheme {
         } else {
             residue.atoms.iter().map(|a| a.b_factor).sum::<f64>() / residue.atoms.len() as f64
         };
-        Self::plddt_color(avg_b)
+        self.mapped(avg_b / 100.0)
+            .unwrap_or_else(|| Self::plddt_color(avg_b))
     }
 }
 
@@ -342,8 +381,12 @@ fn chain_palette_color(id: &str, palette: usize) -> Color {
         Color::Rgb(213, 94, 0),    // vermilion #D55E00
         Color::Rgb(204, 121, 167), // reddish purple #CC79A7
     ];
-    let index = id
-        .rsplit_once(':')
+    let index = chain_index(id);
+    colors[(index % colors.len() + palette % colors.len()) % colors.len()]
+}
+
+fn chain_index(id: &str) -> usize {
+    id.rsplit_once(':')
         .and_then(|(_, n)| n.parse::<usize>().ok())
         .unwrap_or_else(|| {
             if id.len() == 1 && id.as_bytes()[0].is_ascii_alphabetic() {
@@ -352,8 +395,7 @@ fn chain_palette_color(id: &str, palette: usize) -> Color {
                 id.bytes()
                     .fold(0usize, |n, b| n.wrapping_mul(31).wrapping_add(b as usize))
             }
-        });
-    colors[(index % colors.len() + palette % colors.len()) % colors.len()]
+        })
 }
 
 /// Returns a base-type color for nucleotide residues, or `None` for non-nucleotides.

@@ -1,0 +1,53 @@
+# Choosing colours
+
+Open **E**, choose Background / Chain / Ligand / Ion, and press **Enter**.
+The same picker opens with **Enter** on a layer's Colour field in **L**.
+
+- **Up/Down** selects Hex, Red, Green, Blue, Hue, 2D map or Named colours.
+- **Left/Right** adjusts an RGB channel by 1 (0–255) or hue by 1 degree.
+  Hold **Shift** for steps of 10. A focused channel also accepts an exact number.
+- The **2D map** shows saturation horizontally and brightness vertically.
+  Choose a hue first. Press **Enter** on the map to move its cursor with all four
+  arrows; **Enter** returns to the fields, and **Esc** undoes that map edit.
+- With mouse capture enabled, click or drag an RGB/hue slider or the 2D map.
+- **Named colours** opens a swatch palette: 148 CSS names and 10 Tableau names.
+  Common colours appear first. Type a name to filter, use arrows to choose, then
+  **Enter**. Exact names rank first; spaces and hyphens are ignored, so
+  `light sky blue`, `LightSkyBlue` and `light-sky-blue` find the same colour.
+- The preview, RGB values and hex colour update together. **Enter** on a value
+  applies it; **Esc** restores the original entity colour. **Ctrl+U** clears a
+  value/search, **Ctrl+R** resets the colour. **Ctrl+C** always quits.
+
+For layers, applying the picker returns to the size field; Enter then applies
+all layer changes. Esc in the picker preserves the original layer form.
+
+## Matplotlib maps
+
+In **E**, select **Colour scheme** and use Left/Right to choose what the colour
+encodes. Select **Colour map**, then Enter to browse all **182 Matplotlib 3.11.2
+maps**, including `_r` reversed variants, with gradient swatches. Type a name to
+filter (for example `viridis`, `cividis`, `RdBu_r` or `tab20`). Up/Down wraps;
+Enter applies and Esc cancels. Native colours restores the original palette;
+Ctrl+R on Colour map does the same.
+
+Maps apply to these schemes:
+
+| Scheme | Mapping |
+| --- | --- |
+| Chain | Stable chain/species identifiers; qualitative maps use their original individual colours; continuous maps sample seven distinct positions |
+| Rainbow | Residue sequence position / residue count, clamped to 0–1 |
+| B-Factor | Mean residue/ligand B-factor, fixed range 5–80 Å² |
+| pLDDT | Mean residue confidence, range 0–100; ligand fallback colours stay unchanged |
+
+Selecting a map while Structure, Element or Interface is active switches to
+Chain. Choosing one of those schemes later retains the map for the next mapped
+scheme. Explicit entity, residue and layer colours take precedence. Native pLDDT
+keeps the standard AlphaFold confidence bands.
+
+Maps and exact colours persist in saved views, settings applied to other inputs,
+and automatic backups. Maps are stored by name, not by copying their tables into
+each state file. Older state files use Native colours.
+
+CLI example: `pv model.pdb --color bfactor --colormap viridis`.
+The option also works with headless `--snapshot`; no Matplotlib installation is
+required. Tables and attribution are in [assets/colours](../assets/colours/README.md).

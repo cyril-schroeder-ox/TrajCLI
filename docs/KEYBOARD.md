@@ -67,6 +67,10 @@ into an expression, name or path remain text.
 | Group editor | Arrows on Operation | Replace / Add / Remove; edit/duplicate operations stay fixed |
 | Layers | Delete | Remove the selected layer |
 | Colours / Materials | c / v | Copy / paste selected values between targets |
+| Colour picker | Left/Right; Shift+arrows | RGB/hue sliders; larger steps |
+| Colour picker | Enter on 2D map | Arrows edit saturation/brightness; Enter returns, Esc undoes |
+| Named colours / Maps | Type a name | Filter swatches; Up/Down chooses, Enter applies, Esc cancels |
+| Layers | Enter on Colour | Open the shared RGB / 2D / named-colour picker |
 | Colours | Shift+R | **R**andom colour |
 | Saved views | a | **A**pply settings to current files/frame |
 | Saved views | Shift+O | Re**o**pen the input files recorded in the state |
