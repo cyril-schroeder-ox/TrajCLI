@@ -50,10 +50,10 @@ class ConsoleTests(unittest.TestCase):
 
     def test_fontconfig_must_resolve_our_font_instead_of_a_silent_fallback(self):
         run = Mock(
-            return_value=Mock(returncode=0, stdout="ProteinViewGeometry-Regular")
+            return_value=Mock(returncode=0, stdout="ProteinViewGeometryFineDots-Regular")
         )
         console.verify_font(run=run, which=lambda _: "/usr/bin/fc-match")
-        self.assertEqual(run.call_args.args[0][-1], "ProteinView Geometry")
+        self.assertEqual(run.call_args.args[0][-1], "ProteinView Geometry Fine Dots")
         run.return_value.stdout = "DejaVuSansMono"
         with self.assertRaisesRegex(RuntimeError, "not selected by Fontconfig"):
             console.verify_font(run=run, which=lambda _: "/usr/bin/fc-match")

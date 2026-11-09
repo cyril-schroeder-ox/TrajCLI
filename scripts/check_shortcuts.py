@@ -35,6 +35,22 @@ def main():
         def see(text): session.wait(text)
         def absent(text):
             assert text not in '\n'.join(session.screen.display), text
+        # FineDots adds independent subcells without changing saved framing.
+        session.send('S\x0efine-before\r');see('Saved proteinview-views/fine-before.pvstate.json.gz')
+        session.send(ESC);session.send('m');see('FineDots')
+        assert any(0xf0000 <= ord(c) < 0xf8000 for line in session.screen.display for c in line)
+        session.send('S\x0efine-after\r');see('Saved proteinview-views/fine-after.pvstate.json.gz')
+        import gzip
+        views=fixture.ReaderTests.root/'proteinview-views'
+        before=json.loads(gzip.decompress((views/'fine-before.pvstate.json.gz').read_bytes()))
+        after=json.loads(gzip.decompress((views/'fine-after.pvstate.json.gz').read_bytes()))
+        assert before['camera']==after['camera'] and after['render_mode']=='FineDots'
+        session.send(ESC)
+        for _ in range(4):session.send('m')
+        see('Braille')
+        # Keep the following saved-view list fixtures independent.
+        for path in views.glob('fine-*.pvstate.json.gz'):path.unlink()
+        checks.append('FineDots emits denser single-cell glyphs, preserves exact camera state and cycles back to Braille')
         # New/Edit/Duplicate work with the same controls in every editable list.
         session.send('G\x0e');see('REPLACE expression')
         session.send('seg'+TAB+'A'+DOWN+'Shortcut group'+DOWN+' '+DOWN+RIGHT)

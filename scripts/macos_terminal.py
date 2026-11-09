@@ -10,7 +10,7 @@ import json
 import subprocess
 import sys
 
-FONT_NAME = "ProteinViewGeometry-Regular"
+FONT_NAME = "ProteinViewGeometryFineDots-Regular"
 SCRIPT = r"""
 on run argv
     set targetTTY to item 1 of argv
@@ -30,7 +30,7 @@ on run argv
                     set requestedFont to item 2 of argv
                     set requestedSize to item 3 of argv
                     if (count of argv) is 5 then
-                        if (font name of t) is not "ProteinViewGeometry-Regular" then return "unchanged"
+                        if (font name of t) is not in {"ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular"} then return "unchanged"
                         set requestedFont to item 3 of argv
                         set requestedSize to item 5 of argv
                     end if

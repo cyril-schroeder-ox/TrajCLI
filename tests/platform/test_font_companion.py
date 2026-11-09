@@ -38,7 +38,7 @@ class FontPresenceTests(unittest.TestCase):
         worker.tick([record(0)], 0)
         worker.tick([record(1)], 1)
         for second, mode in enumerate(
-            ("ASCII", "Blocks", "FullHD", "Shaded", "Octant", "Braille"), 2
+            ("ASCII", "FineDots", "Blocks", "FullHD", "Shaded", "Octant", "Braille"), 2
         ):
             worker.tick(
                 [

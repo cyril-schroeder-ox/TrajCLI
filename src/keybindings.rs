@@ -393,7 +393,7 @@ impl KeyBindings {
                     ("palette", "Chain palette"),
                     ("representation", "Representation"),
                     ("hydrogens", "Show/hide H atoms"),
-                    ("render", "Text renderer"),
+                    ("render", "Text renderer: Braille / FineDots"),
                     ("fullhd", "FullHD graphics"),
                     ("ligands", "Ligands/ions"),
                     ("box", "Periodic cell box"),

@@ -204,8 +204,7 @@ class TerminalCapture:
     def close(self):
         try:
             if self.process.poll() is None:
-                self.send("\x1b")
-                self.send("q")
+                self.send("\x03")
                 self.process.wait(timeout=5)
         finally:
             if self.process.poll() is None:

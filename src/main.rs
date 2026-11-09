@@ -186,7 +186,7 @@ struct Cli {
     #[arg(long)]
     no_terminal_title: bool,
 
-    /// Render mode: ascii, braille, octant (font required), blocks, halfblock (hd), fullhd (pixel)
+    /// Render mode: ascii, braille, fine-dots (custom font), octant, blocks, halfblock, fullhd
     #[arg(long = "render", value_name = "MODE")]
     render_mode: Option<String>,
 
@@ -600,6 +600,7 @@ fn main() -> Result<()> {
         match mode_str.to_ascii_lowercase().as_str() {
             "ascii" => RenderMode::Ascii,
             "braille" => RenderMode::Braille,
+            "fine-dots" => RenderMode::FineDots,
             "octant" | "octants" => RenderMode::Octant,
             "blocks" | "quadrant" => RenderMode::Blocks,
             "halfblock" | "hd" | "half-block" => RenderMode::HalfBlock,

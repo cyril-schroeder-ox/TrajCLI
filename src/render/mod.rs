@@ -11,3 +11,5 @@ pub mod ribbon;
 pub mod snapshot;
 pub mod sphere;
 pub mod surface;
+
+pub mod fine_dots;

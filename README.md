@@ -180,6 +180,10 @@ macOS Terminal uses per-tab changes; GNOME Console uses its application-wide fon
 setting. Other terminals can select the bundled font manually.
 [Setup, dependencies and limitations](docs/TERMINAL_FONT.md).
 
+For denser dots at the same text size, press **m** once from Braille for
+**FineDots** (3×5 positions per character). Update the local terminal font helper
+first; it uses the matching font while preserving the original text glyphs.
+
 ## Further documentation
 
 - [Feature gallery and grouped controls](docs/FEATURES.md)

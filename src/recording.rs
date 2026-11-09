@@ -678,7 +678,11 @@ pub fn text_image(
         for x in 0..buffer.area.width {
             let cell = &buffer[(buffer.area.x + x, buffer.area.y + y)];
             let symbol = cell.symbol().chars().next().unwrap_or(' ');
-            let bits = atlas.get(&symbol).unwrap_or(&atlas[&'?']);
+            let fine = crate::render::fine_dots::bitmap(symbol);
+            let bits = fine
+                .as_ref()
+                .or_else(|| atlas.get(&symbol))
+                .unwrap_or(&atlas[&'?']);
             let fg = resolve(cell.fg, [229, 229, 229]);
             let bg = resolve(cell.bg, background.unwrap_or([16, 24, 32]));
             for (dy, row) in bits.iter().enumerate() {
@@ -733,8 +737,10 @@ fn raster(source: Source, width: u16, height: u16, glyphs: &HashMap<char, [u8; 1
             for cy in 0..rows.min(h.div_ceil(16)) {
                 for cx in 0..cols.min(w.div_ceil(8)) {
                     let cell = cells[cy * cols + cx];
-                    let bits = glyphs
-                        .get(&cell.glyph)
+                    let fine = crate::render::fine_dots::bitmap(cell.glyph);
+                    let bits = fine
+                        .as_ref()
+                        .or_else(|| glyphs.get(&cell.glyph))
                         .or_else(|| glyphs.get(&'?'))
                         .unwrap();
                     for (dy, &row) in bits.iter().enumerate().take((h - cy * 16).min(16)) {

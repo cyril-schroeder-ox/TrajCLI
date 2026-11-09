@@ -13,6 +13,8 @@ import sys
 import tempfile
 
 FONT_FILE = "ProteinViewGeometry-Regular.ttf"
+FINE_FONT_FILE = "ProteinViewGeometryFineDots-Regular.ttf"
+FONT_FILES = (FONT_FILE, FINE_FONT_FILE)
 
 
 def user_font_directory(home=None, environ=None):
@@ -29,7 +31,15 @@ def user_font_directory(home=None, environ=None):
     raise RuntimeError("Terminal font setup supports macOS and Linux")
 
 
-def install_terminal_font(source, directory=None):
+def install_terminal_fonts(source, directory=None):
+    source = Path(source)
+    for filename in FONT_FILES:
+        if not (source / "assets/fonts" / filename).is_file():
+            raise RuntimeError("Bundled ProteinView font is missing: " + filename)
+    return [install_terminal_font(source / "assets/fonts" / name, directory, filename=name) for name in FONT_FILES]
+
+
+def install_terminal_font(source, directory=None, filename=FONT_FILE):
     """Install the bundled asset for this account; preserve conflicting files.
 
     ``directory`` allows isolated installer tests. It is not exposed as a user
@@ -39,7 +49,9 @@ def install_terminal_font(source, directory=None):
         raise RuntimeError("Terminal font setup supports macOS and Linux")
     source = Path(source)
     directory = Path(directory) if directory is not None else user_font_directory()
-    destination = directory / FONT_FILE
+    if filename not in FONT_FILES:
+        raise RuntimeError("Unknown bundled ProteinView font")
+    destination = directory / filename
     if destination.exists():
         if (
             hashlib.sha256(destination.read_bytes()).digest()

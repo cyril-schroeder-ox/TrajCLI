@@ -8,7 +8,7 @@ import signal
 import subprocess
 import sys
 import time
-from terminal_font import install_terminal_font
+from terminal_font import FINE_FONT_FILE, install_terminal_font
 from macos_terminal import FONT_NAME, font_available, terminal
 
 
@@ -16,7 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     bundled_font = (
         Path(__file__).resolve().parents[1]
-        / "assets/fonts/ProteinViewGeometry-Regular.ttf"
+        / "assets/fonts" / FINE_FONT_FILE
     )
     parser.add_argument(
         "--install-font",
@@ -47,7 +47,7 @@ def main():
             "Run this helper locally in macOS Terminal, wrapping the SSH command for remote viewing."
         )
     if args.install_font:
-        installed = install_terminal_font(bundled_font)
+        installed = install_terminal_font(bundled_font, filename=FINE_FONT_FILE)
         print(f"Installed font: {installed}")
         if not command and not args.check_font:
             return 0

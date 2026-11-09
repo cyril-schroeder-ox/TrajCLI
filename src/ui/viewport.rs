@@ -140,14 +140,23 @@ fn render_text_buffer(
     } else {
         &[]
     };
+    let scale = if app.render_mode == RenderMode::FineDots {
+        1.5
+    } else {
+        1.0
+    };
+    let mut camera = app.camera.clone();
+    camera.zoom *= scale;
+    camera.pan_x *= scale;
+    camera.pan_y *= scale;
     hd::render_hd_framebuffer_into(
         fb,
         &app.protein,
-        &app.camera,
+        &camera,
         &app.color_scheme,
         app.viz_mode,
-        area.width as f64 * 2.0,
-        area.height as f64 * 4.0,
+        area.width as f64 * 2.0 * scale,
+        area.height as f64 * 4.0 * scale,
         app.scene_mesh(),
         app.show_ligands,
         interactions,
@@ -159,9 +168,18 @@ fn render_text_buffer(
     if app.show_box
         && let Some(corners) = &app.box_geometry
     {
-        crate::periodic::draw(fb, &app.camera, corners, [150, 170, 190]);
+        crate::periodic::draw(fb, &camera, corners, [150, 170, 190]);
     }
     let depth = (2.0 / app.camera.zoom.max(1e-6)) as f32;
+    if app.render_mode == RenderMode::FineDots {
+        crate::render::fine_dots::FineDots {
+            framebuffer: fb,
+            depth_window: depth,
+            truecolor,
+        }
+        .render(buffer.area, buffer);
+        return;
+    }
     let mut widget = if app.render_mode == RenderMode::Ascii {
         framebuffer_to_ascii_widget(fb, depth)
     } else if app.render_mode == RenderMode::Octant {

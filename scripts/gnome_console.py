@@ -15,10 +15,11 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from terminal_font import FONT_FILES
 
 SCHEMA = "org.gnome.Console"
 SERVICE = "proteinview-font-companion.service"
-FONT_FAMILY = "ProteinView Geometry"
+FONT_FAMILY = "ProteinView Geometry Fine Dots"
 KEYS = ("custom-font", "use-system-font")
 
 
@@ -72,7 +73,7 @@ def verify_font(run=subprocess.run, which=shutil.which):
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RuntimeError("Cannot verify the installed ProteinView font") from error
-    if result.returncode or result.stdout.strip() != "ProteinViewGeometry-Regular":
+    if result.returncode or result.stdout.strip() != "ProteinViewGeometryFineDots-Regular":
         raise RuntimeError(
             "ProteinView Geometry is not selected by Fontconfig; rerun --terminal-only setup"
         )
@@ -286,9 +287,10 @@ def install(
         copy_atomic(script_dir / name, root / "bin" / name, name == "pv-font-companion")
     assets = root / "assets/fonts"
     assets.mkdir(parents=True, exist_ok=True)
-    font = source / "assets/fonts/ProteinViewGeometry-Regular.ttf"
-    if font.resolve() != (assets / font.name).resolve():
-        copy_atomic(font, assets / font.name)
+    for filename in FONT_FILES:
+        font = source / "assets/fonts" / filename
+        if font.resolve() != (assets / font.name).resolve():
+            copy_atomic(font, assets / font.name)
     unit.parent.mkdir(parents=True, exist_ok=True)
     command = " ".join(
         systemd_quote(v)

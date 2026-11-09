@@ -10,6 +10,24 @@ A small helper on the computer displaying the terminal temporarily selects the
 bundled geometric font throughout startup, every renderer and all menus. Trajectory access, selections, PBC
 and rendering stay on the HPC. No new SSH connection or per-run wrapper is needed.
 
+## Denser dots without smaller text
+
+Press **m** once from Braille to select **FineDots**, or start with
+`--render fine-dots`. FineDots uses **3 columns × 5 rows** of independently
+addressable dots per character, compared with Braille's 2 × 4. That gives **87.5%
+more dot positions in the same screen area**. Camera framing and text size stay
+the same. Braille remains the startup default and is still available in the cycle.
+
+FineDots requires the new **ProteinView Geometry Fine Dots** font on the computer
+displaying the terminal. Re-run the terminal-only setup below to update an older
+helper. The new helper uses this font throughout the viewer: all 618 original
+glyphs, including text and ordinary Braille, are preserved exactly. Only the new
+renderer uses the additional dotted alphabet. The original font remains installed.
+
+The 32,768 dot patterns reuse one circle outline; the font is about 2.9 MB.
+The viewer uses 240 bytes of reusable dot masks for text exports, with no runtime
+font-building dependency. PNG/GIF/MP4 viewport exports support the finer grid.
+
 ## One-time setup
 
 From a Git checkout **on the computer displaying the terminal**, outside SSH:
@@ -118,7 +136,7 @@ to be checked; headless Linux tests do not establish that result.
 ## Other terminals and troubleshooting
 
 On an unsupported desktop, setup installs the font and explains manual selection.
-Choose **ProteinView Geometry** in that terminal's font preferences. This depends
+Choose **ProteinView Geometry Fine Dots** in that terminal's font preferences. This depends
 on the terminal application, rather than the Linux distro. Supported Kitty/Sixel
 pixel graphics provide another font-independent option.
 
@@ -133,7 +151,7 @@ suppress the signal and require their own title-forwarding configuration. Never
 install the helper on a headless HPC login node: it cannot control your local font.
 
 Helpers have no network listener. Appearance requests select only the fixed bundled
-font. Settings/export counters use the locally configured download client; no
+font (ProteinView Geometry Fine Dots). Settings/export counters use the locally configured download client; no
 command, path or arbitrary font comes from a title. Original settings are journalled
 before changes so a restarted helper can restore them after a crash. Neither the
 Mac nor GNOME helper reads molecular data. Text GIF/MP4 exports include the glyph

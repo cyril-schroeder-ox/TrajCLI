@@ -48,6 +48,7 @@ impl<W: Write> Session<W> {
         }
         let name = match mode {
             RenderMode::Braille => "Braille",
+            RenderMode::FineDots => "FineDots",
             RenderMode::Octant => "Octant",
             RenderMode::Ascii => "ASCII",
             RenderMode::Blocks => "Blocks",

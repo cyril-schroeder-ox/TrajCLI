@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from terminal_font import install_terminal_font
+from terminal_font import FONT_FILES, install_terminal_fonts
 
 
 def copy_atomic(source, destination, executable=False):
@@ -63,9 +63,8 @@ def setup_terminal(
         from terminal_font import user_font_directory
 
         directory = user_font_directory(home, environ)
-        font = install_terminal_font(
-            source / "assets/fonts/ProteinViewGeometry-Regular.ttf", directory
-        )
+        fonts = install_terminal_fonts(source, directory)
+        font = fonts[0]
         cache = which("fc-cache")
         if cache:
             result = run([cache, "-f", str(directory)], capture_output=True, text=True)
@@ -77,7 +76,7 @@ def setup_terminal(
             print(
                 "fc-cache is unavailable; restart your terminal after selecting the font."
             )
-        print(f"Installed font: {font}")
+        print("Installed fonts: " + ", ".join(str(p) for p in fonts))
         from gnome_console import install as install_console
 
         try:
@@ -95,7 +94,7 @@ def setup_terminal(
                 raise
             print("GNOME Console automatic setup unavailable: " + str(error))
             print(
-                "Select ProteinView Geometry in your terminal's font settings instead."
+                "Select ProteinView Geometry Fine Dots in your terminal's font settings instead."
             )
     print("Continue using pv normally inside your existing HPC SSH session.")
 
@@ -313,10 +312,8 @@ def main(argv=None):
             install / "bin" / module,
             module == "pv-font-companion",
         )
-    copy_atomic(
-        source / "assets/fonts/ProteinViewGeometry-Regular.ttf",
-        install / "assets/fonts/ProteinViewGeometry-Regular.ttf",
-    )
+    for filename in FONT_FILES:
+        copy_atomic(source / "assets/fonts" / filename, install / "assets/fonts" / filename)
     if args.with_terminal_font:
         setup_terminal(source, terminal_app=args.terminal_app)
         # The companion handles both local and remote viewers. Retire the older

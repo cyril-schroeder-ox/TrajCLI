@@ -45,8 +45,10 @@ impl VizMode {
 pub enum RenderMode {
     /// Colored ASCII density characters, no Braille glyphs.
     Ascii,
-    /// Braille dots - highest text-mode spatial resolution, monochrome per cell
+    /// Standard Unicode Braille dots: 2x4 positions per terminal cell.
     Braille,
+    /// A 3x5 dotted grid; requires the ProteinView Geometry Fine Dots font.
+    FineDots,
     /// Solid 2x4 octants; requires a font supporting Unicode 16 octants.
     Octant,
     /// Solid Unicode quadrants, without Braille's gaps between dot rows.
@@ -63,6 +65,7 @@ impl RenderMode {
         match self {
             Self::Ascii => "ASCII",
             Self::Braille => "Braille",
+            Self::FineDots => "FineDots",
             Self::Octant => "Octant",
             Self::Blocks => "Blocks",
             Self::HalfBlock => "HD",
@@ -228,7 +231,7 @@ impl App {
                 let px_h = vp_rows * 4.0;
                 0.9 * px_w.min(px_h) / (2.0 * radius)
             }
-            RenderMode::Braille | RenderMode::Octant => {
+            RenderMode::Braille | RenderMode::FineDots | RenderMode::Octant => {
                 let px_w = vp_cols * 2.0;
                 let px_h = vp_rows * 4.0;
                 0.9 * px_w.min(px_h) / (2.0 * radius)
@@ -817,7 +820,9 @@ impl App {
             RenderMode::Ascii | RenderMode::Blocks | RenderMode::HalfBlock => {
                 (vp_cols * 2.0, vp_rows * 4.0)
             }
-            RenderMode::Braille | RenderMode::Octant => (vp_cols * 2.0, vp_rows * 4.0),
+            RenderMode::Braille | RenderMode::FineDots | RenderMode::Octant => {
+                (vp_cols * 2.0, vp_rows * 4.0)
+            }
         };
         self.camera.zoom = 0.9 * px_w.min(px_h) / (2.0 * radius);
     }
@@ -837,7 +842,8 @@ impl App {
         };
         self.render_mode = match self.render_mode {
             RenderMode::Ascii => RenderMode::Braille,
-            RenderMode::Braille => RenderMode::Blocks,
+            RenderMode::Braille => RenderMode::FineDots,
+            RenderMode::FineDots => RenderMode::Blocks,
             RenderMode::Octant => RenderMode::Blocks,
             RenderMode::Blocks => RenderMode::HalfBlock,
             RenderMode::HalfBlock => RenderMode::Ascii,

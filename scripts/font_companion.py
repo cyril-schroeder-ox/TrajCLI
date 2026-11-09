@@ -20,12 +20,12 @@ import time
 from pathlib import Path
 
 from macos_terminal import FONT_NAME, font_available, terminal, terminal_tabs
-from terminal_font import install_terminal_font
+from terminal_font import FONT_FILES, install_terminal_fonts
 
 LABEL = "org.proteinview.font-companion"
 # Terminal can surround the application title with its own profile/TTY labels.
 PRESENCE = re.compile(
-    r"ProteinView · (ASCII|Braille|Octant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
+    r"ProteinView · (ASCII|Braille|FineDots|Octant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
 )
 LEASE_SECONDS = 6.0
 
@@ -207,7 +207,7 @@ def install(source, home=None, python=None, run=subprocess.run):
     home = Path(home) if home else Path.home()
     source = Path(source)
     root, plist = locations(home)
-    font = source / "assets/fonts/ProteinViewGeometry-Regular.ttf"
+
     # Preflight all files before touching an existing installation.
     script_dir = source / "scripts" if (source / "scripts").is_dir() else source / "bin"
     names = (
@@ -221,9 +221,7 @@ def install(source, home=None, python=None, run=subprocess.run):
     for name in names:
         if not (script_dir / name).is_file():
             raise RuntimeError("Incomplete font companion package: " + name)
-    if not font.is_file():
-        raise RuntimeError("Bundled ProteinView font is missing")
-    install_terminal_font(font, home / "Library/Fonts")
+    install_terminal_fonts(source, home / "Library/Fonts")
     domain = "gui/" + str(os.getuid())
     if plist.exists():
         # Only our own service is stopped; its SIGTERM handler restores fonts.
@@ -263,8 +261,10 @@ def install(source, home=None, python=None, run=subprocess.run):
             staging.unlink(missing_ok=True)
     assets = root / "assets/fonts"
     assets.mkdir(parents=True, exist_ok=True)
-    if font.resolve() != (assets / font.name).resolve():
-        shutil.copyfile(font, assets / font.name)
+    for filename in FONT_FILES:
+        font = source / "assets/fonts" / filename
+        if font.resolve() != (assets / font.name).resolve():
+            shutil.copyfile(font, assets / font.name)
     plist.parent.mkdir(parents=True, exist_ok=True)
     config = {
         "Label": LABEL,
