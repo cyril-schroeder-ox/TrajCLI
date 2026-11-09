@@ -1,5 +1,8 @@
 # Playback performance and a larger redesign
 
+Historical implementation note. For current controls and workflows, use the
+[guide index](README.md) and [keyboard reference](KEYBOARD.md).
+
 ## Measured bottlenecks
 
 Playback cost depends on decoding, periodic reconstruction, mesh generation,

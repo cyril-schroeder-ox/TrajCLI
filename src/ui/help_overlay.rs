@@ -5,7 +5,7 @@ use ratatui::{
     layout::{Rect, Size},
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Clear, Paragraph},
+    widgets::{Clear, Paragraph, Wrap},
 };
 
 #[derive(Default)]
@@ -189,11 +189,35 @@ impl Guide {
         } else if shortcuts::plain(key) && key.code == KeyCode::Esc {
             return true;
         }
-        let positions = bindings
-            .help_groups(size.width)
-            .len()
-            .saturating_sub(usize::from(size.height.saturating_sub(3)))
-            + 1;
+        if shortcuts::plain(key)
+            && matches!(key.code, KeyCode::Left | KeyCode::Right)
+            && self.find.is_none()
+        {
+            let lines = bindings.help_groups(size.width.saturating_sub(4));
+            let sections: Vec<usize> = lines
+                .iter()
+                .enumerate()
+                .filter_map(|(i, line)| {
+                    line.spans
+                        .iter()
+                        .any(|span| span.style.add_modifier.contains(Modifier::BOLD))
+                        .then_some(i)
+                })
+                .collect();
+            let current = sections
+                .iter()
+                .rposition(|&i| i <= self.scroll)
+                .unwrap_or(0);
+            if !sections.is_empty() {
+                self.scroll = sections[crate::ui::cycle_selection(
+                    current,
+                    sections.len(),
+                    if key.code == KeyCode::Left { -1 } else { 1 },
+                )];
+            }
+            return false;
+        }
+        let positions = bindings.help_groups(size.width.saturating_sub(4)).len();
         self.scroll = navigate(self.scroll, positions, key, 10);
         false
     }
@@ -205,15 +229,19 @@ impl Guide {
         }
         frame.render_widget(Clear, whole);
         frame.render_widget(
-            Paragraph::new("ProteinView controls - grouped by task")
+            Paragraph::new("ProteinView guide - tasks, downloads and controls")
                 .style(Style::default().fg(Color::Cyan)),
             Rect::new(whole.x, whole.y, whole.width, 1),
         );
         let body = Rect::new(
-            whole.x,
+            whole.x + 2.min(whole.width),
             whole.y + 2,
-            whole.width,
+            whole.width.saturating_sub(4),
             whole.height.saturating_sub(3),
+        );
+        frame.render_widget(
+            Paragraph::new("Search any feature: Ctrl+F · alphafold / glow / backup / colours"),
+            Rect::new(whole.x, whole.y + 1, whole.width, 1),
         );
         let mut filtered = false;
         if let Some(find) = self.find.as_mut() {
@@ -235,9 +263,7 @@ impl Guide {
             );
             if filtered {
                 find.selected = find.selected.min(results.len().saturating_sub(1));
-                let top = find
-                    .selected
-                    .saturating_sub(usize::from(body.height).saturating_sub(1));
+                let top = find.selected;
                 let lines: Vec<Line> = results
                     .iter()
                     .enumerate()
@@ -272,15 +298,13 @@ impl Guide {
                         body,
                     );
                 } else {
-                    frame.render_widget(Paragraph::new(lines), body);
+                    frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
                 }
             }
         }
         if !filtered {
-            let lines = bindings.help_groups(whole.width);
-            self.scroll = self
-                .scroll
-                .min(lines.len().saturating_sub(usize::from(body.height)));
+            let lines = bindings.help_groups(body.width);
+            self.scroll = self.scroll.min(lines.len().saturating_sub(1));
             frame.render_widget(
                 Paragraph::new(lines).scroll((self.scroll.min(u16::MAX as usize) as u16, 0)),
                 body,
@@ -291,7 +315,7 @@ impl Guide {
                 .into()
         } else {
             format!(
-                "Ctrl+F: find | Up/Down, PgUp/PgDn: scroll | Esc: close | {}: quit",
+                "Ctrl+F: find | Left/Right: section | Up/Down/PgUp/PgDn: scroll | Esc: close | {}: quit",
                 bindings.label("quit")
             )
         };
@@ -369,11 +393,37 @@ mod tests {
         assert!(hits(&swiss, "zoom in")[0].text.starts_with("e:"));
         assert!(hits(&swiss, "mesh qlty")[0].text.contains("Ctrl+Q"));
         assert!(
-            hits(&swiss, "appearance layers")[0]
-                .text
-                .contains("Representation layers")
+            hits(&swiss, "appearance layers")
+                .iter()
+                .any(|hit| hit.text.contains("Representation layers"))
         );
         assert!(hits(&swiss, "zzzzzzzzzzzzzz").is_empty());
+    }
+
+    #[test]
+    fn public_downloads_are_findable_and_sections_wrap() {
+        let bindings = bindings(Default::default(), &[]);
+        assert!(
+            hits(&bindings, "alphafold")
+                .iter()
+                .any(|h| h.text.contains("pv --fetch P69905 --local"))
+        );
+        assert!(
+            hits(&bindings, "rcsb")
+                .iter()
+                .any(|h| h.text.contains("pv --fetch 1UBQ --local"))
+        );
+        let mut guide = Guide::default();
+        let size = Size::new(80, 24);
+        guide.handle(key(KeyCode::Right), &bindings, size);
+        let lines = bindings.help_groups(76);
+        assert!(lines[guide.scroll].to_string().contains("AlphaFold"));
+        guide.handle(key(KeyCode::Left), &bindings, size);
+        assert_eq!(guide.scroll, 0);
+        guide.handle(key(KeyCode::Left), &bindings, size);
+        assert!(guide.scroll > 0);
+        guide.handle(key(KeyCode::Right), &bindings, size);
+        assert_eq!(guide.scroll, 0);
     }
 
     #[test]

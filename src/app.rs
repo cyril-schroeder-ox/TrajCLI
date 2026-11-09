@@ -422,6 +422,7 @@ impl App {
     }
 
     pub fn set_colormap(&mut self, map: Option<crate::colours::Map>) {
+        self.interface_requested = false;
         if map.is_some()
             && !matches!(
                 self.color_scheme.scheme_type,

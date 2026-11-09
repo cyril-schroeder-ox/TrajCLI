@@ -20,7 +20,12 @@ state lives in modules so loading, rendering and menu code have distinct owners:
 - `model/interface.rs`: contact, pocket and interaction classification using
   that same metric. `App` owns one frozen frame's asynchronous analysis; changing
   coordinates drops its receiver so stale results cannot recolour a new frame.
-- `appearance.rs`: viewer-owned colour overrides and hex-editor state.
+- `appearance.rs`, `colour_picker.rs` and `colours.rs`: viewer-owned overrides,
+  the shared RGB/HSV/named picker and validated static Matplotlib tables.
+- `guide_content.rs` and `ui/help_overlay.rs`: one task catalogue for the guide
+  and fuzzy search; current key bindings are supplied by `keybindings.rs`.
+- `materials.rs` and `render/glow.rs`: validated per-material glow; visible
+  emission masks feed bounded separable bloom without changing geometric depth.
 - `recording.rs`: bounded capture queue, background GIF encoding, file naming
   and optional FFmpeg conversion. Recording reuses rendered cells/pixels.
 - `screenshot.rs`: immutable current-scene capture, independent high-resolution

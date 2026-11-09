@@ -135,6 +135,8 @@ impl Sphere {
         if left > right || top > bottom {
             return;
         }
+        let previous_glow = fb.drawing_glow;
+        fb.drawing_glow = (self.material.glow * 255.).round() as u8;
         let shader = self.material.shader();
         let closest = if self.projection == Projection::Orthographic {
             self.center[2] - self.radius
@@ -166,6 +168,7 @@ impl Sphere {
                 );
             }
         }
+        fb.drawing_glow = previous_glow;
     }
 }
 

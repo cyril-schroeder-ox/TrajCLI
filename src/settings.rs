@@ -23,7 +23,7 @@ pub fn render(
     let silhouette = options.silhouette;
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(32);
+    let height = whole.height.min(35);
     if width < 20 || height < 6 {
         return;
     }
@@ -87,6 +87,7 @@ pub fn render(
             if selected == 5 { ">" } else { " " },
             silhouette.depth_jump
         )),
+        Line::raw(""),
         Line::raw(format!(
             "{} Flat colours: [{}] (Space: toggle)",
             if selected == 6 { ">" } else { " " },
@@ -113,9 +114,13 @@ pub fn render(
         Line::raw(""),
         Line::raw("English: chains [ / ], zoom + / -; Swiss: chains j / k, zoom y / x"),
         Line::raw(notice),
+        Line::raw(""),
         Line::raw("Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
     ];
-    let line: usize = [3, 7, 9, 12, 13, 14, 15, 18, 19, 20][selected.min(9)];
+    let line = lines
+        .iter()
+        .position(|line| line.to_string().starts_with("> "))
+        .unwrap_or(0);
     let scroll = line.saturating_sub(usize::from(inner.height).saturating_sub(2));
     frame.render_widget(
         Paragraph::new(lines)

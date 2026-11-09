@@ -7,6 +7,7 @@ mod colours;
 mod completion;
 mod event;
 mod exports;
+mod guide_content;
 mod keybindings;
 mod layer_menu;
 mod layers;

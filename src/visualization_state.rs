@@ -1217,7 +1217,7 @@ impl Manager {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let rows = usize::from(inner.height.saturating_sub(10));
+        let rows = usize::from(inner.height.saturating_sub(14));
         let start = self.selected.saturating_sub(rows);
         let mut lines = vec![
             Line::raw("Camera, frame, representations, colours, groups and materials"),
@@ -1262,6 +1262,7 @@ impl Manager {
                 format!("Name / path: {text}_"),
                 Style::default().fg(Color::Cyan),
             ));
+            lines.push(Line::raw(""));
         }
         lines.extend([
             Line::raw(format!(
@@ -1272,10 +1273,11 @@ impl Manager {
                     "absolute"
                 }
             )),
+            Line::raw(""),
             Line::raw("Ctrl+O: load view   a: apply settings to current files/frame"),
-            Line::raw(
-                "Ctrl+N: new   Ctrl+S: save over selected   Ctrl+D: duplicate   Shift+O: reopen files   Esc: close",
-            ),
+            Line::raw("Shift+O: reopen files"),
+            Line::raw(""),
+            Line::raw("Ctrl+N: new   Ctrl+S: save over selected   Ctrl+D: duplicate   Esc: close"),
             Line::raw(""),
             Line::raw(self.message.clone()),
         ]);

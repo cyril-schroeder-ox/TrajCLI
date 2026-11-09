@@ -1,39 +1,9 @@
 # Public structures and seamless rotation
 
-Public structure downloads work in the normal build using Python's standard
-library and HTTPS certificate verification. No optional Rust HTTP runtime is
-needed.
+These topics now have separate task guides:
 
-```sh
-pv --fetch 1UBQ --local
-pv --fetch P69905 --local
-pv --fetch AF-P69905-F1 --color plddt --local
-```
-
-Four-character IDs use RCSB PDB. UniProt accessions use AlphaFold DB's API to
-resolve its current model URL; model-version numbers are not hardcoded.
-If several fragments exist, specify the exact AF entry. AlphaFold downloads
-start with pLDDT colours; RCSB downloads start with chain colours. An explicit
-`--color` overrides this choice. pLDDT is prediction confidence, not an
-experimental temperature factor or proof of accuracy.
-
-Downloads are bounded to 64 MiB and retained as content-addressed mmCIF files
-in `$XDG_CACHE_HOME/proteinview/structures` (normally
-`~/.cache/proteinview/structures`). Saved visualizations refer to that persistent
-snapshot. Deleting the cache breaks those references. Network errors leave
-previously downloaded models intact. Launcher `--plan` does not download;
-its atom count for an unfetched model is explicitly labelled as an estimate.
-
-In **V recording**, choose **Capture: One full turn**, then an axis, frame
-count and frame rate. Select **Terminal view** for the current dot/block style
-or **Smooth render** for pixels. Enter renders the turn and opens the ordinary
-GIF/MP4 naming window. Esc cancels. The live camera and trajectory are unchanged.
-
-The exporter freezes the current scene, builds its meshes once and streams
-frames through the existing GIF encoder. Angles are `2π i/N`, `i=0..N−1`, so
-there is no duplicated end frame or pause at the seam. Timing is independent
-of render throughput; GIF loops indefinitely. GIF needs no external encoder;
-MP4 uses the existing optional FFmpeg integration.
+- [Download from AlphaFold DB / RCSB PDB](DOWNLOADS.md)
+- [Make a seamless rotation GIF / MP4](ROTATIONS.md)
 
 # What ascii-fold contributed
 

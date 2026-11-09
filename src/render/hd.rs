@@ -132,6 +132,13 @@ pub fn render_hd_framebuffer_into<'a>(
     let px_h = height as usize;
     fb.resize_and_clear(px_w, px_h);
     fb.dither = options.dither;
+    let glow_enabled = (0..4).any(|i| options.materials.get(i).glow > 0.)
+        || mesh
+            .iter()
+            .any(|t| t.material.as_ref().is_some_and(|m| m.glow > 0.));
+    fb.enable_glow(glow_enabled);
+    fb.drawing_glow = (options.materials.protein.glow * 255.).round() as u8;
+
     if px_w == 0 || px_h == 0 {
         return;
     }
@@ -178,6 +185,7 @@ pub fn render_hd_framebuffer_into<'a>(
         flat_colours: options.flat_colours,
     };
     render_cartoon_tiled(fb, mesh, &cache, &ctx);
+    fb.drawing_glow = 0;
 
     if show_ligands && options.base_visible {
         render_ligands_fb(
@@ -256,6 +264,8 @@ pub fn render_hd_framebuffer_into<'a>(
         fb.apply_depth_tint([40, 50, 70], 0.35);
     }
 
+    fb.drawing_glow = 0;
+    super::glow::apply(fb);
     super::silhouette::apply(fb, options.silhouette);
 
     // Render interaction lines AFTER depth tint so their color coding stays vivid.
@@ -284,6 +294,7 @@ struct ProjectedTriangle {
     verts: [[f64; 3]; 3],
     /// Pre-computed flat-shaded color (Lambert applied).
     shaded: [u8; 3],
+    glow: u8,
     opacity: f64,
     shaded_vertices: Option<[[u8; 3]; 3]>,
     /// Screen-space bounding box (clamped to framebuffer).
@@ -421,6 +432,7 @@ fn render_cartoon_tiled(
             shaded,
             shaded_vertices,
             opacity: material.opacity,
+            glow: (material.glow * 255.).round() as u8,
             min_x,
             max_x,
             min_y,
@@ -502,12 +514,16 @@ fn render_cartoon_tiled(
         let target = &mut tile.framebuffer;
         target.resize_and_clear(tw, th);
         target.dither = ctx.dither;
+        target.enable_glow(!fb.glow.is_empty());
         if ctx.transparent || !ctx.include_base {
             for ly in 0..th {
                 let local = ly * tw;
                 let global = (ty + ly) * px_w + tx;
                 target.color[local..local + tw].copy_from_slice(&fb.color[global..global + tw]);
                 target.depth[local..local + tw].copy_from_slice(&fb.depth[global..global + tw]);
+                if !fb.glow.is_empty() {
+                    target.glow[local..local + tw].copy_from_slice(&fb.glow[global..global + tw]);
+                }
             }
         }
         if ctx.transparent && !ctx.dither {
@@ -537,6 +553,9 @@ fn render_cartoon_tiled(
         for ly in 0..tile.h {
             let ti = ly * tile.w;
             let fi = (tile.y + ly) * px_w + tile.x;
+            if !fb.glow.is_empty() {
+                fb.glow[fi..fi + tile.w].copy_from_slice(&tile.framebuffer.glow[ti..ti + tile.w]);
+            }
             if fb.accumulating {
                 let global = fb.transparency.as_mut().unwrap();
                 let local = tile.framebuffer.transparency.as_ref().unwrap();
@@ -634,6 +653,7 @@ fn rasterize_into_tile(tile: &mut Framebuffer, tx: usize, ty: usize, tri: &Proje
                             .clamp(0.0, 255.0) as u8
                         })
                     });
+                    tile.drawing_glow = tri.glow;
                     tile.blend_pixel(lx, ly, z, shaded, tri.opacity);
                 }
             }
@@ -829,6 +849,7 @@ fn render_ligands_fb(
                 if transparent {
                     continue;
                 }
+                fb.drawing_glow = (options.materials.ligands.glow * 255.).round() as u8;
                 // Draw bonds between nearby atoms
                 for i in 0..projected.len() {
                     for j in (i + 1)..projected.len() {

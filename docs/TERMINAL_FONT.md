@@ -24,7 +24,9 @@ helper. The new helper uses this font throughout the viewer: all 618 original
 glyphs, including text and ordinary Braille, are preserved exactly. Only the new
 renderer uses the additional dotted alphabet. The original font remains installed.
 
-For a larger display in macOS Terminal, use
+For maximum dot density in macOS Terminal, use
+`python3 scripts/pv-font-companion --install --font-size 10`. For a larger
+display, use
 `python3 scripts/pv-font-companion --install --font-size 12`. The helper selects
 the fitted **ProteinView Geometry Fine Dots 12** face: an 8 × 16 point cell with
 even dot spacing. The existing face remains available for 10 pt. The original

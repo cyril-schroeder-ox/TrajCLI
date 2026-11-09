@@ -244,6 +244,10 @@ impl Menu {
                         crate::ui::cycle_selection(self.selected, self.targets.len() + 2, 1)
                 }
                 KeyCode::Left | KeyCode::Right if self.selected == self.targets.len() => {
+                    app.interface_requested = false;
+                    if app.show_interface {
+                        app.toggle_interface();
+                    }
                     let count = if app.has_plddt { 6 } else { 5 };
                     for _ in 0..if key.code == KeyCode::Left {
                         count - 1
@@ -443,6 +447,24 @@ mod tests {
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent::new(code, KeyModifiers::NONE)
     }
+    #[test]
+    fn colour_choices_exit_interface_instead_of_changing_an_invisible_saved_choice() {
+        let mut app = app();
+        app.show_interface = true;
+        app.color_scheme.scheme_type = crate::render::color::ColorSchemeType::Interface;
+        app.saved_color_scheme_type = crate::render::color::ColorSchemeType::Chain;
+        app.interface_requested = true;
+        let mut menu = Menu::new(&app);
+        menu.selected = menu.targets.len();
+        menu.handle(key(KeyCode::Right), &mut app);
+        assert!(!app.show_interface);
+        assert!(!app.interface_requested);
+        assert_eq!(
+            app.color_scheme.scheme_type,
+            crate::render::color::ColorSchemeType::BFactor
+        );
+    }
+
     #[test]
     fn mapped_schemes_preserve_tables_and_entity_overrides() {
         let mut app = app();

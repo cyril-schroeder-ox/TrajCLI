@@ -347,10 +347,17 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
+        let expanded = inner.height >= 34;
         let parts = Layout::vertical([
             Constraint::Length(4),
             Constraint::Min(1),
-            Constraint::Length(if self.edit.is_some() { 22 } else { 13 }),
+            Constraint::Length(if self.edit.is_some() {
+                if expanded { 25 } else { 15 }
+            } else if expanded {
+                15
+            } else {
+                6
+            }),
         ])
         .split(inner);
         let name_width = self.name_width(usize::from(inner.width));
@@ -465,6 +472,7 @@ impl Menu {
                     Color::White
                 }),
             ));
+            footer.push(Line::raw(""));
             footer.push(Line::styled(
                 format!(
                     "Recompute each frame: [{}]",
@@ -493,6 +501,7 @@ impl Menu {
             footer.push(Line::raw(
                 "Tab: complete expression   Ctrl+U: clear text   Ctrl+R: reset choice",
             ));
+            footer.push(Line::raw(""));
             footer.push(Line::raw(crate::completion::hint(
                 &edit.expression,
                 &self.completion_values,
@@ -504,17 +513,24 @@ impl Menu {
                 "u: toggle Recompute for the selected custom group (default: off)",
             ));
         }
-        footer.push(Line::raw(""));
-        for line in crate::completion::REFERENCE {
-            footer.push(Line::raw(*line));
+        if expanded {
+            footer.push(Line::raw(""));
+            for (i, line) in crate::completion::REFERENCE.iter().enumerate() {
+                if i == 3 {
+                    footer.push(Line::raw(""));
+                }
+                footer.push(Line::raw(*line));
+            }
+            footer.push(Line::raw(""));
+            footer.push(Line::raw(
+                "Example: resname ZN2 or (water and within 5 of (protein))",
+            ));
+            footer.push(Line::raw(
+                "Distances: Å by default; 'within 0.5 nm of (protein)' also works",
+            ));
+        } else {
+            footer.push(Line::raw("Ctrl+G: guide / selection syntax and examples"));
         }
-        footer.push(Line::raw(""));
-        footer.push(Line::raw(
-            "Example: resname ZN2 or (water and within 5 of (protein))",
-        ));
-        footer.push(Line::raw(
-            "Distances: Å by default; 'within 0.5 nm of (protein)' also works",
-        ));
         if self.loading {
             footer.push(Line::styled(
                 if self.progress.is_empty() {

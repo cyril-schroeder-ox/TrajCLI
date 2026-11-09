@@ -15,7 +15,8 @@ Press **M** to open Rendering. Changes preview live; colours remain in **E**.
 | Ctrl+R | Reset the focused field |
 | Esc | Close |
 
-The presets are Matte, Translucent matte, Soft matte, Satin, Glossy and Unlit.
+The presets are Matte, Translucent matte, Soft matte, Satin, Glossy, Neon and Unlit.
+Neon combines a bright core with a soft coloured halo; [glow controls](GLOW.md).
 Ions default to **Matte**, without a shiny highlight. Copies never modify the
 built-in presets. Materials control shading independently of entity colours.
 
@@ -26,6 +27,7 @@ built-in presets. Materials control shading independently of entity colours.
 | Highlight strength | Specular highlight, 0–1; zero disables shine |
 | Shininess | Highlight concentration, 1–256 |
 | Opacity | 0 transparent, 1 opaque |
+| Glow strength | Soft coloured halo, 0–1; 0 disables it |
 | Helix width multiplier | Cartoon helices, 0.1–3 |
 | Sheet width multiplier | Cartoon sheets and arrows, 0.1–3 |
 | Surface grid spacing | Requested Gaussian grid spacing, 0.75–4 Å |
@@ -79,7 +81,7 @@ pv structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
 
 ![The surface in Braille with spatial dithering](../assets/showcase/surface.png)
 
-Press **v** to cycle cartoon, wireframe, surface and backbone. Surface mode adds
+Press **v** to cycle NewCartoon, wireframe, surface, backbone, Tube and Cartoon. Surface mode adds
 a translucent molecular envelope around the cartoon. For independent per-group
 styles, use [L: representation layers](LAYERS.md). It uses Gaussian atom
 densities and an isosurface, inspired by

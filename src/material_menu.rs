@@ -32,6 +32,7 @@ impl Parameter {
                 "Highlight strength",
                 "Shininess",
                 "Opacity",
+                "Glow strength",
             ][i],
             Self::Helix => "Helix width multiplier",
             Self::Sheet => "Sheet width multiplier",
@@ -92,7 +93,7 @@ impl Parameter {
     }
 }
 fn parameters(target: usize) -> Vec<Parameter> {
-    let mut items = (0..5).map(Parameter::Material).collect::<Vec<_>>();
+    let mut items = (0..6).map(Parameter::Material).collect::<Vec<_>>();
     if target == 0 {
         items.extend([Parameter::Helix, Parameter::Sheet, Parameter::TubeRadius]);
     }
@@ -350,7 +351,7 @@ impl Menu {
     ) {
         let whole = frame.area();
         let width = whole.width.min(84);
-        let height = whole.height.min(29);
+        let height = whole.height.min(35);
         if width < 25 || height < 12 {
             return;
         }
@@ -381,7 +382,10 @@ impl Menu {
                 .map(|p| format!("{}: {:.2}", p.label(), p.value(library, self.target))),
         );
         for (row, label) in rows.into_iter().enumerate() {
-            if row == 6 {
+            if matches!(row, 1 | 5 | 6) {
+                lines.push(Line::raw(""));
+            }
+            if row == 7 {
                 lines.push(Line::raw(""));
                 lines.push(Line::raw(
                     "Geometry (target settings, separate from material presets)",
@@ -402,13 +406,16 @@ impl Menu {
                 "Mesh quality: {} (Ctrl+Q; independent of pixels)",
                 quality.label()
             )),
+            Line::raw(""),
             Line::raw("Up/Down: field   Left/Right: change   Enter: type exact value"),
             Line::raw("Ctrl+N: new   Ctrl+D: duplicate   c/v: copy/paste"),
             Line::raw("Ctrl+S: save   Ctrl+R: reset   Esc: close"),
+            Line::raw(""),
             Line::raw("Opacity: 0 transparent, 1 opaque. Higher shininess = smaller highlight."),
             Line::raw("Colours: E. Pixel alpha / text dithering. All exports use these settings."),
         ]);
         if let Some(edit) = &self.edit {
+            lines.push(Line::raw(""));
             lines.push(Line::styled(
                 match edit {
                     Edit::Value(s) => format!("Value: {s}_"),
@@ -419,7 +426,21 @@ impl Menu {
         }
         lines.push(Line::raw(self.message.clone()));
         frame.render_widget(
-            Paragraph::new(lines)
+            Paragraph::new(lines.clone())
+                .scroll((
+                    if self.edit.is_some() {
+                        lines
+                            .len()
+                            .saturating_sub(height.saturating_sub(2) as usize)
+                    } else {
+                        lines
+                            .iter()
+                            .position(|l| l.to_string().starts_with("> "))
+                            .unwrap_or(0)
+                            .saturating_sub(height.saturating_sub(5) as usize)
+                    } as u16,
+                    0,
+                ))
                 .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))
                 .block(
                     Block::default()

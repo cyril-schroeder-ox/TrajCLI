@@ -651,7 +651,7 @@ impl Recorder {
         if matches!(self.state, State::Setup) {
             let whole = frame.area();
             let width = whole.width.min(82);
-            let height = whole.height.min(21);
+            let height = whole.height.min(25);
             if width < 20 || height < 8 {
                 return;
             }
@@ -686,11 +686,17 @@ impl Recorder {
             let fields = labels
                 .iter()
                 .enumerate()
-                .map(|(i, s)| format!("{} {s}", if self.setup_row == i { ">" } else { " " }))
+                .map(|(i, s)| {
+                    format!(
+                        "{}{} {s}",
+                        if i == 2 || i == 3 { "\n" } else { "" },
+                        if self.setup_row == i { ">" } else { " " }
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join("\n");
             let lines = format!(
-                "Terminal view: current dots, blocks, ASCII or graphics\nSmooth render: shaded molecular rendering\n\n{fields}\n\nUp/Down: field   Left/Right: change\nEnter: start   Ctrl+R: reset field   Esc: cancel\nFull turn freezes this frame and returns to its starting view.\n{}",
+                "Terminal view: current dots, blocks, ASCII or graphics\nSmooth render: shaded molecular rendering\n\n{fields}\n\nUp/Down: field   Left/Right: change\nEnter: start   Ctrl+R: reset field   Esc: cancel\n\nFull turn freezes this frame and returns to its starting view.\n{}",
                 self.notice
             );
             frame.render_widget(
@@ -708,7 +714,7 @@ impl Recorder {
         if let State::Turning { progress, .. } = &self.state {
             let whole = frame.area();
             let width = whole.width.min(70);
-            let height = whole.height.min(6);
+            let height = whole.height.min(7);
             let area = Rect::new(
                 whole.x + (whole.width - width) / 2,
                 whole.y + (whole.height - height) / 2,
@@ -716,7 +722,7 @@ impl Recorder {
                 height,
             );
             frame.render_widget(Clear, area);
-            frame.render_widget(Paragraph::new(format!("Rendering full turn: {}/{} frames\nScene and camera are frozen for this export.\nEsc: cancel",progress.load(Ordering::Relaxed),self.turn.frames))
+            frame.render_widget(Paragraph::new(format!("Rendering full turn: {}/{} frames\nScene and camera are frozen for this export.\n\nEsc: cancel",progress.load(Ordering::Relaxed),self.turn.frames))
                 .style(Style::default().fg(Color::White).bg(Color::Rgb(20,24,32)))
                 .block(Block::default().borders(Borders::ALL).title(" Seamless rotation ")),area);
             return;
@@ -731,7 +737,7 @@ impl Recorder {
             let error = confirm.as_ref().map(|c| c.text()).unwrap_or(error);
             let whole = frame.area();
             let width = 100.min(whole.width);
-            let height = 9.min(whole.height);
+            let height = 11.min(whole.height);
             if width < 15 || height < 5 {
                 return;
             }
@@ -743,7 +749,7 @@ impl Recorder {
             );
             frame.render_widget(Clear, area);
             let lines = format!(
-                "Save recording on this machine\nAppearance: {}\nPath (.gif or .mp4): {text}_\n\nEnter: save   Esc: discard\n{error}",
+                "Save recording on this machine\nAppearance: {}\n\nPath (.gif or .mp4): {text}_\n\nEnter: save   Esc: discard\n{error}",
                 self.style.label()
             );
             frame.render_widget(

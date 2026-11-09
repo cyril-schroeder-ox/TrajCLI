@@ -45,9 +45,9 @@ impl Widget for FineDots<'_> {
                     for dx in 0..3 {
                         if px + dx < fb.width && py + dy < fb.height {
                             let i = (py + dy) * fb.width + px + dx;
-                            nearest = nearest.min(fb.depth[i]);
+                            nearest = nearest.min(fb.sample_depth(i));
                             if !fb.is_outline(i) {
-                                nearest_body = nearest_body.min(fb.depth[i]);
+                                nearest_body = nearest_body.min(fb.sample_depth(i));
                             }
                         }
                     }
@@ -70,9 +70,10 @@ impl Widget for FineDots<'_> {
                         for sy in start..end {
                             if px + dx < fb.width && py + sy < fb.height {
                                 let i = (py + sy) * fb.width + px + dx;
-                                if fb.depth[i].is_finite()
+                                if fb.sample_depth(i).is_finite()
                                     && (!body || !fb.is_outline(i))
-                                    && sample.is_none_or(|j| fb.depth[i] < fb.depth[j])
+                                    && sample
+                                        .is_none_or(|j| fb.sample_depth(i) < fb.sample_depth(j))
                                 {
                                     sample = Some(i);
                                 }
@@ -83,7 +84,7 @@ impl Widget for FineDots<'_> {
                             // pixel. A cell-wide depth cutoff must affect only
                             // colour, or slopes lose entire rows of visible dots.
                             mask |= 1 << (dy * 3 + dx);
-                            if fb.depth[i] <= far {
+                            if fb.sample_depth(i) <= far {
                                 for (c, total) in sum.iter_mut().enumerate() {
                                     *total += u32::from(fb.color[i][c]);
                                 }

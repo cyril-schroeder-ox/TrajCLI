@@ -461,7 +461,7 @@ impl Menu {
         }
         let whole = frame.area();
         let width = whole.width.min(108);
-        let height = whole.height.saturating_sub(2).min(36);
+        let height = whole.height.saturating_sub(2).min(39);
         if width < 35 || height < 18 {
             return;
         }
@@ -502,7 +502,7 @@ impl Menu {
                 format!("Bond width multiplier: {}", edit.bond),
             ];
             for (i, field) in fields.into_iter().enumerate() {
-                if i == 2 || i == 6 {
+                if matches!(i, 2 | 3 | 5 | 6) {
                     lines.push(Line::raw(""));
                 }
                 let mut spans = vec![Span::raw(format!(
@@ -615,7 +615,16 @@ impl Menu {
             Style::default().fg(Color::Yellow),
         ));
         frame.render_widget(
-            Paragraph::new(lines)
+            Paragraph::new(lines.clone())
+                .scroll((
+                    lines
+                        .iter()
+                        .position(|line| line.to_string().starts_with("> "))
+                        .unwrap_or(0)
+                        .saturating_sub(height.saturating_sub(6) as usize)
+                        as u16,
+                    0,
+                ))
                 .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))
                 .block(
                     Block::default()

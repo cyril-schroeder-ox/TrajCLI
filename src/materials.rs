@@ -14,6 +14,8 @@ pub struct Material {
     pub specular: f64,
     pub shininess: f64,
     pub opacity: f64,
+    #[serde(default)]
+    pub glow: f64,
 }
 impl Material {
     pub const MATTE: Self = Self {
@@ -22,6 +24,7 @@ impl Material {
         specular: 0.0,
         shininess: 32.0,
         opacity: 1.0,
+        glow: 0.0,
     };
     pub fn unlit(self) -> Self {
         Self {
@@ -33,22 +36,29 @@ impl Material {
     }
     pub fn validate(&self) -> Result<()> {
         ensure!(
-            [self.ambient, self.diffuse, self.specular, self.opacity]
-                .iter()
-                .all(|x| x.is_finite() && (0.0..=1.0).contains(x))
+            [
+                self.ambient,
+                self.diffuse,
+                self.specular,
+                self.opacity,
+                self.glow
+            ]
+            .iter()
+            .all(|x| x.is_finite() && (0.0..=1.0).contains(x))
                 && self.shininess.is_finite()
                 && (1.0..=256.0).contains(&self.shininess),
             "Material strengths must be 0..1; shininess must be 1..256"
         );
         Ok(())
     }
-    pub fn values(&self) -> [f64; 5] {
+    pub fn values(&self) -> [f64; 6] {
         [
             self.ambient,
             self.diffuse,
             self.specular,
             self.shininess,
             self.opacity,
+            self.glow,
         ]
     }
     pub fn set(&mut self, index: usize, value: f64) -> Result<()> {
@@ -59,6 +69,7 @@ impl Material {
             2 => next.specular = value,
             3 => next.shininess = value,
             4 => next.opacity = value,
+            5 => next.glow = value,
             _ => unreachable!(),
         }
         next.validate()?;
@@ -106,7 +117,10 @@ impl Shader {
         } else {
             0.0
         };
-        color.map(|c| (f64::from(c) * intensity + 255.0 * specular).clamp(0.0, 255.0) as u8)
+        color.map(|c| {
+            let shaded = (f64::from(c) * intensity + 255.0 * specular).clamp(0.0, 255.0);
+            (shaded + (255.0 - shaded) * self.material.glow * 0.18).clamp(0.0, 255.0) as u8
+        })
     }
 }
 impl Default for Material {
@@ -142,11 +156,11 @@ impl Materials {
             _ => unreachable!(),
         }
     }
-    pub fn key(&self) -> [u64; 20] {
-        let mut key = [0; 20];
+    pub fn key(&self) -> [u64; 24] {
+        let mut key = [0; 24];
         for target in 0..4 {
             for (i, value) in self.get(target).values().iter().enumerate() {
-                key[target * 5 + i] = value.to_bits();
+                key[target * 6 + i] = value.to_bits();
             }
         }
         key
@@ -191,6 +205,7 @@ pub fn presets() -> Vec<(String, Material)> {
                 specular: 0.08,
                 shininess: 24.0,
                 opacity: 1.0,
+                glow: 0.0,
             },
         ),
         (
@@ -201,6 +216,16 @@ pub fn presets() -> Vec<(String, Material)> {
                 specular: 0.35,
                 shininess: 96.0,
                 opacity: 1.0,
+                glow: 0.0,
+            },
+        ),
+        (
+            "Neon".into(),
+            Material {
+                ambient: 0.65,
+                diffuse: 0.35,
+                glow: 0.7,
+                ..Material::MATTE
             },
         ),
         (
@@ -387,6 +412,24 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn glow_is_optional_validated_and_persistent() {
+        let mut material = Material::MATTE;
+        let mut old = serde_json::to_value(material).unwrap();
+        old.as_object_mut().unwrap().remove("glow");
+        assert_eq!(serde_json::from_value::<Material>(old).unwrap().glow, 0.);
+        assert!(material.set(5, 1.1).is_err());
+        assert_eq!(material.glow, 0.);
+        material.set(5, 0.7).unwrap();
+        let mut library = Library::default();
+        library.active.ions = material;
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("materials.json");
+        library.save(&path).unwrap();
+        assert_eq!(Library::load(&path).unwrap().active.ions.glow, 0.7);
+        assert_ne!(library.active.key(), Materials::default().key());
+    }
+
     #[test]
     fn size_settings_persist_and_old_libraries_keep_existing_sizes() {
         let mut library = Library {

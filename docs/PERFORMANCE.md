@@ -1,4 +1,4 @@
-# General viewer performance update
+# Performance and memory
 
 The changes apply to arbitrary compatible simulations and selections. There are
 no campaign, atom-range, chain-name or two-protein shortcuts in the algorithms.
@@ -69,3 +69,11 @@ trajectory decoding, and terminal transport.
 
 Reproduce with the two benchmark commands in the repository's `TRAJECTORY.md`.
 Scalar benchmark output is saved in [general-core-performance.json](benchmarks-local.json).
+
+## Optional glow
+
+[Neon glow](GLOW.md) adds one emission byte per framebuffer pixel when enabled.
+Its blur grid is bounded to 640 samples on the longest axis; scratch is reused.
+The geometry depth buffer stays separate. Default materials have zero glow and
+allocate no glow mask or blur buffers. These are implementation bounds, not a
+claim of a measured end-to-end speedup.

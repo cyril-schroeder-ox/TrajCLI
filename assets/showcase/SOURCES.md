@@ -29,3 +29,11 @@ and add labels. The [generation script](../../scripts/build_showcase.py) and
 The layer example uses ubiquitin with an illustrative `resid 40:45` sidechain
 highlight. Its “Binding site” label demonstrates naming; it does not report an
 interface calculation. Surface and layer examples are real viewer exports.
+
+## Neon glow comparison
+
+[glow.png](glow.png) uses the unchanged bundled 1UBQ ubiquitin structure,
+NewCartoon, High mesh quality and cyan (#03EDF9) for both panels. The right
+panel uses Neon with glow 0.7. Both are actual transparent viewer renders,
+composited on a dark background and labelled by Pillow.
+[Exact settings](glow.json) · [Rebuild script](../../scripts/build_glow_showcase.py).

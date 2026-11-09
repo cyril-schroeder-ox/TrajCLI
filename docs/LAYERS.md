@@ -130,3 +130,10 @@ its expression, representation, visibility, colours and material; its independen
 ID and unique suggested name prevent overwriting the original. Edit Expression
 then Name using the usual field controls; Ctrl+U clears a field. Enter applies,
 Esc cancels. K's mesh quality also applies to these layers.
+
+## Colour picker and glow
+
+Enter on the Colour field opens the same RGB / HSV / named-colour picker as E.
+Applying returns to the size field; Enter then applies the layer. Choose Neon
+as the material preset for a soft halo on just that layer. Copies preserve the
+material, glow, colour and geometry controls. [Colours](COLOURS.md) · [Glow](GLOW.md).

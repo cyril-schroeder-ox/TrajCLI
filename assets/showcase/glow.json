@@ -1,0 +1,37 @@
+{
+  "source": "examples/1UBQ.pdb",
+  "source_id": "1UBQ",
+  "representation": "newcartoon",
+  "quality": "high",
+  "colour": "#03EDF9",
+  "background": [
+    24,
+    18,
+    38
+  ],
+  "materials": [
+    {
+      "ambient": 0.5,
+      "diffuse": 0.5,
+      "specular": 0,
+      "shininess": 32,
+      "opacity": 1,
+      "glow": 0
+    },
+    {
+      "ambient": 0.65,
+      "diffuse": 0.35,
+      "specular": 0,
+      "shininess": 32,
+      "opacity": 1,
+      "glow": 0.7
+    }
+  ],
+  "render_size": [
+    800,
+    600
+  ],
+  "pbc_box": false,
+  "generated_by": "scripts/build_glow_showcase.py",
+  "method": "Two viewer-rendered transparent PNGs composited on a dark background; no molecular pixels are drawn by Pillow"
+}

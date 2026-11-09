@@ -480,7 +480,7 @@ impl Capture {
         };
         let whole = frame.area();
         let w = 100.min(whole.width);
-        let h = 18.min(whole.height);
+        let h = 21.min(whole.height);
         if w < 20 || h < 8 {
             return;
         }
@@ -493,7 +493,7 @@ impl Capture {
         frame.render_widget(Clear, area);
         let resolution = ["1920x1080", "2560x1440", "3840x2160"][menu.preset];
         let text = format!(
-            "Current frame, camera, colours and visible species\n\n{} PNG path: {}_\n{} Resolution: {resolution}\n{} Mesh quality: {} (Ctrl+Q)\n{} Appearance: {}\n{} Transparent: {}\n\nWhite/light grey geometry becomes black for transparency.\nUp/Down: field   Left/Right: choice   Space: checkbox   Ctrl+U: clear path\nEnter: capture   Ctrl+R: reset field   Esc: close\n{}",
+            "Current frame, camera, colours and visible species\n\n{} PNG path: {}_\n\n{} Resolution: {resolution}\n{} Mesh quality: {} (Ctrl+Q)\n\n{} Appearance: {}\n{} Transparent: {}\n\nWhite/light grey geometry becomes black for transparency.\n\nUp/Down: field   Left/Right: choice   Space: checkbox   Ctrl+U: clear path\nEnter: capture   Ctrl+R: reset field   Esc: close\n{}",
             if menu.row == 0 { ">" } else { " " },
             menu.path,
             if menu.row == 1 { ">" } else { " " },

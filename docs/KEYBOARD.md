@@ -21,7 +21,8 @@ entering expressions, names, colours and paths.
 | Ctrl+Q | Mesh **Q**uality: Low → Medium → High |
 | Ctrl+U | Clear the current text field |
 | Ctrl+G | Open the **G**uide/help, retaining the current form |
-| Ctrl+F in the guide | **F**ind shortcuts and explanations |
+| Ctrl+F in the guide | **F**ind features, shell commands and shortcuts |
+| Left / Right in the guide | Previous / next task section; wraps |
 | Tab | Complete an expression in the group/layer editors |
 | Esc | Cancel an edit or close the window/help |
 | Ctrl+C | Quit from any window; wait for in-progress saves to finish |
@@ -48,7 +49,7 @@ Ctrl+R resets choices and numeric values instead. Bare q never changes quality.
 | --- | --- |
 | G | **G**roups / atom selections |
 | L | Representation **L**ayers |
-| M | **M**aterials and geometry |
+| M | **M**aterials, neon glow and geometry |
 | E | **E**dit entity/background colours |
 | S | **S**aved visualization versions |
 | H | **H**igh-resolution PNG |

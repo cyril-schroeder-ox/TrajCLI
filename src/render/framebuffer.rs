@@ -40,6 +40,10 @@ pub struct Framebuffer {
     pub(super) accumulating: bool,
     resolved: bool,
     pub(super) dither: bool,
+    pub(super) glow: Vec<u8>,
+    pub(super) drawing_glow: u8,
+    pub(super) glow_resolved: bool,
+    pub(super) glow_scratch: Option<Box<super::glow::Scratch>>,
 }
 
 /// A triangle in screen space, ready for rasterization.
@@ -74,6 +78,10 @@ impl Framebuffer {
             accumulating: false,
             resolved: false,
             dither: false,
+            glow: Vec::new(),
+            drawing_glow: 0,
+            glow_resolved: false,
+            glow_scratch: None,
         }
     }
 
@@ -84,6 +92,9 @@ impl Framebuffer {
         self.color.fill([0, 0, 0]);
         self.depth.fill(f32::INFINITY);
         self.outline.clear();
+        self.glow.fill(0);
+        self.drawing_glow = 0;
+        self.glow_resolved = false;
     }
 
     /// Reuse allocated pixel/depth storage when the viewport dimensions change.
@@ -95,6 +106,23 @@ impl Framebuffer {
         self.clear();
     }
 
+    pub(super) fn enable_glow(&mut self, enabled: bool) {
+        if enabled {
+            self.glow.resize(self.width * self.height, 0);
+        } else {
+            self.glow.clear();
+        }
+    }
+    pub fn sample_depth(&self, index: usize) -> f32 {
+        let depth = self.depth[index];
+        if depth.is_finite() {
+            depth
+        } else if self.glow_resolved && self.glow.get(index).is_some_and(|&v| v >= 3) {
+            f32::MAX / 4.0
+        } else {
+            depth
+        }
+    }
     pub fn is_outline(&self, index: usize) -> bool {
         self.outline.get(index).copied().unwrap_or(false)
     }
@@ -106,6 +134,9 @@ impl Framebuffer {
         if z < self.depth[idx] {
             self.depth[idx] = z;
             self.color[idx] = color;
+            if let Some(glow) = self.glow.get_mut(idx) {
+                *glow = self.drawing_glow;
+            }
             if self.resolved
                 && let Some(t) = self.transparency.as_mut()
             {
@@ -153,6 +184,9 @@ impl Framebuffer {
             }
             return;
         }
+        if let Some(glow) = self.glow.get_mut(index) {
+            *glow = (*glow).max((f64::from(self.drawing_glow) * opacity).round() as u8);
+        }
         let t = self
             .transparency
             .as_mut()
@@ -192,13 +226,19 @@ impl Framebuffer {
         self.accumulating = false;
         self.resolved = true;
     }
-    fn coverage(&self, index: usize) -> u8 {
-        if self.resolved {
+    pub(super) fn coverage(&self, index: usize) -> u8 {
+        let base = if self.resolved {
             self.transparency.as_ref().unwrap().coverage[index]
         } else if self.depth[index].is_finite() {
             255
         } else {
             0
+        };
+        if self.glow_resolved {
+            let halo = self.glow.get(index).copied().unwrap_or(0);
+            (u16::from(base) + u16::from(halo) * (255 - u16::from(base)) / 255).min(255) as u8
+        } else {
+            base
         }
     }
 
@@ -1000,7 +1040,8 @@ impl Widget for TextWidget<'_> {
                 let mut nearest_body = f32::INFINITY;
                 for dy in 0..rows {
                     let start = (py + dy) * fb.width + px;
-                    for (dx, &depth) in fb.depth[start..start + cols].iter().enumerate() {
+                    for dx in 0..cols {
+                        let depth = fb.sample_depth(start + dx);
                         nearest = nearest.min(depth);
                         if !fb.is_outline(start + dx) {
                             nearest_body = nearest_body.min(depth);
@@ -1021,7 +1062,7 @@ impl Widget for TextWidget<'_> {
                     for (dx, &bit) in row_bits.iter().enumerate().take(cols) {
                         let i = start + dx;
                         let rgb = fb.color[i];
-                        if fb.depth[i].is_finite() && (!body || !fb.is_outline(i)) {
+                        if fb.sample_depth(i).is_finite() && (!body || !fb.is_outline(i)) {
                             // A mixed text cell has one foreground colour:
                             // reserve background gaps for the black silhouette.
                             // Pixel occlusion is already resolved. Restrict
@@ -1029,7 +1070,7 @@ impl Widget for TextWidget<'_> {
                             // geometry: slopes otherwise acquire striped holes.
                             bits |= bit;
                             coverage += 1;
-                            if fb.depth[i] <= far {
+                            if fb.sample_depth(i) <= far {
                                 for c in 0..3 {
                                     sum[c] += u32::from(rgb[c]);
                                 }

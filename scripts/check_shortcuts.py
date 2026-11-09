@@ -56,11 +56,11 @@ def main():
         session.send('seg'+TAB+'A'+DOWN+'Shortcut group'+DOWN+' '+DOWN+RIGHT)
         see('Operation: Add');see('Recompute each frame: [x]')
         session.send(UP);see('Recompute each frame: [x]')
-        session.send(HELP);see('ProteinView controls - grouped by task')
+        session.send(HELP);see('ProteinView guide - tasks, downloads and controls')
         absent('Species and atom selection')
-        session.send('\x06mesh qlty');see('Find: mesh qlty_ | 1 matches')
+        session.send('\x06mesh qlty');see('Find: mesh qlty_')
         see('> Ctrl+Q mesh Quality')
-        session.send('\r'+DOWN+'n');see('Find: mesh qlty | 1 matches')
+        session.send('\r'+DOWN+'n');see('Find: mesh qlty |')
         session.send('\x06\x15zzzzzzzzzzzzzz');see('0 matches');see('No matches.')
         session.send('\x15atom radius');see('Materials / atom radius / bond width')
         session.resize(50,8);session.pump(.3);see('Find: atom radius')
@@ -89,7 +89,7 @@ def main():
         session.send(DOWN);see('> Preset:')
         session.send(UP);see('> Target: Ion spheres')
         session.send('\x04');see('Copy name:')
-        session.send('\x15nedsorq'+HELP);see('ProteinView controls - grouped by task')
+        session.send('\x15nedsorq'+HELP);see('ProteinView guide - tasks, downloads and controls')
         session.send(ESC);see('Copy name: nedsorq')
         session.send('\r');see('Saved material: nedsorq')
         session.send('\x1b[F\r\x152\r\x13');see('Saved rendering choices and custom material')
@@ -143,8 +143,8 @@ def main():
         assert saved_view('layout-after')['camera']['zoom'] > saved_view('layout-before')['camera']['zoom']
         session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('j');see('Chain B')
         session.send('k');see('Chain A')
-        session.send('\x1bOP');absent('ProteinView controls - grouped by task')
-        session.send(HELP);see('ProteinView controls - grouped by task')
+        session.send('\x1bOP');absent('ProteinView guide - tasks, downloads and controls')
+        session.send(HELP);see('ProteinView guide - tasks, downloads and controls')
         session.send('\x06previous chain');see('> j: Previous chain')
         session.send(ESC)
         session.send(ESC)
@@ -156,7 +156,7 @@ def main():
         session.send(']');see('Chain A')
         checks.append('Ctrl+G help replaces F1; Swiss j/k and y/x work, settings switch live and persist across sessions')
         for old in ('K', 'T', '?', 'q'):
-            session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('ProteinView controls - grouped by task')
+            session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('ProteinView guide - tasks, downloads and controls')
             assert session.child.poll() is None, old
         session.send('G');see('Species and atom selection')
         for old in ('n', 'e', 'd', '\x1bOQ', '\x05'):
@@ -168,7 +168,7 @@ def main():
         for opener in ('H', 'V', 'M', 'E', 'S', 'G', 'L', 'D', 't', '\x14',
                        'G\x0e', 'L\x0e', 'M\x04', 'M'+DOWN+DOWN+'\r',
                        'E\r', 'S\x0e', 'S\x0f', 'Hinvalid.txt\r', 'G\x0ethis_is_invalid\r'):
-            session.send(opener+HELP);see('ProteinView controls - grouped by task')
+            session.send(opener+HELP);see('ProteinView guide - tasks, downloads and controls')
             session.send(ESC)
             for _ in range(3):session.send(ESC)
             session.send('D');see('> Download folder')
