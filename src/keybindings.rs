@@ -5,40 +5,40 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub struct KeyBindings {
-    keys: HashMap<KeyCode, KeyCode>,
+    keys: HashMap<(KeyCode, KeyModifiers), KeyCode>,
     labels: BTreeMap<String, String>,
 }
 
 fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
     use KeyCode::*;
     vec![
-        ("quit", "q", Char('q')),
-        ("zoom_in", "y,+,=", Char('y')),
-        ("zoom_out", "x,-", Char('x')),
+        ("quit", "Ctrl+C", Char('q')),
+        ("zoom_in", "+", Char('y')),
+        ("zoom_out", "-", Char('x')),
         ("projection", "o", Char('o')),
         ("render", "m", Char('m')),
         ("representation", "v", Char('v')),
-        ("fullhd", "M", Char('M')),
+        ("fullhd", "F11", Char('M')),
         ("palette", "C", Char('C')),
         ("colour", "c", Char('c')),
-        ("play_pause", "p,space", Char(' ')),
+        ("play_pause", "space", Char(' ')),
         ("reverse", "R", Char('R')),
         ("play_forward", "F", Char('F')),
-        ("loop", "L", Char('L')),
-        ("previous_frame", "b,comma", Char('b')),
-        ("next_frame", "n,.", Char('n')),
-        ("seek", "t,:", Char('t')),
-        ("slower", "1,<", Char('1')),
-        ("faster", "2,>", Char('2')),
+        ("loop", "Ctrl+L", Char('L')),
+        ("previous_frame", "comma", Char('b')),
+        ("next_frame", ".", Char('n')),
+        ("seek", "t", Char('t')),
+        ("slower", "1", Char('1')),
+        ("faster", "2", Char('2')),
         ("stop_playback", "0", Char('0')),
-        ("set_stride", "S", Char('S')),
+        ("set_stride", "Ctrl+T", Char('S')),
         ("stride_down", "3", Char('3')),
         ("stride_up", "4", Char('4')),
         ("alignment", "A", Char('A')),
-        ("rotate_left", "h,left", Left),
-        ("rotate_right", "l,right", Right),
-        ("rotate_up", "k,up", Up),
-        ("rotate_down", "j,down", Down),
+        ("rotate_left", "left", Left),
+        ("rotate_right", "right", Right),
+        ("rotate_up", "up", Up),
+        ("rotate_down", "down", Down),
         ("roll_left", "u", Char('u')),
         ("roll_right", "i", Char('i')),
         ("auto_rotate_x", "X", Char('X')),
@@ -51,11 +51,11 @@ fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
         ("rotation_slower", "5", Char('5')),
         ("rotation_faster", "6", Char('6')),
         ("appearance", "E", Char('E')),
-        ("materials", "K", Char('K')),
-        ("views", "U", Char('U')),
+        ("materials", "M", Char('K')),
+        ("views", "S", Char('U')),
         ("settings", "D", Char('D')),
         ("selection", "G", Char('G')),
-        ("layers", "T", Char('T')),
+        ("layers", "L", Char('T')),
         ("mouse", "Q", Char('Q')),
         ("record", "V", Char('V')),
         ("record_style", "W", Char('W')),
@@ -68,13 +68,13 @@ fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
         ("pan_down", "s", Char('s')),
         ("pan_left", "a", Char('a')),
         ("pan_right", "d", Char('d')),
-        ("reset", "r", Char('r')),
+        ("reset", "Ctrl+R", Char('r')),
         ("previous_chain", "[", Char('[')),
         ("next_chain", "]", Char(']')),
         ("ligands", "g", Char('g')),
         ("interface", "f", Char('f')),
         ("interactions", "I", Char('I')),
-        ("help", "?", Char('?')),
+        ("help", "F1", Char('?')),
         ("close_help", "escape", Esc),
         ("back_ten", "pageup", PageUp),
         ("forward_ten", "pagedown", PageDown),
@@ -83,10 +83,40 @@ fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
     ]
 }
 
-fn parse_key(name: &str) -> Result<KeyCode> {
+fn parse_key(name: &str) -> Result<(KeyCode, KeyModifiers)> {
+    let (name, modifiers) = if name
+        .get(..5)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("ctrl+"))
+    {
+        (&name[5..], KeyModifiers::CONTROL)
+    } else {
+        (name, KeyModifiers::NONE)
+    };
+    let code = match parse_code(name)? {
+        KeyCode::Char(c) if modifiers == KeyModifiers::CONTROL => {
+            KeyCode::Char(c.to_ascii_lowercase())
+        }
+        other => other,
+    };
+    // Ctrl+I/M/H are indistinguishable from Tab/Enter/Backspace on SSH terminals.
+    ensure!(
+        !(modifiers == KeyModifiers::CONTROL
+            && matches!(code, KeyCode::Char('i' | 'm' | 'h' | 'q'))),
+        "Ctrl+I/M/H are terminal aliases; Ctrl+Q is reserved for mesh quality"
+    );
+    Ok((code, modifiers))
+}
+
+fn parse_code(name: &str) -> Result<KeyCode> {
     let mut chars = name.chars();
     if let (Some(c), None) = (chars.next(), chars.next()) {
         return Ok(KeyCode::Char(c));
+    }
+    if let Some(number) = name.strip_prefix('F').or_else(|| name.strip_prefix('f'))
+        && let Ok(number) = number.parse::<u8>()
+        && (1..=12).contains(&number)
+    {
+        return Ok(KeyCode::F(number));
     }
     Ok(match name.to_ascii_lowercase().as_str() {
         "space" => KeyCode::Char(' '),
@@ -101,7 +131,7 @@ fn parse_key(name: &str) -> Result<KeyCode> {
         "end" => KeyCode::End,
         "escape" => KeyCode::Esc,
         _ => bail!(
-            "Unknown key {name:?}; use a character or a named arrow/space/pageup/pagedown/home/end/escape"
+            "Unknown key {name:?}; use a character, Ctrl+letter, F1-F12, or a named navigation key"
         ),
     })
 }
@@ -121,14 +151,12 @@ impl KeyBindings {
             serde_json::from_slice(
                 &std::fs::read(path).with_context(|| format!("Read {}", path.display()))?,
             )
-            .context("Keys file must be a JSON object of action: comma-separated keys")?
+            .context("Keys file must be a JSON object of action: key")?
         } else {
             BTreeMap::new()
         };
         for item in overrides {
-            let (action, keys) = item
-                .split_once('=')
-                .context("Use --bind action=key[,alias]")?;
+            let (action, keys) = item.split_once('=').context("Use --bind action=key")?;
             config.insert(action.into(), keys.into());
         }
         let defaults = defaults();
@@ -142,9 +170,21 @@ impl KeyBindings {
         let mut labels = BTreeMap::new();
         for (action, default, canonical) in defaults {
             let binding = config.get(action).map(String::as_str).unwrap_or(default);
+            ensure!(
+                binding.split(',').filter(|s| !s.trim().is_empty()).count() <= 1,
+                "Action {action:?} accepts one key; use comma for the comma key"
+            );
             labels.insert(action.into(), binding.into());
             for name in binding.split(',').map(str::trim).filter(|s| !s.is_empty()) {
                 let code = parse_key(name)?;
+                ensure!(
+                    code != (KeyCode::Char('c'), KeyModifiers::CONTROL) || action == "quit",
+                    "Ctrl+C is reserved for quitting"
+                );
+                ensure!(
+                    code.0 != KeyCode::F(1) || canonical == KeyCode::Char('?'),
+                    "F1 is reserved for help in every window"
+                );
                 ensure!(
                     keys.insert(code, canonical).is_none(),
                     "Key {name:?} is assigned twice; unbind its other action with an empty string"
@@ -160,7 +200,7 @@ impl KeyBindings {
         }
         if key
             .modifiers
-            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER)
+            .intersects(KeyModifiers::ALT | KeyModifiers::SUPER)
         {
             return None;
         }
@@ -173,7 +213,8 @@ impl KeyBindings {
             }
             other => other,
         };
-        key.code = *self.keys.get(&code)?;
+        let modifiers = key.modifiers & KeyModifiers::CONTROL;
+        key.code = *self.keys.get(&(code, modifiers))?;
         key.modifiers = KeyModifiers::NONE;
         Some(key)
     }
@@ -285,7 +326,7 @@ impl KeyBindings {
                     ("record_style", "Recording appearance"),
                     ("screenshot", "High-resolution PNG"),
                     ("settings", "Export/download settings"),
-                    ("help", "Open/close help"),
+                    ("help", "Open help"),
                     ("close_help", "Close help"),
                     ("quit", "Quit viewer"),
                 ],
@@ -323,6 +364,23 @@ impl KeyBindings {
                 lines.push(Line::raw(text));
             }
         }
+        lines.push(Line::raw(""));
+        lines.push(Line::styled(
+            "Shared menu controls",
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
+        ));
+        for hint in [
+            crate::shortcuts::FORM_HINT,
+            "Lists: Ctrl+N new; Enter edit; Ctrl+D duplicate",
+            "Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset",
+            "Ctrl+Q mesh Quality everywhere; Tab complete expressions; Ctrl+U clear text",
+            "Space toggle visibility/check boxes; c/v copy/paste colour or material",
+            "F1 help; Esc back/close; Ctrl+C quit from any window",
+        ] {
+            lines.push(Line::raw(hint));
+        }
         lines
     }
 
@@ -357,7 +415,43 @@ mod tests {
         );
     }
     #[test]
-    fn swiss_zoom_and_custom_bindings() {
+    fn defaults_have_one_key_per_action_and_distinguish_control_chords() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "{}").unwrap();
+        let bindings = KeyBindings::load(Some(file.path()), &[]).unwrap();
+        for (_, binding, _) in defaults() {
+            assert!(!binding.contains(','), "{binding}");
+        }
+        for (actual, modifiers, canonical) in [
+            ('M', KeyModifiers::NONE, 'K'),
+            ('L', KeyModifiers::NONE, 'T'),
+            ('S', KeyModifiers::NONE, 'U'),
+            ('l', KeyModifiers::CONTROL, 'L'),
+            ('t', KeyModifiers::CONTROL, 'S'),
+            ('r', KeyModifiers::CONTROL, 'r'),
+        ] {
+            assert_eq!(
+                bindings
+                    .translate(KeyEvent::new(KeyCode::Char(actual), modifiers))
+                    .unwrap()
+                    .code,
+                KeyCode::Char(canonical)
+            );
+        }
+        for removed in "KTU?bnp:yxhjklr".chars() {
+            assert!(
+                bindings
+                    .translate(KeyEvent::new(KeyCode::Char(removed), KeyModifiers::NONE))
+                    .is_none(),
+                "{removed}"
+            );
+        }
+        for binding in ["zoom_in=Ctrl+Q", "zoom_in=Ctrl+M", "zoom_in=🎨🎨"] {
+            assert!(KeyBindings::load(Some(file.path()), &[binding.into()]).is_err());
+        }
+    }
+    #[test]
+    fn custom_bindings_replace_defaults_and_reject_conflicts() {
         let file = tempfile::NamedTempFile::new().unwrap();
         std::fs::write(file.path(), "{}").unwrap();
         let b = KeyBindings::load(Some(file.path()), &["zoom_in=e".into()]).unwrap();
@@ -377,7 +471,7 @@ mod tests {
                 .code,
             KeyCode::Char('C')
         );
-        assert!(KeyBindings::load(Some(file.path()), &["zoom_in=x".into()]).is_err());
+        assert!(KeyBindings::load(Some(file.path()), &["zoom_in=-".into()]).is_err());
         assert!(KeyBindings::load(Some(file.path()), &["typo=e".into()]).is_err());
     }
 }

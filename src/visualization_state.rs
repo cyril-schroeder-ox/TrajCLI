@@ -408,6 +408,18 @@ impl SavedState {
             viewport: [viewport.width, viewport.height],
         }
     }
+    fn resolved_layers(&self) -> Vec<layers::Layer> {
+        self.layers
+            .iter()
+            .cloned()
+            .map(|mut layer| {
+                if layer.bond_scale.is_none() {
+                    layer.bond_scale = Some(self.render_options.bond_scale / 0.8);
+                }
+                layer
+            })
+            .collect()
+    }
     fn validate(&self) -> Result<()> {
         ensure!(self.version == 1, "Unsupported visualization state version");
         let c = &self.camera;
@@ -444,6 +456,15 @@ impl SavedState {
                 && (0.75..=4.0).contains(&self.render_options.surface_spacing),
             "Invalid geometry settings"
         );
+        ensure!(
+            [
+                self.render_options.ion_radius_scale,
+                self.render_options.ligand_radius_scale
+            ]
+            .iter()
+            .all(|v| (0.1..=5.0).contains(v)),
+            "Invalid atom radius scale"
+        );
         ensure!(self.layers.len() <= 16, "At most 16 representation layers");
         ensure!(
             self.colors.chain_palette() < 7,
@@ -461,6 +482,7 @@ impl SavedState {
                 "Invalid saved representation layer"
             );
             layer.material.validate()?;
+            layer.validate_geometry()?;
         }
         if let Some(p) = &self.playback {
             ensure!(p.speed <= 10 && p.stride > 0, "Invalid playback settings");
@@ -542,6 +564,9 @@ impl SavedState {
         for (name, material) in &library.custom {
             imported.custom.entry(name.clone()).or_insert(*material);
         }
+        imported.bond_scale = self.render_options.bond_scale;
+        imported.ion_radius_scale = self.render_options.ion_radius_scale;
+        imported.ligand_radius_scale = self.render_options.ligand_radius_scale;
         imported.validate()?;
         app.camera = self.camera.clone();
         app.camera.reset_tick_timer();
@@ -570,7 +595,7 @@ impl SavedState {
         app.show_ligands = self.show_ligands;
         app.full_detail = self.full_detail;
         app.layers.base_visible = self.base_visible;
-        app.layers.items = self.layers.clone();
+        app.layers.items = self.resolved_layers();
         app.layers.revision = app.layers.revision.wrapping_add(1);
         *library = imported;
         app.invalidate_trajectory_caches();
@@ -641,7 +666,7 @@ impl SavedState {
         crate::trajectory::apply_coordinates(&mut protein, &mapping, frame)?;
         let mut layers = layers::State {
             base_visible: self.base_visible,
-            items: self.layers.clone(),
+            items: self.resolved_layers(),
             ..Default::default()
         };
         layers.update(&frame.layer_masks, &top.bonds, &mapping)?;
@@ -650,6 +675,9 @@ impl SavedState {
         for (name, material) in &library.custom {
             imported.custom.entry(name.clone()).or_insert(*material);
         }
+        imported.bond_scale = self.render_options.bond_scale;
+        imported.ion_radius_scale = self.render_options.ion_radius_scale;
+        imported.ligand_radius_scale = self.render_options.ligand_radius_scale;
         imported.validate()?;
         app.replace_visible_atoms(protein);
         reader.mapping = mapping;
@@ -744,6 +772,11 @@ impl Manager {
             }
             return None;
         }
+        let key = if self.edit.is_some() {
+            crate::shortcuts::form_key(key)
+        } else {
+            crate::shortcuts::list_key(key)?
+        };
         if let Some(text) = self.edit.as_mut() {
             match key.code {
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
@@ -818,7 +851,9 @@ impl Manager {
             return None;
         }
         match key.code {
-            KeyCode::Esc | KeyCode::Char('U') => self.open = false,
+            KeyCode::Home => self.selected = 0,
+            KeyCode::End => self.selected = self.files.len(),
+            KeyCode::Esc => self.open = false,
             KeyCode::Up => {
                 self.selected = crate::ui::cycle_selection(self.selected, self.files.len() + 1, -1)
             }
@@ -843,25 +878,32 @@ impl Manager {
                 self.message =
                     "Copy saved version: edit the name, Enter saves. Ctrl+U clears.".into();
             }
-            KeyCode::Char('r') => self.relative_paths = !self.relative_paths,
-            KeyCode::Char('n' | 's') => {
+            KeyCode::Char('p') => self.relative_paths = !self.relative_paths,
+            KeyCode::Char('r') => self.relative_paths = true,
+            KeyCode::Char('s') if self.selected > 0 => {
+                self.edit_action = 0;
+                self.edit = Some(
+                    self.files
+                        .get(self.selected - 1)?
+                        .to_string_lossy()
+                        .into_owned(),
+                );
+                self.overwrite = false;
+                self.message = "Save current view over this version. Enter checks the destination; Esc cancels.".into();
+            }
+            KeyCode::Char('n') => {
                 self.edit_action = 0;
                 self.edit = Some(String::new());
                 self.message = "Name this version (or enter an absolute/relative path)".into();
             }
-            KeyCode::Enter if self.selected == 0 => {
-                self.edit_action = 0;
-                self.edit = Some(String::new());
-                self.message = "Name this version (or enter an absolute/relative path)".into();
-            }
-            KeyCode::Enter => {
+            KeyCode::Char('o') if self.selected > 0 => {
                 return self
                     .files
                     .get(self.selected - 1)
                     .cloned()
                     .map(|p| Action::Load(p, false));
             }
-            KeyCode::Char('l') => {
+            KeyCode::Char('o') => {
                 self.edit_action = 1;
                 self.edit = Some(String::new());
                 self.message = "Path to an existing state file".into();
@@ -871,7 +913,7 @@ impl Manager {
                 self.edit = Some(String::new());
                 self.message = "State file to apply to current files/frame".into();
             }
-            KeyCode::Char('o') if self.selected == 0 => {
+            KeyCode::Char('O') if self.selected == 0 => {
                 self.edit_action = 3;
                 self.edit = Some(String::new());
                 self.message = "State file whose topology/trajectory should reopen".into();
@@ -883,7 +925,7 @@ impl Manager {
                     .cloned()
                     .map(|p| Action::Load(p, true));
             }
-            KeyCode::Char('o') if self.selected > 0 => {
+            KeyCode::Char('O') if self.selected > 0 => {
                 return self
                     .files
                     .get(self.selected - 1)
@@ -922,6 +964,9 @@ impl Manager {
                 for (name, material) in &library.custom {
                     imported.custom.entry(name.clone()).or_insert(*material);
                 }
+                imported.bond_scale = saved.render_options.bond_scale;
+                imported.ion_radius_scale = saved.render_options.ion_radius_scale;
+                imported.ligand_radius_scale = saved.render_options.ligand_radius_scale;
                 imported.validate()?;
                 if saved.reader.is_none() {
                     saved.apply_native(app, library, trajectory.as_mut(), settings)?;
@@ -1139,16 +1184,16 @@ impl Manager {
         }
         lines.extend([
             Line::raw(format!(
-                "r: file paths {}",
+                "p: file paths {} (Ctrl+R: reset to relative)",
                 if self.relative_paths {
                     "relative to the state file"
                 } else {
                     "absolute"
                 }
             )),
-            Line::raw("Enter: load exact view   a: apply settings to current files/frame"),
+            Line::raw("Ctrl+O: load exact view   a: apply settings to current files/frame"),
             Line::raw(
-                "o: reopen files   n/s: save new   d: duplicate   l: load path   Esc/U: close",
+                "Ctrl+N: new   Ctrl+S: save over selected   Ctrl+D: duplicate   Shift+O: reopen files   Esc: close",
             ),
             Line::raw(""),
             Line::raw(self.message.clone()),

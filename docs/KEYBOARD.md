@@ -1,0 +1,123 @@
+# Keyboard controls
+
+Each action has one default shortcut. The same action keeps that shortcut across
+windows. Uppercase means Shift+letter. Ordinary letters remain available when
+entering expressions, names, colours and paths.
+
+## Shared controls
+
+| Key | Action / mnemonic |
+| --- | --- |
+| Up / Down | Previous / next list item or form field; wrap at either end |
+| Home / End in lists | First / last item |
+| Left / Right | Change the focused choice or numeric value |
+| Space | Toggle a checkbox or group/layer visibility |
+| Enter | Edit the selected item or apply/confirm the current form |
+| Ctrl+N | **N**ew group, layer, Matte material or saved version |
+| Ctrl+D | **D**uplicate a selected group, layer, material or saved version |
+| Ctrl+S | **S**ave material choices, or current view over a selected saved version |
+| Ctrl+O | **O**pen the selected saved view; on New, enter a state-file path |
+| Ctrl+R | **R**eset the focused choice/value, colour, camera or saved path mode |
+| Ctrl+Q | Mesh **Q**uality: Low → Medium → High |
+| Ctrl+U | Clear the current text field |
+| F1 | Open help, retaining the current form |
+| Tab | Complete an expression in the group/layer editors |
+| Esc | Cancel an edit or close the window/help |
+| Ctrl+C | Quit from any window; wait for in-progress saves to finish |
+
+Actions apply where supported. Colour targets are fixed: Enter edits their
+colour, while c/v transfers a colour between targets. Groups and layers have
+editable expressions and support duplication. Enter on a built-in group opens an
+editable custom copy. The layer base row has no editor; Space controls visibility.
+
+In Materials, Up/Down selects Target, Preset or a parameter. Arrows change choices;
+Enter on a parameter opens exact numeric entry. Ctrl+N creates a named Matte
+material; Ctrl+D copies current values. Enter confirms the name and saves the new
+material. Ctrl+S persists subsequent material changes. In saved views, Ctrl+N
+creates a new file; Ctrl+S offers to replace the selected version with the current
+view, with confirmation. Enter confirms filenames in all save forms.
+
+Ctrl+Q changes the scene unless PNG or recording setup is open; those forms own
+their quality choice. Output pixels stay separate. Text fields use Ctrl+U to clear;
+Ctrl+R resets choices and numeric values instead. Bare q never changes quality.
+
+## Open a window
+
+| Key | Window / mnemonic |
+| --- | --- |
+| G | **G**roups / atom selections |
+| L | Representation **L**ayers |
+| M | **M**aterials and geometry |
+| E | **E**dit entity/background colours |
+| S | **S**aved visualization versions |
+| H | **H**igh-resolution PNG |
+| V | **V**ideo recording options; stop an active recording |
+| D | **D**ownload/export settings |
+
+Esc closes windows. Commands have one default binding; ordinary letters typed
+into an expression, name or path remain text.
+
+## Window-specific actions
+
+| Window | Key | Action |
+| --- | --- | --- |
+| Groups | u | Toggle per-frame **u**pdates for the selected custom group |
+| Groups | L | Create a layer from the selected group's expression |
+| Group editor | Arrows on Operation | Replace / Add / Remove; edit/duplicate operations stay fixed |
+| Layers | Delete | Remove the selected layer |
+| Colours / Materials | c / v | Copy / paste selected values between targets |
+| Colours | Shift+R | **R**andom colour |
+| Saved views | a | **A**pply settings to current files/frame |
+| Saved views | Shift+O | Re**o**pen the input files recorded in the state |
+| Saved views | p | Relative/absolute input **p**aths for the next save |
+| Export form | Arrows on Appearance | Terminal view / Smooth render |
+| Download settings | Enter on Download folder | Open local folder setup |
+| Replace-file prompt | Left/Right, then Enter | Choose Yes/No and confirm; No starts selected |
+
+## Viewport and playback
+
+| Key | Action |
+| --- | --- |
+| Space | Play/pause |
+| R / F | Reverse / forward playback |
+| Ctrl+L | Toggle trajectory **l**ooping |
+| comma / period | Previous / next frame |
+| PageUp / PageDown | Back / forward ten frames |
+| Home / End | First / last frame |
+| t | Seek to a displayed, 1-based frame number |
+| Ctrl+T | Enter frame stride (**t**ime step) |
+| 3 / 4 | Halve / double stride |
+| 1 / 2 | Slower / faster playback |
+| 0 | Stop playback |
+| A | Toggle trajectory **a**lignment |
+| X / Y / Z | Toggle rotation about the named axis |
+| 7 / 8 / 9 | Toggle reverse X / Y / Z rotation |
+| 5 / 6 | Slower / faster rotation |
+| z | Stop rotation |
+| Arrows | Rotate left/right/up/down |
+| u / i | Roll left/right |
+| w / s / a / d | Pan up/down/left/right |
+| + / - | Zoom in/out |
+| O | Centre and fit the scene |
+| P | Pin/track the geometry centre |
+| Ctrl+R | Reset and fit the camera |
+| o | Orthographic/perspective projection |
+| Q | Toggle mouse capture |
+| m | Cycle text render **m**ode, including Braille |
+| v | Cycle molecular representation |
+| F11 | Toggle native pixel graphics |
+| c / C | Cycle colour scheme / chain palette |
+| g | Show/hide ligands |
+| J | Show/hide hydrogens |
+| [ / ] | Previous / next chain |
+| B | Show/hide periodic **b**ox |
+| f / I | Interface analysis / **i**nteraction lines |
+| W | Switch the default recording appearance before recording |
+
+## Custom bindings
+
+Viewport bindings can be changed in `~/.config/proteinview/keys.json`, `--keys FILE`
+or `--bind action=key`. Keys accept characters, Ctrl+letter, F1–F12 and named
+navigation keys. Each action has one binding; an empty value disables it. Conflicts
+are rejected. See [`config/keys.example.json`](../config/keys.example.json).
+Shared modal commands stay fixed so a viewport remap cannot change form controls.

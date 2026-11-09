@@ -49,6 +49,21 @@ pub struct Layer {
     pub colour: Option<[u8; 3]>,
     pub element_colours: bool,
     pub visible: bool,
+    #[serde(default = "crate::materials::default_scale")]
+    pub radius_scale: f64,
+    // Missing in legacy states: inherit their saved base width until restored.
+    #[serde(default)]
+    pub bond_scale: Option<f64>,
+}
+impl Layer {
+    pub fn validate_geometry(&self) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            (0.1..=5.0).contains(&self.radius_scale)
+                && self.bond_scale.is_none_or(|v| (0.1..=5.0).contains(&v)),
+            "Layer radius and bond width must be 0.1..5"
+        );
+        Ok(())
+    }
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct Spec {
@@ -179,6 +194,7 @@ impl State {
             if !selected.iter().any(|&v| v) {
                 continue;
             }
+            layer.validate_geometry()?;
             let start = out.len();
             let element_scheme = ColorScheme::new(
                 crate::render::color::ColorSchemeType::Element,
@@ -220,7 +236,11 @@ impl State {
                     &selected,
                     &self.bonds,
                     layer.style,
-                    options,
+                    RenderOptions {
+                        bond_scale: 0.8 * layer.bond_scale.unwrap_or(options.bond_scale / 0.8),
+                        ..options
+                    },
+                    layer.radius_scale,
                     cell,
                     share,
                 )?,
@@ -426,6 +446,7 @@ fn atoms_and_bonds(
     bonds: &[[usize; 2]],
     style: Style,
     options: RenderOptions,
+    radius_scale: f64,
     cell: Option<&crate::periodic::Cell>,
     budget: usize,
 ) -> anyhow::Result<()> {
@@ -573,7 +594,13 @@ fn atoms_and_bonds(
             } else {
                 0.22
             };
-            sphere(out, position(a), radius, rgb[i], options.quality);
+            sphere(
+                out,
+                position(a),
+                radius * radius_scale,
+                rgb[i],
+                options.quality,
+            );
         }
     }
     Ok(())
@@ -603,6 +630,89 @@ mod tests {
         }
     }
     #[test]
+    fn layer_radius_resizes_mesh_without_changing_atoms_or_polygon_count() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Element,
+            protein.residue_count(),
+        );
+        let mut selected = vec![false; protein.atom_count()];
+        selected[0] = true;
+        let centre = position(&protein.chains[0].residues[0].atoms[0]);
+        let mut small = Vec::new();
+        let mut big = Vec::new();
+        for (scale, output) in [(1.0, &mut small), (2.0, &mut big)] {
+            atoms_and_bonds(
+                output,
+                &protein,
+                &colours,
+                &selected,
+                &[],
+                Style::Spheres,
+                RenderOptions::default(),
+                scale,
+                None,
+                10_000,
+            )
+            .unwrap();
+        }
+        assert_eq!(small.len(), big.len());
+        for (a, b) in small
+            .iter()
+            .flat_map(|t| t.verts)
+            .zip(big.iter().flat_map(|t| t.verts))
+        {
+            assert!((norm(sub(b, centre)) - 2.0 * norm(sub(a, centre))).abs() < 1e-10);
+        }
+        assert_eq!(position(&protein.chains[0].residues[0].atoms[0]), centre);
+    }
+
+    #[test]
+    fn layer_bond_width_is_independent_and_legacy_layers_keep_inherited_width() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let colours = ColorScheme::new(
+            crate::render::color::ColorSchemeType::Element,
+            protein.residue_count(),
+        );
+        let mut state = State {
+            items: vec![Layer {
+                id: 1,
+                name: "sticks".into(),
+                expression: "protein".into(),
+                style: Style::Sticks,
+                material: Material::MATTE,
+                colour: None,
+                element_colours: true,
+                visible: true,
+                radius_scale: 0.1,
+                bond_scale: Some(1.0),
+            }],
+            masks: vec![Mask {
+                id: 1,
+                indices: vec![0, 1],
+            }],
+            bonds: vec![[0, 1]],
+            ..Default::default()
+        };
+        let small = state.mesh(&protein, &colours, RenderOptions::default(), None);
+        let wide_options = RenderOptions {
+            bond_scale: 2.4,
+            ..Default::default()
+        };
+        let unchanged = state.mesh(&protein, &colours, wide_options, None);
+        assert_eq!(
+            small.iter().map(|t| t.verts).collect::<Vec<_>>(),
+            unchanged.iter().map(|t| t.verts).collect::<Vec<_>>()
+        );
+        state.items[0].bond_scale = None;
+        let legacy = state.mesh(&protein, &colours, wide_options, None);
+        assert_ne!(
+            small.iter().map(|t| t.verts).collect::<Vec<_>>(),
+            legacy.iter().map(|t| t.verts).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
     fn scene_budget_rejects_atom_mesh_before_emitting_and_bounds_surfaces() {
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
         let colours = ColorScheme::new(
@@ -619,6 +729,8 @@ mod tests {
                 material: Material::MATTE,
                 colour: None,
                 element_colours: false,
+                radius_scale: 1.0,
+                bond_scale: Some(1.0),
                 visible: true,
             });
             state.masks.push(Mask {
@@ -667,6 +779,8 @@ mod tests {
             material: Material::MATTE,
             colour: None,
             element_colours: false,
+            radius_scale: 1.0,
+            bond_scale: Some(1.0),
             visible: true,
         };
         let mask = |id| Mask {
@@ -738,6 +852,8 @@ mod tests {
             material: Material::MATTE,
             colour: Some([210, 40, 70]),
             element_colours: false,
+            radius_scale: 1.0,
+            bond_scale: Some(1.0),
             visible: true,
         });
         let mapping: Vec<_> = (0..protein.atom_count()).rev().collect();

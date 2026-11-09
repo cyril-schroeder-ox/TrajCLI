@@ -5,12 +5,15 @@
 | Control | Action |
 | --- | --- |
 | `H` | Open PNG export |
-| Ctrl+R | Switch PNG between **viewport** and **pixels** |
-| Tab | Choose PNG resolution |
-| Ctrl+T | Toggle PNG transparency |
+| Up / Down | Next / previous field in PNG and recording options |
+| Left / Right | Change the focused resolution, appearance, quality or transparency |
+| Space | Toggle the focused checkbox |
+| Ctrl+Q | Cycle mesh quality in every window |
+| Ctrl+R | Reset the focused field |
+| Ctrl+U | Clear a filename |
 | `V` | Open recording options / stop an active recording |
-| Tab / arrows | Choose Terminal view or Smooth render in recording options |
-| Enter | Start recording with the selected appearance |
+| Left / Right on Appearance | Choose Terminal view or Smooth render |
+| Enter | Capture PNG, start recording or save the finished clip |
 | `W` | Optional shortcut to change the default recording appearance |
 
 **Terminal view** (CLI: `viewport`) preserves the current text-cell image: Braille dots, octants,
@@ -51,8 +54,7 @@ Interactive exports default to `~/proteinview-exports` on the viewer host.
 Just enter a filename in the H or V menu. Relative names go into that folder;
 absolute paths select an explicit destination. Files appear under their final
 names only after encoding finishes. Existing paths open a **Replace? Yes / No**
-prompt; No is selected initially. Press `y` to replace, `n`/Escape to keep the old
-file, or arrows/Tab followed by Enter. The same confirmation is used for PNG,
+prompt; No is selected initially. Use Left/Right then Enter to confirm a choice, or Escape to cancel. The same confirmation is used for PNG,
 GIF and MP4. Encoding happens in a temporary file; the old file is replaced only
 when the new export finishes successfully. Headless snapshots still refuse to
 overwrite existing files.

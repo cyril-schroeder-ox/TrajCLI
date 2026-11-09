@@ -41,10 +41,12 @@ execution is permitted by your HPC. See [installation and optional video support
 
 ## Playback and periodic boundaries
 
+[Keyboard guide and mnemonic map](docs/KEYBOARD.md). Shared menu actions use the same keys in every window.
+
 The viewer starts in Braille and shows the periodic box when a valid cell is
 available. Use `--render ascii` or `--no-box` to override these defaults.
 
-Press **U** for [saved visualization versions](docs/VIEWS.md): save the complete
+Press **S** for [saved visualization versions](docs/VIEWS.md): save the complete
 view, restore it on the loaded system, apply its settings to another input, or
 reopen its referenced topology/trajectory. `pv --load-state FILE --local` reopens
 a version; `pv TOPOLOGY TRAJECTORY --apply-state FILE --local` applies its settings.
@@ -55,16 +57,16 @@ continuous periodic motion and optional alignment share one coordinate frame.
 
 | Key | Action |
 | --- | --- |
-| `p` | Play / pause |
+| Space | Play / pause |
 | `F` | Play forward |
 | `R` | Play backward |
-| `L` | Toggle looping |
-| `b` | Previous frame |
-| `n` | Next frame |
+| `Ctrl+L` | Toggle looping |
+| comma | Previous frame |
+| period | Next frame |
 | `t` | Go to a frame |
 | `1` | Slower playback |
 | `2` | Faster playback |
-| `S` | Choose frame stride |
+| `Ctrl+T` | Choose frame stride |
 | `B` | Show / hide the periodic box, preserving the view |
 
 ## Camera and rotation
@@ -111,8 +113,8 @@ hex-code previews. Protein, DNA/RNA, ligands and ions are supported.
 | `m` | Cycle text renderer |
 | `c` | Cycle colour scheme |
 | `E` | Open the colour picker |
-| `K` | Materials, helix/sheet widths and surface opacity |
-| `T` | Mix representations and show selected sidechains |
+| `M` | Materials, ion/atom radii, bond widths and cartoon/surface controls |
+| `L` | Mix representations and show selected sidechains |
 | `G` | Open species / atom selections |
 | `f` | Analyse the selected chain's interface |
 | `I` | Show interaction lines |
@@ -122,9 +124,9 @@ translucent surfaces and residue detail, with element or single-colour styling.
 
 [Rendering controls](docs/RENDERING.md) include matte material presets, named
 custom materials, Low/Medium/High mesh detail, separate cartoon widths and translucent surfaces.
-Use `d` to duplicate and `e` to edit groups, layers and custom materials.
+Use Ctrl+D to duplicate groups, layers and materials. Enter edits groups/layers or a material parameter.
 The colour menu supports `c`/`v` to copy/paste a colour between targets.
-Saved views (`U`) support `d` to duplicate a version without loading it.
+Saved views (`S`) support Ctrl+D to duplicate a version without loading it.
 
 [Selections](docs/SELECTIONS.md) include `resname`, atom numbers, chain/segment
 IDs, boolean combinations and periodic distance queries. Distances default to
@@ -141,7 +143,7 @@ resname NA CL and within 0.5 nm of (protein)
 
 Export the current view as a high-resolution PNG, optionally with a transparent
 background. Choose the text/pixel look of the viewport or the smooth renderer.
-Ctrl+R switches the appearance in the screenshot menu. Record rotations or trajectory playback as GIF; MP4 uses optional
+In export forms, Up/Down selects a field and Left/Right changes its value. Record rotations or trajectory playback as GIF; MP4 uses optional
 FFmpeg. Files are saved on the machine running the viewer.
 [Automatically download exports to a local folder](docs/EXPORTS.md).
 
@@ -151,8 +153,8 @@ FFmpeg. Files are saved on the machine running the viewer.
 | `W` | Choose viewport / pixel recording |
 | `V` | Choose Terminal view / Smooth render, then record; press again to stop |
 | `D` | Export settings / change the local download folder |
-| `?` | Open controls grouped by task |
-| `q` | Quit |
+| F1 | Open controls grouped by task |
+| Ctrl+C | Quit |
 
 [See the feature gallery and complete controls →](docs/FEATURES.md)
 

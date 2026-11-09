@@ -8,11 +8,11 @@ colors and keyboard input. No trajectory/coordinate transfer to the Mac is neede
 
 ## Standard macOS Terminal
 
-The `pv` launcher defaults to ASCII for both static structures and trajectories; Braille remains available with `--render braille`. `--render halfblock` uses shaded, colored **text** and
+The `pv` launcher defaults to Braille for static structures and trajectories; ASCII is available with `--render ascii`. `--render halfblock` uses shaded, colored **text** and
 also works without Kitty/Sixel/iTerm graphics. `--render blocks` replaces spaced dots
 with solid Unicode quadrants. `m` cycles ASCII, Braille, Blocks and shaded text.
 No graphics capability query is sent in text modes. Full pixel graphics
-are optional (`--fullhd` / `M`). Text modes default to ANSI-256 colors (use `--truecolor` only on terminals that support 24-bit RGB). Use a UTF-8 terminal and a font with Braille glyphs.
+are optional (`--fullhd` / `F11`). Text modes default to ANSI-256 colors (use `--truecolor` only on terminals that support 24-bit RGB). Use a UTF-8 terminal and a font with Braille glyphs.
 
 ```bash
 proteinview-md simulation.tpr --trajectory simulation.xtc
@@ -61,16 +61,16 @@ The legacy `--fps` argument is accepted and mapped to the nearest speed level.
 
 | Key | Action |
 |---|---|
-| `p` or Space | Play / pause |
+| Space | Play / pause |
 | `R` / `F` | Reverse direction and play / play forward |
-| `L` | Toggle loop / play once (looping is the default) |
-| `b` / `n` (or `,` / `.`) | Previous / next frame |
+| `Ctrl+L` | Toggle loop / play once (looping is the default) |
+| comma / period | Previous / next frame |
 | PageUp / PageDown | Seek backward / forward 10 frames |
 | Home / End | First / last frame |
-| `t` then number, Enter (or `:`) | Seek to a 1-based frame (matching the header); Esc cancels |
-| `1` / `2` (or `<` / `>`) | Lower / raise playback speed (0–10) |
+| `t` then number, Enter | Seek to a 1-based frame (matching the header); Esc cancels |
+| `1` / `2` | Lower / raise playback speed (0–10) |
 | `3` / `4` | Halve / double frame stride |
-| `S` | Set exact frame stride |
+| `Ctrl+T` | Set exact frame stride |
 | `0` | Speed 0: stop playback |
 | `A` | Toggle the configured alignment |
 | `o` | Toggle orthographic / perspective projection |
@@ -84,10 +84,10 @@ The legacy `--fps` argument is accepted and mapped to the nearest speed level.
 | Shift+`P` | Keep the geometry centre pinned during playback |
 | Shift+`E` | Colour picker with live hex preview |
 | Shift+`V` | Start/stop recording; then enter GIF/MP4 output path |
-| `y` / `x` (or `+/-`), `w/a/s/d` | Zoom in/out, pan |
-| `r` | Reset and fit camera to the current frame |
+| `+` / `-`, `w/a/s/d` | Zoom in/out, pan |
+| Ctrl+R | Reset and fit camera to the current frame |
 | `c`, Shift+`c`, `v`, `m`, `g` | Colour scheme, chain palette, representation, text renderer, ligand visibility |
-| `?`, `q` | Help, quit |
+| F1, Ctrl+C | Help, quit |
 
 Rotation also works while playback is paused. Enabled axes can be combined;
 the status line shows `spin: XYZ` (a dash marks a stopped axis). `r` stops all
@@ -99,7 +99,7 @@ Playback wraps after displaying the last frame (or the first frame in reverse).
 direction; startup remains paused. A large stride still visits the endpoint
 before wrapping. Manual step/seek operations pause and clamp at the ends.
 
-Default zoom keys are adjacent `y`/`x` on Swiss German keyboards. `m` changes the text renderer; `v` changes cartoon/backbone/wireframe. Both preserve camera rotation, pan and user zoom. `o` toggles orthographic/perspective projection without resetting the camera; `--projection perspective` selects it at startup (also supported for snapshots).
+Zoom uses `+` and `-`. `m` changes the text renderer; `v` changes cartoon/backbone/wireframe. Both preserve camera rotation, pan and user zoom. `o` toggles orthographic/perspective projection without resetting the camera; `--projection perspective` selects it at startup (also supported for snapshots).
 
 Chain/species colouring starts with the seven chromatic Wong/Okabe–Ito colours: orange `#E69F00`, sky blue `#56B4E9`, bluish green `#009E73`, yellow `#F0E442`, blue `#0072B2`, vermilion `#D55E00`, reddish purple `#CC79A7`. Black is omitted on the dark terminal background. Shift+C rotates these seven assignments and returns to chain colouring. Molecule identifiers remain stable across frames; nearby ions of the same element share a colour. Colours repeat when there are more than seven categories; chain identifiers remain available. Text terminals use ANSI-256 approximations, so exact RGB values and colour-vision differentiation are not guaranteed after quantization, shading or terminal-profile changes.
 
@@ -311,7 +311,7 @@ keep their defaults. Use `--keys /path/keys.json` for another file, or repeated
 (case sensitive: `C` means Shift+C), or `space`, `comma`, `left`, `right`, `up`,
 `down`, `pageup`, `pagedown`, `home`, `end`, `escape`. Comma-separated values are
 aliases; an empty string unbinds an action. Conflicts and unknown actions are
-reported before opening the viewer. Ctrl+C is always retained. The `?` help view
+reported before opening the viewer. Ctrl+C is always retained. The F1 help view
 and footer display the actual bindings; typing a seek frame uses literal digits.
 
 ```bash

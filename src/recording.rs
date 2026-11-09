@@ -74,6 +74,7 @@ enum State {
     Saving(Receiver<(Clip, PathBuf, Result<()>)>),
 }
 pub struct Recorder {
+    setup_row: usize,
     completed: bool,
     pub style: crate::exports::Style,
     pub quality: crate::render::quality::Quality,
@@ -85,6 +86,7 @@ pub struct Recorder {
 impl Default for Recorder {
     fn default() -> Self {
         Self {
+            setup_row: 0,
             completed: false,
             style: crate::exports::Style::Viewport,
             quality: Default::default(),
@@ -112,6 +114,17 @@ impl Recorder {
         }
     }
 
+    pub fn configuring(&self) -> bool {
+        matches!(self.state, State::Setup)
+    }
+    pub fn finish_for_quit(&mut self) {
+        if self.active() {
+            self.stop();
+        }
+        if matches!(self.state, State::Setup | State::Naming { .. }) {
+            self.state = State::Idle;
+        }
+    }
     pub fn modal(&self) -> bool {
         !matches!(self.state, State::Idle | State::Active(_))
     }
@@ -140,6 +153,7 @@ impl Recorder {
             return;
         }
         self.state = State::Setup;
+        self.setup_row = 0;
         self.notice.clear();
     }
     fn start(&mut self, area: Rect) -> Result<()> {
@@ -311,17 +325,32 @@ impl Recorder {
         std::mem::take(&mut self.completed)
     }
     pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
+        let key = crate::shortcuts::form_key(key);
         if matches!(self.state, State::Setup) {
             match key.code {
-                KeyCode::Esc | KeyCode::Char('V') => self.state = State::Idle,
-                KeyCode::Tab
-                | KeyCode::BackTab
-                | KeyCode::Left
-                | KeyCode::Right
-                | KeyCode::Up
-                | KeyCode::Down
-                | KeyCode::Char('W') => self.toggle_style(),
-                KeyCode::Char('q') => self.quality = self.quality.next(),
+                KeyCode::Esc => self.state = State::Idle,
+                KeyCode::Up | KeyCode::Down => self.setup_row = 1 - self.setup_row,
+                KeyCode::Left | KeyCode::Right => {
+                    if self.setup_row == 0 {
+                        self.toggle_style();
+                    } else {
+                        self.quality = if key.code == KeyCode::Left {
+                            self.quality.next().next()
+                        } else {
+                            self.quality.next()
+                        };
+                    }
+                }
+                KeyCode::Char('q') if crate::shortcuts::ctrl(key, 'q') => {
+                    self.quality = self.quality.next()
+                }
+                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => {
+                    if self.setup_row == 0 {
+                        self.style = crate::exports::Style::Viewport;
+                    } else {
+                        self.quality = Default::default();
+                    }
+                }
                 KeyCode::Enter => match self.start(area) {
                     Ok(()) => self.notice = "REC".into(),
                     Err(e) => self.notice = format!("Recording: {e}"),
@@ -362,6 +391,7 @@ impl Recorder {
                 self.state = State::Idle;
                 self.notice = "Recording discarded".into();
             }
+            KeyCode::Char('u') if crate::shortcuts::ctrl(key, 'u') => text.clear(),
             KeyCode::Backspace => {
                 text.pop();
             }
@@ -417,7 +447,7 @@ impl Recorder {
         if matches!(self.state, State::Setup) {
             let whole = frame.area();
             let width = whole.width.min(82);
-            let height = whole.height.min(12);
+            let height = whole.height.min(14);
             if width < 20 || height < 8 {
                 return;
             }
@@ -428,11 +458,11 @@ impl Recorder {
                 height,
             );
             frame.render_widget(Clear, area);
-            let selected = |style| if self.style == style { ">" } else { " " };
             let lines = format!(
-                "Choose what to record\n\n{} Terminal view: current Braille, blocks, ASCII or graphics view\n{} Smooth render: shaded molecular rendering\n\nMesh quality: {} (q changes; smooth render)\nTab / arrows: choose   Enter: start   Esc: cancel\nThe appearance is fixed for this recording.\n{}",
-                selected(crate::exports::Style::Viewport),
-                selected(crate::exports::Style::Pixels),
+                "Terminal view: current Braille, blocks, ASCII or graphics\nSmooth render: shaded molecular rendering\n\n{} Appearance: {}\n{} Mesh quality: {} (Ctrl+Q; smooth render)\n\nUp/Down: field   Left/Right: change\nEnter: start   Ctrl+R: reset field   Esc: cancel\nThe appearance is fixed for this recording.\n{}",
+                if self.setup_row == 0 { ">" } else { " " },
+                self.style.label(),
+                if self.setup_row == 1 { ">" } else { " " },
                 self.quality.label(),
                 self.notice
             );
@@ -906,7 +936,8 @@ mod tests {
         assert!(matches!(recorder.state, State::Naming { .. }));
         assert!(!recorder.take_completed());
         recorder.handle(key(KeyCode::Enter), Rect::default());
-        recorder.handle(key(KeyCode::Char('y')), Rect::default());
+        recorder.handle(key(KeyCode::Right), Rect::default());
+        recorder.handle(key(KeyCode::Enter), Rect::default());
         let deadline = Instant::now() + Duration::from_secs(3);
         while recorder.busy() && Instant::now() < deadline {
             recorder.poll();

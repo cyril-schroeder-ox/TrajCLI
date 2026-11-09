@@ -23,6 +23,10 @@ pub struct RenderOptions {
     pub helix_width: f64,
     pub sheet_width: f64,
     pub surface_spacing: f64,
+    #[serde(default = "crate::materials::default_scale")]
+    pub ion_radius_scale: f64,
+    #[serde(default = "crate::materials::default_scale")]
+    pub ligand_radius_scale: f64,
     pub dither: bool,
     pub base_visible: bool,
     pub high_quality: bool,
@@ -37,6 +41,8 @@ impl Default for RenderOptions {
             helix_width: 1.0,
             sheet_width: 1.0,
             surface_spacing: 2.0,
+            ion_radius_scale: 1.0,
+            ligand_radius_scale: 1.0,
             dither: false,
             base_visible: true,
             high_quality: false,
@@ -746,7 +752,7 @@ fn render_ligands_fb(
                     let color = color_to_rgb(color_scheme.ligand_atom_color(atom, ligand));
                     if (options.materials.ions.opacity < 1.0) == transparent {
                         camera
-                            .sphere(atom.x, atom.y, atom.z, 0.9)
+                            .sphere(atom.x, atom.y, atom.z, 0.9 * options.ion_radius_scale)
                             .with_material(options.materials.ions)
                             .draw(fb, color);
                     }
@@ -780,7 +786,7 @@ fn render_ligands_fb(
                         _ => 0.35,
                     };
                     camera
-                        .sphere(atom.x, atom.y, atom.z, radius)
+                        .sphere(atom.x, atom.y, atom.z, radius * options.ligand_radius_scale)
                         .with_material(options.materials.ligands)
                         .draw(fb, *color);
                 }
@@ -1050,6 +1056,70 @@ mod occlusion_tests {
         assert_eq!(protein.chains[0].residues[0].atoms[1].x, 1.09);
         assert!(!visible("D", RenderOptions::default()));
         assert!(!visible("t", RenderOptions::default()));
+    }
+
+    #[test]
+    fn ion_and_ligand_radius_controls_change_coverage_independently() {
+        use crate::model::protein::{Atom, Ligand};
+        for kind in [LigandType::Ion, LigandType::Ligand] {
+            let protein = Protein {
+                name: "radius controls".into(),
+                chains: vec![],
+                ligands: vec![Ligand {
+                    name: "ZN".into(),
+                    chain_id: "Z".into(),
+                    seq_num: 1,
+                    ligand_type: kind,
+                    atoms: vec![Atom {
+                        name: "ZN".into(),
+                        element: "Zn".into(),
+                        x: 0.0,
+                        y: 0.0,
+                        z: 0.0,
+                        b_factor: 0.0,
+                        is_backbone: false,
+                        is_hetero: true,
+                    }],
+                }],
+            };
+            let colours = ColorScheme::new(crate::render::color::ColorSchemeType::Element, 0);
+            for projection in [
+                crate::render::camera::Projection::Orthographic,
+                crate::render::camera::Projection::Perspective,
+            ] {
+                let mut camera = Camera::default();
+                camera.zoom = 25.0;
+                camera.projection = projection;
+                let render = |options| {
+                    render_hd_framebuffer(
+                        &protein,
+                        &camera,
+                        &colours,
+                        VizMode::Cartoon,
+                        201.0,
+                        201.0,
+                        &[],
+                        true,
+                        &[],
+                        options,
+                    )
+                };
+                let base = render(RenderOptions::default());
+                let mut active = RenderOptions::default();
+                let mut other = RenderOptions::default();
+                if kind == LigandType::Ion {
+                    active.ion_radius_scale = 2.0;
+                    other.ligand_radius_scale = 2.0;
+                } else {
+                    active.ligand_radius_scale = 2.0;
+                    other.ion_radius_scale = 2.0;
+                }
+                let coverage = |fb: &Framebuffer| fb.depth.iter().filter(|d| d.is_finite()).count();
+                assert!(coverage(&render(active)) > coverage(&base) * 3);
+                assert_eq!(render(other).depth, base.depth);
+                assert_eq!(protein.ligands[0].atoms[0].x, 0.0);
+            }
+        }
     }
 
     #[test]

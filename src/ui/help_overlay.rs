@@ -32,8 +32,7 @@ pub fn render_configured_help(frame: &mut Frame, bindings: &KeyBindings, scroll:
     );
     frame.render_widget(Paragraph::new(lines).scroll((*scroll, 0)), body);
     let footer = format!(
-        "Up/Down or PgUp/PgDn: scroll | {} / Esc: close | {}: quit | remap with --bind action=keys",
-        bindings.label("help"),
+        "Up/Down or PgUp/PgDn: scroll | Esc: close | {}: quit | remap with --bind action=key",
         bindings.label("quit")
     );
     frame.render_widget(

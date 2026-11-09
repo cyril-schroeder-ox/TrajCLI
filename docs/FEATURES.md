@@ -7,7 +7,7 @@ specific desktop terminal.
 [Structure provenance and image generation](../assets/showcase/SOURCES.md).
 [Rebuild the gallery](../scripts/build_showcase.py) with Pillow and pyte.
 
-Uppercase shortcuts mean Shift plus the letter. Press `?` in the viewer for your
+Uppercase shortcuts mean Shift plus the letter. Press F1 in the viewer for your
 current bindings; the tables below show defaults. Each command has its own row.
 
 ## Playback
@@ -17,12 +17,12 @@ The reader streams/indexes frames; simulation files stay on the host running `pv
 
 | Key | Action |
 | --- | --- |
-| `p` | Play / pause |
+| Space | Play / pause |
 | `F` | Play forward |
 | `R` | Play backward |
-| `L` | Toggle loop / stop at the end |
-| `b` | Previous frame |
-| `n` | Next frame |
+| `Ctrl+L` | Toggle loop / stop at the end |
+| comma | Previous frame |
+| period | Next frame |
 | Page Up | Back ten frames |
 | Page Down | Forward ten frames |
 | Home | First frame |
@@ -36,7 +36,7 @@ The reader streams/indexes frames; simulation files stay on the host running `pv
 | `1` | Decrease playback speed |
 | `2` | Increase playback speed |
 | `0` | Stop playback |
-| `S` | Enter a frame stride |
+| `Ctrl+T` | Enter a frame stride |
 | `3` | Halve the stride |
 | `4` | Double the stride |
 | `A` | Toggle alignment when available |
@@ -82,9 +82,9 @@ without interpolating atomic coordinates.
 | Right / middle mouse drag | Pan |
 | Mouse wheel | Zoom |
 | `Q` | Toggle mouse capture |
-| `r` | Reset / fit and stop rotations |
-| `y` | Zoom in |
-| `x` | Zoom out |
+| Ctrl+R | Reset / fit and stop rotations |
+| `+` | Zoom in |
+| `-` | Zoom out |
 | `o` | Switch orthographic / perspective projection |
 | Left arrow | Rotate left |
 | Right arrow | Rotate right |
@@ -110,10 +110,10 @@ camera until you explicitly fit.
 | Key | Action |
 | --- | --- |
 | `v` | Cycle cartoon / wireframe / surface / backbone |
-| `K` | Materials, cartoon widths and surface settings |
-| `T` | Representation layers and selected sidechains |
+| `M` | Materials, cartoon widths and surface settings |
+| `L` | Representation layers and selected sidechains |
 | `m` | Cycle text renderers |
-| `M` | Toggle native pixel graphics |
+| `F11` | Toggle native pixel graphics |
 | `c` | Cycle colour scheme |
 | `C` | Cycle chain palette |
 | `g` | Show / hide ligands |
@@ -163,7 +163,7 @@ experimental validation.*
 ```sh
 pv examples/1AOI.pdb --color chain
 pv examples/1RNA.pdb --color element
-pv examples/AF3_TNFa.pdb --color plddt
+pv examples/ATab_TNFa.pdb --color plddt
 pv structure.pdb --color bfactor
 ```
 
@@ -177,8 +177,8 @@ pv structure.pdb --color bfactor
 | Up arrow | Previous entity |
 | Down arrow | Next entity |
 | Enter | Edit the selected hex code / keep the edit |
-| `r` | Give the selected group / background a random colour |
-| `d` | Restore the selected default |
+| `Shift+R` | Give the selected group / background a random colour |
+| `Ctrl+R` | Restore the selected default |
 | Escape | Cancel the current edit / close the menu |
 
 Valid `#RRGGBB` values update the swatch and scene live. Background, chains,
@@ -194,10 +194,12 @@ the default text palette approximates colours with ANSI-256.
 | `G` | Open / close selections |
 | Up arrow | Previous group |
 | Down arrow | Next group |
-| Enter / Space | Open the New selection row, or toggle a listed group |
-| `n` / `e` | Open the custom-selection form |
-| Tab | Move between expression and optional name |
-| Ctrl+R | Choose replace / add / remove in the form |
+| Enter | Open New selection or edit a group |
+| Space | Show/hide a group |
+| Ctrl+N | Open a new custom-selection form |
+| Up / Down | Next / previous field |
+| Tab | Complete an expression |
+| Left / Right | Choose replace / add / remove on the Operation field |
 | Escape | Cancel / close |
 
 ```text
@@ -243,11 +245,11 @@ distance/element heuristics without angular or protonation validation.
 | Key | Action |
 | --- | --- |
 | `H` | Open current-view PNG export |
-| Tab | Choose screenshot resolution |
-| Ctrl+R | Switch screenshot appearance: viewport / pixels |
-| Tab / arrows | Choose Terminal view or Smooth render in the V menu |
+| Up / Down | Next / previous export field |
+| Left / Right | Change resolution, appearance, quality or transparency |
+| Ctrl+Q | Cycle mesh quality in every window |
 | `W` | Optional shortcut to change the recording default |
-| Ctrl+T | Toggle transparent screenshot background |
+| Space | Toggle the focused export choice |
 | Enter | Save to the entered path |
 | `V` | Open recording options / stop an active recording |
 
@@ -270,13 +272,13 @@ All files are saved on the host running the viewer, including over SSH.
 
 | Key | Action |
 | --- | --- |
-| `?` | Open controls grouped by task |
+| F1 | Open controls grouped by task |
 | Up arrow | Scroll help up |
 | Down arrow | Scroll help down |
 | Page Up | Scroll help up a page |
 | Page Down | Scroll help down a page |
 | Escape | Close help |
-| `q` | Quit |
+| Ctrl+C | Quit |
 
 ```sh
 pv structure.pdb --bind zoom_in=y

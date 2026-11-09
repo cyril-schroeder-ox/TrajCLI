@@ -214,6 +214,12 @@ pub fn config_path() -> PathBuf {
     })
     .join("proteinview/materials.json")
 }
+pub fn default_scale() -> f64 {
+    1.0
+}
+pub fn default_bond_scale() -> f64 {
+    0.8
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Library {
@@ -223,6 +229,12 @@ pub struct Library {
     pub helix_width: f64,
     pub sheet_width: f64,
     pub surface_spacing: f64,
+    #[serde(default = "crate::materials::default_scale")]
+    pub ion_radius_scale: f64,
+    #[serde(default = "crate::materials::default_scale")]
+    pub ligand_radius_scale: f64,
+    #[serde(default = "default_bond_scale")]
+    pub bond_scale: f64,
     pub custom: BTreeMap<String, Material>,
 }
 impl Default for Library {
@@ -239,6 +251,9 @@ impl Default for Library {
             helix_width: 1.0,
             sheet_width: 1.0,
             surface_spacing: 2.0,
+            ion_radius_scale: 1.0,
+            ligand_radius_scale: 1.0,
+            bond_scale: 0.8,
             custom: BTreeMap::new(),
         }
     }
@@ -266,6 +281,14 @@ impl Library {
                 && self.surface_spacing.is_finite()
                 && (0.75..=4.0).contains(&self.surface_spacing),
             "Widths must be 0.1..3; surface spacing 0.75..4 Å"
+        );
+        ensure!(
+            [self.ion_radius_scale, self.ligand_radius_scale]
+                .iter()
+                .all(|v| v.is_finite() && (0.1..=5.0).contains(v))
+                && self.bond_scale.is_finite()
+                && (0.1..=3.0).contains(&self.bond_scale),
+            "Atom radii must be 0.1..5; bond width 0.1..3"
         );
         ensure!(self.custom.len() <= 128, "At most 128 custom materials");
         for target in 0..4 {
@@ -342,6 +365,33 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn size_settings_persist_and_old_libraries_keep_existing_sizes() {
+        let mut library = Library {
+            ion_radius_scale: 2.5,
+            ligand_radius_scale: 1.4,
+            bond_scale: 1.2,
+            ..Default::default()
+        };
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("materials.json");
+        library.save(&path).unwrap();
+        let restored = Library::load(&path).unwrap();
+        assert_eq!(restored.ion_radius_scale, 2.5);
+        assert_eq!(restored.ligand_radius_scale, 1.4);
+        assert_eq!(restored.bond_scale, 1.2);
+        let mut legacy = serde_json::to_value(&library).unwrap();
+        for name in ["ion_radius_scale", "ligand_radius_scale", "bond_scale"] {
+            legacy.as_object_mut().unwrap().remove(name);
+        }
+        std::fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
+        let restored = Library::load(&path).unwrap();
+        assert_eq!(restored.ion_radius_scale, 1.0);
+        assert_eq!(restored.ligand_radius_scale, 1.0);
+        assert_eq!(restored.bond_scale, 0.8);
+        library.ion_radius_scale = f64::NAN;
+        assert!(library.validate().is_err());
+    }
     #[test]
     fn matte_has_no_highlight_and_custom_copies_do_not_mutate_presets() {
         assert_eq!(Material::default().specular, 0.0);

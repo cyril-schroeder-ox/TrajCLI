@@ -964,6 +964,8 @@ mod camera_preservation_tests {
             },
             colour: None,
             element_colours: false,
+            radius_scale: 1.0,
+            bond_scale: Some(1.0),
             visible: true,
         });
         app.layers.masks = vec![crate::layers::Mask {

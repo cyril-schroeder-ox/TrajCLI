@@ -7,33 +7,34 @@ non-polymer residue names such as POPC, LIG, NA or CL. Groups are resolved again
 the full original topology, including atoms absent from the initial render cache.
 
 The first selectable row is **+ New custom selection…**. Select it and press
-Enter/Space, or press `n`/`e` from anywhere in the menu.
+Enter, or press Ctrl+N for a new selection. Enter edits the selected group.
 
 | Control | Action |
 | --- | --- |
 | Tab | Complete the expression to its unambiguous prefix |
-| Ctrl+N / Shift+Tab / Down | Move through expression, optional name, recomputation |
-| Space / Left / Right | Toggle recomputation while that field is focused |
-| Ctrl+R | Choose replace / add / remove |
+| Down | Next field: expression, optional name, recomputation, operation |
+| Up | Previous field |
+| Space | Toggle recomputation while that field is focused |
+| Left / Right on Operation | Choose replace / add / remove |
+| Ctrl+R | Reset the focused field |
 | Enter | Create the group and apply the expression |
 | Escape | Cancel the form |
 
 A blank name uses the expression itself. Created groups appear as **Custom: NAME**
-at the top of the list and remain available for this viewer session. Enter/Space
+at the top of the list and remain available for this viewer session. Space
 toggles a listed group. Names are display labels; the expression still uses the
 selection language below. Reusing a name updates that group's expression.
 
 **Recompute each frame** defaults to **off**: the group keeps the atom identities
 matched when it was created, including when hidden and restored later. Switch it
 **on** for a distance/coordinate selection whose membership should follow each
-displayed frame. The aligned **Recompute** column shows `[ ]` for fixed custom groups and `[x]` for live groups (a dash for built-in groups); `u` or
-Right toggles it for the selected custom group. New groups receive focus automatically; a confirmation reports when recomputation is ON or OFF. Turning it off freezes the current
+displayed frame. The aligned **Recompute** column shows `[ ]` for fixed custom groups and `[x]` for live groups (a dash for built-in groups); `u` toggles it for the selected custom group. New groups receive focus automatically; a confirmation reports when recomputation is ON or OFF. Turning it off freezes the current
 membership. Selections use original atom indices and the current periodic cell;
 backward seeks re-evaluate the requested frame. Opted-in queries also update while
 their group is hidden, so restoring them uses current membership.
 
 Invalid expressions preserve the scene and group list. An empty result is allowed.
-Playback pauses while editing; press `p` afterward to resume. Distance expressions
+Playback pauses while editing; press Space afterward to resume. Distance expressions
 are evaluated against the current frame and periodic cell when created, and on
 each displayed frame only for custom groups with recomputation enabled.
 
@@ -120,7 +121,7 @@ Menu lists wrap in both directions with Up/Down (and j/k where supported).
 
 ## Copy and edit groups
 
-Select a row in G and press **d** to duplicate or **e** to edit. The editor keeps
+Select a row in G and press **Ctrl+D** to duplicate or **Enter** to edit. Space toggles visibility. The editor keeps
 Expression, Name and Recompute in that order. **Ctrl+U** clears a field; Enter
 applies and Esc cancels. Built-in species/chain groups open a custom copy.
 Copying a frozen custom group preserves its exact atom membership. Changing its

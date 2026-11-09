@@ -57,27 +57,27 @@ def main():
         value.pump(0.3)
         return tuple((value.screen.buffer[y][x].data,value.screen.buffer[y][x].fg,value.screen.buffer[y][x].bg) for y in range(1,51) for x in range(207))
     def save(value,name):
-        value.send('U'); value.wait('Saved visualization versions')
-        value.send('n'+name+'\r'); value.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
+        value.send('S'); value.wait('Saved visualization versions')
+        value.send('\x0e'+name+'\r'); value.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
         value.send('\x1b')
     try:
         session=start()
-        session.send('Ge');session.wait('REPLACE expression')
-        session.send('segid A B\x0eComplex\r');session.wait('Custom: Complex')
+        session.send('G\r');session.wait('REPLACE expression')
+        session.send('segid A B\x1b[BComplex\r');session.wait('Custom: Complex')
         session.send('\x1b')
-        session.send('T');session.wait('Representation layers')
-        session.send('nsegid A\r');session.wait('segid A | Sidechains + CA')
+        session.send('L');session.wait('Representation layers')
+        session.send('\x0esegid A\r');session.wait('segid A | Sidechains + CA')
         session.send('\x1b')
-        session.send('K');session.wait('Rendering: materials and geometry')
-        session.send('cState matte\r');session.wait('Saved material: State matte')
+        session.send('M');session.wait('Rendering: materials and geometry')
+        session.send('\x04\x15State matte\r');session.wait('Saved material: State matte')
         session.send('\x1b')
-        session.send('hhj+y')
+        session.send('\x1b[D\x1b[D\x1b[B+')
         session.send('t16\r');session.wait('16/16')
         for invalid in ('0', '17'):
             session.send('t'+invalid+'\r');session.wait('Go to frame (1-16)')
             assert '16/16' in '\n'.join(session.screen.display)
             session.send('\x1b')
-        session.send(':1\r');session.wait('1/16')
+        session.send('t1\r');session.wait('1/16')
         session.send('t8\r');session.wait('8/16')
         baseline=view(session)
         save(session,'baseline')
@@ -88,11 +88,11 @@ def main():
         assert data['layers'][0]['expression']=='segid A'
         assert 'State matte' in data['materials']['custom']
         assert not Path(data['source']['topology']).is_absolute()
-        session.send('llkk--cvm')
+        session.send('\x1b[C\x1b[C\x1b[A\x1b[A--cvm')
         session.send('t3\r');session.wait('3/16')
         assert view(session)!=baseline
-        session.send('U');session.wait('Saved visualization versions')
-        session.send('\x1b[B\r');session.wait('Exact view restored at its saved frame')
+        session.send('S');session.wait('Saved visualization versions')
+        session.send('\x1b[B\x0f');session.wait('Exact view restored at its saved frame')
         session.send('\x1b');session.wait('8/16')
         assert view(session)==baseline,'Same-session viewport/colour mismatch'
         session.close();session=None
@@ -109,9 +109,9 @@ def main():
         launch_mode='native';session=start();native=view(session)
         save(session,'native')
         assert json.loads(gzip.decompress((folder/'proteinview-views/native.pvstate.json.gz').read_bytes()))['reader'] is None
-        session.send('hhhhccm');assert view(session)!=native
-        session.send('U');session.wait('Saved visualization versions')
-        session.send('l'+str(folder/'proteinview-views/native.pvstate.json.gz')+'\r');session.wait('View restored')
+        session.send('\x1b[D\x1b[D\x1b[D\x1b[Dccm');assert view(session)!=native
+        session.send('S');session.wait('Saved visualization versions')
+        session.send('\x1b[H'+'\x0f'+str(folder/'proteinview-views/native.pvstate.json.gz')+'\r');session.wait('View restored')
         session.send('\x1b');assert view(session)==native,'Native viewport mismatch'
         print(json.dumps(dict(status='passed',checks=['one-based seek: first/last frames and invalid bounds through t/colon','same-session exact rendered viewport and colours','reopen state across sessions using relative topology/trajectory paths','apply settings retains current frame','representation layers, named frozen groups and embedded custom materials','native static scenes and explicit state-file load path'])))
     finally:

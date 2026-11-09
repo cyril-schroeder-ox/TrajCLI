@@ -195,6 +195,14 @@ impl Menu {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return false;
         }
+        let key = if self.edit.is_some() {
+            crate::shortcuts::form_key(key)
+        } else {
+            let Some(key) = crate::shortcuts::list_key(key) else {
+                return true;
+            };
+            key
+        };
         let target = &self.targets[self.selected];
         if let Some(edit) = &mut self.edit {
             match key.code {
@@ -207,6 +215,10 @@ impl Menu {
                         self.edit = None;
                     }
                 }
+                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => {
+                    app.set_appearance_color(target, None);
+                    self.edit = None;
+                }
                 KeyCode::Backspace => {
                     if edit.replace {
                         edit.text.clear();
@@ -215,7 +227,7 @@ impl Menu {
                     }
                     edit.replace = false;
                 }
-                KeyCode::Char('a') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                KeyCode::Char('u') if crate::shortcuts::ctrl(key, 'u') => {
                     edit.text.clear();
                     edit.replace = false;
                 }
@@ -248,12 +260,14 @@ impl Menu {
             }
         } else {
             match key.code {
-                KeyCode::Esc | KeyCode::Char('E') | KeyCode::Char('q') => self.open = false,
-                KeyCode::Up | KeyCode::Char('k') => {
+                KeyCode::Home => self.selected = 0,
+                KeyCode::End => self.selected = self.targets.len().saturating_sub(1),
+                KeyCode::Esc => self.open = false,
+                KeyCode::Up => {
                     self.selected =
                         crate::ui::cycle_selection(self.selected, self.targets.len(), -1)
                 }
-                KeyCode::Down | KeyCode::Char('j') => {
+                KeyCode::Down => {
                     self.selected = crate::ui::cycle_selection(self.selected, self.targets.len(), 1)
                 }
                 KeyCode::Char('c') => {
@@ -264,7 +278,7 @@ impl Menu {
                         app.set_appearance_color(target, Some(colour));
                     }
                 }
-                KeyCode::Enter | KeyCode::Char('e') => {
+                KeyCode::Enter => {
                     let text = hex(self.color(app, target).unwrap_or([16, 24, 32]))[1..].to_owned();
                     self.edit = Some(Edit {
                         original: app.appearance.get(target),
@@ -272,8 +286,8 @@ impl Menu {
                         replace: true,
                     });
                 }
-                KeyCode::Char('d') => app.set_appearance_color(target, None),
-                KeyCode::Char('r') => {
+                KeyCode::Char('r') => app.set_appearance_color(target, None),
+                KeyCode::Char('R') => {
                     let current = self.color(app, target);
                     let mut color = random_color();
                     if current == Some(color) {
@@ -288,7 +302,7 @@ impl Menu {
     }
     pub fn render(&self, frame: &mut Frame, app: &App) {
         let whole = frame.area();
-        let width = 64.min(whole.width);
+        let width = 78.min(whole.width);
         let height = (self.targets.len() as u16 + 7).min(whole.height).min(24);
         let area = Rect::new(whole.right() - width, whole.y, width, height);
         if width < 10 || height < 5 {
@@ -332,11 +346,13 @@ impl Menu {
         lines.push(Line::raw(""));
         if let Some(edit) = &self.edit {
             lines.push(Line::raw(format!("Hex: #{}_", edit.text)));
-            lines.push(Line::raw("Enter: keep   Esc: undo edit"));
-        } else {
-            lines.push(Line::raw("Up/Down: choose   Enter/e: edit hex"));
             lines.push(Line::raw(
-                "c/v: copy/paste   r: random   d: default   Esc/E: close",
+                "Enter: apply   Ctrl+U: clear   Ctrl+R: reset   Esc: undo",
+            ));
+        } else {
+            lines.push(Line::raw("Up/Down: choose   Enter: edit hex"));
+            lines.push(Line::raw(
+                "c/v: copy/paste   Ctrl+R: reset   Shift+R: random   Esc: close",
             ));
         }
         lines.push(Line::raw("Preview uses the terminal's supported colours."));
@@ -373,17 +389,20 @@ mod tests {
         let mut app = app();
         let mut menu = Menu::new(&app);
         menu.handle(key(KeyCode::Down), &mut app);
-        menu.handle(key(KeyCode::Char('r')), &mut app);
+        menu.handle(key(KeyCode::Char('R')), &mut app);
         let target = &menu.targets[menu.selected];
         let first = app.appearance.get(target).unwrap();
         assert!(first.contains(&224));
         assert_eq!(app.appearance.background, None);
-        menu.handle(key(KeyCode::Char('r')), &mut app);
+        menu.handle(key(KeyCode::Char('R')), &mut app);
         assert_ne!(
             app.appearance.get(&menu.targets[menu.selected]),
             Some(first)
         );
-        menu.handle(key(KeyCode::Char('d')), &mut app);
+        menu.handle(
+            KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL),
+            &mut app,
+        );
         assert_eq!(app.appearance.get(&menu.targets[menu.selected]), None);
     }
     #[test]
@@ -422,7 +441,10 @@ mod tests {
                 Color::Rgb(1, 35, 255)
             );
         }
-        menu.handle(key(KeyCode::Char('d')), &mut app);
+        menu.handle(
+            KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL),
+            &mut app,
+        );
         app.color_scheme.scheme_type = crate::render::color::ColorSchemeType::Structure;
         assert_eq!(
             app.color_scheme

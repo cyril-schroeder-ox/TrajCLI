@@ -18,6 +18,9 @@ enum Parameter {
     Helix,
     Sheet,
     Grid,
+    IonRadius,
+    LigandRadius,
+    BondWidth,
 }
 impl Parameter {
     fn label(self) -> &'static str {
@@ -32,6 +35,9 @@ impl Parameter {
             Self::Helix => "Helix width multiplier",
             Self::Sheet => "Sheet width multiplier",
             Self::Grid => "Surface grid spacing (Å)",
+            Self::IonRadius => "Ion radius multiplier",
+            Self::LigandRadius => "Atom radius multiplier",
+            Self::BondWidth => "Base bond width multiplier",
         }
     }
     fn value(self, library: &Library, target: usize) -> f64 {
@@ -40,6 +46,9 @@ impl Parameter {
             Self::Helix => library.helix_width,
             Self::Sheet => library.sheet_width,
             Self::Grid => library.surface_spacing,
+            Self::IonRadius => library.ion_radius_scale,
+            Self::LigandRadius => library.ligand_radius_scale,
+            Self::BondWidth => library.bond_scale,
         }
     }
     fn range(self) -> (f64, f64, f64) {
@@ -48,6 +57,8 @@ impl Parameter {
             Self::Material(_) => (0.0, 1.0, 0.05),
             Self::Helix | Self::Sheet => (0.1, 3.0, 0.1),
             Self::Grid => (0.75, 4.0, 0.25),
+            Self::IonRadius | Self::LigandRadius => (0.1, 5.0, 0.1),
+            Self::BondWidth => (0.1, 3.0, 0.1),
         }
     }
     fn set(self, library: &mut Library, target: usize, value: f64) -> anyhow::Result<()> {
@@ -69,6 +80,9 @@ impl Parameter {
             Self::Helix => library.helix_width = value,
             Self::Sheet => library.sheet_width = value,
             Self::Grid => library.surface_spacing = value,
+            Self::IonRadius => library.ion_radius_scale = value,
+            Self::LigandRadius => library.ligand_radius_scale = value,
+            Self::BondWidth => library.bond_scale = value,
         }
         Ok(())
     }
@@ -80,6 +94,15 @@ fn parameters(target: usize) -> Vec<Parameter> {
     }
     if target == 3 {
         items.push(Parameter::Grid);
+    }
+    if target == 2 {
+        items.push(Parameter::IonRadius);
+    }
+    if target == 1 {
+        items.push(Parameter::LigandRadius);
+    }
+    if target != 2 && target != 3 {
+        items.push(Parameter::BondWidth);
     }
     items
 }
@@ -94,6 +117,8 @@ pub struct Menu {
     edit: Option<Edit>,
     message: String,
     path: PathBuf,
+    clipboard: Option<materials::Material>,
+    new_material: bool,
 }
 impl Menu {
     pub fn new(path: PathBuf) -> Self {
@@ -104,17 +129,50 @@ impl Menu {
             edit: None,
             message: String::new(),
             path,
+            clipboard: None,
+            new_material: false,
         }
     }
     pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
+        let key = crate::shortcuts::normalize(key);
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
             self.open = false;
             app.should_quit = true;
             return;
         }
+        if crate::shortcuts::ctrl(key, 'q') {
+            app.render_options.quality = app.render_options.quality.next();
+            return;
+        }
+        if self.edit.is_none()
+            && crate::shortcuts::plain(key)
+            && matches!(key.code, KeyCode::Up | KeyCode::Down)
+        {
+            self.row = crate::ui::cycle_selection(
+                self.row,
+                parameters(self.target).len() + 2,
+                if key.code == KeyCode::Down { 1 } else { -1 },
+            );
+            return;
+        }
+        let key = if self.edit.is_some() {
+            crate::shortcuts::form_key(key)
+        } else {
+            let Some(key) = crate::shortcuts::list_key(key) else {
+                return;
+            };
+            key
+        };
         if let Some(edit) = &mut self.edit {
             match key.code {
                 KeyCode::Esc => self.edit = None,
+                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => {
+                    if let Edit::Value(s) = edit {
+                        *s = parameters(self.target)[self.row - 2]
+                            .value(&Library::default(), self.target)
+                            .to_string();
+                    }
+                }
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => match edit {
                     Edit::Value(s) | Edit::Name(s) => s.clear(),
                 },
@@ -142,7 +200,7 @@ impl Menu {
                 KeyCode::Enter => {
                     let result = (|| -> anyhow::Result<()> {
                         match self.edit.as_ref().unwrap() {
-                            Edit::Value(text) => parameters(self.target)[self.row - 1].set(
+                            Edit::Value(text) => parameters(self.target)[self.row - 2].set(
                                 library,
                                 self.target,
                                 text.trim().parse::<f64>()?,
@@ -150,7 +208,13 @@ impl Menu {
                             Edit::Name(text) => {
                                 let name = text.trim();
                                 let mut candidate = library.clone();
-                                candidate.copy(name, candidate.active.get(self.target))?;
+                                let material = if self.new_material {
+                                    materials::Material::MATTE
+                                } else {
+                                    candidate.active.get(self.target)
+                                };
+                                candidate.copy(name, material)?;
+                                candidate.active.set(self.target, material);
                                 candidate.selected[self.target] = name.into();
                                 candidate.save(&self.path)?;
                                 *library = candidate;
@@ -169,21 +233,16 @@ impl Menu {
         } else {
             let params = parameters(self.target);
             match key.code {
-                KeyCode::Esc | KeyCode::Char('K') => self.open = false,
-                KeyCode::Tab | KeyCode::BackTab => {
-                    self.target = (self.target + if key.code == KeyCode::Tab { 1 } else { 3 }) % 4;
-                    self.row = self.row.min(parameters(self.target).len());
-                    self.message.clear();
-                }
-                KeyCode::Up => {
-                    self.row = crate::ui::cycle_selection(self.row, params.len() + 1, -1)
-                }
-                KeyCode::Down => {
-                    self.row = crate::ui::cycle_selection(self.row, params.len() + 1, 1)
-                }
+                KeyCode::Home => self.row = 0,
+                KeyCode::End => self.row = params.len() + 1,
+                KeyCode::Esc => self.open = false,
                 KeyCode::Left | KeyCode::Right => {
                     let direction = if key.code == KeyCode::Left { -1.0 } else { 1.0 };
                     if self.row == 0 {
+                        self.target =
+                            crate::ui::cycle_selection(self.target, 4, direction as isize);
+                        self.message.clear();
+                    } else if self.row == 1 {
                         let choices = library.choices();
                         let selected = choices
                             .iter()
@@ -195,23 +254,24 @@ impl Menu {
                         library.selected[self.target] = choices[index].0.clone();
                         library.active.set(self.target, choices[index].1);
                     } else {
-                        let parameter = params[self.row - 1];
+                        let parameter = params[self.row - 2];
                         let (low, high, step) = parameter.range();
                         let next = (parameter.value(library, self.target) + direction * step)
                             .clamp(low, high);
                         let _ = parameter.set(library, self.target, next);
                     }
                 }
-                KeyCode::Enter if self.row > 0 => {
+                KeyCode::Enter if self.row >= 2 => {
                     self.edit = Some(Edit::Value(String::new()));
                     self.message = "Type a value; Enter applies, Esc cancels.".into();
                 }
-                KeyCode::Char('c') => {
+                KeyCode::Char('n') => {
+                    self.new_material = true;
                     self.edit = Some(Edit::Name(String::new()));
-                    self.message =
-                        "Name the material copy; the original preset stays unchanged.".into();
+                    self.message = "Name the new Matte material; Enter saves it.".into();
                 }
                 KeyCode::Char('d') => {
+                    self.new_material = false;
                     let name =
                         crate::ui::copy_name_limit(&library.selected[self.target], 128, |name| {
                             library.choices().iter().any(|(n, _)| n == name)
@@ -221,21 +281,14 @@ impl Menu {
                         "Edit the copy name, then Enter saves it. Parameters remain editable."
                             .into();
                 }
-                KeyCode::Char('e') => {
-                    if library.custom.contains_key(&library.selected[self.target]) {
-                        self.row = 1;
-                        self.message = "Edit parameters, then s saves this custom material.".into();
-                    } else {
-                        self.edit = Some(Edit::Name(crate::ui::copy_name_limit(
-                            &library.selected[self.target],
-                            128,
-                            |name| library.choices().iter().any(|(n, _)| n == name),
-                        )));
-                        self.message = "Name a copy of this built-in preset to edit.".into();
-                    }
+                KeyCode::Char('c') => {
+                    self.clipboard = Some(library.active.get(self.target));
                 }
-                KeyCode::Char('q') => {
-                    app.render_options.quality = app.render_options.quality.next()
+                KeyCode::Char('v') => {
+                    if let Some(material) = self.clipboard {
+                        library.active.set(self.target, material);
+                        library.selected[self.target] = "Custom".into();
+                    }
                 }
                 KeyCode::Char('s') => {
                     let mut candidate = library.clone();
@@ -256,8 +309,20 @@ impl Menu {
                     }
                 }
                 KeyCode::Char('r') => {
-                    library.active.set(self.target, materials::Material::MATTE);
-                    library.selected[self.target] = "Matte".into();
+                    if self.row >= 2 {
+                        let parameter = params[self.row - 2];
+                        let defaults = Library::default();
+                        let _ = parameter.set(
+                            library,
+                            self.target,
+                            parameter.value(&defaults, self.target),
+                        );
+                    } else if self.row == 0 {
+                        self.target = 2;
+                    } else {
+                        library.active.set(self.target, materials::Material::MATTE);
+                        library.selected[self.target] = "Matte".into();
+                    }
                 }
                 _ => {}
             }
@@ -266,6 +331,9 @@ impl Menu {
         app.render_options.helix_width = library.helix_width;
         app.render_options.sheet_width = library.sheet_width;
         app.render_options.surface_spacing = library.surface_spacing;
+        app.render_options.ion_radius_scale = library.ion_radius_scale;
+        app.render_options.ligand_radius_scale = library.ligand_radius_scale;
+        app.render_options.bond_scale = library.bond_scale;
     }
     pub fn render(
         &self,
@@ -275,7 +343,7 @@ impl Menu {
     ) {
         let whole = frame.area();
         let width = whole.width.min(84);
-        let height = whole.height.min(22);
+        let height = whole.height.min(26);
         if width < 25 || height < 12 {
             return;
         }
@@ -288,7 +356,8 @@ impl Menu {
         frame.render_widget(Clear, area);
         let mut lines = vec![
             Line::raw(format!(
-                "Target: {}  (Tab changes)",
+                "{} Target: {}  (Left/Right changes)",
+                if self.row == 0 { ">" } else { " " },
                 [
                     "Protein cartoon",
                     "Ligand spheres",
@@ -305,9 +374,15 @@ impl Menu {
                 .map(|p| format!("{}: {:.2}", p.label(), p.value(library, self.target))),
         );
         for (row, label) in rows.into_iter().enumerate() {
+            if row == 6 {
+                lines.push(Line::raw(""));
+                lines.push(Line::raw(
+                    "Geometry (target settings, separate from material presets)",
+                ));
+            }
             lines.push(Line::styled(
-                format!("{} {label}", if self.row == row { ">" } else { " " }),
-                Style::default().fg(if self.row == row {
+                format!("{} {label}", if self.row == row + 1 { ">" } else { " " }),
+                Style::default().fg(if self.row == row + 1 {
                     Color::Cyan
                 } else {
                     Color::White
@@ -317,11 +392,12 @@ impl Menu {
         lines.extend([
             Line::raw(""),
             Line::raw(format!(
-                "Mesh quality: {} (q changes; independent of pixels)",
+                "Mesh quality: {} (Ctrl+Q; independent of pixels)",
                 quality.label()
             )),
-            Line::raw("Up/Down: parameter   Left/Right: change   Enter: type value"),
-            Line::raw("d/c: duplicate   e: edit   s: save   r: Matte   Esc/K: close"),
+            Line::raw("Up/Down: field   Left/Right: change   Enter: type exact value"),
+            Line::raw("Ctrl+N: new   Ctrl+D: duplicate   c/v: copy/paste"),
+            Line::raw("Ctrl+S: save   Ctrl+R: reset   Esc: close"),
             Line::raw("Opacity: 0 transparent, 1 opaque. Higher shininess = smaller highlight."),
             Line::raw("Colours: E. Pixel alpha / text dithering. All exports use these settings."),
         ]);

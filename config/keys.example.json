@@ -1,13 +1,13 @@
 {
-  "zoom_in": "y,+,=",
-  "zoom_out": "x,-",
+  "zoom_in": "+",
+  "zoom_out": "-",
   "projection": "o",
   "render": "m",
   "representation": "v",
   "palette": "C",
   "reverse": "R",
   "play_forward": "F",
-  "loop": "L",
+  "loop": "Ctrl+L",
   "auto_rotate_x": "X",
   "auto_rotate_y": "Y",
   "auto_rotate_z": "Z",
@@ -23,5 +23,12 @@
   "screenshot": "H",
   "box": "B",
   "center_fit": "O",
-  "follow_center": "P"
+  "follow_center": "P",
+  "set_stride": "Ctrl+T",
+  "materials": "M",
+  "layers": "L",
+  "views": "S",
+  "fullhd": "F11",
+  "help": "F1",
+  "reset": "Ctrl+R"
 }

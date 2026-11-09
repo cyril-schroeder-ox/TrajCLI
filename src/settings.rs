@@ -8,7 +8,13 @@ use ratatui::{
 };
 use std::path::Path;
 
-pub fn render(frame: &mut Frame, directory: Option<&Path>, requested: bool, mouse_enabled: bool) {
+pub fn render(
+    frame: &mut Frame,
+    directory: Option<&Path>,
+    requested: bool,
+    mouse_enabled: bool,
+    selected: usize,
+) {
     let whole = frame.area();
     let width = whole.width.min(76);
     let height = whole.height.min(15);
@@ -36,7 +42,10 @@ pub fn render(frame: &mut Frame, directory: Option<&Path>, requested: bool, mous
                 .unwrap_or_else(|| "current folder".into()),
         ),
         Line::raw(""),
-        Line::raw("Enter: choose/change the local download folder"),
+        Line::raw(format!(
+            "{} Download folder (Enter: choose/change)",
+            if selected == 0 { ">" } else { " " }
+        )),
         Line::raw("The local companion opens setup on your computer."),
         Line::raw(if requested {
             "Setup requested. Choose a folder on your computer."
@@ -45,10 +54,11 @@ pub fn render(frame: &mut Frame, directory: Option<&Path>, requested: bool, mous
         }),
         Line::raw(""),
         Line::raw(format!(
-            "m: mouse capture {} (Q also toggles it outside menus)",
-            if mouse_enabled { "on" } else { "off" }
+            "{} Mouse capture: [{}] (Space: toggle)",
+            if selected == 1 { ">" } else { " " },
+            if mouse_enabled { "x" } else { " " }
         )),
-        Line::raw("Esc/D: close. Override the viewer folder with --export-dir."),
+        Line::raw("Up/Down: field   Esc: close   --export-dir: viewer folder"),
     ];
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
 }

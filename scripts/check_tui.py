@@ -94,7 +94,7 @@ class Session:
         assert "quit" in self.screen.display[-1], self.screen.display[-1]
 
     def close(self):
-        self.send("q")
+        self.send("\x03")
         try:
             self.child.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -135,12 +135,12 @@ def main():
         session.send("G")
         session.wait("Species and atom selection")
         session.raw.clear()
-        session.send("e")
+        session.send("\r")
         session.wait("REPLACE expression")
         # Expands the cached atom subset and emits real Python cache diagnostics.
         session.send("seg\t")
         session.wait("Expression: segid ")
-        session.send("A B L\x0eMy atoms\r")
+        session.send("A B L\x1b[BMy atoms\r")
         session.wait("Custom: My atoms")
         session.pump(0.3)
         assert b"\nProteinView:" not in session.raw, "Child stderr escaped into the TUI"
@@ -150,15 +150,15 @@ def main():
         assert "1 ligand " in "\n".join(session.screen.display)
         assert "1 ligands" not in "\n".join(session.screen.display)
         assert "achieved" not in "\n".join(session.screen.display)
-        session.send("T")
+        session.send("L")
         session.wait("Representation layers")
-        session.send("nresid 1:4")
+        session.send("\x0eresid 1:4")
         session.send("\x1b[B")
         session.send("Site")
         session.send("\x1b[B\x1b[B\x1b[B\x1b[B")
         session.send("\x15FF2200\r")
         session.wait("Site | Sidechains + CA")
-        session.send("\x1b[Bd")
+        session.send("\x1b[B\x04")
         session.wait("> Expression: resid 1:4")
         session.send("\x1b[B\x1b[B\x1b[D\x1b[D\x1b[D\r")
         session.wait("Site copy | Surface")
@@ -183,14 +183,14 @@ def main():
         session.send("\x1b")
         session.wait("quit")
         assert "preparing selection cache" not in "\n".join(session.screen.display)
-        session.send("K")
+        session.send("M")
         session.wait("Rendering: materials and geometry")
         session.wait("Ion spheres")
-        session.send("cTest matte\r")
+        session.send("\x04\x15Test matte\r")
         session.wait("Saved material: Test matte")
         saved = Path(fixture.ReaderTests.top).parent / "materials.json"
         assert json.loads(saved.read_text())["custom"]["Test matte"]["specular"] == 0
-        session.send("\t\t")
+        session.send("\x1b[D\x1b[D")
         session.wait("Helix width multiplier")
         session.send("\x1b")
         session.send("vv")
@@ -210,7 +210,7 @@ def main():
         session.send("\r")
         session.wait("Replace existing file?")
         previous = destination.read_bytes()
-        session.send("n")
+        session.send("\x1b")
         session.wait("Existing file kept")
         assert destination.read_bytes() == previous
         assert " · export 2".encode() not in session.raw, (
@@ -218,7 +218,7 @@ def main():
         )
         session.send("\r")
         session.wait("Replace existing file?")
-        session.send("y")
+        session.send("\x1b[C\r")
         session.wait("Saved ")
         session.pump(0.2)
         assert " · export 2".encode() in session.raw, (
@@ -227,10 +227,10 @@ def main():
         session.send("\x1b")
         session.send("V")
         session.wait("Recording options")
-        session.wait("> Terminal view")
-        session.send("\t")
-        session.wait("> Smooth render")
-        session.send("\t\r")
+        session.wait("> Appearance: Terminal view")
+        session.send("\x1b[C")
+        session.wait("> Appearance: Smooth render")
+        session.send("\x1b[D\r")
         session.pump(0.4)
         session.send("V")
         session.wait("Save recording")

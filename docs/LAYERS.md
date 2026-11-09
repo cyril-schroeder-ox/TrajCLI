@@ -1,6 +1,6 @@
 # Selection completion and representation layers
 
-**G loads atoms; T styles them.** A layer is a visual selection with its own
+**G loads atoms; L styles them.** A layer is a visual selection with its own
 representation, colour and material. Several layers can cover the same atoms.
 They share the base camera, coordinates, periodic cell and depth buffer in the
 live view, screenshots and recordings.
@@ -41,29 +41,29 @@ describes additional topology attributes, wildcards and selection syntax.
 `atomnr` and `resnr` are ProteinView aliases; `within` is ProteinView's
 unit-aware, reference-inclusive distance expression.
 
-In G, **Ctrl+N** or **Shift+Tab** switches between expression and optional name.
+In G and L, **Up / Down** moves to the next / previous field.
 Enter applies; Escape cancels the form. Blank names use the expression.
 
 ## Combine representations
 
-Open **T**, then **n** for a new layer. Alternatively, highlight an existing group
-in **G** and press **r** to create a layer with that group's expression already
-filled in. Menus pause trajectory playback; press `p` after closing to resume.
+Open **L**, then **Ctrl+N** for a new layer. Alternatively, highlight an existing group
+in **G** and press **L** to create a layer with that group's expression already
+filled in. Menus pause trajectory playback; press Space after closing to resume.
 
-| Control in T | Action |
+| Control in L | Action |
 | --- | --- |
 | Up / Down | Choose the base row or a layer |
-| n | New layer |
+| Ctrl+N | New layer |
 | Enter | Edit the selected layer |
-| d | Duplicate the selected layer |
+| Ctrl+D | Duplicate the selected layer |
 | Space | Show / hide the base or selected layer |
 | Delete | Remove the selected layer |
-| Esc / T | Close |
+| Esc | Close |
 
 The base row preserves the existing `v` representation control. Hide it when you
 want all visible representations to come from explicit layers. Layers remain
 independent when you change the base style. Up to 16 layers are available per
-session; they are not currently saved across runs.
+session; saved views retain them across runs.
 
 In the editor, Up/Down selects a field. Left/Right changes representation,
 material preset or opacity. Text fields accept typing and Backspace; **Ctrl+U**
@@ -78,8 +78,8 @@ retaining CA as an anchor. The global `J` hydrogen toggle also applies to layers
 
 Colour choices are **inherit**, **element**, or a **single RRGGBB hex colour**.
 The `g` ligand toggle affects the base representation; explicit layers use their
-own visibility. Each layer has an independent material preset and opacity. Presets include named
-copies made in K; subsequent edits in K do not alter an existing layer's copy.
+own visibility. Each layer has an independent material preset, opacity, atom-radius multiplier and bond-width multiplier. Radius uses 0.1–5; bond width uses 0.1–5, with 1 retaining the previous size. Presets include named
+copies made in M; subsequent edits in M do not alter an existing layer's copy.
 
 A typical scene uses:
 
@@ -125,7 +125,7 @@ Switching modes retains the last hex colour.
 
 Layer editors start on Expression, with Name immediately underneath, followed by representation and appearance settings.
 
-Select a layer and press **d** to duplicate, or **Enter/e** to edit. A copy keeps
+Select a layer and press **Ctrl+D** to duplicate, or **Enter** to edit. A copy keeps
 its expression, representation, visibility, colours and material; its independent
 ID and unique suggested name prevent overwriting the original. Edit Expression
 then Name using the usual field controls; Ctrl+U clears a field. Enter applies,

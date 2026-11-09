@@ -10,8 +10,8 @@ pub enum Style {
 impl Style {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Viewport => "terminal view",
-            Self::Pixels => "smooth render",
+            Self::Viewport => "Terminal view",
+            Self::Pixels => "Smooth render",
         }
     }
     pub fn other(self) -> Self {
@@ -59,16 +59,13 @@ impl ReplacePrompt {
     }
     pub fn handle(&mut self, key: crossterm::event::KeyEvent) -> Option<bool> {
         use crossterm::event::KeyCode;
+        if !crate::shortcuts::plain(key) {
+            return None;
+        }
         match key.code {
-            KeyCode::Char('y' | 'Y') => Some(true),
-            KeyCode::Char('n' | 'N') | KeyCode::Esc => Some(false),
+            KeyCode::Esc => Some(false),
             KeyCode::Enter => Some(self.yes),
-            KeyCode::Tab
-            | KeyCode::BackTab
-            | KeyCode::Left
-            | KeyCode::Right
-            | KeyCode::Up
-            | KeyCode::Down => {
+            KeyCode::Left | KeyCode::Right => {
                 self.yes = !self.yes;
                 None
             }
@@ -77,9 +74,9 @@ impl ReplacePrompt {
     }
     pub fn text(&self) -> &'static str {
         if self.yes {
-            "Replace existing file? [Yes]  No   (y/n, arrows, Enter)"
+            "Replace existing file? [Yes]  No   (Left/Right, Enter; Esc cancels)"
         } else {
-            "Replace existing file?  Yes  [No]  (y/n, arrows, Enter)"
+            "Replace existing file?  Yes  [No]  (Left/Right, Enter; Esc cancels)"
         }
     }
 }
@@ -112,7 +109,10 @@ mod tests {
             Some(false)
         );
         assert_eq!(
-            prompt.handle(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+            {
+                prompt.handle(KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
+                prompt.handle(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+            },
             Some(true)
         );
         let output = tempfile::NamedTempFile::new_in(temp.path()).unwrap();

@@ -22,9 +22,15 @@ enum Field {
     Expression,
     Name,
     Recompute,
+    Operation,
 }
 impl Field {
-    const ALL: [Self; 3] = [Self::Expression, Self::Name, Self::Recompute];
+    const ALL: [Self; 4] = [
+        Self::Expression,
+        Self::Name,
+        Self::Recompute,
+        Self::Operation,
+    ];
     fn cycle(self, direction: isize) -> Self {
         Self::ALL[crate::ui::cycle_selection(self as usize, Self::ALL.len(), direction)]
     }
@@ -138,6 +144,11 @@ impl Menu {
             self.open = false;
             return None;
         }
+        let key = if self.edit.is_some() {
+            crate::shortcuts::form_key(key)
+        } else {
+            key
+        };
         if let Some(edit) = &mut self.edit {
             let has_expression = !edit.expression.trim().is_empty();
             let text = if edit.field == Field::Name {
@@ -150,28 +161,33 @@ impl Menu {
                 KeyCode::Tab if edit.field == Field::Expression => {
                     crate::completion::complete(text, &self.completion_values)
                 }
-                KeyCode::BackTab | KeyCode::Tab | KeyCode::Down => edit.field = edit.field.cycle(1),
+                KeyCode::Down => edit.field = edit.field.cycle(1),
                 KeyCode::Up => edit.field = edit.field.cycle(-1),
-                KeyCode::Char('n') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    edit.field = edit.field.cycle(1)
-                }
-                KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    if self.mode < 3 {
-                        self.mode = (self.mode + 1) % 3;
-                    }
-                }
-                KeyCode::Char(' ') | KeyCode::Left | KeyCode::Right
-                    if edit.field == Field::Recompute =>
+                KeyCode::Left | KeyCode::Right
+                    if edit.field == Field::Operation && self.mode < 3 =>
                 {
+                    self.mode = crate::ui::cycle_selection(
+                        self.mode,
+                        3,
+                        if key.code == KeyCode::Left { -1 } else { 1 },
+                    );
+                }
+                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => match edit.field {
+                    Field::Expression | Field::Name => {}
+                    Field::Recompute => edit.recompute = false,
+                    Field::Operation if self.mode < 3 => self.mode = 0,
+                    _ => {}
+                },
+                KeyCode::Char(' ') if edit.field == Field::Recompute => {
                     edit.recompute = !edit.recompute;
                 }
                 KeyCode::Char('u')
                     if key.modifiers.contains(KeyModifiers::CONTROL)
-                        && edit.field != Field::Recompute =>
+                        && matches!(edit.field, Field::Expression | Field::Name) =>
                 {
                     text.clear()
                 }
-                KeyCode::Backspace if edit.field != Field::Recompute => {
+                KeyCode::Backspace if matches!(edit.field, Field::Expression | Field::Name) => {
                     text.pop();
                 }
                 KeyCode::Enter if !self.loading && has_expression => {
@@ -197,7 +213,7 @@ impl Menu {
                 }
                 KeyCode::Char(c)
                     if !c.is_control()
-                        && edit.field != Field::Recompute
+                        && matches!(edit.field, Field::Expression | Field::Name)
                         && !key.modifiers.intersects(
                             KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                         )
@@ -214,12 +230,13 @@ impl Menu {
             }
             return None;
         }
+        let key = crate::shortcuts::list_key(key)?;
         match key.code {
-            KeyCode::Esc | KeyCode::Char('G') => self.open = false,
-            KeyCode::Up | KeyCode::Char('k') => {
+            KeyCode::Esc => self.open = false,
+            KeyCode::Up => {
                 self.selected = crate::ui::cycle_selection(self.selected, self.groups.len() + 1, -1)
             }
-            KeyCode::Down | KeyCode::Char('j') => {
+            KeyCode::Down => {
                 self.selected = crate::ui::cycle_selection(self.selected, self.groups.len() + 1, 1)
             }
             KeyCode::PageUp => {
@@ -239,9 +256,8 @@ impl Menu {
             KeyCode::Home => self.selected = 0,
             KeyCode::End => self.selected = self.groups.len(),
             KeyCode::Char('n') if !self.loading => self.create(),
-            KeyCode::Char('e') if !self.loading => self.edit_group(false),
             KeyCode::Char('d') if !self.loading => self.edit_group(true),
-            KeyCode::Char('u') | KeyCode::Right if !self.loading => {
+            KeyCode::Char('u') if !self.loading => {
                 if let Some(group) = self.groups.get(self.selected.wrapping_sub(1))
                     && group.custom
                 {
@@ -265,10 +281,9 @@ impl Menu {
                     self.notice = if self.selected == 0 { "Choose a custom group first (Up/Down)." } else { "Built-in groups have fixed membership. Create a custom selection to use recomputation." }.into();
                 }
             }
-            KeyCode::Enter | KeyCode::Char(' ') if !self.loading => {
-                if self.selected == 0 {
-                    self.create();
-                } else if let Some(group) = self.groups.get(self.selected - 1) {
+            KeyCode::Enter if !self.loading => self.edit_group(false),
+            KeyCode::Char(' ') if !self.loading => {
+                if let Some(group) = self.groups.get(self.selected.wrapping_sub(1)) {
                     self.error.clear();
                     return Some(Request {
                         source: None,
@@ -335,7 +350,7 @@ impl Menu {
         let parts = Layout::vertical([
             Constraint::Length(4),
             Constraint::Min(1),
-            Constraint::Length(if self.edit.is_some() { 19 } else { 13 }),
+            Constraint::Length(if self.edit.is_some() { 22 } else { 13 }),
         ])
         .split(inner);
         let name_width = self.name_width(usize::from(inner.width));
@@ -418,7 +433,7 @@ impl Menu {
                     .collect()
             };
             footer.push(Line::raw(format!(
-                "{} expression (Ctrl+R changes operation)",
+                "{} expression",
                 ["REPLACE", "ADD", "REMOVE", "DUPLICATE GROUP", "EDIT GROUP"][self.mode]
             )));
             footer.push(Line::raw(""));
@@ -461,23 +476,32 @@ impl Menu {
                     Color::White
                 }),
             ));
+            footer.push(Line::styled(
+                format!(
+                    "Operation: {}{}",
+                    ["Replace", "Add", "Remove", "Duplicate group", "Edit group"][self.mode],
+                    if self.mode >= 3 { " (fixed)" } else { "" }
+                ),
+                Style::default().fg(if edit.field == Field::Operation {
+                    Color::Cyan
+                } else {
+                    Color::White
+                }),
+            ));
             footer.push(Line::raw(""));
+            footer.push(Line::raw(crate::shortcuts::FORM_HINT));
             footer.push(Line::raw(
-                "Tab: complete   Ctrl+N/Shift+Tab: next field   Space: on/off   Enter: apply   Esc: cancel",
+                "Tab: complete expression   Ctrl+U: clear text   Ctrl+R: reset choice",
             ));
             footer.push(Line::raw(crate::completion::hint(
                 &edit.expression,
                 &self.completion_values,
             )));
         } else {
+            footer.push(Line::raw(crate::shortcuts::LIST_HINT));
+            footer.push(Line::raw("Up/Down: choose   L: representation layer"));
             footer.push(Line::raw(
-                "n: new   e: edit   d: duplicate   Enter/Space: open or toggle",
-            ));
-            footer.push(Line::raw(
-                "Up/Down: choose   r: representation layer   Esc/G: close",
-            ));
-            footer.push(Line::raw(
-                "u/Right: toggle Recompute for the selected custom group (default: off)",
+                "u: toggle Recompute for the selected custom group (default: off)",
             ));
         }
         footer.push(Line::raw(""));
@@ -543,7 +567,7 @@ mod tests {
         for c in "resname ZN2".chars() {
             menu.handle(key(KeyCode::Char(c)));
         }
-        menu.handle(key(KeyCode::BackTab));
+        menu.handle(key(KeyCode::Down));
         for c in "Zinc".chars() {
             menu.handle(key(KeyCode::Char(c)));
         }
@@ -551,7 +575,7 @@ mod tests {
         assert_eq!(request.name.as_deref(), Some("Zinc"));
         assert_eq!(request.expression, "resname ZN2");
         assert_eq!(request.recompute, Some(false));
-        menu.handle(key(KeyCode::Char('n')));
+        menu.handle(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::CONTROL));
         for c in "protein or nucleic".chars() {
             menu.handle(key(KeyCode::Char(c)));
         }
@@ -566,14 +590,14 @@ mod tests {
             recompute: false,
         });
         menu.handle(key(KeyCode::Down));
-        let request = menu.handle(key(KeyCode::Enter)).unwrap();
+        let request = menu.handle(key(KeyCode::Char(' '))).unwrap();
         assert_eq!(request.mode, "toggle");
         assert_eq!(request.name.as_deref(), Some("Zinc"));
         assert_eq!(request.recompute, None);
         let request = menu.handle(key(KeyCode::Char('u'))).unwrap();
         assert_eq!(request.mode, "recompute");
         assert_eq!(request.recompute, Some(true));
-        menu.handle(key(KeyCode::Char('n')));
+        menu.handle(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::CONTROL));
         for c in "protein".chars() {
             menu.handle(key(KeyCode::Char(c)));
         }

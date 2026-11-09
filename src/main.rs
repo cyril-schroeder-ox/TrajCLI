@@ -22,6 +22,7 @@ mod scene_selection;
 mod screenshot;
 mod selection_menu;
 mod settings;
+mod shortcuts;
 mod terminal_title;
 mod trajectory;
 mod ui;
@@ -240,9 +241,15 @@ struct Cli {
     /// Show hydrogen/deuterium/tritium atoms in atomistic representations (J toggles)
     #[arg(long)]
     hydrogens: bool,
-    /// Bond thickness multiplier, 0.1 to 3.0; atom spheres retain their size
-    #[arg(long, default_value_t = 0.8)]
-    bond_scale: f64,
+    /// Base-view bond thickness multiplier, 0.1 to 3.0; layer sizes are independent
+    #[arg(long)]
+    bond_scale: Option<f64>,
+    /// Display-radius multiplier for base-view ions, 0.1 to 5.0 (default 1)
+    #[arg(long)]
+    ion_radius_scale: Option<f64>,
+    /// Display-radius multiplier for base-view ligand atoms, 0.1 to 5.0 (default 1)
+    #[arg(long)]
+    ligand_radius_scale: Option<f64>,
 
     /// Rendering material library (default: user configuration)
     #[arg(long)]
@@ -333,10 +340,6 @@ fn main() -> Result<()> {
         }
     }
     anyhow::ensure!(
-        cli.bond_scale.is_finite() && (0.1..=3.0).contains(&cli.bond_scale),
-        "--bond-scale must be between 0.1 and 3.0"
-    );
-    anyhow::ensure!(
         cli.snapshot.is_none() || cli.screenshot_style == exports::Style::Pixels,
         "Headless --snapshot uses pixels; use the H menu for current-viewport export"
     );
@@ -349,6 +352,16 @@ fn main() -> Result<()> {
         exports::directory(cli.export_dir.as_deref().or(default_export_dir.as_deref()))?;
     let material_path = cli.materials.clone().unwrap_or_else(materials::config_path);
     let mut material_library = materials::Library::load(&material_path)?;
+    if let Some(value) = cli.bond_scale {
+        material_library.bond_scale = value;
+    }
+    if let Some(value) = cli.ion_radius_scale {
+        material_library.ion_radius_scale = value;
+    }
+    if let Some(value) = cli.ligand_radius_scale {
+        material_library.ligand_radius_scale = value;
+    }
+    material_library.validate()?;
     if let Some(value) = cli.helix_width {
         anyhow::ensure!(
             value.is_finite() && (0.1..=3.0).contains(&value),
@@ -376,7 +389,9 @@ fn main() -> Result<()> {
 
     let render_options = render::hd::RenderOptions {
         hydrogens: cli.hydrogens,
-        bond_scale: cli.bond_scale,
+        bond_scale: material_library.bond_scale,
+        ion_radius_scale: material_library.ion_radius_scale,
+        ligand_radius_scale: material_library.ligand_radius_scale,
         materials: material_library.active,
         helix_width: material_library.helix_width,
         sheet_width: material_library.sheet_width,
@@ -866,6 +881,7 @@ fn main() -> Result<()> {
     let mut appearance_menu: Option<appearance::Menu> = None;
     let mut material_menu: Option<material_menu::Menu> = None;
     let mut settings_open = false;
+    let mut settings_row = 0;
     let mut states = visualization_state::Manager::default();
     let mut downloads_requested = false;
     let mut selections =
@@ -954,7 +970,10 @@ fn main() -> Result<()> {
             states.fail(error);
         }
         recording_changed |= states.poll(&mut trajectory);
-        if quit_after_background && !recorder.busy() && !states.busy() {
+        if quit_after_background {
+            recorder.finish_for_quit();
+        }
+        if quit_after_background && !recorder.busy() && !states.busy() && !screenshot.busy() {
             app.should_quit = true;
         }
         // Drain all queued input from the dedicated input thread
@@ -998,8 +1017,27 @@ fn main() -> Result<()> {
                     }
                 }
                 event::AppEvent::Key(key) => {
+                    let key = shortcuts::normalize(key);
+                    if shortcuts::ctrl(key, 'c') {
+                        recorder.finish_for_quit();
+                        app.should_quit = true;
+                        break;
+                    }
+                    if key.code == KeyCode::F(1) && shortcuts::plain(key) {
+                        app.show_help = true;
+                        continue;
+                    }
+                    // Export dialogs own their quality override; other windows change the scene.
+                    if shortcuts::ctrl(key, 'q') && !screenshot.is_open() && !recorder.configuring()
+                    {
+                        app.render_options.quality = app.render_options.quality.next();
+                        continue;
+                    }
                     log!(logfile, "key: {:?}", key.code);
                     if app.show_help {
+                        let Some(key) = shortcuts::list_key(key) else {
+                            continue;
+                        };
                         let size = terminal.size()?;
                         let positions = bindings
                             .help_groups(size.width)
@@ -1053,14 +1091,18 @@ fn main() -> Result<()> {
                         {
                             app.should_quit = true;
                         }
+                        let Some(key) = shortcuts::list_key(key) else {
+                            continue;
+                        };
                         match key.code {
-                            KeyCode::Esc | KeyCode::Char('D') => settings_open = false,
-                            KeyCode::Char('m') => {
+                            KeyCode::Esc => settings_open = false,
+                            KeyCode::Up | KeyCode::Down => settings_row = 1 - settings_row,
+                            KeyCode::Char(' ') if settings_row == 1 => {
                                 mouse_enabled = !mouse_enabled;
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
                             }
-                            KeyCode::Enter => {
+                            KeyCode::Enter if settings_row == 0 => {
                                 font_title.configure_downloads();
                                 downloads_requested = true;
                             }
@@ -1120,7 +1162,9 @@ fn main() -> Result<()> {
                     }
                     if let Some(reader) = trajectory.as_mut() {
                         if let Some(value) = seek_input.as_mut() {
+                            let key = shortcuts::form_key(key);
                             match key.code {
+                                KeyCode::Char('u') if shortcuts::ctrl(key, 'u') => value.clear(),
                                 KeyCode::Char('c')
                                     if key
                                         .modifiers
@@ -1338,6 +1382,7 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('D') => {
                             settings_open = true;
+                            settings_row = 0;
                             downloads_requested = false;
                             app.show_help = false;
                         }
@@ -1436,10 +1481,8 @@ fn main() -> Result<()> {
         }
 
         if app.should_quit {
-            if recorder.busy() || states.busy() {
-                if recorder.active() {
-                    recorder.stop();
-                }
+            recorder.finish_for_quit();
+            if recorder.busy() || states.busy() || screenshot.busy() {
                 quit_after_background = true;
                 app.should_quit = false;
             } else {
@@ -1681,9 +1724,6 @@ fn main() -> Result<()> {
                 );
             }
 
-            if app.show_help {
-                ui::help_overlay::render_configured_help(frame, &bindings, &mut help_scroll);
-            }
             recorder.render(frame);
             screenshot.render(frame);
             selections.render(frame);
@@ -1699,9 +1739,13 @@ fn main() -> Result<()> {
                     export_dir.as_deref(),
                     downloads_requested,
                     mouse_enabled,
+                    settings_row,
                 );
             }
             states.render(frame);
+            if app.show_help {
+                ui::help_overlay::render_configured_help(frame, &bindings, &mut help_scroll);
+            }
             if let Some([r, g, b]) = app.appearance.background {
                 for cell in &mut frame.buffer_mut().content {
                     if cell.bg == ratatui::style::Color::Reset {

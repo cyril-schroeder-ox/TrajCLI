@@ -41,17 +41,18 @@ def main():
             rows = [line[line.index('> '):].strip(' │') for line in session.screen.display if '> ' in line and '→' not in line]
             assert len(rows)==1, rows
             return rows[0]
-        def wraps():
+        def wraps(form=False):
+            following, preceding = DOWN, UP
             first=selected(); seen=[first]
             for _ in range(200):
-                session.send(DOWN)
+                session.send(following)
                 row=selected()
                 if row==first:break
                 assert row not in seen, (first,row,seen)
                 seen.append(row)
             else:raise AssertionError('Menu never wrapped')
-            session.send(UP);session.wait(seen[-1]);assert selected()==seen[-1], (first,selected(),seen)
-            session.send(DOWN);session.wait(first);assert selected()==first, (first,selected(),seen)
+            session.send(preceding);session.wait(seen[-1]);assert selected()==seen[-1], (first,selected(),seen)
+            session.send(following);session.wait(first);assert selected()==first, (first,selected(),seen)
             return len(seen)
         session.send('G');session.wait('Recompute')
         counts={'selections':wraps()}
@@ -59,10 +60,10 @@ def main():
         session.send('u');session.wait('Choose a custom group first')
         session.send(DOWN+'u');session.wait('Built-in groups have fixed membership')
         for name in ('Short','A much longer custom group name'):
-            session.send('nprotein\x0e'+name+'\r');session.wait('> [x] Custom: '+name)
+            session.send('\x0eprotein\x1b[B'+name+'\r');session.wait('> [x] Custom: '+name)
             # No navigation after creation: both toggle keys must target this group.
             session.send('u');session.wait('Recompute each frame ON: Custom: '+name)
-            session.send('\x1b[C');session.wait('Recompute each frame OFF: Custom: '+name)
+            session.send('u');session.wait('Recompute each frame OFF: Custom: '+name)
         def group_row(name):
             return next(line for line in session.screen.display if 'Custom: '+name in line)
         short=group_row('Short');long=group_row('A much longer custom group name')
@@ -75,28 +76,28 @@ def main():
         session.send('u');session.pump(0.4)
         assert group_row('A much longer custom group name')[column:column+3]=='[ ]'
         # Copies open the expression/name editor; editing preserves the recompute flag.
-        session.send('d');session.wait('DUPLICATE GROUP expression')
-        session.send('\x15segid A\x0e\x15Copied group\r');session.wait('Custom: Copied group')
-        session.send('e');session.wait('EDIT GROUP expression')
-        session.send('\x15segid B\x0e\x15Edited group\r');session.wait('Custom: Edited group')
+        session.send('\x04');session.wait('DUPLICATE GROUP expression')
+        session.send('\x15segid A\x1b[B\x15Copied group\r');session.wait('Custom: Copied group')
+        session.send('\r');session.wait('EDIT GROUP expression')
+        session.send('\x15segid B\x1b[B\x15Edited group\r');session.wait('Custom: Edited group')
         session.resize(80,36);session.pump(0.3)
         narrow='\n'.join(session.screen.display)
         assert 'Recompute' in narrow and '[ ]' in narrow
         session.resize(207,54);session.pump(0.3)
-        session.send(ESC);session.send('T');session.wait('Representation layers')
+        session.send(ESC);session.send('L');session.wait('Representation layers')
         assert wraps()==1 # only the base row
-        session.send('nprotein');session.wait('> Expression: protein')
+        session.send('\x0eprotein');session.wait('> Expression: protein')
         lines=session.screen.display
         def row_of(text):return next(i for i,line in enumerate(lines) if text in line)
         assert 'Name (optional):' in lines[row_of('> Expression: protein')+1]
         assert lines[row_of('> Expression: protein')+2][-107:-1].strip()==''
         assert lines[row_of('Tab: complete expression')+1][-107:-1].strip()==''
         # Start on Expression, then move down through Name to Representation.
-        session.send(DOWN+'Layer name'+DOWN);session.wait('> Representation:')
-        session.send(UP);session.wait('> Name (optional): Layer name')
-        session.send(UP);session.wait('> Expression: protein')
-        assert wraps()==6
-        session.send(UP);session.wait('> Colour: element')
+        session.send('\x1b[BLayer name\x1b[B');session.wait('> Representation:')
+        session.send('\x1b[A');session.wait('> Name (optional): Layer name')
+        session.send('\x1b[A');session.wait('> Expression: protein')
+        assert wraps(form=True)==8
+        session.send('\x1b[A\x1b[A\x1b[A');session.wait('> Colour: element')
         session.send('\x1b[C');session.wait('> Colour: inherit')
         session.send('\x1b[C');session.wait('> Colour: hex #FFFFFF')
         session.send('12aB34');session.wait('> Colour: hex #12aB34')
@@ -112,26 +113,26 @@ def main():
         session.send('\x1b[C\x1b[C');session.wait('> Colour: hex #12aB34')
         session.send('\r');session.wait('Sidechains + CA')
         counts['layers']=wraps();assert counts['layers']==2
-        session.send(DOWN+'d');session.wait('> Expression: protein')
-        session.send(DOWN+'\x15Layer copy edited\r');session.wait('Layer copy edited | Sidechains + CA')
+        session.send(DOWN+'\x04');session.wait('> Expression: protein')
+        session.send('\x1b[B\x15Layer copy edited\r');session.wait('Layer copy edited | Sidechains + CA')
         session.send(ESC);session.send('E');session.wait('Colours - live preview')
         counts['colours']=wraps();assert counts['colours']>2
-        session.send(ESC);session.send('K');session.wait('Rendering: materials and geometry')
+        session.send(ESC);session.send('M');session.wait('Rendering: materials and geometry')
         for _ in range(4):
-            assert wraps()>=6
-            session.send('\t')
+            assert wraps(form=True)>=7
+            session.send('\x1b[C')
         counts['materials']='all four targets'
-        session.send('d');session.wait('Copy name:')
+        session.send('\x04');session.wait('Copy name:')
         session.send('\x15Reusable material\r');session.wait('Saved material: Reusable material')
-        session.send('e\x1b[Cs');session.wait('Saved rendering choices and custom material')
+        session.send('\x1b[B\x1b[B\x1b[C\x13');session.wait('Saved rendering choices and custom material')
         material=json.loads((folder/'materials.json').read_text())
         assert 'Reusable material' in material['custom']
         assert material['custom']['Reusable material']==material['active']['ions']
-        session.send('q');session.wait('Mesh quality: Medium')
-        session.send(ESC);session.send('U');session.wait('Saved visualization versions')
+        session.send('\x11');session.wait('Mesh quality: Medium')
+        session.send(ESC);session.send('S');session.wait('Saved visualization versions')
         assert wraps()==1
         for name in ('First','Second'):
-            session.send('n'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
+            session.send('\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
         counts['views']=wraps();assert counts['views']==3
         saved=json.loads(gzip.decompress((folder/'proteinview-views/First.pvstate.json.gz').read_bytes()))
         assert saved['layers'][0]['colour']==[18,171,52]
@@ -139,15 +140,15 @@ def main():
         assert saved['render_options']['quality']=='Medium'
         assert saved['reader']['custom_groups']['Edited group']['expression']=='segid B'
         assert saved['reader']['custom_groups']['Edited group']['recompute'] is False
-        assert saved['layers'][1]['name']=='Layer copy edited'
+        assert saved['layers'][1]['name']=='Layer copy edited', [l['name'] for l in saved['layers']]
         assert saved['layers'][1]['colour']==saved['layers'][0]['colour']
-        session.send(DOWN+'d\r');session.wait('Saved proteinview-views/First copy.pvstate.json.gz')
+        session.send(DOWN+'\x04\r');session.wait('Saved proteinview-views/First copy.pvstate.json.gz')
         copied=json.loads(gzip.decompress((folder/'proteinview-views/First copy.pvstate.json.gz').read_bytes()))
         assert copied['reader']==saved['reader'] and copied['camera']==saved['camera']
         session.send(ESC);session.send('H');session.wait('Mesh quality: Medium')
         session.send('\x11');session.wait('Mesh quality: High')
-        session.send('\t');session.wait('Resolution: 2560x1440');session.wait('Mesh quality: High')
-        session.send(ESC);session.send('Vq');session.wait('Mesh quality: Medium')
+        session.send('\x1b[B\x1b[C');session.wait('Resolution: 2560x1440');session.wait('Mesh quality: High')
+        session.send(ESC);session.send('V\x11');session.wait('Mesh quality: Medium')
         session.send(ESC)
         print(json.dumps({'status':'passed','menus':counts,'recompute':'aligned, off/on/off, narrow terminal','layer_colour':'both-direction mode cycling, preserved hex, live RGB swatch and saved value'}))
     finally:

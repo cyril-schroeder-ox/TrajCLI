@@ -22,15 +22,19 @@ enum Field {
     Material,
     Opacity,
     Colour,
+    Radius,
+    BondWidth,
 }
 impl Field {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 8] = [
         Self::Expression,
         Self::Name,
         Self::Representation,
         Self::Material,
         Self::Opacity,
         Self::Colour,
+        Self::Radius,
+        Self::BondWidth,
     ];
     fn cycle(self, direction: isize) -> Self {
         Self::ALL[crate::ui::cycle_selection(self as usize, Self::ALL.len(), direction)]
@@ -41,6 +45,8 @@ struct Editor {
     row: Field,
     colour: String,
     opacity: String,
+    radius: String,
+    bond: String,
     hex_colour: String,
     replace_colour: bool,
 }
@@ -87,9 +93,13 @@ impl Menu {
                 material: Material::MATTE,
                 colour: None,
                 element_colours: true,
+                radius_scale: 1.0,
+                bond_scale: Some(1.0),
                 visible: true,
             },
             row: Field::Expression,
+            radius: "1".into(),
+            bond: "1".into(),
             colour: "element".into(),
             opacity: "1".into(),
             hex_colour: "FFFFFF".into(),
@@ -104,16 +114,20 @@ impl Menu {
             }
             return None;
         }
+        let key = if self.edit.is_some() {
+            crate::shortcuts::form_key(key)
+        } else {
+            key
+        };
         if let Some(edit) = &mut self.edit {
             let direction = if key.code == KeyCode::Left { -1 } else { 1 };
             match key.code {
                 KeyCode::Esc => self.edit = None,
-                KeyCode::Up | KeyCode::BackTab => edit.row = edit.row.cycle(-1),
-                KeyCode::Down => edit.row = edit.row.cycle(1),
+                KeyCode::Up => edit.row = edit.row.cycle(-1),
                 KeyCode::Tab if edit.row == Field::Expression => {
                     completion::complete(&mut edit.layer.expression, &self.values)
                 }
-                KeyCode::Tab => edit.row = edit.row.cycle(1),
+                KeyCode::Down => edit.row = edit.row.cycle(1),
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Representation => {
                     let i = Representation::ALL
                         .iter()
@@ -144,6 +158,17 @@ impl Menu {
                     let value = edit.opacity.parse::<f64>().unwrap_or(1.0);
                     edit.opacity =
                         format!("{:.2}", (value + direction as f64 * 0.05).clamp(0.0, 1.0));
+                }
+                KeyCode::Left | KeyCode::Right
+                    if matches!(edit.row, Field::Radius | Field::BondWidth) =>
+                {
+                    let (text, max) = if edit.row == Field::Radius {
+                        (&mut edit.radius, 5.0)
+                    } else {
+                        (&mut edit.bond, 5.0)
+                    };
+                    let value = text.parse::<f64>().unwrap_or(1.0);
+                    *text = format!("{:.2}", (value + direction as f64 * 0.1).clamp(0.1, max));
                 }
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Colour => {
                     let current = match edit.colour.as_str() {
@@ -179,6 +204,9 @@ impl Menu {
                         }
                         layer.material.opacity = edit.opacity.parse()?;
                         layer.material.validate()?;
+                        layer.radius_scale = edit.radius.parse()?;
+                        layer.bond_scale = Some(edit.bond.parse()?);
+                        layer.validate_geometry()?;
                         let colour = edit.colour.trim();
                         layer.element_colours = colour == "element";
                         layer.colour =
@@ -211,11 +239,28 @@ impl Menu {
                         Err(e) => self.error = e.to_string(),
                     }
                 }
+                KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => match edit.row {
+                    Field::Name | Field::Expression => {}
+                    Field::Representation => edit.layer.style = Representation::Sidechains,
+                    Field::Material => {
+                        edit.layer.material = Material::MATTE;
+                        edit.opacity = "1".into();
+                    }
+                    Field::Opacity => edit.opacity = "1".into(),
+                    Field::Radius => edit.radius = "1".into(),
+                    Field::BondWidth => edit.bond = "1".into(),
+                    Field::Colour => {
+                        edit.colour = "element".into();
+                        edit.replace_colour = false;
+                    }
+                },
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     match edit.row {
                         Field::Name => edit.layer.name.clear(),
                         Field::Expression => edit.layer.expression.clear(),
                         Field::Opacity => edit.opacity.clear(),
+                        Field::Radius => edit.radius.clear(),
+                        Field::BondWidth => edit.bond.clear(),
                         Field::Colour => {
                             edit.colour.clear();
                             edit.replace_colour = false;
@@ -232,6 +277,12 @@ impl Menu {
                     }
                     Field::Opacity => {
                         edit.opacity.pop();
+                    }
+                    Field::Radius => {
+                        edit.radius.pop();
+                    }
+                    Field::BondWidth => {
+                        edit.bond.pop();
                     }
                     Field::Colour => {
                         edit.replace_colour = false;
@@ -257,6 +308,8 @@ impl Menu {
                         Field::Name => Some(&mut edit.layer.name),
                         Field::Expression => Some(&mut edit.layer.expression),
                         Field::Opacity => Some(&mut edit.opacity),
+                        Field::Radius => Some(&mut edit.radius),
+                        Field::BondWidth => Some(&mut edit.bond),
                         Field::Colour => Some(&mut edit.colour),
                         _ => None,
                     };
@@ -270,8 +323,11 @@ impl Menu {
             }
             return None;
         }
+        let key = crate::shortcuts::list_key(key)?;
         match key.code {
-            KeyCode::Esc | KeyCode::Char('T') => self.open = false,
+            KeyCode::Home => self.selected = 0,
+            KeyCode::End => self.selected = self.state.items.len(),
+            KeyCode::Esc => self.open = false,
             KeyCode::Up => {
                 self.selected =
                     crate::ui::cycle_selection(self.selected, self.state.items.len() + 1, -1)
@@ -323,6 +379,8 @@ impl Menu {
                             .map(crate::appearance::hex)
                             .unwrap_or_else(|| "FFFFFF".into()),
                         replace_colour: false,
+                        radius: layer.radius_scale.to_string(),
+                        bond: layer.bond_scale.unwrap_or(1.0).to_string(),
                         opacity: layer.material.opacity.to_string(),
                         layer,
                         row: Field::Expression,
@@ -331,7 +389,7 @@ impl Menu {
                     self.error = "At most 16 layers; remove one first.".into();
                 }
             }
-            KeyCode::Enter | KeyCode::Char('e') if self.selected > 0 => {
+            KeyCode::Enter if self.selected > 0 => {
                 let layer = self.state.items[self.selected - 1].clone();
                 self.edit = Some(Editor {
                     colour: layer
@@ -350,6 +408,8 @@ impl Menu {
                         .map(crate::appearance::hex)
                         .unwrap_or_else(|| "FFFFFF".into()),
                     replace_colour: false,
+                    radius: layer.radius_scale.to_string(),
+                    bond: layer.bond_scale.unwrap_or(1.0).to_string(),
                     opacity: layer.material.opacity.to_string(),
                     layer,
                     row: Field::Expression,
@@ -362,7 +422,7 @@ impl Menu {
     pub fn render(&self, frame: &mut Frame) {
         let whole = frame.area();
         let width = whole.width.min(108);
-        let height = whole.height.saturating_sub(2).min(33);
+        let height = whole.height.saturating_sub(2).min(36);
         if width < 35 || height < 18 {
             return;
         }
@@ -391,9 +451,11 @@ impl Menu {
                 } else {
                     format!("Colour: hex #{}", edit.colour.trim_start_matches('#'))
                 },
+                format!("Atom radius multiplier: {}", edit.radius),
+                format!("Bond width multiplier: {}", edit.bond),
             ];
             for (i, field) in fields.into_iter().enumerate() {
-                if i == 2 {
+                if i == 2 || i == 6 {
                     lines.push(Line::raw(""));
                 }
                 let mut spans = vec![Span::raw(format!(
@@ -418,12 +480,11 @@ impl Menu {
             }
             lines.extend([
                 Line::raw(""),
-                Line::raw(
-                    "Up/Down: field   Left/Right: style, preset, opacity or colour   Ctrl+U: clear",
-                ),
-                Line::raw("Tab: complete expression   Enter: apply layer   Esc: cancel"),
+                Line::raw("Up/Down: field   Left/Right: change   Ctrl+U: clear"),
+                Line::raw("Tab: complete expression   Enter: apply   Esc: cancel"),
                 Line::raw(""),
                 Line::raw("Colour: arrows choose element / inherit / hex; type six hex digits."),
+                Line::raw("Sizes affect atom/bond styles; 1 keeps the existing size."),
                 Line::raw(completion::hint(&edit.layer.expression, &self.values)),
             ]);
             if height >= 27 {
@@ -475,10 +536,8 @@ impl Menu {
             }
             lines.extend([
                 Line::raw(""),
-                Line::raw(
-                    "n: new   Enter/e: edit   d: duplicate   Space: show/hide   Delete: remove",
-                ),
-                Line::raw("Esc/T: close. G → choose a group → r creates a layer from that group."),
+                Line::raw(crate::shortcuts::LIST_HINT),
+                Line::raw("Esc: close. G → choose a group → L creates a layer from that group."),
                 Line::raw(""),
                 Line::raw(
                     "Example: base cartoon + protein surface (35%) + resid 42:45 sidechains.",

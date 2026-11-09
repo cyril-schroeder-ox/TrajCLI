@@ -1,19 +1,19 @@
 # Materials, cartoon widths and surfaces
 
-Press **K** to open Rendering. Changes preview live; colours remain in **E**.
+Press **M** to open Rendering. Changes preview live; colours remain in **E**.
 
 | Control | Action |
 | --- | --- |
-| Tab / Shift+Tab | Choose protein cartoon, ligand spheres, ion spheres or surface |
-| Up / Down | Select a parameter |
-| Left / Right | Change a value or choose a preset |
+| Up / Down | Next / previous field, including Target |
+| Left / Right | Change the target, value or preset |
 | Enter | Type an exact parameter value |
-| d / c | Duplicate the current material (d suggests a unique name) |
-| e | Edit a custom material; built-ins open a copy |
-| q | Cycle Low / Medium / High mesh quality |
-| s | Save choices and edits to the selected custom material |
-| r | Reset this target to Matte |
-| Esc / K | Close |
+| Ctrl+D | Duplicate the current material with a unique name |
+| Ctrl+N | Name a new Matte material |
+| c / v | Copy / paste material values |
+| Ctrl+Q | Cycle Low / Medium / High mesh quality |
+| Ctrl+S | Save choices and edits to the selected custom material |
+| Ctrl+R | Reset the focused field |
+| Esc | Close |
 
 The presets are Matte, Translucent matte, Soft matte, Satin, Glossy and Unlit.
 Ions default to **Matte**, without a shiny highlight. Copies never modify the
@@ -46,6 +46,33 @@ pv structure.pdb --helix-width 0.7 --sheet-width 0.8
 pv structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 ```
 
+## Atom and bond sizes
+
+In **M**, choose **Ion spheres** or **Ligand spheres** on the Target row, then
+use Up/Down to select the radius multiplier. Left/Right changes it by 0.1;
+Enter opens exact numeric entry. Ctrl+R restores the default. Multipliers range
+from 0.1 to 5; 1 preserves the existing size. Ions start at a visual radius of
+0.9 Å; ligand atom radii depend on element. These controls affect the base view.
+
+Protein and ligand targets also expose the base bond-width multiplier (0.1–3).
+Cartoon helix/sheet widths and surface grid spacing remain available. Geometry
+settings are independent of shading presets. Ctrl+S saves them in the material
+library for future sessions; saved views also retain them.
+
+In **L**, each layer has its own atom-radius and bond-width multipliers. Atom
+radius applies to Spheres, Ball and stick, Sidechains and Backbone atom meshes;
+bond width applies to styles that draw bonds. Layer size controls are independent
+of the base representation. A layer multiplier of 1 keeps the factory size; old
+states retain their original inherited width when restored. Layer bond width uses
+0.1–5. Duplicating a layer preserves both values. All controls
+apply to text views, PNGs and recordings without changing atom positions,
+connectivity, selections or analysis distances. Old saved files retain the
+previous sizes when these fields are absent.
+
+```sh
+pv structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
+```
+
 ## Gaussian surface
 
 ![Ubiquitin cartoon inside a translucent Gaussian envelope](../assets/showcase/surface-pixels.png)
@@ -54,7 +81,7 @@ pv structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 
 Press **v** to cycle cartoon, wireframe, surface and backbone. Surface mode adds
 a translucent molecular envelope around the cartoon. For independent per-group
-styles, use [T: representation layers](LAYERS.md). It uses Gaussian atom
+styles, use [L: representation layers](LAYERS.md). It uses Gaussian atom
 densities and an isosurface, inspired by
 [VMD QuickSurf](https://www.ks.uiuc.edu/Research/vmd/vmd-1.9.3/ug/node73.html).
 This is an approximate visual envelope, not a solvent-excluded surface or a
@@ -82,8 +109,8 @@ Text cartoons retain screen-space LOD. Analysis coordinates and camera framing
 are unchanged. Analytically shaded ligand/ion disks are already continuous;
 quality increases the explicit triangle meshes used for layer spheres and bonds.
 
-Use **K → q** for the live scene, **H → Ctrl+Q** for PNG, or **V → q** before
-recording. H retains its independent Tab-controlled pixel dimensions. Terminal-view
+Use **Ctrl+Q** everywhere: in the live scene, materials, PNG and recording options.
+In H, Up/Down selects the Resolution field; Left/Right changes pixel dimensions. Terminal-view
 exports preserve the displayed appearance; quality controls apply to smooth renders.
 The command-line equivalent is `--quality low|medium|high`. Saved views retain it;
 older saved views default to Low.

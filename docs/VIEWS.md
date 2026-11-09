@@ -1,22 +1,24 @@
 # Saved visualization versions
 
-Press **U** to save or restore named views. The default folder is
+Press **S** to save or restore named views. The default folder is
 `proteinview-views/` in the working directory. Each name creates a separate
 `.pvstate.json.gz` file, so `overview`, `binding-site` and `presentation-v2` remain
 independent versions.
 
 | Control | Action |
 | --- | --- |
-| n / s | Save a new named version, or enter a path |
+| Ctrl+N | Save a new named version, or enter a path |
+| Ctrl+S | Save current view over the selected version (confirmation required) |
 | Up / Down | Choose a saved version |
-| Enter | Restore its exact view onto the loaded system |
+| Ctrl+O | Restore its exact view, or enter a path on New |
 | a | Apply its settings to the current files and frame |
-| o | Reopen the topology/trajectory referenced by the saved version |
-| l | Load a state-file path outside the default folder |
-| r | Choose relative or absolute input paths for the next save |
-| Escape / U | Close |
+| Shift+O | Reopen the topology/trajectory referenced by the saved version |
+| Ctrl+D | Duplicate the selected version |
+| p | Choose relative or absolute input paths for the next save |
+| Ctrl+R | Reset path mode to relative |
+| Escape | Close |
 
-If no version is selected, `a` and `o` ask for a state-file path. Replacing an
+If no version is selected, `a` and `Shift+O` ask for a state-file path. Replacing an
 existing version requires pressing Enter again after the overwrite message.
 Writes are atomic; an incomplete write does not replace an existing state file.
 
@@ -36,7 +38,7 @@ saved paths before choosing its Slurm resources.
 A version records the camera orientation, target, pan, zoom, projection, distance
 and spin settings; renderer; molecular representation; background, chain, residue,
 ligand and ion colours; representation layers and their visibility, colours and
-material values; hydrogen/bond/detail controls; periodic-box and ligand visibility;
+material values and atom/bond size multipliers; hydrogen/bond/detail controls; periodic-box and ligand visibility;
 custom material definitions and active materials; and playback speed, direction,
 stride and looping. Restores start paused at the saved frame. Spin settings are
 retained, and the view is frozen while its saved-view menu is open.
@@ -69,8 +71,8 @@ use **H** to export the restored view; the separate headless `--snapshot` and
 
 ## Custom materials across sessions
 
-Named copies created with **c** in the **K** menu are saved automatically.
-Press **s** in that menu to persist later parameter/preset changes. The library is
+Named copies created with **Ctrl+D** in the **M** menu are saved automatically.
+Press **Ctrl+S** in that menu to persist later parameter/preset changes. The library is
 loaded automatically from `$XDG_CONFIG_HOME/proteinview/materials.json`, or
 `~/.config/proteinview/materials.json` when XDG_CONFIG_HOME is unset/not absolute.
 `--materials PATH` selects a different library.

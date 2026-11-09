@@ -18,7 +18,7 @@ use crate::render::kitty_png::KittyPngImage;
 /// Retain rasterized terminal cells while only controls/header/status change.
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<([u64; 28], [u64; 20], [u64; 6])>,
+    key: Option<([u64; 28], [u64; 20], [u64; 8])>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
@@ -101,6 +101,8 @@ pub fn render_viewport_cached(
             app.layers.revision,
             app.layers.base_visible as u64,
             app.render_options.quality as u64,
+            app.render_options.ion_radius_scale.to_bits(),
+            app.render_options.ligand_radius_scale.to_bits(),
         ],
     );
     if cache.key != Some(key) || cache.buffer.is_none() {
@@ -372,5 +374,15 @@ mod tests {
             .unwrap();
         assert_eq!(cache.rasterizations, 7);
         assert_eq!(cache.buffer.as_ref().unwrap().area, Rect::new(0, 0, 60, 20));
+        app.render_options.ion_radius_scale = 2.0;
+        terminal
+            .draw(|f| render_viewport_cached(f, Rect::new(1, 1, 60, 20), &app, &mut cache, 1, true))
+            .unwrap();
+        assert_eq!(cache.rasterizations, 8);
+        app.render_options.ligand_radius_scale = 2.0;
+        terminal
+            .draw(|f| render_viewport_cached(f, Rect::new(1, 1, 60, 20), &app, &mut cache, 1, true))
+            .unwrap();
+        assert_eq!(cache.rasterizations, 9);
     }
 }

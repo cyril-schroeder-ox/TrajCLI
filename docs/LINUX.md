@@ -79,7 +79,7 @@ from that recording with FFmpeg, so it retains the same colour quantization.
 
 Shift+`G` opens the [species/atom selection menu](SELECTIONS.md). Shift+`H` opens
 high-resolution current-view PNG export (1920×1080, 2560×1440 or 3840×2160).
-Tab chooses resolution; Ctrl+T chooses transparency. Output preserves the camera,
+Up/Down selects a field; Left/Right changes choices; Space toggles transparency. Output preserves the camera,
 colours and PBC overlay; white/light-grey geometry becomes black with transparency.
 Existing destination files are preserved.
 
@@ -120,7 +120,7 @@ by switching fonts. Resize events trigger a full redraw; a lightweight size chec
 also handles missed events while paused. Narrow windows use compact controls.
 Selection-cache progress stays inside the viewer rather than writing over it.
 
-The `?` help screen groups controls by task; arrows/PageUp/PageDown scroll it.
+The F1 help screen groups controls by task; arrows/PageUp/PageDown scroll it.
 
 `docs/ci.yml.example` provides a Linux/macOS CI template. Enable it with an account
 that can write GitHub workflow files. Community tests use synthetic inputs and bundled public examples.

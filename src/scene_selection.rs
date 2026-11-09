@@ -201,7 +201,8 @@ impl Controller {
             }
             return true;
         }
-        if key.code == crossterm::event::KeyCode::Char('r')
+        if matches!(key.code, crossterm::event::KeyCode::Char('L'))
+            && crate::shortcuts::plain(key)
             && self.menu.as_ref().is_some_and(|m| !m.editing())
         {
             let expression = self

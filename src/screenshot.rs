@@ -179,6 +179,7 @@ impl Scene {
 }
 
 struct Menu {
+    row: usize,
     path: String,
     transparent: bool,
     preset: usize,
@@ -204,12 +205,16 @@ impl Capture {
         }
     }
 
+    pub fn busy(&self) -> bool {
+        self.worker.is_some()
+    }
     pub fn is_open(&self) -> bool {
         self.menu.is_some() || self.worker.is_some()
     }
     pub fn open(&mut self, quality: crate::render::quality::Quality) {
         if self.menu.is_none() {
             self.menu = Some(Menu {
+                row: 0,
                 path: String::new(),
                 transparent: false,
                 preset: 0,
@@ -255,7 +260,7 @@ impl Capture {
             return true;
         }
         let mut approved = None;
-        let mut key = key;
+        let mut key = crate::shortcuts::form_key(key);
         if let Some(confirm) = menu.confirm.as_mut() {
             match confirm.handle(key) {
                 None => return true,
@@ -275,19 +280,44 @@ impl Capture {
             return true;
         }
         match key.code {
-            KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                menu.style = menu.style.other();
-                self.style = Some(menu.style);
-            }
-            KeyCode::Char('q') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+            KeyCode::Down => menu.row = crate::ui::cycle_selection(menu.row, 5, 1),
+            KeyCode::Up => menu.row = crate::ui::cycle_selection(menu.row, 5, -1),
+            KeyCode::Char('q') if crate::shortcuts::ctrl(key, 'q') => {
                 menu.quality = menu.quality.next()
             }
-            KeyCode::Tab => menu.preset = (menu.preset + 1) % 3,
-            KeyCode::BackTab => menu.preset = (menu.preset + 2) % 3,
-            KeyCode::Char('t') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                menu.transparent = !menu.transparent
+            KeyCode::Char('u') if crate::shortcuts::ctrl(key, 'u') && menu.row == 0 => {
+                menu.path.clear()
             }
-            KeyCode::Backspace => {
+            KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => match menu.row {
+                0 => {}
+                1 => menu.preset = 0,
+                2 => menu.quality = Default::default(),
+                3 => {
+                    menu.style = crate::exports::Style::Pixels;
+                    self.style = Some(menu.style);
+                }
+                _ => menu.transparent = false,
+            },
+            KeyCode::Left | KeyCode::Right if (1..=3).contains(&menu.row) => {
+                let direction = if key.code == KeyCode::Left { -1 } else { 1 };
+                match menu.row {
+                    1 => menu.preset = crate::ui::cycle_selection(menu.preset, 3, direction),
+                    2 => {
+                        menu.quality = if direction > 0 {
+                            menu.quality.next()
+                        } else {
+                            menu.quality.next().next()
+                        }
+                    }
+                    3 => {
+                        menu.style = menu.style.other();
+                        self.style = Some(menu.style);
+                    }
+                    _ => menu.transparent = !menu.transparent,
+                }
+            }
+            KeyCode::Char(' ') if menu.row == 4 => menu.transparent = !menu.transparent,
+            KeyCode::Backspace if menu.row == 0 => {
                 menu.path.pop();
             }
             KeyCode::Enter => {
@@ -372,6 +402,7 @@ impl Capture {
                     && !key.modifiers.intersects(
                         KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER,
                     )
+                    && menu.row == 0
                     && menu.path.len() < 4096 =>
             {
                 menu.path.push(c)
@@ -386,7 +417,7 @@ impl Capture {
         };
         let whole = frame.area();
         let w = 100.min(whole.width);
-        let h = 15.min(whole.height);
+        let h = 18.min(whole.height);
         if w < 20 || h < 8 {
             return;
         }
@@ -399,10 +430,15 @@ impl Capture {
         frame.render_widget(Clear, area);
         let resolution = ["1920x1080", "2560x1440", "3840x2160"][menu.preset];
         let text = format!(
-            "Current frame, camera, colours and visible species\n\nPNG path: {}_\nResolution: {resolution}  (Tab changes)\nMesh quality: {} (Ctrl+Q changes; smooth render)\nAppearance: {} (Ctrl+R changes)\nTransparent: {}  (Ctrl+T toggles)\nWhite/light grey geometry becomes black for transparency.\n\nEnter: capture  Esc: close\n{}",
+            "Current frame, camera, colours and visible species\n\n{} PNG path: {}_\n{} Resolution: {resolution}\n{} Mesh quality: {} (Ctrl+Q)\n{} Appearance: {}\n{} Transparent: {}\n\nWhite/light grey geometry becomes black for transparency.\nUp/Down: field   Left/Right: choice   Space: checkbox   Ctrl+U: clear path\nEnter: capture   Ctrl+R: reset field   Esc: close\n{}",
+            if menu.row == 0 { ">" } else { " " },
             menu.path,
+            if menu.row == 1 { ">" } else { " " },
+            if menu.row == 2 { ">" } else { " " },
             menu.quality.label(),
+            if menu.row == 3 { ">" } else { " " },
             menu.style.label(),
+            if menu.row == 4 { ">" } else { " " },
             if menu.transparent { "yes" } else { "no" },
             menu.confirm
                 .as_ref()
