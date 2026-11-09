@@ -120,7 +120,7 @@ by switching fonts. Resize events trigger a full redraw; a lightweight size chec
 also handles missed events while paused. Narrow windows use compact controls.
 Selection-cache progress stays inside the viewer rather than writing over it.
 
-The F1 help screen groups controls by task; arrows/PageUp/PageDown scroll it.
+The Ctrl+G help screen groups controls by task; arrows/PageUp/PageDown scroll it.
 
 `docs/ci.yml.example` provides a Linux/macOS CI template. Enable it with an account
 that can write GitHub workflow files. Community tests use synthetic inputs and bundled public examples.

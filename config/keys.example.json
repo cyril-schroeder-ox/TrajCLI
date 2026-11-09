@@ -28,7 +28,7 @@
   "materials": "M",
   "layers": "L",
   "views": "S",
-  "fullhd": "F11",
-  "help": "F1",
+  "fullhd": "Ctrl+P",
+  "help": "Ctrl+G",
   "reset": "Ctrl+R"
 }

@@ -134,6 +134,10 @@ struct Cli {
     #[arg(long)]
     keys: Option<PathBuf>,
 
+    /// Keyboard profile; remembered across sessions (also available in D settings)
+    #[arg(long, value_enum)]
+    keyboard_layout: Option<keybindings::KeyboardLayout>,
+
     /// Override a key action, e.g. --bind zoom_in=y --bind zoom_out=x
     #[arg(long, action = clap::ArgAction::Append)]
     bind: Vec<String>,
@@ -401,7 +405,15 @@ fn main() -> Result<()> {
         high_quality: false,
         quality: cli.quality,
     };
-    let bindings = keybindings::KeyBindings::load(cli.keys.as_deref(), &cli.bind)?;
+    let mut keyboard_layout = match cli.keyboard_layout {
+        Some(layout) => layout,
+        None => keybindings::KeyboardLayout::preferred()?,
+    };
+    let mut bindings =
+        keybindings::KeyBindings::for_layout(keyboard_layout, cli.keys.as_deref(), &cli.bind)?;
+    if cli.keyboard_layout.is_some() {
+        keyboard_layout.remember()?;
+    }
 
     // Cap rayon thread pool. 4 threads is the sweet spot: the framebuffer
     // only has ~60 tiles (64x64) so more threads hit diminishing returns,
@@ -882,6 +894,7 @@ fn main() -> Result<()> {
     let mut material_menu: Option<material_menu::Menu> = None;
     let mut settings_open = false;
     let mut settings_row = 0;
+    let mut settings_notice = String::new();
     let mut states = visualization_state::Manager::default();
     let mut downloads_requested = false;
     let mut selections =
@@ -941,7 +954,7 @@ fn main() -> Result<()> {
         bindings.label("quit")
     );
     let record_hints = format!(
-        "{}: record/stop  {}: colours  {}: help",
+        "{}: record/stop  Esc: discard/close  {}: colours  {}: help",
         bindings.label("record"),
         bindings.label("appearance"),
         bindings.label("help")
@@ -1023,7 +1036,10 @@ fn main() -> Result<()> {
                         app.should_quit = true;
                         break;
                     }
-                    if key.code == KeyCode::F(1) && shortcuts::plain(key) {
+                    if bindings
+                        .translate(key)
+                        .is_some_and(|k| k.code == KeyCode::Char('?'))
+                    {
                         app.show_help = true;
                         continue;
                     }
@@ -1096,7 +1112,31 @@ fn main() -> Result<()> {
                         };
                         match key.code {
                             KeyCode::Esc => settings_open = false,
-                            KeyCode::Up | KeyCode::Down => settings_row = 1 - settings_row,
+                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 3, -1),
+                            KeyCode::Down => settings_row = ui::cycle_selection(settings_row, 3, 1),
+                            KeyCode::Left | KeyCode::Right if settings_row == 2 => {
+                                let layout = keyboard_layout.other();
+                                let result = keybindings::KeyBindings::for_layout(
+                                    layout,
+                                    cli.keys.as_deref(),
+                                    &cli.bind,
+                                )
+                                .and_then(|next| {
+                                    layout.remember()?;
+                                    Ok(next)
+                                });
+                                match result {
+                                    Ok(next) => {
+                                        keyboard_layout = layout;
+                                        bindings = next;
+                                        settings_notice =
+                                            "Keyboard layout remembered for future sessions".into();
+                                    }
+                                    Err(error) => {
+                                        settings_notice = format!("Keyboard unchanged: {error:#}")
+                                    }
+                                }
+                            }
                             KeyCode::Char(' ') if settings_row == 1 => {
                                 mouse_enabled = !mouse_enabled;
                                 mouse::capture(mouse_enabled)?;
@@ -1158,6 +1198,10 @@ fn main() -> Result<()> {
                         continue;
                     }
                     if selections.handle(key, &mut trajectory, &mut app, &material_library) {
+                        continue;
+                    }
+                    if key.code == KeyCode::Esc && recorder.active() && seek_input.is_none() {
+                        recorder.cancel();
                         continue;
                     }
                     if let Some(reader) = trajectory.as_mut() {
@@ -1698,6 +1742,14 @@ fn main() -> Result<()> {
                     )),
                     chunks[3],
                 );
+            } else if !screenshot.notice.is_empty() && !screenshot.is_open() && !recorder.busy() {
+                frame.render_widget(
+                    ratatui::widgets::Paragraph::new(format!(
+                        "{} | {}",
+                        screenshot.notice, compact_hints
+                    )),
+                    chunks[3],
+                );
             } else if !recorder.notice.is_empty() {
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(ratatui::text::Line::from(vec![
@@ -1740,6 +1792,8 @@ fn main() -> Result<()> {
                     downloads_requested,
                     mouse_enabled,
                     settings_row,
+                    keyboard_layout,
+                    &settings_notice,
                 );
             }
             states.render(frame);

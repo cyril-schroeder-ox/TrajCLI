@@ -195,6 +195,7 @@ pub struct Capture {
     style: Option<crate::exports::Style>,
     menu: Option<Menu>,
     worker: Option<Receiver<Result<String>>>,
+    pub notice: String,
 }
 impl Capture {
     pub fn new(directory: Option<PathBuf>, style: crate::exports::Style) -> Self {
@@ -209,10 +210,13 @@ impl Capture {
         self.worker.is_some()
     }
     pub fn is_open(&self) -> bool {
-        self.menu.is_some() || self.worker.is_some()
+        self.menu.is_some()
     }
     pub fn open(&mut self, quality: crate::render::quality::Quality) {
         if self.menu.is_none() {
+            if self.worker.is_none() {
+                self.notice.clear();
+            }
             self.menu = Some(Menu {
                 row: 0,
                 path: String::new(),
@@ -220,7 +224,11 @@ impl Capture {
                 preset: 0,
                 quality,
                 style: self.style.unwrap_or(crate::exports::Style::Pixels),
-                message: String::new(),
+                message: if self.worker.is_some() {
+                    "PNG export running... Esc: close (export continues)".into()
+                } else {
+                    String::new()
+                },
                 confirm: None,
             });
         }
@@ -235,11 +243,12 @@ impl Capture {
         };
         self.worker = None;
         self.completed |= result.is_ok();
+        self.notice = match result {
+            Ok(s) => s,
+            Err(e) => format!("{e:#}"),
+        };
         if let Some(menu) = self.menu.as_mut() {
-            menu.message = match result {
-                Ok(s) => s,
-                Err(e) => format!("{e:#}"),
-            };
+            menu.message = self.notice.clone();
         }
         true
     }
@@ -257,6 +266,10 @@ impl Capture {
             return false;
         };
         if self.worker.is_some() {
+            if key.code == KeyCode::Esc {
+                self.menu = None;
+                self.notice = "PNG export continues in background".into();
+            }
             return true;
         }
         let mut approved = None;
@@ -386,7 +399,7 @@ impl Capture {
                 };
                 let (tx, rx) = mpsc::channel();
                 self.worker = Some(rx);
-                menu.message = "Rendering PNG...".into();
+                menu.message = "Rendering PNG... Esc: close (export continues)".into();
                 std::thread::spawn(move || {
                     let result = if let Some(image) = viewport {
                         save_viewport(image, &path, width, height, transparent, replace)
@@ -580,6 +593,49 @@ pub fn render_current_pixels_into(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn escape_closes_pending_png_and_worker_failure_does_not_trap_input() {
+        let app = App::new(
+            crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap(),
+            crate::app::AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: crate::app::VizMode::Cartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            80,
+            24,
+            ratatui_image::picker::Picker::halfblocks(),
+            false,
+        );
+        let cache = crate::ui::viewport::TextViewportCache::default();
+        let mut capture = Capture::default();
+        capture.open(Default::default());
+        let (tx, rx) = mpsc::channel();
+        capture.worker = Some(rx);
+        assert!(capture.handle(
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            &app,
+            Rect::default(),
+            &cache
+        ));
+        assert!(!capture.is_open());
+        assert!(capture.busy());
+        assert!(!capture.handle(
+            KeyEvent::new(KeyCode::Char('G'), KeyModifiers::NONE),
+            &app,
+            Rect::default(),
+            &cache
+        ));
+        drop(tx);
+        assert!(capture.poll());
+        assert!(!capture.busy());
+        assert!(capture.notice.contains("worker stopped"));
+        capture.open(Default::default());
+        assert!(capture.is_open());
+    }
     #[test]
     fn transparent_export_keeps_black_geometry_and_recolours_white_without_erasing_colours() {
         let mut fb = crate::render::framebuffer::Framebuffer::new(4, 1);

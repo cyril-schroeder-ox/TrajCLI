@@ -153,7 +153,7 @@ FFmpeg. Files are saved on the machine running the viewer.
 | `W` | Choose viewport / pixel recording |
 | `V` | Choose Terminal view / Smooth render, then record; press again to stop |
 | `D` | Export settings / change the local download folder |
-| F1 | Open controls grouped by task |
+| Ctrl+G | Open controls grouped by task |
 | Ctrl+C | Quit |
 
 [See the feature gallery and complete controls →](docs/FEATURES.md)

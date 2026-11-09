@@ -14,10 +14,12 @@ pub fn render(
     requested: bool,
     mouse_enabled: bool,
     selected: usize,
+    keyboard_layout: crate::keybindings::KeyboardLayout,
+    notice: &str,
 ) {
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(15);
+    let height = whole.height.min(19);
     if width < 20 || height < 6 {
         return;
     }
@@ -58,6 +60,14 @@ pub fn render(
             if selected == 1 { ">" } else { " " },
             if mouse_enabled { "x" } else { " " }
         )),
+        Line::raw(""),
+        Line::raw(format!(
+            "{} Keyboard layout: {} (Left/Right: change)",
+            if selected == 2 { ">" } else { " " },
+            keyboard_layout.label()
+        )),
+        Line::raw("English: chains [ / ], zoom + / -; Swiss: chains j / k, zoom y / x"),
+        Line::raw(notice),
         Line::raw("Up/Down: field   Esc: close   --export-dir: viewer folder"),
     ];
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);

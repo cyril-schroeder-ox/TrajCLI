@@ -4,21 +4,105 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    clap::ValueEnum,
+    serde::Serialize,
+    serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum KeyboardLayout {
+    #[default]
+    English,
+    Swiss,
+}
+
+impl KeyboardLayout {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::English => "English",
+            Self::Swiss => "Swiss German",
+        }
+    }
+
+    pub fn other(self) -> Self {
+        match self {
+            Self::English => Self::Swiss,
+            Self::Swiss => Self::English,
+        }
+    }
+
+    fn preference_path() -> Option<PathBuf> {
+        KeyBindings::default_path().map(|p| p.with_file_name("keyboard.json"))
+    }
+
+    pub fn preferred() -> Result<Self> {
+        let Some(path) = Self::preference_path().filter(|p| p.exists()) else {
+            return Ok(Self::default());
+        };
+        Self::read_preference(&path)
+    }
+
+    fn read_preference(path: &Path) -> Result<Self> {
+        let value: serde_json::Value = serde_json::from_slice(&std::fs::read(path)?)
+            .with_context(|| format!("Read {}", path.display()))?;
+        serde_json::from_value(
+            value
+                .get("layout")
+                .cloned()
+                .context("Missing keyboard layout")?,
+        )
+        .context("Keyboard layout must be english or swiss")
+    }
+
+    pub fn remember(self) -> Result<()> {
+        let path = Self::preference_path().context("Cannot locate keyboard preferences folder")?;
+        self.write_preference(&path)
+    }
+
+    fn write_preference(self, path: &Path) -> Result<()> {
+        use std::io::Write;
+        let parent = path.parent().context("Invalid keyboard preferences path")?;
+        std::fs::create_dir_all(parent)?;
+        let mut value = if path.exists() {
+            serde_json::from_slice::<serde_json::Value>(&std::fs::read(path)?)?
+        } else {
+            serde_json::json!({})
+        };
+        value
+            .as_object_mut()
+            .context("Keyboard preferences must be a JSON object")?
+            .insert("layout".into(), serde_json::to_value(self)?);
+        let mut file = tempfile::NamedTempFile::new_in(parent)?;
+        file.write_all(&serde_json::to_vec_pretty(&value)?)?;
+        file.write_all(b"\n")?;
+        file.flush()?;
+        file.persist(path).map_err(|e| e.error)?;
+        Ok(())
+    }
+}
+
 pub struct KeyBindings {
     keys: HashMap<(KeyCode, KeyModifiers), KeyCode>,
     labels: BTreeMap<String, String>,
 }
 
-fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
+fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)> {
     use KeyCode::*;
+    let swiss = layout == KeyboardLayout::Swiss;
     vec![
         ("quit", "Ctrl+C", Char('q')),
-        ("zoom_in", "+", Char('y')),
-        ("zoom_out", "-", Char('x')),
+        ("zoom_in", if swiss { "y" } else { "+" }, Char('y')),
+        ("zoom_out", if swiss { "x" } else { "-" }, Char('x')),
         ("projection", "o", Char('o')),
         ("render", "m", Char('m')),
         ("representation", "v", Char('v')),
-        ("fullhd", "F11", Char('M')),
+        ("fullhd", "Ctrl+P", Char('M')),
         ("palette", "C", Char('C')),
         ("colour", "c", Char('c')),
         ("play_pause", "space", Char(' ')),
@@ -69,12 +153,12 @@ fn defaults() -> Vec<(&'static str, &'static str, KeyCode)> {
         ("pan_left", "a", Char('a')),
         ("pan_right", "d", Char('d')),
         ("reset", "Ctrl+R", Char('r')),
-        ("previous_chain", "[", Char('[')),
-        ("next_chain", "]", Char(']')),
+        ("previous_chain", if swiss { "j" } else { "[" }, Char('[')),
+        ("next_chain", if swiss { "k" } else { "]" }, Char(']')),
         ("ligands", "g", Char('g')),
         ("interface", "f", Char('f')),
         ("interactions", "I", Char('I')),
-        ("help", "F1", Char('?')),
+        ("help", "Ctrl+G", Char('?')),
         ("close_help", "escape", Esc),
         ("back_ten", "pageup", PageUp),
         ("forward_ten", "pagedown", PageDown),
@@ -144,7 +228,16 @@ impl KeyBindings {
             .map(|p| p.join("proteinview/keys.json"))
     }
 
+    #[cfg(test)]
     pub fn load(path: Option<&Path>, overrides: &[String]) -> Result<Self> {
+        Self::for_layout(KeyboardLayout::English, path, overrides)
+    }
+
+    pub fn for_layout(
+        layout: KeyboardLayout,
+        path: Option<&Path>,
+        overrides: &[String],
+    ) -> Result<Self> {
         let implicit = Self::default_path();
         let path = path.or_else(|| implicit.as_deref().filter(|p| p.is_file()));
         let mut config: BTreeMap<String, String> = if let Some(path) = path {
@@ -159,7 +252,7 @@ impl KeyBindings {
             let (action, keys) = item.split_once('=').context("Use --bind action=key")?;
             config.insert(action.into(), keys.into());
         }
-        let defaults = defaults();
+        let defaults = defaults(layout);
         for action in config.keys() {
             ensure!(
                 defaults.iter().any(|(name, _, _)| name == action),
@@ -180,10 +273,6 @@ impl KeyBindings {
                 ensure!(
                     code != (KeyCode::Char('c'), KeyModifiers::CONTROL) || action == "quit",
                     "Ctrl+C is reserved for quitting"
-                );
-                ensure!(
-                    code.0 != KeyCode::F(1) || canonical == KeyCode::Char('?'),
-                    "F1 is reserved for help in every window"
                 );
                 ensure!(
                     keys.insert(code, canonical).is_none(),
@@ -377,10 +466,13 @@ impl KeyBindings {
             "Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset",
             "Ctrl+Q mesh Quality everywhere; Tab complete expressions; Ctrl+U clear text",
             "Space toggle visibility/check boxes; c/v copy/paste colour or material",
-            "F1 help; Esc back/close; Ctrl+C quit from any window",
         ] {
             lines.push(Line::raw(hint));
         }
+        lines.push(Line::raw(format!(
+            "{} help; Esc back/close; Ctrl+C quit from any window",
+            self.label("help")
+        )));
         lines
     }
 
@@ -392,6 +484,78 @@ impl KeyBindings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn layouts_have_no_function_keys_or_aliases_and_keep_shared_chords() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), "{}").unwrap();
+        for layout in [KeyboardLayout::English, KeyboardLayout::Swiss] {
+            let bindings = KeyBindings::for_layout(layout, Some(file.path()), &[]).unwrap();
+            assert!(
+                bindings
+                    .keys
+                    .keys()
+                    .all(|(code, _)| !matches!(code, KeyCode::F(_)))
+            );
+            assert_eq!(bindings.keys.len(), defaults(layout).len());
+            for (chord, canonical) in [('g', '?'), ('p', 'M')] {
+                assert_eq!(
+                    bindings
+                        .translate(KeyEvent::new(KeyCode::Char(chord), KeyModifiers::CONTROL))
+                        .unwrap()
+                        .code,
+                    KeyCode::Char(canonical)
+                );
+            }
+            let (previous, next, zoom_in, zoom_out, removed) = match layout {
+                KeyboardLayout::English => ('[', ']', '+', '-', "jkyx"),
+                KeyboardLayout::Swiss => ('j', 'k', 'y', 'x', "[]+-"),
+            };
+            for (actual, expected) in [
+                (previous, '['),
+                (next, ']'),
+                (zoom_in, 'y'),
+                (zoom_out, 'x'),
+            ] {
+                assert_eq!(
+                    bindings
+                        .translate(KeyEvent::new(KeyCode::Char(actual), KeyModifiers::NONE))
+                        .unwrap()
+                        .code,
+                    KeyCode::Char(expected)
+                );
+            }
+            for actual in removed.chars() {
+                assert!(
+                    bindings
+                        .translate(KeyEvent::new(KeyCode::Char(actual), KeyModifiers::NONE))
+                        .is_none()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn keyboard_preference_roundtrips_and_keeps_unknown_settings() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("preferences/keyboard.json");
+        KeyboardLayout::Swiss.write_preference(&path).unwrap();
+        assert_eq!(
+            KeyboardLayout::read_preference(&path).unwrap(),
+            KeyboardLayout::Swiss
+        );
+        std::fs::write(&path, r#"{"layout":"swiss","future_setting":42}"#).unwrap();
+        KeyboardLayout::English.write_preference(&path).unwrap();
+        assert_eq!(
+            KeyboardLayout::read_preference(&path).unwrap(),
+            KeyboardLayout::English
+        );
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&std::fs::read(&path).unwrap()).unwrap()["future_setting"],
+            42
+        );
+        std::fs::write(&path, r#"{"layout":"typo"}"#).unwrap();
+        assert!(KeyboardLayout::read_preference(&path).is_err());
+    }
     #[test]
     fn axis_rotation_bindings_accept_shift_and_custom_keys() {
         let file = tempfile::NamedTempFile::new().unwrap();
@@ -419,7 +583,7 @@ mod tests {
         let file = tempfile::NamedTempFile::new().unwrap();
         std::fs::write(file.path(), "{}").unwrap();
         let bindings = KeyBindings::load(Some(file.path()), &[]).unwrap();
-        for (_, binding, _) in defaults() {
+        for (_, binding, _) in defaults(KeyboardLayout::English) {
             assert!(!binding.contains(','), "{binding}");
         }
         for (actual, modifiers, canonical) in [

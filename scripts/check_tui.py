@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Session:
-    def __init__(self, binary, topology, trajectory):
+    def __init__(self, binary, topology, trajectory, extra_args=()):
         self.master, slave = pty.openpty()
         self.resize(207, 49)
         self.decoder = codecs.getincrementaldecoder("utf8")()
@@ -44,12 +44,14 @@ class Session:
                 str(Path(topology).parent),
                 "--select",
                 "segid A",
+                *extra_args,
             ],
             stdin=slave,
             stdout=slave,
             stderr=slave,
             start_new_session=True,
-            env=dict(os.environ, TERM="xterm-256color", PYTHONWARNINGS="ignore"),
+            env=dict(os.environ, TERM="xterm-256color", PYTHONWARNINGS="ignore",
+                     XDG_CONFIG_HOME=str(Path(topology).parent / "config")),
         )
         os.close(slave)
         self.wait("stride")

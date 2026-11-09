@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ESC = '\x1b'
 UP, DOWN, LEFT, RIGHT = '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C'
-F1, TAB = '\x1bOP', '\t'
+HELP, TAB = '\x07', '\t'
 
 def module(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -40,7 +40,7 @@ def main():
         session.send('seg'+TAB+'A'+DOWN+'Shortcut group'+DOWN+' '+DOWN+RIGHT)
         see('Operation: Add');see('Recompute each frame: [x]')
         session.send(UP);see('Recompute each frame: [x]')
-        session.send(F1);see('ProteinView controls - grouped by task')
+        session.send(HELP);see('ProteinView controls - grouped by task')
         absent('Species and atom selection')
         session.send(ESC);see('Name (optional): Shortcut group')
         session.send('\r');see('Custom: Shortcut group')
@@ -64,7 +64,7 @@ def main():
         session.send(DOWN);see('> Preset:')
         session.send(UP);see('> Target: Ion spheres')
         session.send('\x04');see('Copy name:')
-        session.send('\x15nedsorq'+F1);see('ProteinView controls - grouped by task')
+        session.send('\x15nedsorq'+HELP);see('ProteinView controls - grouped by task')
         session.send(ESC);see('Copy name: nedsorq')
         session.send('\r');see('Saved material: nedsorq')
         session.send('\x1b[F\r\x152\r\x13');see('Saved rendering choices and custom material')
@@ -106,6 +106,28 @@ def main():
         session.send(UP);see('> Download folder')
         session.send(ESC)
         checks.append('saved-view save/duplicate, persisted ion/layer sizes, colour reset, settings checkboxes and literal filenames')
+        session.send('D')
+        session.send(DOWN+DOWN);see('> Keyboard layout: English')
+        session.send(RIGHT);see('> Keyboard layout: Swiss German')
+        assert json.loads((fixture.ReaderTests.root/'config/proteinview/keyboard.json').read_text())['layout']=='swiss'
+        session.send(ESC)
+        session.send('S\x0elayout-before\r');see('Saved proteinview-views/layout-before.pvstate.json.gz')
+        session.send(ESC);session.send('y');session.send('S\x0elayout-after\r');see('Saved proteinview-views/layout-after.pvstate.json.gz')
+        def saved_view(name):
+            return json.loads(gzip.decompress((fixture.ReaderTests.root/f'proteinview-views/{name}.pvstate.json.gz').read_bytes()))
+        assert saved_view('layout-after')['camera']['zoom'] > saved_view('layout-before')['camera']['zoom']
+        session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('j');see('Chain B')
+        session.send('k');see('Chain A')
+        session.send('\x1bOP');absent('ProteinView controls - grouped by task')
+        session.send(HELP);see('ProteinView controls - grouped by task')
+        session.send(ESC)
+        session.close();session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
+        session.send('D'+UP);see('> Keyboard layout: Swiss German')
+        session.send(LEFT);see('> Keyboard layout: English')
+        session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('j');see('Chain A')
+        session.send('[');see('Chain B')
+        session.send(']');see('Chain A')
+        checks.append('Ctrl+G help replaces F1; Swiss j/k and y/x work, settings switch live and persist across sessions')
         for old in ('K', 'T', 'U', '?', 'q'):
             session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('ProteinView controls - grouped by task')
             assert session.child.poll() is None, old
@@ -114,6 +136,34 @@ def main():
             session.send(old);absent('REPLACE expression');absent('EDIT GROUP expression');absent('DUPLICATE GROUP expression')
         session.send(ESC)
         checks.append('legacy aliases and duplicate command shortcuts are inactive')
+        # Every editor/window must return to the viewport with Esc; help returns
+        # to the same editor first. Invalid input must not defeat cancellation.
+        for opener in ('H', 'V', 'M', 'E', 'S', 'G', 'L', 'D', 't', '\x14',
+                       'G\x0e', 'L\x0e', 'M\x04', 'M'+DOWN+DOWN+'\r',
+                       'E\r', 'S\x0e', 'S\x0f', 'Hinvalid.txt\r', 'G\x0ethis_is_invalid\r'):
+            session.send(opener+HELP);see('ProteinView controls - grouped by task')
+            session.send(ESC)
+            for _ in range(3):session.send(ESC)
+            session.send('D');see('> Download folder')
+            session.send(ESC)
+        session.send('V\r');see('REC')
+        session.send('G');see('Species and atom selection')
+        session.send(ESC);see('REC')
+        session.send(ESC);session.send('D');see('> Download folder')
+        session.send(ESC)
+        session.pump(.5)
+        absent('Save recording')
+        # Stop, then cancel while the bounded encoder is finishing or naming.
+        session.send('V\r');see('REC')
+        session.send('V'+ESC);session.send('D');see('> Download folder')
+        session.send(ESC)
+        session.pump(.5);absent('Save recording')
+        # A requested export continues safely after dismissing its window.
+        session.send('Hescaped-export.png\r'+ESC);session.send('D');see('> Download folder')
+        session.send(ESC)
+        see('Saved ')
+        assert (fixture.ReaderTests.root/'escaped-export.png').is_file()
+        checks.append('Esc leaves all windows, editors, invalid forms and recording states; active recording respects child-menu cancellation; PNG saves finish after dismissal')
         # Ctrl+C must quit from every modal, including file-name text inputs.
         for opener in ('H', 'V', 'M', 'E', 'S', 'G', 'L', 'D', 'G\x0e', 'L\x0e', 'M\x04'):
             session.send(opener)

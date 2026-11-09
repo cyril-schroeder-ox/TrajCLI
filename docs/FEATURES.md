@@ -7,7 +7,7 @@ specific desktop terminal.
 [Structure provenance and image generation](../assets/showcase/SOURCES.md).
 [Rebuild the gallery](../scripts/build_showcase.py) with Pillow and pyte.
 
-Uppercase shortcuts mean Shift plus the letter. Press F1 in the viewer for your
+Uppercase shortcuts mean Shift plus the letter. Press Ctrl+G in the viewer for your
 current bindings; the tables below show defaults. Each command has its own row.
 
 ## Playback
@@ -113,7 +113,7 @@ camera until you explicitly fit.
 | `M` | Materials, cartoon widths and surface settings |
 | `L` | Representation layers and selected sidechains |
 | `m` | Cycle text renderers |
-| `F11` | Toggle native pixel graphics |
+| `Ctrl+P` | Toggle native pixel graphics |
 | `c` | Cycle colour scheme |
 | `C` | Cycle chain palette |
 | `g` | Show / hide ligands |
@@ -272,7 +272,7 @@ All files are saved on the host running the viewer, including over SSH.
 
 | Key | Action |
 | --- | --- |
-| F1 | Open controls grouped by task |
+| Ctrl+G | Open controls grouped by task |
 | Up arrow | Scroll help up |
 | Down arrow | Scroll help down |
 | Page Up | Scroll help up a page |

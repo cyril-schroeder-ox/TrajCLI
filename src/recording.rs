@@ -19,7 +19,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
-        mpsc::{self, Receiver, SyncSender, TrySendError},
+        mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
     },
     time::{Duration, Instant},
 };
@@ -65,6 +65,9 @@ enum State {
     Setup,
     Active(Active),
     Finishing(Receiver<Result<Clip>>),
+    // Keep polling the bounded encoder after cancellation so temporary files
+    // are reclaimed and shutdown can wait without trapping keyboard input.
+    Discarding(Receiver<Result<Clip>>),
     Naming {
         clip: Clip,
         text: String,
@@ -76,6 +79,7 @@ enum State {
 pub struct Recorder {
     setup_row: usize,
     completed: bool,
+    save_dismissed: bool,
     pub style: crate::exports::Style,
     pub quality: crate::render::quality::Quality,
     directory: Option<PathBuf>,
@@ -88,6 +92,7 @@ impl Default for Recorder {
         Self {
             setup_row: 0,
             completed: false,
+            save_dismissed: false,
             style: crate::exports::Style::Viewport,
             quality: Default::default(),
             directory: None,
@@ -126,7 +131,11 @@ impl Recorder {
         }
     }
     pub fn modal(&self) -> bool {
-        !matches!(self.state, State::Idle | State::Active(_))
+        match self.state {
+            State::Idle | State::Active(_) | State::Discarding(_) => false,
+            State::Saving(_) => !self.save_dismissed,
+            _ => true,
+        }
     }
     pub fn active(&self) -> bool {
         matches!(self.state, State::Active(_))
@@ -150,6 +159,7 @@ impl Recorder {
             return;
         }
         if self.busy() {
+            self.save_dismissed = false;
             return;
         }
         self.state = State::Setup;
@@ -258,13 +268,49 @@ impl Recorder {
         if let State::Active(a) = std::mem::replace(&mut self.state, State::Idle) {
             a.end.store(nanos(a.started.elapsed()), Ordering::Release);
             self.state = State::Finishing(a.rx);
-            self.notice = "Finishing recording...".into();
+            self.notice = "Finishing recording... Esc: discard".into();
         }
+    }
+    pub fn cancel(&mut self) {
+        if self.active() {
+            self.stop();
+        }
+        self.state = match std::mem::replace(&mut self.state, State::Idle) {
+            State::Finishing(rx) | State::Discarding(rx) => {
+                self.notice = "Recording discarded; cleaning up in background".into();
+                State::Discarding(rx)
+            }
+            State::Saving(rx) => {
+                self.save_dismissed = true;
+                self.notice = "Saving recording in background".into();
+                State::Saving(rx)
+            }
+            _ => {
+                self.notice = "Recording cancelled".into();
+                State::Idle
+            }
+        };
     }
     pub fn poll(&mut self) -> bool {
         let mut changed = false;
         match &self.state {
-            State::Active(a) if self.last_notice.elapsed() >= Duration::from_secs(1) => {
+            State::Active(a) => {
+                // A failed encoder may leave the queue full, so capture() would
+                // never discover its disconnected sender. Observe it here too.
+                match a.rx.try_recv() {
+                    Err(TryRecvError::Empty) => {}
+                    result => {
+                        self.notice = match result {
+                            Ok(Err(error)) => format!("Recording failed: {error:#}"),
+                            _ => "Recording encoder stopped unexpectedly".into(),
+                        };
+                        self.state = State::Idle;
+                        return true;
+                    }
+                }
+                if self.last_notice.elapsed() < Duration::from_secs(1) {
+                    return false;
+                }
                 self.notice = format!(
                     "REC {}s {}x{} | {} skipped captures",
                     a.started.elapsed().as_secs(),
@@ -276,7 +322,7 @@ impl Recorder {
                 changed = true;
             }
             State::Finishing(rx) => {
-                if let Ok(result) = rx.try_recv() {
+                if let Some(result) = recording_result(rx) {
                     match result {
                         Ok(clip) => {
                             self.notice =
@@ -297,25 +343,39 @@ impl Recorder {
                 }
             }
             State::Saving(rx) => {
-                if let Ok((clip, path, result)) = rx.try_recv() {
-                    match result {
-                        Ok(()) => {
-                            self.completed = true;
-                            self.notice = format!("Saved {}", path.display());
-                            self.state = State::Idle;
-                        }
-                        Err(error) => {
-                            self.notice = "Recording kept; choose another path".into();
-                            self.state = State::Naming {
-                                clip,
-                                text: path.to_string_lossy().into_owned(),
-                                error: format!("{error:#}"),
-                                confirm: None,
-                            };
-                        }
+                let result = match rx.try_recv() {
+                    Ok(result) => result,
+                    Err(TryRecvError::Empty) => return false,
+                    Err(TryRecvError::Disconnected) => {
+                        self.notice = "Recording save worker stopped unexpectedly".into();
+                        self.state = State::Idle;
+                        return true;
                     }
-                    changed = true;
+                };
+                let (clip, path, result) = result;
+                match result {
+                    Ok(()) => {
+                        self.completed = true;
+                        self.notice = format!("Saved {}", path.display());
+                        self.state = State::Idle;
+                    }
+                    Err(error) => {
+                        self.save_dismissed = false;
+                        self.notice = "Recording kept; choose another path".into();
+                        self.state = State::Naming {
+                            clip,
+                            text: path.to_string_lossy().into_owned(),
+                            error: format!("{error:#}"),
+                            confirm: None,
+                        };
+                    }
                 }
+                changed = true;
+            }
+            State::Discarding(rx) if recording_result(rx).is_some() => {
+                self.state = State::Idle;
+                self.notice = "Recording discarded".into();
+                changed = true;
             }
             _ => {}
         }
@@ -326,6 +386,12 @@ impl Recorder {
     }
     pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
         let key = crate::shortcuts::form_key(key);
+        if matches!(self.state, State::Finishing(_) | State::Saving(_)) && self.modal() {
+            if key.code == KeyCode::Esc {
+                self.cancel();
+            }
+            return true;
+        }
         if matches!(self.state, State::Setup) {
             match key.code {
                 KeyCode::Esc => self.state = State::Idle,
@@ -428,7 +494,8 @@ impl Recorder {
                     let _ = tx.send((clip, path, result));
                 });
                 self.state = State::Saving(rx);
-                self.notice = "Saving recording...".into();
+                self.save_dismissed = false;
+                self.notice = "Saving recording... Esc: close (save continues)".into();
             }
             KeyCode::Char(c)
                 if !c.is_control()
@@ -514,6 +581,15 @@ impl Recorder {
                 area,
             );
         }
+    }
+}
+fn recording_result(rx: &Receiver<Result<Clip>>) -> Option<Result<Clip>> {
+    match rx.try_recv() {
+        Ok(result) => Some(result),
+        Err(TryRecvError::Empty) => None,
+        Err(TryRecvError::Disconnected) => Some(Err(anyhow::anyhow!(
+            "Recording encoder stopped unexpectedly"
+        ))),
     }
 }
 fn nanos(duration: Duration) -> u64 {
@@ -854,6 +930,93 @@ fn save(clip: &Clip, path: &Path, replace: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn escape_discards_active_and_finishing_recordings_without_blocking_input() {
+        let mut recorder = Recorder::default();
+        recorder.start(Rect::new(0, 0, 2, 2)).unwrap();
+        let buffer = Buffer::empty(Rect::new(0, 0, 2, 2));
+        recorder.capture(Some(&buffer), None, None);
+        recorder.cancel();
+        assert!(!recorder.active());
+        assert!(!recorder.modal());
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while recorder.busy() && Instant::now() < deadline {
+            recorder.poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!recorder.busy());
+        assert!(!recorder.take_completed());
+
+        let (tx, rx) = mpsc::channel();
+        recorder.state = State::Finishing(rx);
+        assert!(recorder.handle(
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            Rect::default()
+        ));
+        assert!(!recorder.modal());
+        let clip = clip();
+        let temporary = clip.file.path().to_owned();
+        assert!(tx.send(Ok(clip)).is_ok());
+        recorder.poll();
+        assert!(!recorder.busy());
+        assert!(!temporary.exists());
+    }
+
+    #[test]
+    fn escape_dismisses_save_and_disconnected_workers_release_busy_state() {
+        let mut recorder = Recorder::default();
+        let (tx, rx) = mpsc::channel();
+        recorder.state = State::Saving(rx);
+        recorder.handle(
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            Rect::default(),
+        );
+        assert!(!recorder.modal());
+        assert!(recorder.busy());
+        assert!(
+            tx.send((clip(), PathBuf::from("movie.gif"), Ok(())))
+                .is_ok()
+        );
+        recorder.poll();
+        assert!(!recorder.busy());
+        assert!(recorder.take_completed());
+
+        let (tx, rx) = mpsc::channel();
+        recorder.state = State::Saving(rx);
+        drop(tx);
+        assert!(recorder.poll());
+        assert!(!recorder.busy());
+        assert!(recorder.notice.contains("worker stopped"));
+        let (tx, rx) = mpsc::channel();
+        recorder.state = State::Finishing(rx);
+        drop(tx);
+        assert!(recorder.poll());
+        assert!(!recorder.busy());
+        assert!(recorder.notice.contains("encoder stopped"));
+    }
+
+    #[test]
+    fn failed_active_encoder_is_detected_even_when_capture_queue_is_full() {
+        let mut recorder = Recorder::default();
+        let (tx, _frames) = mpsc::sync_channel(2);
+        let (done, rx) = mpsc::channel();
+        drop(done);
+        recorder.state = State::Active(Active {
+            tx,
+            rx,
+            started: Instant::now(),
+            last_capture: None,
+            end: Arc::new(AtomicU64::new(0)),
+            queued: Arc::new(AtomicU64::new(2)),
+            width: 8,
+            height: 16,
+            dropped: 0,
+        });
+        assert!(!recorder.due());
+        assert!(recorder.poll());
+        assert!(!recorder.active());
+        assert!(!recorder.busy());
+    }
     fn clip() -> Clip {
         let file = NamedTempFile::new().unwrap();
         let (tx, rx) = mpsc::sync_channel(3);

@@ -20,7 +20,7 @@ entering expressions, names, colours and paths.
 | Ctrl+R | **R**eset the focused choice/value, colour, camera or saved path mode |
 | Ctrl+Q | Mesh **Q**uality: Low → Medium → High |
 | Ctrl+U | Clear the current text field |
-| F1 | Open help, retaining the current form |
+| Ctrl+G | Open the **G**uide/help, retaining the current form |
 | Tab | Complete an expression in the group/layer editors |
 | Esc | Cancel an edit or close the window/help |
 | Ctrl+C | Quit from any window; wait for in-progress saves to finish |
@@ -105,7 +105,7 @@ into an expression, name or path remain text.
 | Q | Toggle mouse capture |
 | m | Cycle text render **m**ode, including Braille |
 | v | Cycle molecular representation |
-| F11 | Toggle native pixel graphics |
+| Ctrl+P | Toggle native **P**ixel graphics |
 | c / C | Cycle colour scheme / chain palette |
 | g | Show/hide ligands |
 | J | Show/hide hydrogens |
@@ -113,6 +113,34 @@ into an expression, name or path remain text.
 | B | Show/hide periodic **b**ox |
 | f / I | Interface analysis / **i**nteraction lines |
 | W | Switch the default recording appearance before recording |
+
+## Keyboard layouts
+
+Choose **D → Keyboard layout → Left/Right**, or start with
+`--keyboard-layout swiss` / `--keyboard-layout english`. This preference is
+remembered in `$XDG_CONFIG_HOME/proteinview/keyboard.json` (normally
+`~/.config/proteinview/keyboard.json`). English is the initial profile for a new
+installation; the user's remembered profile takes precedence. Help and footer
+labels follow the active bindings. No default shortcut needs a function key.
+
+| Action | English | Swiss German |
+| --- | --- | --- |
+| Previous / next chain | [ / ] | j / k |
+| Zoom in / out | + / - | y / x |
+
+The Swiss keys are adjacent, unmodified letters on a Swiss German keyboard.
+All other controls are shared. Custom bindings override either profile; there
+are no additional aliases for profile-specific keys.
+
+## Cancellation
+
+Esc leaves every menu and editor, including invalid text and replacement
+prompts. In a nested editor, Esc first returns to its parent. Help preserves the
+underlying editor. While recording, Esc closes an open menu first; from the
+viewport it stops and discards the recording. Esc also discards a recording
+being finalized or waiting for a filename. V stops recording and offers to save.
+PNG/video saves already requested continue in the background after Esc closes
+their window; success or failure is reported. Ctrl+C waits for these saves.
 
 ## Custom bindings
 
