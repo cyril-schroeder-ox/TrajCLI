@@ -1002,17 +1002,24 @@ impl Widget for TextWidget<'_> {
                 let mut bits = 0;
                 let mut sum = [0u32; 3];
                 let mut count = 0;
+                let mut coverage = 0;
                 for (dy, row_bits) in BITS.iter().enumerate().take(rows) {
                     let start = (py + dy) * fb.width + px;
                     for (dx, &bit) in row_bits.iter().enumerate().take(cols) {
                         let i = start + dx;
                         let rgb = fb.color[i];
-                        if fb.depth[i].is_finite() && fb.depth[i] <= far {
+                        if fb.depth[i].is_finite() {
+                            // Pixel occlusion is already resolved. Restrict
+                            // colour averaging to the nearest band, never
+                            // geometry: slopes otherwise acquire striped holes.
                             bits |= bit;
-                            for c in 0..3 {
-                                sum[c] += u32::from(rgb[c]);
+                            coverage += 1;
+                            if fb.depth[i] <= far {
+                                for c in 0..3 {
+                                    sum[c] += u32::from(rgb[c]);
+                                }
+                                count += 1;
                             }
-                            count += 1;
                         }
                     }
                 }
@@ -1021,7 +1028,7 @@ impl Widget for TextWidget<'_> {
                 }
                 let glyph = match self.glyph {
                     TextGlyph::Braille => char::from_u32(0x2800 + u32::from(bits)).unwrap(),
-                    TextGlyph::Ascii => b" .:-=+*#%@"[(count as usize * 9) / 8] as char,
+                    TextGlyph::Ascii => b" .:-=+*#%@"[(coverage * 9) / 8] as char,
                     TextGlyph::Blocks => block_character(bits),
                     TextGlyph::Octant => {
                         let pattern = (bits & 0xe1)
@@ -1115,6 +1122,7 @@ fn framebuffer_to_text_widget_reference(
             let mut g_sum: u32 = 0;
             let mut b_sum: u32 = 0;
             let mut on_count: u32 = 0;
+            let mut coverage: u32 = 0;
 
             for (dx, col_bits) in BRAILLE_BITS.iter().enumerate() {
                 let px = px_base + dx;
@@ -1127,15 +1135,15 @@ fn framebuffer_to_text_widget_reference(
                         continue;
                     }
                     let c = fb.color[py * fb.width + px];
-                    if c != [0, 0, 0]
-                        && fb.depth[py * fb.width + px].is_finite()
-                        && fb.depth[py * fb.width + px] <= far_limit
-                    {
+                    if fb.depth[py * fb.width + px].is_finite() {
                         bits |= bit;
-                        r_sum += c[0] as u32;
-                        g_sum += c[1] as u32;
-                        b_sum += c[2] as u32;
-                        on_count += 1;
+                        coverage += 1;
+                        if fb.depth[py * fb.width + px] <= far_limit {
+                            r_sum += c[0] as u32;
+                            g_sum += c[1] as u32;
+                            b_sum += c[2] as u32;
+                            on_count += 1;
+                        }
                     }
                 }
             }
@@ -1167,7 +1175,7 @@ fn framebuffer_to_text_widget_reference(
                 let cell_color = Some(avg);
 
                 let braille_char = if ascii {
-                    b" .:-=+*#%@"[(on_count as usize * 9) / 8] as char
+                    b" .:-=+*#%@"[(coverage as usize * 9) / 8] as char
                 } else {
                     char::from_u32(0x2800u32 + bits as u32).unwrap_or(' ')
                 };
@@ -1335,10 +1343,32 @@ mod tests {
                 };
                 widget.render(area, &mut buffer);
                 assert_eq!(buffer[(0, 0)].fg, Color::Rgb(front[0], front[1], front[2]));
-                assert_eq!(
-                    buffer[(0, 0)].symbol(),
-                    if ascii { "." } else { "\u{2801}" }
-                );
+                assert_eq!(buffer[(0, 0)].symbol(), if ascii { "@" } else { "⣿" });
+            }
+        }
+    }
+
+    #[test]
+    fn sloping_opaque_surfaces_preserve_coverage_in_every_text_mode() {
+        let area = Rect::new(0, 0, 4, 4);
+        let mut fb = Framebuffer::new(8, 16);
+        fb.color.fill([230, 150, 20]);
+        for y in 0..fb.height {
+            for x in 0..fb.width {
+                fb.depth[y * fb.width + x] = (x + y * 2) as f32;
+            }
+        }
+        for (widget, solid) in [
+            (framebuffer_to_braille_widget(&fb, 0.1), '⣿'),
+            (framebuffer_to_ascii_widget(&fb, 0.1), '@'),
+            (framebuffer_to_blocks_widget(&fb, 0.1), '█'),
+            (framebuffer_to_octant_widget(&fb, 0.1), '█'),
+        ] {
+            let mut buffer = Buffer::empty(area);
+            widget.render(area, &mut buffer);
+            for cell in &buffer.content {
+                assert_eq!(cell.symbol(), solid.to_string());
+                assert_eq!(cell.fg, Color::Rgb(230, 150, 20));
             }
         }
     }

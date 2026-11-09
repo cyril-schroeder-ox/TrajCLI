@@ -28,6 +28,11 @@ The 32,768 dot patterns reuse one circle outline; the font is about 2.9 MB.
 The viewer uses 240 bytes of reusable dot masks for text exports, with no runtime
 font-building dependency. PNG/GIF/MP4 viewport exports support the finer grid.
 
+The dot pitch continues across character rows. Visible geometry is kept even
+when its depth changes sharply within a character; the nearest depth band is
+used only to choose its foreground colour. This prevents artificial horizontal
+bands on sloping surfaces without enlarging dots or changing the text font.
+
 ## One-time setup
 
 From a Git checkout **on the computer displaying the terminal**, outside SSH:

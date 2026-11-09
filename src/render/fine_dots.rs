@@ -65,7 +65,6 @@ impl Widget for FineDots<'_> {
                             if px + dx < fb.width && py + sy < fb.height {
                                 let i = (py + sy) * fb.width + px + dx;
                                 if fb.depth[i].is_finite()
-                                    && fb.depth[i] <= far
                                     && sample.is_none_or(|j| fb.depth[i] < fb.depth[j])
                                 {
                                     sample = Some(i);
@@ -73,11 +72,16 @@ impl Widget for FineDots<'_> {
                             }
                         }
                         if let Some(i) = sample {
+                            // The z-buffer already resolves occlusion at each
+                            // pixel. A cell-wide depth cutoff must affect only
+                            // colour, or slopes lose entire rows of visible dots.
                             mask |= 1 << (dy * 3 + dx);
-                            for (c, total) in sum.iter_mut().enumerate() {
-                                *total += u32::from(fb.color[i][c]);
+                            if fb.depth[i] <= far {
+                                for (c, total) in sum.iter_mut().enumerate() {
+                                    *total += u32::from(fb.color[i][c]);
+                                }
+                                count += 1;
                             }
-                            count += 1;
                         }
                     }
                 }
@@ -100,6 +104,29 @@ impl Widget for FineDots<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sloping_opaque_surface_does_not_lose_dot_rows_at_cell_boundaries() {
+        let area = Rect::new(0, 0, 4, 4);
+        let mut buffer = Buffer::empty(area);
+        let mut fb = Framebuffer::new(12, 24);
+        fb.color.fill([230, 150, 20]);
+        for y in 0..fb.height {
+            for x in 0..fb.width {
+                fb.depth[y * fb.width + x] = (x + y * 2) as f32;
+            }
+        }
+        FineDots {
+            framebuffer: &fb,
+            depth_window: 0.1,
+            truecolor: true,
+        }
+        .render(area, &mut buffer);
+        for cell in &buffer.content {
+            assert_eq!(pattern(cell.symbol().chars().next().unwrap()), Some(0x7fff));
+            assert_eq!(cell.fg, Color::Rgb(230, 150, 20));
+        }
+    }
 
     #[test]
     fn all_fifteen_positions_encode_independently_and_empty_is_space() {
@@ -169,7 +196,7 @@ mod tests {
         assert_eq!(buffer[(4, 7)].fg, Color::Rgb(255, 0, 0));
         assert_eq!(
             pattern(buffer[(4, 7)].symbol().chars().next().unwrap()),
-            Some(1)
+            Some(0x4001)
         );
     }
 

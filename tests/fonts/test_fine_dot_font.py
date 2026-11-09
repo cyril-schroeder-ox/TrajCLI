@@ -48,5 +48,20 @@ class FineDotFontTests(unittest.TestCase):
             for bit in range(15):
                 self.assertEqual(im.getpixel((10+(bit%3)*20,12+(bit//3)*24))>0,bool(mask&(1<<bit)),(mask,bit))
 
+    def test_adjacent_cells_keep_the_same_vertical_dot_pitch(self):
+        font=ImageFont.truetype(str(FINE),100)
+        im=Image.new('L',(60,360))
+        draw=ImageDraw.Draw(im)
+        for row in range(3):
+            draw.text((0,90+row*120),chr(START+0x7fff),font=font,fill=255,anchor='ls')
+        runs=[]
+        for y in range(im.height):
+            if im.getpixel((10,y))>127:
+                if runs and runs[-1][-1]==y-1:runs[-1].append(y)
+                else:runs.append([y])
+        centres=[(row[0]+row[-1])/2 for row in runs]
+        self.assertEqual(len(centres),15)
+        self.assertEqual([b-a for a,b in zip(centres,centres[1:])],[24]*14)
+
 
 if __name__=='__main__':unittest.main()
