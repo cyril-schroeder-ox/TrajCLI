@@ -385,7 +385,7 @@ impl KeyBindings {
                 "Appearance",
                 &[
                     ("appearance", "Colour picker"),
-                    ("materials", "Materials"),
+                    ("materials", "Materials / atom radius / bond width"),
                     ("views", "Saved visualization versions"),
                     ("layers", "Representation layers"),
                     ("selection", "Species / atom selection"),
@@ -414,7 +414,7 @@ impl KeyBindings {
                     ("record", "Start/stop recording"),
                     ("record_style", "Recording appearance"),
                     ("screenshot", "High-resolution PNG"),
-                    ("settings", "Export/download settings"),
+                    ("settings", "Settings: keyboard / downloads"),
                     ("help", "Open help"),
                     ("close_help", "Close help"),
                     ("quit", "Quit viewer"),
@@ -463,6 +463,7 @@ impl KeyBindings {
         for hint in [
             crate::shortcuts::FORM_HINT,
             "Lists: Ctrl+N new; Enter edit; Ctrl+D duplicate",
+            "Guide: Ctrl+F find (fuzzy); Enter browse results; Esc clear search",
             "Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset",
             "Ctrl+Q mesh Quality everywhere; Tab complete expressions; Ctrl+U clear text",
             "Space toggle visibility/check boxes; c/v copy/paste colour or material",

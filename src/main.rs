@@ -911,7 +911,7 @@ fn main() -> Result<()> {
     let mut last_viewport = ratatui::layout::Rect::default();
     let mut quit_after_background = false;
     let mut recording_framebuffer = render::framebuffer::Framebuffer::new(1, 1);
-    let mut help_scroll = 0u16;
+    let mut guide = ui::help_overlay::Guide::default();
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let control_hints = format!(
@@ -1036,9 +1036,10 @@ fn main() -> Result<()> {
                         app.should_quit = true;
                         break;
                     }
-                    if bindings
-                        .translate(key)
-                        .is_some_and(|k| k.code == KeyCode::Char('?'))
+                    if !app.show_help
+                        && bindings
+                            .translate(key)
+                            .is_some_and(|k| k.code == KeyCode::Char('?'))
                     {
                         app.show_help = true;
                         continue;
@@ -1051,51 +1052,8 @@ fn main() -> Result<()> {
                     }
                     log!(logfile, "key: {:?}", key.code);
                     if app.show_help {
-                        let Some(key) = shortcuts::list_key(key) else {
-                            continue;
-                        };
-                        let size = terminal.size()?;
-                        let positions = bindings
-                            .help_groups(size.width)
-                            .len()
-                            .saturating_sub(usize::from(size.height.saturating_sub(3)))
-                            + 1;
-                        match key.code {
-                            KeyCode::Up => {
-                                help_scroll =
-                                    ui::cycle_selection(usize::from(help_scroll), positions, -1)
-                                        as u16
-                            }
-                            KeyCode::Down => {
-                                help_scroll =
-                                    ui::cycle_selection(usize::from(help_scroll), positions, 1)
-                                        as u16
-                            }
-                            KeyCode::PageUp => help_scroll = help_scroll.saturating_sub(10),
-                            KeyCode::PageDown => help_scroll = help_scroll.saturating_add(10),
-                            KeyCode::Home => help_scroll = 0,
-                            KeyCode::End => help_scroll = u16::MAX,
-                            KeyCode::Esc => app.show_help = false,
-                            _ => {
-                                if let Some(translated) = bindings.translate(key) {
-                                    match translated.code {
-                                        KeyCode::Char('?') | KeyCode::Esc => app.show_help = false,
-                                        KeyCode::Char('q') => {
-                                            app.show_help = false;
-                                            app.should_quit = true;
-                                        }
-                                        KeyCode::Char('c')
-                                            if translated.modifiers.contains(
-                                                crossterm::event::KeyModifiers::CONTROL,
-                                            ) =>
-                                        {
-                                            app.show_help = false;
-                                            app.should_quit = true;
-                                        }
-                                        _ => {}
-                                    }
-                                }
-                            }
+                        if guide.handle(key, &bindings, terminal.size()?) {
+                            app.show_help = false;
                         }
                         continue;
                     }
@@ -1679,7 +1637,7 @@ fn main() -> Result<()> {
         viewport_cache.capture_requested = recorder.due();
         terminal.draw(|frame| {
             if app.show_help && !recorder.active() {
-                ui::help_overlay::render_configured_help(frame, &bindings, &mut help_scroll);
+                guide.render(frame, &bindings);
                 return;
             }
             // If interface is active, split horizontally: sidebar | main
@@ -1798,7 +1756,7 @@ fn main() -> Result<()> {
             }
             states.render(frame);
             if app.show_help {
-                ui::help_overlay::render_configured_help(frame, &bindings, &mut help_scroll);
+                guide.render(frame, &bindings);
             }
             if let Some([r, g, b]) = app.appearance.background {
                 for cell in &mut frame.buffer_mut().content {
