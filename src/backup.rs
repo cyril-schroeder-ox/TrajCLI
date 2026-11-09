@@ -71,11 +71,11 @@ impl Settings {
     pub fn edit(&mut self, key: crossterm::event::KeyEvent, row: usize) {
         use crossterm::event::KeyCode;
         match (row, key.code) {
-            (6, KeyCode::Char(' ')) => self.enabled = !self.enabled,
-            (6, KeyCode::Char('r')) => self.enabled = false,
-            (7, KeyCode::Char('r')) => self.minutes = 5,
-            (7, KeyCode::Left) => self.minutes = self.minutes.saturating_sub(1).max(1),
-            (7, KeyCode::Right) => self.minutes = (self.minutes + 1).min(1440),
+            (7, KeyCode::Char(' ')) => self.enabled = !self.enabled,
+            (7, KeyCode::Char('r')) => self.enabled = false,
+            (8, KeyCode::Char('r')) => self.minutes = 5,
+            (8, KeyCode::Left) => self.minutes = self.minutes.saturating_sub(1).max(1),
+            (8, KeyCode::Right) => self.minutes = (self.minutes + 1).min(1440),
             _ => {}
         }
     }

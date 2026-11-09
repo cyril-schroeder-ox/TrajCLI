@@ -253,6 +253,9 @@ struct Cli {
     /// Draw black silhouettes around shapes and depth discontinuities
     #[arg(long, num_args=0..=1, default_missing_value="true")]
     silhouette: Option<bool>,
+    /// Use assigned colours without lighting, depth fog or transparency stippling
+    #[arg(long, num_args=0..=1, default_missing_value="true")]
+    flat_colours: Option<bool>,
     /// Silhouette width in raster pixels (1..6)
     #[arg(long)]
     silhouette_width: Option<u8>,
@@ -419,6 +422,9 @@ fn main() -> Result<()> {
         material_library.active.surface.set(4, value)?;
     }
 
+    if let Some(v) = cli.flat_colours {
+        material_library.flat_colours = v;
+    }
     if let Some(v) = cli.silhouette {
         material_library.silhouette.enabled = v;
     }
@@ -443,6 +449,7 @@ fn main() -> Result<()> {
         surface_spacing: material_library.surface_spacing,
         tube_radius_scale: material_library.tube_radius_scale,
         silhouette: material_library.silhouette,
+        flat_colours: material_library.flat_colours,
         dither: false,
         base_visible: true,
         high_quality: false,
@@ -1141,8 +1148,10 @@ fn main() -> Result<()> {
                         };
                         match key.code {
                             KeyCode::Esc => settings_open = false,
-                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 9, -1),
-                            KeyCode::Down => settings_row = ui::cycle_selection(settings_row, 9, 1),
+                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 10, -1),
+                            KeyCode::Down => {
+                                settings_row = ui::cycle_selection(settings_row, 10, 1)
+                            }
                             KeyCode::Left | KeyCode::Right if settings_row == 2 => {
                                 let layout = keyboard_layout.other();
                                 let result = keybindings::KeyBindings::for_layout(
@@ -1171,7 +1180,7 @@ fn main() -> Result<()> {
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
                             }
-                            KeyCode::Enter if settings_row == 8 => {
+                            KeyCode::Enter if settings_row == 9 => {
                                 backups.request();
                                 settings_notice = "Backup requested".into();
                             }
@@ -1179,7 +1188,7 @@ fn main() -> Result<()> {
                             | KeyCode::Left
                             | KeyCode::Right
                             | KeyCode::Char('r')
-                                if (6..=7).contains(&settings_row) =>
+                                if (7..=8).contains(&settings_row) =>
                             {
                                 let mut next = backups.settings;
                                 next.edit(key, settings_row);
@@ -1197,6 +1206,7 @@ fn main() -> Result<()> {
                             }
                             KeyCode::Char('s') => {
                                 material_library.silhouette = app.render_options.silhouette;
+                                material_library.flat_colours = app.render_options.flat_colours;
                                 settings_notice = match material_library.save(&material_path) {
                                     Ok(()) => "Saved rendering choices for future runs".into(),
                                     Err(e) => e.to_string(),
@@ -1209,6 +1219,7 @@ fn main() -> Result<()> {
                                     &mut app.render_options,
                                 );
                                 material_library.silhouette = app.render_options.silhouette;
+                                material_library.flat_colours = app.render_options.flat_colours;
                             }
                         }
                         continue;
@@ -1893,7 +1904,7 @@ fn main() -> Result<()> {
                     settings_row,
                     keyboard_layout,
                     &settings_notice,
-                    app.render_options.silhouette,
+                    app.render_options,
                     &backups,
                 );
             }

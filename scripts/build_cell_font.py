@@ -6,6 +6,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 root=Path(__file__).resolve().parents[1];out=root/'outputs';out.mkdir(exist_ok=True)
 W=600;ASC=900;DESC=-300;H=ASC-DESC
+# CoreText rounds -300/1000 to slightly beyond -3 px at 10 pt.
+# A one-unit metric inset keeps Terminal from rounding that to four pixels.
+METRIC_DESC=-299
 patterns={
 'A':['01110','10001','10001','11111','10001','10001','10001'],
 'B':['11110','10001','10001','11110','10001','10001','11110'],
@@ -119,14 +122,14 @@ for cp,dirs in connections.items():
  if 'd' in dirs:rect(p,270,DESC,330,330)
  add(cp,p)
 fb=FontBuilder(1000,isTTF=True);fb.setupGlyphOrder(list(glyphs));fb.setupCharacterMap(cmap);fb.setupGlyf(glyphs);fb.setupHorizontalMetrics(metrics)
-fb.setupHorizontalHeader(ascent=ASC,descent=DESC,lineGap=0)
-fb.setupNameTable({'familyName':'ProteinView Geometry','styleName':'Regular','uniqueFontIdentifier':'ProteinViewGeometry-Regular-1.001','fullName':'ProteinView Geometry Regular','psName':'ProteinViewGeometry-Regular','version':'Version 1.001'})
-fb.setupOS2(sTypoAscender=ASC,sTypoDescender=DESC,sTypoLineGap=0,usWinAscent=ASC,usWinDescent=-DESC)
+fb.setupHorizontalHeader(ascent=ASC,descent=METRIC_DESC,lineGap=0)
+fb.setupNameTable({'familyName':'ProteinView Geometry','styleName':'Regular','uniqueFontIdentifier':'ProteinViewGeometry-Regular-1.002','fullName':'ProteinView Geometry Regular','psName':'ProteinViewGeometry-Regular','version':'Version 1.002'})
+fb.setupOS2(sTypoAscender=ASC,sTypoDescender=METRIC_DESC,sTypoLineGap=0,usWinAscent=ASC,usWinDescent=-METRIC_DESC)
 fb.setupPost(isFixedPitch=1);fb.setupMaxp()
-font_path=out/'ProteinViewGeometry-Regular.ttf';fb.save(font_path)
+font_path=out/'ProteinViewGeometry-Regular.ttf';fb.font['head'].fontRevision=1.002;fb.save(font_path)
 f=TTFont(font_path);m=f.getBestCmap();assert all(c in m for c in range(32,127));assert all(c in m for c in range(0x2800,0x2900));assert all(ord(c) in m for c in symbols)
 assert all(width==W for width,lsb in f['hmtx'].metrics.values())
-report={'font':font_path.name,'source_font':None,'construction':'circles and rectangles; text uses a geometric 5x7 grid','ascii_glyphs':95,'braille_patterns':256,'octant_patterns':256,'monospace_advance':W,'units_per_em':1000,'ascent':ASC,'descent':DESC,'line_gap':0,'vertical_dot_pitch':300}
+report={'font':font_path.name,'source_font':None,'construction':'circles and rectangles; text uses a geometric 5x7 grid','ascii_glyphs':95,'braille_patterns':256,'octant_patterns':256,'monospace_advance':W,'units_per_em':1000,'ascent':ASC,'descent':METRIC_DESC,'line_gap':0,'vertical_dot_pitch':300}
 (out/'ProteinViewGeometry-validation.json').write_text(json.dumps(report,indent=2)+'\n')
 (out/'ProteinViewGeometry-README.txt').write_text('ProteinView Geometry\n\nEvery glyph is constructed from circles and rectangles; no source font is used.\nBraille uses a uniform 2 x 4 dot grid across character boundaries. Octants use\nsolid 2 x 4 rectangles. Text is an original geometric 5 x 7 stroke grid.\n\nInstall the TTF using Font Book. In Terminal: Settings > Profiles > Text >\nFont > Change, select ProteinView Geometry. Start with 16 or 20 pt and standard\nline spacing. Keep --render braille, or use --render octant for solid subcells.\nThe remote viewer does not need a font installation; glyphs are drawn locally.\n\nThis font has been checked structurally and rendered locally. Its final\nappearance in your Terminal profile still needs verification after selection.\n\nYou may use, modify and redistribute this geometrically generated font freely.\n')
 print(json.dumps(report,indent=2))

@@ -23,6 +23,14 @@ impl Material {
         shininess: 32.0,
         opacity: 1.0,
     };
+    pub fn unlit(self) -> Self {
+        Self {
+            ambient: 1.0,
+            diffuse: 0.0,
+            specular: 0.0,
+            ..self
+        }
+    }
     pub fn validate(&self) -> Result<()> {
         ensure!(
             [self.ambient, self.diffuse, self.specular, self.opacity]
@@ -239,6 +247,8 @@ pub struct Library {
     pub tube_radius_scale: f64,
     #[serde(default)]
     pub silhouette: crate::render::silhouette::Silhouette,
+    #[serde(default)]
+    pub flat_colours: bool,
     pub custom: BTreeMap<String, Material>,
 }
 impl Default for Library {
@@ -260,6 +270,7 @@ impl Default for Library {
             bond_scale: 0.8,
             tube_radius_scale: 1.0,
             silhouette: Default::default(),
+            flat_colours: false,
             custom: BTreeMap::new(),
         }
     }

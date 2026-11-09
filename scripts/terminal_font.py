@@ -17,7 +17,13 @@ FINE_FONT_FILE = "ProteinViewGeometryFineDots-Regular.ttf"
 FONT_FILES = (FONT_FILE, FINE_FONT_FILE)
 # Only a known shipped asset can be upgraded automatically. Unknown user fonts
 # remain protected; the previous owned font is kept outside the TTF extension.
-PREVIOUS_FINE_SHA256 = "0c4e8e23e5fb76d2cfced7b612a41f4d5aba04522dad96b9dedca646928f99d9"
+OWNED_PREVIOUS = {
+    FONT_FILE: {"f6b2d299d430a5c67f4d13b412815891d1d70a5438555878f2d1605cd255cbb8"},
+    FINE_FONT_FILE: {
+        "0c4e8e23e5fb76d2cfced7b612a41f4d5aba04522dad96b9dedca646928f99d9",
+        "1339a730fe0ba25d23abb69bd2bec6a512b000c7549a05a42665f64755ce7d23",
+    },
+}
 
 
 def user_font_directory(home=None, environ=None):
@@ -56,13 +62,14 @@ def install_terminal_font(source, directory=None, filename=FONT_FILE):
         raise RuntimeError("Unknown bundled ProteinView font")
     destination = directory / filename
     upgrade = False
+    previous_digest = None
     if destination.exists():
         if (
             hashlib.sha256(destination.read_bytes()).digest()
             != hashlib.sha256(source.read_bytes()).digest()
         ):
-            if (filename == FINE_FONT_FILE and not destination.is_symlink()
-                and hashlib.sha256(destination.read_bytes()).hexdigest() == PREVIOUS_FINE_SHA256):
+            previous_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+            if (not destination.is_symlink() and previous_digest in OWNED_PREVIOUS[filename]):
                 upgrade = True
             else:
                 raise RuntimeError(
@@ -80,9 +87,9 @@ def install_terminal_font(source, directory=None, filename=FONT_FILE):
         # A hard link publishes atomically without replacing an existing file.
         if upgrade:
             old = destination.read_bytes()
-            if hashlib.sha256(old).hexdigest() != PREVIOUS_FINE_SHA256:
+            if hashlib.sha256(old).hexdigest() != previous_digest:
                 raise RuntimeError("Installed font changed during upgrade")
-            backup = destination.with_name(destination.name + ".previous-" + PREVIOUS_FINE_SHA256[:12])
+            backup = destination.with_name(destination.name + ".previous-" + previous_digest[:12])
             if backup.exists():
                 if backup.read_bytes() != old:
                     raise RuntimeError("Font backup path contains a different file")

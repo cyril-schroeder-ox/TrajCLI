@@ -97,6 +97,7 @@ mod tests {
         app.render_options.silhouette.enabled = true;
         app.render_options.silhouette.width = 2;
         app.render_options.tube_radius_scale = 1.5;
+        app.render_options.flat_colours = true;
         let source = Source::new("examples/1UBQ.pdb", None).unwrap();
         let saved = SavedState::capture(
             &app,
@@ -110,15 +111,18 @@ mod tests {
         next.validate().unwrap();
         assert_eq!(next.viz_mode, VizMode::VmdCartoon);
         assert!(next.render_options.silhouette.enabled);
+        assert!(next.render_options.flat_colours);
         data["viz_mode"] = serde_json::json!("Cartoon");
         let options = data["render_options"].as_object_mut().unwrap();
         options.remove("silhouette");
         options.remove("tube_radius_scale");
+        options.remove("flat_colours");
         let old: SavedState = serde_json::from_value(data).unwrap();
         old.validate().unwrap();
         assert_eq!(old.viz_mode, VizMode::Cartoon);
         assert_eq!(old.viz_mode.name(), "NewCartoon");
         assert!(!old.render_options.silhouette.enabled);
+        assert!(!old.render_options.flat_colours);
         assert_eq!(old.render_options.tube_radius_scale, 1.0);
     }
 
@@ -604,6 +608,7 @@ impl SavedState {
         imported.bond_scale = self.render_options.bond_scale;
         imported.tube_radius_scale = self.render_options.tube_radius_scale;
         imported.silhouette = self.render_options.silhouette;
+        imported.flat_colours = self.render_options.flat_colours;
         imported.ion_radius_scale = self.render_options.ion_radius_scale;
         imported.ligand_radius_scale = self.render_options.ligand_radius_scale;
         imported.validate()?;
@@ -1012,6 +1017,7 @@ impl Manager {
                 imported.bond_scale = saved.render_options.bond_scale;
                 imported.tube_radius_scale = saved.render_options.tube_radius_scale;
                 imported.silhouette = saved.render_options.silhouette;
+                imported.flat_colours = saved.render_options.flat_colours;
                 imported.ion_radius_scale = saved.render_options.ion_radius_scale;
                 imported.ligand_radius_scale = saved.render_options.ligand_radius_scale;
                 imported.validate()?;

@@ -55,8 +55,10 @@ component stays within the advance width, avoiding an unnecessary negative
 font side bearing. Updating the known earlier project font keeps a backup;
 unrecognized conflicting font files are protected.
 
-macOS Terminal rounds cell metrics. Sizes that are multiples of 5 pt give exact
-advances and line heights for this font. A client can select 10 pt without
+macOS Terminal rounds cell metrics. At 10 pt (or integer multiples of 10), the font gives exact
+advances and line heights. The descender metric is inset by one font unit to
+avoid CoreText rounding 3 px to 3.00003 px and Terminal reserving a fourth row.
+Glyph outlines and text shapes are unchanged. A client can select 10 pt without
 changing a shared Terminal profile:
 
 ```sh
@@ -72,3 +74,28 @@ for every pattern: 2^32 patterns exceed the 65,535-glyph OpenType maximum. A
 compositional encoding would need terminal compatibility testing. Saved views
 store settings, not a bitmap or a copy of the font, so density alone does not
 increase state-file size.
+
+## Flat colours
+
+In `D`, select **Flat colours** and press Space. Ctrl+S remembers the choice;
+Ctrl+R resets the focused field. Or launch with `--flat-colours`.
+
+Flat colours use the assigned chain/element/residue/hex RGB without directional
+lighting, specular highlights or depth fog. Occlusion and optional silhouettes
+still work. Opacity is preserved; translucent layers use smooth blending rather
+than stippled holes. This applies to the live view, PNGs, rotations and saved
+states. Older saved views keep their previous shaded appearance.
+
+### Character-row seams on macOS
+
+The old descender metric was -300 font units. At 10 pt CoreText reports this as
+-3.0000305 pixels; rounding ascent and descent separately reserves 13 rows for a
+12-row glyph cell. The corrected -299 metric stays below the three-pixel boundary.
+The glyph shapes and horizontal advance are unchanged. Use the updated local
+font/helper and 10 pt (or 20/30 pt). This fixes the extra character-row gap; the
+regular gaps separating individual dots remain part of dotted rendering.
+
+The native developer check `scripts/check_macos_font_metrics.swift` exercises
+CoreText/AppKit metrics at these sizes without accessing Terminal. The Linux
+viewer and an active terminal must both be restarted after updating their
+respective software/font if the previous face is cached.

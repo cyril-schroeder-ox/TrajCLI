@@ -31,6 +31,8 @@ pub struct RenderOptions {
     pub tube_radius_scale: f64,
     #[serde(default)]
     pub silhouette: super::silhouette::Silhouette,
+    #[serde(default)]
+    pub flat_colours: bool,
     pub dither: bool,
     pub base_visible: bool,
     pub high_quality: bool,
@@ -49,6 +51,7 @@ impl Default for RenderOptions {
             ligand_radius_scale: 1.0,
             tube_radius_scale: 1.0,
             silhouette: Default::default(),
+            flat_colours: false,
             dither: false,
             base_visible: true,
             high_quality: false,
@@ -121,6 +124,10 @@ pub fn render_hd_framebuffer_into<'a>(
     options: RenderOptions,
 ) {
     let mesh = mesh.into();
+    let options = RenderOptions {
+        dither: options.dither && !options.flat_colours,
+        ..options
+    };
     let px_w = width as usize;
     let px_h = height as usize;
     fb.resize_and_clear(px_w, px_h);
@@ -168,6 +175,7 @@ pub fn render_hd_framebuffer_into<'a>(
         transparent: false,
         dither: options.dither,
         include_base,
+        flat_colours: options.flat_colours,
     };
     render_cartoon_tiled(fb, mesh, &cache, &ctx);
 
@@ -218,6 +226,7 @@ pub fn render_hd_framebuffer_into<'a>(
                     transparent: true,
                     dither: options.dither,
                     include_base,
+                    flat_colours: options.flat_colours,
                 },
             );
         }
@@ -243,7 +252,9 @@ pub fn render_hd_framebuffer_into<'a>(
     // Post-pass: blend all rasterized pixels toward a cool blue-gray fog color
     // based on their z-buffer depth.  This gives uniform depth cues across all
     // rendering modes (triangles, lines, circles).
-    fb.apply_depth_tint([40, 50, 70], 0.35);
+    if !options.flat_colours {
+        fb.apply_depth_tint([40, 50, 70], 0.35);
+    }
 
     super::silhouette::apply(fb, options.silhouette);
 
@@ -292,6 +303,7 @@ struct TiledRenderCtx {
     transparent: bool,
     dither: bool,
     include_base: bool,
+    flat_colours: bool,
 }
 
 /// A rasterized tile with its position, dimensions, and pixel data.
@@ -383,7 +395,11 @@ fn render_cartoon_tiled(
         } else {
             &protein_shader
         });
-        let shaded = shader.shade(tri.color, rn, true);
+        let shaded = if ctx.flat_colours {
+            tri.color
+        } else {
+            shader.shade(tri.color, rn, true)
+        };
         let shaded_vertices = tri.smooth.as_ref().map(|vertices| {
             vertices.vertices().map(|(normal, colour)| {
                 let colour = if tri.colour_override {
@@ -392,7 +408,11 @@ fn render_cartoon_tiled(
                     colour
                 };
                 let rn = cache.rotate_normal(normal[0], normal[1], normal[2]);
-                shader.shade(colour, rn, true)
+                if ctx.flat_colours {
+                    colour
+                } else {
+                    shader.shade(colour, rn, true)
+                }
             })
         });
 
@@ -760,7 +780,11 @@ fn render_ligands_fb(
                     if (options.materials.ions.opacity < 1.0) == transparent {
                         camera
                             .sphere(atom.x, atom.y, atom.z, 0.9 * options.ion_radius_scale)
-                            .with_material(options.materials.ions)
+                            .with_material(if options.flat_colours {
+                                options.materials.ions.unlit()
+                            } else {
+                                options.materials.ions
+                            })
                             .draw(fb, color);
                     }
                 }
@@ -794,7 +818,11 @@ fn render_ligands_fb(
                     };
                     camera
                         .sphere(atom.x, atom.y, atom.z, radius * options.ligand_radius_scale)
-                        .with_material(options.materials.ligands)
+                        .with_material(if options.flat_colours {
+                            options.materials.ligands.unlit()
+                        } else {
+                            options.materials.ligands
+                        })
                         .draw(fb, *color);
                 }
 
@@ -886,6 +914,69 @@ mod occlusion_tests {
                 normal: [0.0, 0.0, 1.0],
             },
         ]
+    }
+
+    #[test]
+    fn flat_colours_preserve_exact_rgb_and_depth_without_lighting_fog_or_stipple() {
+        let protein = Protein {
+            name: "flat".into(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let colors = ColorScheme::new(crate::render::color::ColorSchemeType::Chain, 0);
+        let mut camera = Camera::default();
+        camera.rot_x = 0.0;
+        camera.rot_y = 0.0;
+        camera.rot_z = 0.0;
+        camera.zoom = 8.0;
+        let rgb = [29, 137, 211];
+        let mut mesh = square(0.0, rgb);
+        mesh[0].normal = [0.0, 1.0, 0.0];
+        mesh[1].normal = [1.0, 0.0, 0.0];
+        for tri in &mut mesh {
+            for v in &mut tri.verts {
+                v[2] = v[0] * 0.2;
+            }
+        }
+        let draw = |flat, alpha| {
+            let mut options = RenderOptions {
+                flat_colours: flat,
+                dither: true,
+                ..Default::default()
+            };
+            options.materials.protein.opacity = alpha;
+            render_hd_framebuffer(
+                &protein,
+                &camera,
+                &colors,
+                VizMode::Cartoon,
+                101.0,
+                101.0,
+                &mesh,
+                false,
+                &[],
+                options,
+            )
+        };
+        let flat = draw(true, 1.0);
+        let lit = draw(false, 1.0);
+        assert_eq!(flat.depth, lit.depth);
+        assert!(flat.depth.iter().any(|d| d.is_finite()));
+        for (rgb_at_pixel, d) in flat.color.iter().zip(&flat.depth) {
+            if d.is_finite() {
+                assert_eq!(*rgb_at_pixel, rgb);
+            }
+        }
+        assert!(lit.color.iter().zip(&flat.color).any(|(a, b)| a != b));
+        let alpha = draw(true, 0.25);
+        // Transparent edges use the top-left fill rule. The interior must
+        // stay continuous instead of losing Bayer-patterned rows or columns.
+        for y in 20..80 {
+            for x in 20..80 {
+                assert!(alpha.depth[y * 101 + x].is_finite());
+            }
+        }
+        assert!(!alpha.dither);
     }
 
     #[test]

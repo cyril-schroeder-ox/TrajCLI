@@ -333,6 +333,7 @@ impl Menu {
         }
         app.render_options.tube_radius_scale = library.tube_radius_scale;
         app.render_options.silhouette = library.silhouette;
+        app.render_options.flat_colours = library.flat_colours;
         app.render_options.materials = library.active;
         app.render_options.helix_width = library.helix_width;
         app.render_options.sheet_width = library.sheet_width;

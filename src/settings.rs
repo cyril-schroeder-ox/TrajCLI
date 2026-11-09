@@ -17,12 +17,13 @@ pub fn render(
     selected: usize,
     keyboard_layout: crate::keybindings::KeyboardLayout,
     notice: &str,
-    silhouette: crate::render::silhouette::Silhouette,
+    options: crate::render::hd::RenderOptions,
     backups: &crate::backup::Scheduler,
 ) {
+    let silhouette = options.silhouette;
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(31);
+    let height = whole.height.min(32);
     if width < 20 || height < 6 {
         return;
     }
@@ -86,21 +87,26 @@ pub fn render(
             if selected == 5 { ">" } else { " " },
             silhouette.depth_jump
         )),
+        Line::raw(format!(
+            "{} Flat colours: [{}] (Space: toggle)",
+            if selected == 6 { ">" } else { " " },
+            if options.flat_colours { "x" } else { " " }
+        )),
         Line::raw(""),
         Line::raw("Session backup"),
         Line::raw(format!(
             "{} Automatic backup: [{}] (Space: toggle)",
-            if selected == 6 { ">" } else { " " },
+            if selected == 7 { ">" } else { " " },
             if backups.settings.enabled { "x" } else { " " }
         )),
         Line::raw(format!(
             "{} Backup interval: {} min (Left/Right)",
-            if selected == 7 { ">" } else { " " },
+            if selected == 8 { ">" } else { " " },
             backups.settings.minutes
         )),
         Line::raw(format!(
             "{} Back up now (Enter)",
-            if selected == 8 { ">" } else { " " }
+            if selected == 9 { ">" } else { " " }
         )),
         Line::raw(backups.status.as_str()),
         Line::raw("One latest backup; S / Ctrl+O: load view; pv --backup: restore"),
@@ -109,7 +115,7 @@ pub fn render(
         Line::raw(notice),
         Line::raw("Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
     ];
-    let line: usize = [3, 7, 9, 12, 13, 14, 17, 18, 19][selected.min(8)];
+    let line: usize = [3, 7, 9, 12, 13, 14, 15, 18, 19, 20][selected.min(9)];
     let scroll = line.saturating_sub(usize::from(inner.height).saturating_sub(2));
     frame.render_widget(
         Paragraph::new(lines)
@@ -128,6 +134,7 @@ pub fn edit_rendering(
     use crossterm::event::KeyCode;
     let s = &mut options.silhouette;
     match key.code {
+        KeyCode::Char(' ') if row == 6 => options.flat_colours = !options.flat_colours,
         KeyCode::Char(' ') if row == 3 => s.enabled = !s.enabled,
         KeyCode::Left | KeyCode::Right if row == 4 => {
             s.width = (i16::from(s.width) + if key.code == KeyCode::Right { 1 } else { -1 })
@@ -146,6 +153,7 @@ pub fn edit_rendering(
             3 => s.enabled = false,
             4 => s.width = 1,
             5 => s.depth_jump = 0.02,
+            6 => options.flat_colours = false,
             _ => {}
         },
         _ => {}
@@ -169,5 +177,9 @@ mod tests {
         edit_rendering(k(KeyCode::Char('r')), 4, &mut options);
         assert_eq!(options.silhouette.width, 1);
         options.silhouette.validate().unwrap();
+        edit_rendering(k(KeyCode::Char(' ')), 6, &mut options);
+        assert!(options.flat_colours);
+        edit_rendering(k(KeyCode::Char('r')), 6, &mut options);
+        assert!(!options.flat_colours);
     }
 }

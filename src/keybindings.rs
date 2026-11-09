@@ -419,7 +419,7 @@ impl KeyBindings {
                     ("screenshot", "High-resolution PNG"),
                     (
                         "settings",
-                        "Settings: backup / silhouettes / keyboard / downloads",
+                        "Settings: flat colours / silhouettes / backup / keyboard",
                     ),
                     ("help", "Open help"),
                     ("close_help", "Close help"),

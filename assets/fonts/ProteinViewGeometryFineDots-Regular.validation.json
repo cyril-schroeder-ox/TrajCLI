@@ -1,7 +1,7 @@
 {
   "font": "ProteinViewGeometryFineDots-Regular.ttf",
-  "sha256": "1339a730fe0ba25d23abb69bd2bec6a512b000c7549a05a42665f64755ce7d23",
-  "base_sha256": "f6b2d299d430a5c67f4d13b412815891d1d70a5438555878f2d1605cd255cbb8",
+  "sha256": "10fbd4788863a9ada016d7c8415fa542047859f91e5487222bd6629afbbf466d",
+  "base_sha256": "0abff81b160bd61f0e5b79f44fdea9caf8f5a4fb401fc55f742771f32b0ec5d8",
   "unchanged_original_glyphs": 618,
   "grid": [
     3,
@@ -15,7 +15,7 @@
   "density_ratio": 1.875,
   "advance": 600,
   "ascent": 900,
-  "descent": -300,
+  "descent": -299,
   "font_bytes": 2886116,
   "recording_masks_bytes": 240
 }

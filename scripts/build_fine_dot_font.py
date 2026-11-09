@@ -58,13 +58,13 @@ def build(source, output):
         table.platformID, table.platEncID, table.language = platform, encoding, 0
         table.cmap = cmap.copy()
         font['cmap'].tables.append(table)
-    labels = {1:FAMILY,3:POSTSCRIPT+'-1.001',4:FAMILY+' Regular',5:'Version 1.001',6:POSTSCRIPT,16:FAMILY,18:FAMILY+' Regular'}
+    labels = {1:FAMILY,3:POSTSCRIPT+'-1.003',4:FAMILY+' Regular',5:'Version 1.003',6:POSTSCRIPT,16:FAMILY,18:FAMILY+' Regular'}
     for name in font['name'].names:
         if name.nameID in labels:
             name.string = labels[name.nameID].encode(name.getEncoding())
     output = Path(output)
     output.parent.mkdir(parents=True,exist_ok=True)
-    font['head'].fontRevision = 1.002
+    font['head'].fontRevision = 1.003
     font.save(output)
     with TTFont(output) as fine, TTFont(source) as base:
         for name in original_order:
@@ -89,7 +89,7 @@ def build(source, output):
                     if pen.getResult():row |= 1<<x
                 masks.append(row)
     output.with_name('fine-dot-masks.bin').write_bytes(masks)
-    report = dict(font=output.name,sha256=hashlib.sha256(output.read_bytes()).hexdigest(),base_sha256=hashlib.sha256(Path(source).read_bytes()).hexdigest(),unchanged_original_glyphs=len(original_order),grid=[3,5],original_grid=[2,4],patterns=1<<15,density_ratio=15/8,advance=600,ascent=900,descent=-300,font_bytes=output.stat().st_size,recording_masks_bytes=len(masks))
+    report = dict(font=output.name,sha256=hashlib.sha256(output.read_bytes()).hexdigest(),base_sha256=hashlib.sha256(Path(source).read_bytes()).hexdigest(),unchanged_original_glyphs=len(original_order),grid=[3,5],original_grid=[2,4],patterns=1<<15,density_ratio=15/8,advance=600,ascent=900,descent=-299,font_bytes=output.stat().st_size,recording_masks_bytes=len(masks))
     output.with_suffix('.validation.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 

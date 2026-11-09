@@ -27,7 +27,7 @@ class TerminalSetupTests(unittest.TestCase):
             folder=root/"fonts";folder.mkdir();target=folder/terminal_font.FINE_FONT_FILE
             target.write_bytes(b"old owned font")
             digest=hashlib.sha256(target.read_bytes()).hexdigest()
-            with patch.object(terminal_font,"PREVIOUS_FINE_SHA256",digest):
+            with patch.dict(terminal_font.OWNED_PREVIOUS,{terminal_font.FINE_FONT_FILE:{digest}}):
                 terminal_font.install_terminal_font(source,folder,filename=terminal_font.FINE_FONT_FILE)
             self.assertEqual(target.read_bytes(),source.read_bytes())
             self.assertEqual(next(folder.glob("*.previous-*")).read_bytes(),b"old owned font")
