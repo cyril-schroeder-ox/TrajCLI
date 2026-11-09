@@ -6,10 +6,11 @@ stay on the machine that holds them.
 
 [Get started](docs/GETTING_STARTED.md) · [Install](docs/LINUX.md) · [AlphaFold / RCSB](docs/DOWNLOADS.md) · [User guide](docs/README.md) · [Keyboard reference](docs/KEYBOARD.md)
 
-![Haemoglobin rendered in Braille, coloured by chain](assets/showcase/terminal.png)
+![Haemoglobin in FineDots with NewCartoon ribbons and chain colours](assets/showcase/terminal.png)
 
 - **Structures or trajectories:** local PDB/mmCIF, GROMACS TPR/XTC, or public
-  models fetched from AlphaFold DB and RCSB PDB.
+  models fetched from AlphaFold DB and RCSB PDB. Open new files or append
+  trajectories during a session with **Ctrl+O**.
 - **Choose the look:** Tube, Cartoon, NewCartoon, backbone, wireframe and
   Gaussian surfaces, with independent representation layers.
 - **Choose the detail:** SSH-safe Braille, denser FineDots, octants, blocks,
@@ -20,6 +21,8 @@ stay on the machine that holds them.
   libraries and an optional rolling session backup.
 - **Share it:** PNG, GIF and optional MP4, including seamless full-turn rotations
   and automatic export downloads through the local companion.
+
+![High-quality ubiquitin render: Matte and Neon glow](assets/showcase/glow.png)
 
 ## Open something
 
@@ -39,7 +42,8 @@ chain colours. [Download and confidence details](docs/DOWNLOADS.md).
 The viewer starts with **NewCartoon in Braille** and shows a valid periodic cell
 automatically. **Ctrl+G** opens the task-based guide from any window;
 **Ctrl+F** searches features, commands and your current shortcuts.
-**Left/Right** jumps between guide sections. Esc returns to your editor.
+Choose a topic with **Up/Down**, then **Enter** for details. **Esc** goes back;
+**Left/Right** moves between detailed topics.
 
 ## Install
 
@@ -72,6 +76,7 @@ molecular representation. [Styles and silhouettes](docs/RENDERING_STYLES.md).
 
 | Window / key | What it does |
 | --- | --- |
+| **Ctrl+O** — Open | Replace the molecule from local files / archive IDs, or append trajectories after reviewing their order |
 | **G** — Groups | Load species; create, edit and duplicate selections; freeze membership or recompute each frame |
 | **L** — Layers | Combine representations with independent colours, materials, opacity and sizes |
 | **E** — Colours | RGB sliders, hex, live swatches, 2D HSV picker, named colours and Matplotlib maps |
@@ -99,7 +104,15 @@ Continuous PBC reconstruction and optional alignment share one coordinate frame.
 ```sh
 pv topology.tpr trajectory.xtc --local --speed 8 --stride 4
 pv topology.tpr trajectory.xtc --local --align 'protein and name CA'
+
+# Review naturally sorted matches before loading; quote patterns for pv to expand
+pv topology.tpr 'replicate_*/production*.xtc' --local
+pv topology.tpr '**/*.xtc' --local
 ```
+
+Multiple trajectories appear on one frame timeline. The header shows the active
+file and its frame number; **Ctrl+O → Append trajectories** adds more in the
+background, with progress and cancellation. [Loading and file order](docs/INPUTS.md).
 
 The full topology must match trajectory atom count/order. Continuous
 reconstruction assumes less than half a fractional cell of molecular motion
@@ -148,6 +161,7 @@ SSH terminals keep the text path. [Font/helper setup and terminal limits](docs/T
 
 | Topic | Documentation |
 | --- | --- |
+| Open/append files and recursive wildcards | [Loading inputs](docs/INPUTS.md) |
 | Public structures and pLDDT | [AlphaFold / RCSB downloads](docs/DOWNLOADS.md) |
 | RGB, named palettes and Matplotlib | [Colours](docs/COLOURS.md) |
 | Soft luminous halos | [Neon glow](docs/GLOW.md) |

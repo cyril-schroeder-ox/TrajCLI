@@ -12,6 +12,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Also support source-loader tools which do not add the script directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from proteinview_inputs import resolve_trajectories
+
 
 def option_value(args, flag):
     for i, arg in enumerate(args):
@@ -111,6 +115,8 @@ def resolve_input(args):
         args = [topology]
         if trajectory is not None:
             args += ["--trajectory", referenced(trajectory)]
+        for path in source.get("additional_trajectories", []):
+            args += ["--append-trajectory", referenced(path)]
         args += (["--backup"] if backup_requested else ["--load-state", str(state_path)]) + remaining
     if not args or args[0].startswith("-"):
         raise ValueError(
@@ -121,7 +127,9 @@ def resolve_input(args):
     if remaining and not remaining[0].startswith("-"):
         if option_value(remaining, "--trajectory"):
             raise ValueError("Supply the trajectory once")
-        remaining = ["--trajectory", remaining[0]] + remaining[1:]
+        count = next((i for i,p in enumerate(remaining) if p.startswith("-")), len(remaining))
+        paths = remaining[:count]
+        remaining = ["--trajectory",paths[0]] + [item for p in paths[1:] for item in ("--append-trajectory",p)] + remaining[count:]
     trajectory_arg = option_value(remaining, "--trajectory")
     if first.is_dir():
         if trajectory_arg:
@@ -149,23 +157,27 @@ def resolve_input(args):
         )
     if not first.is_file():
         raise ValueError("Input does not exist: " + str(first))
-    if first.suffix.lower() == ".xtc":
-        if trajectory_arg:
-            raise ValueError("Do not combine an XTC positional input with --trajectory")
-        topology = topology_for(first)
-        return [str(topology), "--trajectory", str(first)] + remaining, topology, first
-    if trajectory_arg:
-        trajectory = Path(trajectory_arg).expanduser().resolve()
-        if not trajectory.is_file():
-            raise ValueError("Trajectory does not exist: " + str(trajectory))
-        remaining = [
-            ("--trajectory=" + str(trajectory)) if x.startswith("--trajectory=") else x
-            for x in remaining
-        ]
-        if "--trajectory" in remaining:
-            remaining[remaining.index("--trajectory") + 1] = str(trajectory)
-        return [str(first)] + remaining, first, trajectory
-    return [str(first)] + remaining, first, None
+    patterns=[]; other=[]; i=0
+    while i<len(remaining):
+        flag,sep,inline=remaining[i].partition('=')
+        if flag in ('--trajectory','--append-trajectory'):
+            if sep: patterns.append(inline)
+            else:
+                i+=1
+                if i==len(remaining):raise ValueError(flag+' needs a path')
+                patterns.append(remaining[i])
+        else: other.append(remaining[i])
+        i+=1
+    topology=first
+    if first.suffix.lower()=='.xtc':
+        topology=topology_for(first);patterns.insert(0,str(first))
+    if patterns:
+        paths=resolve_trajectories(patterns,exclude=[topology])
+        if not paths:raise ValueError('No trajectories selected')
+        # Preserve patterns for the viewer's final review, including a single match.
+        flags=['--trajectory',patterns[0]]+[item for p in patterns[1:] for item in ('--append-trajectory',p)]
+        return [str(topology),*flags,*other],topology,Path(paths[0])
+    return [str(first),*other],first,None
 
 
 def xtc_atoms(path):
@@ -184,11 +196,14 @@ def xtc_atoms(path):
 def make_plan(args, options, install_dir, environ=None):
     environ = os.environ if environ is None else environ
     viewer, topology, trajectory = resolve_input(args)
-    if trajectory is not None and trajectory.suffix.lower() != ".xtc":
-        raise ValueError("Automatic sizing currently supports XTC; use an XTC input")
-    atoms = (
-        xtc_atoms(trajectory) if trajectory else max(1, topology.stat().st_size // 50) if topology else 100_000
-    )
+    patterns = [viewer[i+1] for i,arg in enumerate(viewer[:-1])
+                if arg in ('--trajectory','--append-trajectory')]
+    trajectories = resolve_trajectories(patterns, exclude=[topology] if topology else [])
+    counts = [(path,xtc_atoms(Path(path))) for path in trajectories
+              if Path(path).suffix.lower()=='.xtc']
+    atoms = counts[0][1] if counts else max(100_000, topology.stat().st_size//50) if topology else 100_000
+    for path,count in counts:
+        if count != atoms:raise ValueError('Trajectory atom counts differ: '+path)
     requested_threads = option_value(viewer, "--threads")
     cpus = int(options["cpus"] or requested_threads or (4 if atoms > 500000 else 2))
     if not 1 <= cpus <= 256:
@@ -285,8 +300,9 @@ def make_plan(args, options, install_dir, environ=None):
         "time": options["time"],
         "partition": options["partition"],
         "topology": str(topology) if topology else None,
-        "atoms_estimated": topology is None,
+        "atoms_estimated": not counts,
         "trajectory": str(trajectory) if trajectory else None,
+        "trajectories": trajectories,
         "command": (
             scheduler + command
             if mode in ("new-allocation", "existing-allocation-step")

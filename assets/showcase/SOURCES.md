@@ -1,39 +1,51 @@
 # Gallery provenance
 
-These images were newly generated with ProteinView-light. No screenshot or video
-was copied from the original repository. The molecular structures are public
-example inputs inherited from that repository.
+These images were generated with **ProteinView-light 0.8.12** from public,
+unchanged bundled inputs. No work trajectories or unpublished structures appear.
+The [manifest](manifest.json) records the exact binary SHA-256, input hashes,
+render settings, key sequences, image hashes and GIF frame counts.
 
 | Input | Identity | Used for |
 | --- | --- | --- |
-| [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Main image, renderer comparison, colour and selection menus |
-| [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Representations, box, transparent PNG, rotations and export styles |
+| [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours and group menus |
+| [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations, materials/layers, periodic box, PNG/GIF exports and glow |
 | [1AOI](https://www.rcsb.org/structure/1AOI) | Nucleosome core particle with DNA and histones | Protein–DNA geometry |
-| [1ZVH](https://www.rcsb.org/structure/1ZVH) | VHH D2-L24 bound to hen egg-white lysozyme | Interface and interactions |
 | [Bundled AlphaFold file](../../examples/AF3_TNFa.pdb) | Human TNFAIP8L3, accession A0A494C051 | pLDDT colouring |
 
 The last input's legacy filename is misleading. Its PDB header identifies an
-**AlphaFold monomer v2.0 prediction of TNF alpha-induced protein 8-like 3**, rather
-than an AlphaFold3 model of TNFα. It is unchanged from the public upstream example.
+**AlphaFold monomer v2.0 prediction of TNF alpha-induced protein 8-like 3**,
+rather than an AlphaFold3 model of TNFα. These inputs match the public upstream
+[ProteinView examples](https://github.com/001TMF/ProteinView/tree/9b9a0790bc78f1d2a7c0923905049d27c67c05e2/examples)
+by Git blob hash.
 
-The five input files were verified by Git blob hash against the public upstream
-[ProteinView commit](https://github.com/001TMF/ProteinView/tree/9b9a0790bc78f1d2a7c0923905049d27c67c05e2/examples).
-The gallery uses no work trajectories, unpublished structures or simulation data.
+## How images are captured
 
-Text images decode actual PTY output using the bundled molecular glyphs and a
-system-font fallback for UI symbols. Headless PNGs use the software renderer;
-GIFs use the viewer's recorder. Contact sheets only resize/combine those outputs
-and add labels. The [generation script](../../scripts/build_showcase.py) and
-[manifest](manifest.json) record the rendering inputs/settings.
+Text images decode actual ANSI output from a fixed-size PTY. Pillow rasterizes
+the bundled FineDots TTF at exact 12 × 24 cell pitch with a system-font fallback
+for UI symbols. This avoids desktop-specific font/line-spacing changes. Nothing
+is redrawn as a mock interface. Some images crop to the viewport or focused panel;
+contact sheets resize/combine outputs and add labels.
 
-The layer example uses ubiquitin with an illustrative `resid 40:45` sidechain
-highlight. Its “Binding site” label demonstrates naming; it does not report an
-interface calculation. Surface and layer examples are real viewer exports.
+Smooth PNGs use the viewer's software renderer at **High mesh quality**. Export
+comparisons use one frozen camera; their pixel and terminal appearances differ
+as they do in the application. Both GIFs come from the built-in **36-frame,
+full-turn, infinitely looping recorder**, without a duplicated endpoint. The
+layer example highlights `resid 40:45` as **Residues 40-45**, an illustrative
+selection with no claim of a binding site or interface calculation.
+
+`open-inputs.png` shows a public AlphaFold accession entered before download;
+no private path is displayed. Captures use isolated temporary preferences and
+do not change the user's terminal font, saved views or material library.
+
+Rebuild with Pillow, pyte and a Python environment containing MDAnalysis:
+
+```sh
+python scripts/build_showcase.py --binary /path/to/proteinview --python /path/to/python
+```
 
 ## Neon glow comparison
 
-[glow.png](glow.png) uses the unchanged bundled 1UBQ ubiquitin structure,
-NewCartoon, High mesh quality and cyan (#03EDF9) for both panels. The right
-panel uses Neon with glow 0.7. Both are actual transparent viewer renders,
-composited on a dark background and labelled by Pillow.
+[glow.png](glow.png) uses bundled 1UBQ, NewCartoon, High quality and cyan
+(#03EDF9) in both panels. The right panel uses Neon with glow 0.7. Both are
+actual transparent viewer renders composited on a dark background and labelled.
 [Exact settings](glow.json) · [Rebuild script](../../scripts/build_glow_showcase.py).

@@ -2,11 +2,21 @@
 
 [Guide index](README.md) · [Getting started](GETTING_STARTED.md)
 
-Use `--fetch` from the shell to open a new viewer with a public model.
+Use **Ctrl+O** inside the viewer, or `--fetch` from the shell, to open a public model.
 The D Download folder setting controls export delivery to your computer;
 it is separate from fetching structures.
 
-## Open a public structure
+## Inside the viewer
+
+Press **Ctrl+O**, keep Operation set to Replace system, and move to the topology
+field. **Ctrl+U** clears it. Enter `1UBQ`, `P69905` or `AF-P69905-F1`, then Enter
+to resolve/download the model. Review its cached path and confirm with Enter.
+The new molecule replaces the old one after successful loading; failed or
+cancelled loading keeps the old view. Esc goes back or cancels.
+
+For local files or additional trajectories, see [Loading inputs](INPUTS.md).
+
+## From the shell
 
 Public structure downloads work in the normal build using Python's standard
 library and HTTPS certificate verification. No optional Rust HTTP runtime is

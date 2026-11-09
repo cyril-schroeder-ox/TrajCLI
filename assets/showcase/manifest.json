@@ -1,178 +1,1666 @@
 {
-  "version": "proteinview 0.6.6",
+  "version": "proteinview 0.8.12",
+  "binary_sha256": "d5d4d30919a42513d2ffa5013c04a1407579ab1a7f28fbfdf45ceb66501e1a12",
+  "inputs": {
+    "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
+    "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
+    "4HHB.pdb": "c62774ac679a220a493aab5d177ab34248ab700235dc6d941f5f3cbefde334ed",
+    "AF3_TNFa.pdb": "4c0bb15263e85e0e09bf0913e72569b4ee57b7db9f994e08a16a7f8b9e8c72fa"
+  },
   "captures": [
     {
-      "file": "braille.png",
+      "file": "fine-dots.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "4HHB.pdb",
-      "render": "braille",
-      "representation": "cartoon",
-      "color": "chain",
-      "camera_keys": "lllljj",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": true,
+      "panel_crop": null
+    },
+    {
+      "file": "terminal.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "braille.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": true,
+      "panel_crop": null
     },
     {
       "file": "octant.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "4HHB.pdb",
-      "render": "octant",
-      "representation": "cartoon",
-      "color": "chain",
-      "camera_keys": "lllljj",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--render",
+        "octant",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": true,
+      "panel_crop": null
     },
     {
       "file": "blocks.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "4HHB.pdb",
-      "render": "blocks",
-      "representation": "cartoon",
-      "color": "chain",
-      "camera_keys": "lllljj",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--render",
+        "blocks",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": true,
+      "panel_crop": null
     },
     {
       "file": "ascii.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "4HHB.pdb",
-      "render": "ascii",
-      "representation": "cartoon",
-      "color": "chain",
-      "camera_keys": "lllljj",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--render",
+        "ascii",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": true,
+      "panel_crop": null
     },
     {
-      "file": "halfblock.png",
+      "file": "pixels.png",
       "structure": "4HHB.pdb",
-      "render": "halfblock",
-      "representation": "cartoon",
-      "color": "chain",
-      "camera_keys": "lllljj",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--color",
+        "chain",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
     },
     {
-      "file": "colours.png",
-      "structure": "4HHB.pdb",
-      "keys": "E",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
-    },
-    {
-      "file": "selections.png",
-      "structure": "4HHB.pdb",
-      "keys": "G",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
-    },
-    {
-      "file": "help.png",
+      "file": "newcartoon.png",
       "structure": "1UBQ.pdb",
-      "keys": "?",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "structure",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
     },
     {
-      "file": "periodic-box.png",
+      "file": "cartoon.png",
       "structure": "1UBQ.pdb",
-      "keys": "BO",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "cartoon",
+        "--color",
+        "structure",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
     },
     {
-      "file": "interactions.png",
-      "structure": "1ZVH.cif",
-      "keys": "fI",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "file": "tube.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "tube",
+        "--color",
+        "structure",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "backbone.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "backbone",
+        "--color",
+        "structure",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "wireframe.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "wireframe",
+        "--color",
+        "structure",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "surface.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "surface",
+        "--color",
+        "structure",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "surface-text.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "surface",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": true,
+      "panel_crop": null
     },
     {
       "file": "nucleosome.png",
       "structure": "1AOI.pdb",
       "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
         "--color",
-        "chain"
+        "chain",
+        "--mode",
+        "tube"
       ],
-      "capture": "headless FullHD PNG"
+      "capture": "headless molecular pixel renderer"
     },
     {
       "file": "plddt.png",
       "structure": "AF3_TNFa.pdb",
       "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
         "--color",
-        "plddt"
+        "plddt",
+        "--silhouette"
       ],
-      "capture": "headless FullHD PNG"
+      "capture": "headless molecular pixel renderer"
     },
     {
       "file": "transparent.png",
       "structure": "1UBQ.pdb",
       "options": [
-        "--snapshot-transparent"
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--snapshot-transparent",
+        "--silhouette"
       ],
-      "capture": "headless FullHD PNG"
+      "capture": "headless molecular pixel renderer"
     },
     {
       "file": "surface-pixels.png",
       "structure": "1UBQ.pdb",
       "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
         "--mode",
         "surface",
         "--surface-spacing",
         "1.25",
         "--surface-opacity",
-        "0.25",
+        ".25",
         "--snapshot-transparent"
       ],
-      "capture": "headless FullHD PNG"
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "periodic-box.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high"
+      ],
+      "keys": [],
+      "cells": [
+        160,
+        50
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "glow.png",
+      "structure": "1UBQ.pdb",
+      "capture": "two actual transparent molecular renders, composited and labelled",
+      "settings": "glow.json"
+    },
+    {
+      "file": "colours.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "colour-picker.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": [
+        1248,
+        0,
+        2160,
+        696
+      ]
+    },
+    {
+      "file": "named-colours.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": [
+        1248,
+        0,
+        2160,
+        624
+      ]
+    },
+    {
+      "file": "colour-maps.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": [
+        1248,
+        0,
+        2160,
+        624
+      ]
+    },
+    {
+      "file": "selections.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "selection-editor.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r",
+        "\u000eprotein and name CA\u001b[BAlpha carbons"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "materials.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r",
+        "\u000eprotein and name CA\u001b[BAlpha carbons",
+        "\u001b",
+        "\u001b",
+        "M",
+        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": [
+        576,
+        216,
+        1584,
+        1056
+      ]
+    },
+    {
+      "file": "help.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r",
+        "\u000eprotein and name CA\u001b[BAlpha carbons",
+        "\u001b",
+        "\u001b",
+        "M",
+        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u001b",
+        "\u0007"
+      ],
+      "cells": [
+        112,
+        28
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "guide-camera.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r",
+        "\u000eprotein and name CA\u001b[BAlpha carbons",
+        "\u001b",
+        "\u001b",
+        "M",
+        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u001b",
+        "\u0007",
+        "\r"
+      ],
+      "cells": [
+        112,
+        28
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "guide-search.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r",
+        "\u000eprotein and name CA\u001b[BAlpha carbons",
+        "\u001b",
+        "\u001b",
+        "M",
+        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u001b",
+        "\u0007",
+        "\r",
+        "\u0006alphafold"
+      ],
+      "cells": [
+        112,
+        28
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
     },
     {
       "file": "layers.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "1UBQ.pdb",
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "L",
+        "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
+        "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "layer-editor.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "L",
+        "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
+        "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r",
+        "\u001b[B\u001b[B\r"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": [
+        864,
+        24,
+        2160,
+        960
+      ]
     },
     {
       "file": "layered.png",
       "structure": "1UBQ.pdb",
-      "capture": "H smooth-render screenshot",
+      "capture": "H smooth render from layered PTY scene",
+      "keys": [
+        "L",
+        "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
+        "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r",
+        "\u001b[B\u001b[B\r",
+        "\u001b",
+        "\u001b",
+        "H",
+        "<repository>/assets/showcase/layered.png\r"
+      ],
       "layers": [
         {
-          "selection": "protein",
+          "expression": "protein",
           "style": "Surface",
           "opacity": 0.35
         },
         {
-          "selection": "resid 40:45",
+          "expression": "resid 40:45",
           "style": "Sidechains + CA",
           "colour": "FF6B35"
         }
       ]
     },
     {
-      "file": "surface.png",
+      "file": "open-inputs.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "1UBQ.pdb",
-      "render": "braille",
-      "representation": "surface",
-      "color": "structure",
-      "camera_keys": "lllljj",
-      "surface_spacing": 2,
-      "surface_opacity": 0.35,
-      "capture": "real PTY; bundled molecular glyphs and system UI fallback"
-    },
-    {
-      "file": "rotation.gif",
-      "structure": "1UBQ.pdb",
-      "appearance": "terminal view",
-      "render": "braille",
-      "capture": "viewer recorder"
-    },
-    {
-      "file": "pixel-recording.gif",
-      "structure": "1UBQ.pdb",
-      "appearance": "smooth render",
-      "capture": "viewer recorder; filename retained for existing links"
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "\u000f\u001b[B\u0015P69905"
+      ],
+      "cells": [
+        160,
+        46
+      ],
+      "viewport_crop": false,
+      "panel_crop": null,
+      "note": "AlphaFold identifier entered, before review/download; no private input data"
     },
     {
       "file": "export-viewport.png",
       "structure": "1UBQ.pdb",
-      "appearance": "terminal view",
-      "capture": "H screenshot menu"
+      "capture": "H screenshot export",
+      "appearance": "viewport",
+      "keys": [
+        "H",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b"
+      ]
+    },
+    {
+      "file": "png-options.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "H",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "H",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
     },
     {
       "file": "export-pixels.png",
       "structure": "1UBQ.pdb",
-      "appearance": "smooth render",
-      "capture": "H screenshot menu"
+      "capture": "H screenshot export",
+      "appearance": "pixels",
+      "keys": [
+        "H",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "H",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b"
+      ]
+    },
+    {
+      "file": "rotation.gif",
+      "structure": "1UBQ.pdb",
+      "capture": "viewer full-turn recorder",
+      "appearance": "viewport",
+      "frames": 36,
+      "fps": 20,
+      "axis": "Y",
+      "keys": [
+        "H",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "H",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "V",
+        "\u001b[B\u001b[B",
+        "\u001b[C",
+        "\u001b[B\u001b[B",
+        "\u001b[D\u001b[D",
+        "\r",
+        "<repository>/assets/showcase/rotation.gif\r"
+      ]
+    },
+    {
+      "file": "recording-options.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "H",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "H",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "V",
+        "\u001b[B\u001b[B",
+        "\u001b[C",
+        "\u001b[B\u001b[B",
+        "\u001b[D\u001b[D",
+        "\r",
+        "<repository>/assets/showcase/rotation.gif\r",
+        "V",
+        "\u001b[C",
+        "\u001b[B\u001b[B",
+        "\u001b[B\u001b[B"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "pixel-recording.gif",
+      "structure": "1UBQ.pdb",
+      "capture": "viewer full-turn recorder",
+      "appearance": "pixels",
+      "frames": 36,
+      "fps": 20,
+      "axis": "Y",
+      "keys": [
+        "H",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "H",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "\u001b[C",
+        "\r",
+        "\u001b",
+        "V",
+        "\u001b[B\u001b[B",
+        "\u001b[C",
+        "\u001b[B\u001b[B",
+        "\u001b[D\u001b[D",
+        "\r",
+        "<repository>/assets/showcase/rotation.gif\r",
+        "V",
+        "\u001b[C",
+        "\u001b[B\u001b[B",
+        "\u001b[B\u001b[B",
+        "\r",
+        "<repository>/assets/showcase/pixel-recording.gif\r"
+      ]
     }
-  ]
+  ],
+  "images": {
+    "ascii.png": {
+      "sha256": "4ef1f97a2c73ca0ba55287bca277396e87f556d847cf48a9410040a297bb2500",
+      "bytes": 58667,
+      "size": [
+        1896,
+        1080
+      ],
+      "frames": 1
+    },
+    "backbone.png": {
+      "sha256": "3000d958335f11fa1819b47f755de3131b330b1d703606437ed2c201b64ca408",
+      "bytes": 50754,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "blocks.png": {
+      "sha256": "a416a850459639cf2611707b7446af2827cf9a7c10b91b4fda73a7d0a4998f2c",
+      "bytes": 22078,
+      "size": [
+        1896,
+        1080
+      ],
+      "frames": 1
+    },
+    "braille.png": {
+      "sha256": "1026a088c5e1e30685c421d19c885db037ab4b0cb1caf0c704722e57c229b194",
+      "bytes": 318123,
+      "size": [
+        1896,
+        1080
+      ],
+      "frames": 1
+    },
+    "cartoon.png": {
+      "sha256": "934de47b44226772a123e369db4155028b1759e297bce7ff3a220ca8f89a8832",
+      "bytes": 81472,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "colour-maps.png": {
+      "sha256": "6c45daf73a7288074dd948527201c66fd8d68d6c7c903f9422356ec515277e85",
+      "bytes": 10334,
+      "size": [
+        912,
+        624
+      ],
+      "frames": 1
+    },
+    "colour-picker.png": {
+      "sha256": "94987f954c722def33a714678beea384562ef981e3986c0ec03a5e91de5c597c",
+      "bytes": 10320,
+      "size": [
+        912,
+        696
+      ],
+      "frames": 1
+    },
+    "colours.png": {
+      "sha256": "c97e02b587814a05cd9c197766ffac4cfaad164678e8a1a75b8dfd060c770c4e",
+      "bytes": 699431,
+      "size": [
+        2160,
+        1296
+      ],
+      "frames": 1
+    },
+    "export-pixels.png": {
+      "sha256": "1ac9ab1332894a3cf8c9dde7d5dd6ff0adc6b11ffe6237465b8af876104727aa",
+      "bytes": 142026,
+      "size": [
+        1920,
+        1080
+      ],
+      "frames": 1
+    },
+    "export-styles.png": {
+      "sha256": "d22d3855af03244a5a561cd8208db5f37d863211c0ad0dd1f2d2f65f26e12f74",
+      "bytes": 74525,
+      "size": [
+        1280,
+        440
+      ],
+      "frames": 1
+    },
+    "export-viewport.png": {
+      "sha256": "e4c58cc4b3dc1342b8358335bca3e9c687d91c358afee12574465e2167730778",
+      "bytes": 79254,
+      "size": [
+        1920,
+        1080
+      ],
+      "frames": 1
+    },
+    "fine-dots.png": {
+      "sha256": "4100290c87510c8f6cdd445ab7cc51ebbf84809cf0bbe219695b22172965f6c0",
+      "bytes": 607843,
+      "size": [
+        1896,
+        1080
+      ],
+      "frames": 1
+    },
+    "glow.png": {
+      "sha256": "a15cf83f204f7335f5ebb548f3fc0784bd32995fd17c915b9186f1d61a9ced2e",
+      "bytes": 116917,
+      "size": [
+        1600,
+        660
+      ],
+      "frames": 1
+    },
+    "guide-camera.png": {
+      "sha256": "458039b463d2081d76cd6fa03ed63dc5cc1922434f1b043afd8ac94236d9beb7",
+      "bytes": 9853,
+      "size": [
+        1344,
+        672
+      ],
+      "frames": 1
+    },
+    "guide-search.png": {
+      "sha256": "5cf9c77e24cced002262cae75bc69fca5a3407ba32661d8e6b3ac257b2aa95d7",
+      "bytes": 14776,
+      "size": [
+        1344,
+        672
+      ],
+      "frames": 1
+    },
+    "help.png": {
+      "sha256": "64d4a4a2797bdd2861ddd2a934841a8afe4e4f0e240307e16f0c4c0a90776771",
+      "bytes": 9753,
+      "size": [
+        1344,
+        672
+      ],
+      "frames": 1
+    },
+    "layer-editor.png": {
+      "sha256": "f45389d1cd462bd13952e7243b0c8f01a80afe609c87f485d2fa0c6f01a8b927",
+      "bytes": 17090,
+      "size": [
+        1296,
+        936
+      ],
+      "frames": 1
+    },
+    "layered.png": {
+      "sha256": "6f7589435674b82c137686c38242912be4fe7b0654fd7817fb7b39a8c5542101",
+      "bytes": 276345,
+      "size": [
+        1920,
+        1080
+      ],
+      "frames": 1
+    },
+    "layers.png": {
+      "sha256": "0c38fac664ad06d4756e704d5ebdf64c361eae6ea57c44cd22601b9c45856d51",
+      "bytes": 67379,
+      "size": [
+        2160,
+        1296
+      ],
+      "frames": 1
+    },
+    "materials.png": {
+      "sha256": "8fae42958e903a29230aab36081d2d984e583539030ce9ff023586be7dc710f3",
+      "bytes": 14397,
+      "size": [
+        1008,
+        840
+      ],
+      "frames": 1
+    },
+    "named-colours.png": {
+      "sha256": "24bc70cd41d0d90f5feeecb4d6cf19c41c6112db41e39f7aa4b0603d2f16c187",
+      "bytes": 9995,
+      "size": [
+        912,
+        624
+      ],
+      "frames": 1
+    },
+    "newcartoon.png": {
+      "sha256": "8aa1101be665dfa4a4679e9a6542aa28534234a68a1d6ae659510bfc4b91922a",
+      "bytes": 99876,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "nucleosome.png": {
+      "sha256": "b73134d1712922489e2f3210ec91fb766d122d02c51dbe78c5aca0db70df9c50",
+      "bytes": 182310,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "octant.png": {
+      "sha256": "cde4403248cbf5e3889cb84d85e6f43f48621430575d92e4668dcd5cfc6d7800",
+      "bytes": 27036,
+      "size": [
+        1896,
+        1080
+      ],
+      "frames": 1
+    },
+    "open-inputs.png": {
+      "sha256": "2c259e594e194e8ac96c92ebc6c22b5eba6a5caffdb9c9290aa174d1a544f68e",
+      "bytes": 17489,
+      "size": [
+        1920,
+        1104
+      ],
+      "frames": 1
+    },
+    "periodic-box.png": {
+      "sha256": "99003a36c98b9049d23199bcc45b517b73fa9735314e3ab5a90c9739909897d4",
+      "bytes": 216162,
+      "size": [
+        1920,
+        1200
+      ],
+      "frames": 1
+    },
+    "pixel-recording.gif": {
+      "sha256": "fc39c0d4b1408657a0a2141b78e183d9c2df095f5f5688e6667e9c2502dd5fce",
+      "bytes": 268092,
+      "size": [
+        800,
+        512
+      ],
+      "frames": 36
+    },
+    "pixels.png": {
+      "sha256": "698510ae025ff8168397b3192977d835ac72c844cbbd223b56a03ba58a995b36",
+      "bytes": 291849,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "plddt.png": {
+      "sha256": "51df1dd6fff11c975bd323b1ba10f679d1568b23d091441effff94eb2fd99a11",
+      "bytes": 124506,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "png-options.png": {
+      "sha256": "206f004560ba0de00fc8d65b5363e7ed8ddecc1adfd90ba48a9e5f8ce66fbd10",
+      "bytes": 12789,
+      "size": [
+        1200,
+        864
+      ],
+      "frames": 1
+    },
+    "recording-options.png": {
+      "sha256": "81d39f91efa58120372f15e5d669cb2c205bbcc6efea531bf6c9f36f2e8bed01",
+      "bytes": 13612,
+      "size": [
+        1200,
+        864
+      ],
+      "frames": 1
+    },
+    "renderers.png": {
+      "sha256": "9c25686ad9486f0868aca72f37af116e22cf3e4f996934058ba5611df0a026ec",
+      "bytes": 891585,
+      "size": [
+        1920,
+        880
+      ],
+      "frames": 1
+    },
+    "representations.png": {
+      "sha256": "019b637da8448f940563931de33098ebdabd52846b986e9dac4df7f82399e40a",
+      "bytes": 473221,
+      "size": [
+        1920,
+        880
+      ],
+      "frames": 1
+    },
+    "rotation.gif": {
+      "sha256": "ce52901ae7f5438251bc34b026e11a75b0331db21e10ce8a617c4e24eb095253",
+      "bytes": 235056,
+      "size": [
+        800,
+        512
+      ],
+      "frames": 36
+    },
+    "selection-editor.png": {
+      "sha256": "083f836f03984cb8952691afc27ad8027b94624ffed6b1691f23f397491f676f",
+      "bytes": 164767,
+      "size": [
+        2160,
+        1296
+      ],
+      "frames": 1
+    },
+    "selections.png": {
+      "sha256": "93b161cfebee55f3311dff2053a380dc2bb87d944ad0ac4f56fca3231200a32b",
+      "bytes": 160584,
+      "size": [
+        2160,
+        1296
+      ],
+      "frames": 1
+    },
+    "surface-pixels.png": {
+      "sha256": "fe9f348ba8235feb1fb91885309252cf5319ebe645eda0b5f5a67635dda4a658",
+      "bytes": 211086,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "surface-text.png": {
+      "sha256": "2223f6c00d59a644a71a2036a97edd7c92382b060ec7b8f241c62149a82db9e3",
+      "bytes": 346955,
+      "size": [
+        1896,
+        1080
+      ],
+      "frames": 1
+    },
+    "surface.png": {
+      "sha256": "3384069be3686d3c987ca50ff93d51c6e99d01297b39ce1d0e4391830521841d",
+      "bytes": 235141,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "terminal.png": {
+      "sha256": "2e1597a82965f6053907d9b3f037e630da3753f23519afece6d49e3a209fb3d8",
+      "bytes": 612205,
+      "size": [
+        1920,
+        1200
+      ],
+      "frames": 1
+    },
+    "transparent.png": {
+      "sha256": "db7242257dcefbeeaf2d5578c5de4bb4d38a0382664883a550aa623a0016ec5a",
+      "bytes": 101951,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "tube.png": {
+      "sha256": "bf280ce8686a51fb85ee1795fccb23a979f5bf669852f96ab631112eb4318e13",
+      "bytes": 79739,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "wireframe.png": {
+      "sha256": "c81ce243db47fa0e83f69e175274dff170e0e2d49c0e6133ac1f2ffb45cafec6",
+      "bytes": 88193,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    }
+  }
 }

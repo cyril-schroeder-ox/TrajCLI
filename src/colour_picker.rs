@@ -30,16 +30,17 @@ enum Field {
 }
 impl Field {
     const ALL: [Self; 7] = [
+        Self::Palette,
         Self::Hex,
         Self::Red,
         Self::Green,
         Self::Blue,
         Self::Hue,
         Self::Map,
-        Self::Palette,
     ];
     fn cycle(self, d: isize) -> Self {
-        Self::ALL[crate::ui::cycle_selection(self as usize, 7, d)]
+        Self::ALL
+            [crate::ui::cycle_selection(Self::ALL.iter().position(|&f| f == self).unwrap(), 7, d)]
     }
 }
 pub struct Picker {
@@ -123,21 +124,21 @@ impl Layout {
             )
         } else {
             for (f, y) in [
-                (Field::Hex, 2),
-                (Field::Red, 4),
-                (Field::Green, 5),
-                (Field::Blue, 6),
-                (Field::Hue, 8),
-                (Field::Map, 10),
+                (Field::Palette, 2),
+                (Field::Hex, 4),
+                (Field::Red, 6),
+                (Field::Green, 7),
+                (Field::Blue, 8),
+                (Field::Hue, 10),
+                (Field::Map, 12),
             ] {
                 rows[f as usize] = Some(inner.y + y);
             }
-            rows[6] = Some(inner.bottom() - 3);
             Rect::new(
                 inner.x + 1,
-                inner.y + 11,
+                inner.y + 13,
                 inner.width.saturating_sub(2),
-                inner.height.saturating_sub(15),
+                inner.height.saturating_sub(17),
             )
         };
         Self {
@@ -162,8 +163,8 @@ impl Picker {
         Self {
             rgb,
             hsv: rgb_hsv(rgb, 0.),
-            field: Field::Hex,
-            text: hex(rgb)[1..].into(),
+            field: Field::Palette,
+            text: String::new(),
             replace: true,
             map_start: None,
             palette: None,
@@ -250,6 +251,10 @@ impl Picker {
                 self.text.clear();
                 self.replace = false;
             }
+            return None;
+        }
+        if crate::shortcuts::ctrl(key, 'f') && self.map_start.is_none() {
+            self.palette = Some(Browser::new(Kind::Named, None));
             return None;
         }
         if !crate::shortcuts::plain(key) {
@@ -602,6 +607,7 @@ mod tests {
     #[test]
     fn keyboard_sliders_names_and_nested_cancel() {
         let mut p = Picker::new([128, 20, 30]);
+        p.handle(KeyEvent::from(KeyCode::Down));
         p.handle(KeyEvent::from(KeyCode::Down));
         p.handle(KeyEvent::new(KeyCode::Right, KeyModifiers::SHIFT));
         assert_eq!(p.rgb(), [138, 20, 30]);

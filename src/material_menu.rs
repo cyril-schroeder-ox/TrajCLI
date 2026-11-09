@@ -118,6 +118,7 @@ enum Edit {
 pub struct Menu {
     pub open: bool,
     target: usize,
+    finder: Option<crate::fuzzy::Finder>,
     row: usize,
     edit: Option<Edit>,
     message: String,
@@ -130,6 +131,7 @@ impl Menu {
         Self {
             open: true,
             target: 2,
+            finder: None,
             row: 0,
             edit: None,
             message: String::new(),
@@ -139,6 +141,42 @@ impl Menu {
         }
     }
     pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice {
+                    let fields = parameters(self.target).len() + 2;
+                    if i < fields {
+                        self.row = i;
+                    } else {
+                        let choices = library.choices();
+                        let i = i - fields;
+                        library.selected[self.target] = choices[i].0.clone();
+                        library.active.set(self.target, choices[i].1);
+                        app.render_options.materials = library.active;
+                        self.row = 1;
+                    }
+                }
+                self.finder = None;
+            }
+            return;
+        }
+        if self.edit.is_none() && crate::shortcuts::ctrl(key, 'f') {
+            let labels = ["Target".to_string(), "Preset".into()]
+                .into_iter()
+                .chain(parameters(self.target).iter().map(|p| p.label().to_owned()))
+                .chain(
+                    library
+                        .choices()
+                        .into_iter()
+                        .map(|(name, _)| format!("Preset: {name}")),
+                )
+                .collect();
+            self.finder = Some(crate::fuzzy::Finder::new(
+                "material controls and presets",
+                labels,
+            ));
+            return;
+        }
         let key = crate::shortcuts::normalize(key);
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
             self.open = false;
@@ -349,6 +387,10 @@ impl Menu {
         library: &Library,
         quality: crate::render::quality::Quality,
     ) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         let whole = frame.area();
         let width = whole.width.min(84);
         let height = whole.height.min(35);

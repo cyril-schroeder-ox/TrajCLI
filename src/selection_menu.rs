@@ -50,6 +50,7 @@ pub struct Menu {
     pub progress: String,
     pub completion_values: crate::completion::Values,
     selected: usize,
+    finder: Option<crate::fuzzy::Finder>,
     edit: Option<Editor>,
     mode: usize,
     pending_focus: Option<String>,
@@ -66,6 +67,7 @@ impl Menu {
             progress: String::new(),
             completion_values: Default::default(),
             selected: 0,
+            finder: None,
             edit: None,
             mode: 0,
             pending_focus: None,
@@ -140,6 +142,26 @@ impl Menu {
         self.error.clear();
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Request> {
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice {
+                    self.selected = i.min(self.groups.len());
+                }
+                self.finder = None;
+            }
+            return None;
+        }
+        if self.edit.is_none() && !self.loading && crate::shortcuts::ctrl(key, 'f') {
+            let labels = std::iter::once("+ New custom selection".into())
+                .chain(
+                    self.groups
+                        .iter()
+                        .map(|g| format!("{}  {}", g.label, g.expression)),
+                )
+                .collect();
+            self.finder = Some(crate::fuzzy::Finder::new("groups", labels));
+            return None;
+        }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             self.open = false;
             return None;
@@ -333,6 +355,10 @@ impl Menu {
         names.min(available.saturating_sub(6 + 2 + 9 + 2 + counts))
     }
     pub fn render(&self, frame: &mut Frame) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         let whole = frame.area();
         let width = 110.min(whole.width);
         let height = whole.height.saturating_sub(2);

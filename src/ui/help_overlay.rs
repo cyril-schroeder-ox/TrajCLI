@@ -12,6 +12,8 @@ use ratatui::{
 pub struct Guide {
     scroll: usize,
     find: Option<Find>,
+    topic: usize,
+    detail: bool,
 }
 #[derive(Default)]
 struct Find {
@@ -26,64 +28,7 @@ struct Hit {
     marked: Vec<usize>,
 }
 
-// Case folding retains original character indices for highlighting Unicode keys.
-fn folded(text: &str) -> Vec<(char, usize)> {
-    text.chars()
-        .enumerate()
-        .flat_map(|(i, c)| c.to_lowercase().map(move |c| (c, i)))
-        .collect()
-}
-
-/// Contiguous matches rank first; otherwise allow missing letters between the
-/// query's characters. The guide is small and needs no index or search library.
-fn match_word(text: &str, word: &str) -> Option<(usize, Vec<usize>)> {
-    let text = folded(text);
-    let word: Vec<char> = word.chars().flat_map(char::to_lowercase).collect();
-    if word.is_empty() || word.len() > text.len() {
-        return None;
-    }
-    if let Some(start) = text
-        .windows(word.len())
-        .position(|slice| slice.iter().map(|(c, _)| *c).eq(word.iter().copied()))
-    {
-        let boundary = start == 0 || !text[start - 1].0.is_alphanumeric();
-        return Some((
-            usize::from(!boundary),
-            text[start..start + word.len()]
-                .iter()
-                .map(|(_, i)| *i)
-                .collect(),
-        ));
-    }
-    let mut best = None;
-    for start in 0..text.len() {
-        if text[start].0 != word[0] {
-            continue;
-        }
-        let mut matched = vec![text[start].1];
-        let mut next = 1;
-        let mut end = start;
-        for (i, &(c, original)) in text.iter().enumerate().skip(start + 1) {
-            if next == word.len() {
-                break;
-            }
-            if c == word[next] {
-                matched.push(original);
-                next += 1;
-                end = i;
-            }
-        }
-        if next == word.len() {
-            let gaps = end + 1 - start - word.len();
-            let score =
-                8 + gaps * 2 + usize::from(start > 0 && text[start - 1].0.is_alphanumeric());
-            if best.as_ref().is_none_or(|(previous, _)| score < *previous) {
-                best = Some((score, matched));
-            }
-        }
-    }
-    best
-}
+use crate::fuzzy::match_word;
 
 fn hits(bindings: &KeyBindings, query: &str) -> Vec<Hit> {
     let mut section = String::new();
@@ -132,6 +77,27 @@ fn hits(bindings: &KeyBindings, query: &str) -> Vec<Hit> {
     hits
 }
 
+fn topics(bindings: &KeyBindings, width: u16) -> Vec<(String, Vec<Line<'static>>)> {
+    let mut topics: Vec<(String, Vec<Line<'static>>)> = Vec::new();
+    for line in bindings.help_groups(width) {
+        if line
+            .spans
+            .iter()
+            .any(|s| s.style.add_modifier.contains(Modifier::BOLD))
+        {
+            topics.push((line.to_string(), Vec::new()));
+        } else if let Some((_, lines)) = topics.last_mut() {
+            lines.push(line);
+        }
+    }
+    for (_, lines) in &mut topics {
+        while lines.last().is_some_and(|l| l.to_string().is_empty()) {
+            lines.pop();
+        }
+    }
+    topics
+}
+
 impl Guide {
     /// Returns true only when the guide itself should close. Esc from Find
     /// restores the full guide, leaving any underlying editor intact.
@@ -146,7 +112,23 @@ impl Guide {
                 return false;
             }
             if shortcuts::plain(key) && key.code == KeyCode::Enter {
-                find.editing = false;
+                if let Some(hit) = hits(bindings, &find.query).get(find.selected) {
+                    self.topic = topics(bindings, 0)
+                        .iter()
+                        .position(|(name, _)| name == &hit.section)
+                        .unwrap_or(0);
+                    self.detail = true;
+                    let sections = topics(bindings, size.width.saturating_sub(4));
+                    self.scroll = sections[self.topic]
+                        .1
+                        .iter()
+                        .position(|line| {
+                            let text = line.to_string();
+                            !text.trim().is_empty() && hit.text.starts_with(text.trim())
+                        })
+                        .unwrap_or(0);
+                    self.find = None;
+                }
                 return false;
             }
             let changed = if find.editing {
@@ -187,37 +169,36 @@ impl Guide {
                 return false;
             }
         } else if shortcuts::plain(key) && key.code == KeyCode::Esc {
+            if self.detail {
+                self.detail = false;
+                self.scroll = 0;
+                return false;
+            }
             return true;
+        }
+        let sections = topics(bindings, size.width.saturating_sub(4));
+        if !self.detail && self.find.is_none() {
+            if shortcuts::plain(key) && key.code == KeyCode::Enter {
+                self.detail = true;
+                self.scroll = 0;
+            } else {
+                self.topic = navigate(self.topic, sections.len(), key, 5);
+            }
+            return false;
         }
         if shortcuts::plain(key)
             && matches!(key.code, KeyCode::Left | KeyCode::Right)
             && self.find.is_none()
         {
-            let lines = bindings.help_groups(size.width.saturating_sub(4));
-            let sections: Vec<usize> = lines
-                .iter()
-                .enumerate()
-                .filter_map(|(i, line)| {
-                    line.spans
-                        .iter()
-                        .any(|span| span.style.add_modifier.contains(Modifier::BOLD))
-                        .then_some(i)
-                })
-                .collect();
-            let current = sections
-                .iter()
-                .rposition(|&i| i <= self.scroll)
-                .unwrap_or(0);
-            if !sections.is_empty() {
-                self.scroll = sections[crate::ui::cycle_selection(
-                    current,
-                    sections.len(),
-                    if key.code == KeyCode::Left { -1 } else { 1 },
-                )];
-            }
+            self.topic = crate::ui::cycle_selection(
+                self.topic,
+                sections.len(),
+                if key.code == KeyCode::Left { -1 } else { 1 },
+            );
+            self.scroll = 0;
             return false;
         }
-        let positions = bindings.help_groups(size.width.saturating_sub(4)).len();
+        let positions = sections.get(self.topic).map_or(0, |(_, lines)| lines.len());
         self.scroll = navigate(self.scroll, positions, key, 10);
         false
     }
@@ -229,8 +210,7 @@ impl Guide {
         }
         frame.render_widget(Clear, whole);
         frame.render_widget(
-            Paragraph::new("ProteinView guide - tasks, downloads and controls")
-                .style(Style::default().fg(Color::Cyan)),
+            Paragraph::new("ProteinView guide - topics").style(Style::default().fg(Color::Cyan)),
             Rect::new(whole.x, whole.y, whole.width, 1),
         );
         let body = Rect::new(
@@ -240,7 +220,16 @@ impl Guide {
             whole.height.saturating_sub(3),
         );
         frame.render_widget(
-            Paragraph::new("Search any feature: Ctrl+F · alphafold / glow / backup / colours"),
+            Paragraph::new(if self.detail {
+                format!(
+                    "Topics > {}",
+                    topics(bindings, 0)
+                        .get(self.topic)
+                        .map_or("", |(title, _)| title.as_str())
+                )
+            } else {
+                "Choose a topic, then Enter for details. Ctrl+F searches all help.".into()
+            }),
             Rect::new(whole.x, whole.y + 1, whole.width, 1),
         );
         let mut filtered = false;
@@ -268,8 +257,8 @@ impl Guide {
                     .iter()
                     .enumerate()
                     .skip(top)
-                    .take(usize::from(body.height))
-                    .map(|(i, hit)| {
+                    .take((usize::from(body.height) / 3).max(1))
+                    .flat_map(|(i, hit)| {
                         let selected = i == find.selected;
                         let mut spans = vec![Span::styled(
                             if selected { "> " } else { "  " },
@@ -285,11 +274,14 @@ impl Guide {
                             };
                             Span::styled(c.to_string(), style)
                         }));
-                        spans.push(Span::styled(
-                            format!("  ({})", hit.section),
-                            Style::default().fg(Color::DarkGray),
-                        ));
-                        Line::from(spans)
+                        [
+                            Line::from(spans),
+                            Line::styled(
+                                format!("  {}", hit.section),
+                                Style::default().fg(Color::DarkGray),
+                            ),
+                            Line::raw(""),
+                        ]
                     })
                     .collect();
                 if lines.is_empty() {
@@ -303,21 +295,48 @@ impl Guide {
             }
         }
         if !filtered {
-            let lines = bindings.help_groups(body.width);
-            self.scroll = self.scroll.min(lines.len().saturating_sub(1));
-            frame.render_widget(
-                Paragraph::new(lines).scroll((self.scroll.min(u16::MAX as usize) as u16, 0)),
-                body,
-            );
+            let sections = topics(bindings, body.width);
+            self.topic = self.topic.min(sections.len().saturating_sub(1));
+            if self.detail {
+                if let Some((_, lines)) = sections.get(self.topic) {
+                    self.scroll = self.scroll.min(lines.len().saturating_sub(1));
+                    frame.render_widget(
+                        Paragraph::new(lines.clone())
+                            .scroll((self.scroll.min(u16::MAX as usize) as u16, 0)),
+                        body,
+                    );
+                }
+            } else {
+                let mut lines = vec![Line::raw("")];
+                let mut selected_line = 1;
+                for (i, (title, _)) in sections.iter().enumerate() {
+                    if i == self.topic {
+                        selected_line = lines.len();
+                    }
+                    lines.push(Line::styled(
+                        format!("{} {}", if i == self.topic { ">" } else { " " }, title),
+                        Style::default().fg(if i == self.topic {
+                            Color::Cyan
+                        } else {
+                            Color::White
+                        }),
+                    ));
+                    if [1, 5, 7, 9, 11].contains(&i) {
+                        lines.push(Line::raw(""));
+                    }
+                }
+                let scroll =
+                    selected_line.saturating_sub(usize::from(body.height).saturating_sub(1));
+                frame.render_widget(Paragraph::new(lines).scroll((scroll as u16, 0)), body);
+            }
         }
-        let footer = if self.find.is_some() {
-            "Esc: clear search | Ctrl+F: edit | Enter: browse | Up/Down: results | Ctrl+C: quit"
+        let footer: String = if self.find.is_some() {
+            "Esc: clear search | Ctrl+F: edit | Enter: open topic | Up/Down: results | Ctrl+C: quit"
                 .into()
+        } else if self.detail {
+            "Esc: topics | Left/Right: topic | Up/Down/PgUp/PgDn: scroll | Ctrl+F: find".into()
         } else {
-            format!(
-                "Ctrl+F: find | Left/Right: section | Up/Down/PgUp/PgDn: scroll | Esc: close | {}: quit",
-                bindings.label("quit")
-            )
+            "Up/Down: topic | Enter: details | Ctrl+F: find | Esc: close | Ctrl+C: quit".into()
         };
         frame.render_widget(
             Paragraph::new(footer),
@@ -391,7 +410,11 @@ mod tests {
         assert!(hits(&english, "previous chain")[0].text.starts_with("[:"));
         assert!(hits(&swiss, "previous chain")[0].text.starts_with("j:"));
         assert!(hits(&swiss, "zoom in")[0].text.starts_with("e:"));
-        assert!(hits(&swiss, "mesh qlty")[0].text.contains("Ctrl+Q"));
+        assert!(
+            hits(&swiss, "mesh qlty")
+                .iter()
+                .any(|h| h.text.contains("Ctrl+Q"))
+        );
         assert!(
             hits(&swiss, "appearance layers")
                 .iter()
@@ -415,15 +438,18 @@ mod tests {
         );
         let mut guide = Guide::default();
         let size = Size::new(80, 24);
-        guide.handle(key(KeyCode::Right), &bindings, size);
-        let lines = bindings.help_groups(76);
-        assert!(lines[guide.scroll].to_string().contains("AlphaFold"));
+        let sections = topics(&bindings, 76);
+        assert_eq!(sections[0].0, "Camera framing and orientation");
+        assert!(!guide.detail);
+        guide.handle(key(KeyCode::Enter), &bindings, size);
+        assert!(guide.detail);
         guide.handle(key(KeyCode::Left), &bindings, size);
-        assert_eq!(guide.scroll, 0);
-        guide.handle(key(KeyCode::Left), &bindings, size);
-        assert!(guide.scroll > 0);
+        assert_eq!(guide.topic, sections.len() - 1);
         guide.handle(key(KeyCode::Right), &bindings, size);
-        assert_eq!(guide.scroll, 0);
+        assert_eq!(guide.topic, 0);
+        assert!(!guide.handle(key(KeyCode::Esc), &bindings, size));
+        assert!(!guide.detail);
+        assert!(guide.handle(key(KeyCode::Esc), &bindings, size));
     }
 
     #[test]
@@ -441,15 +467,16 @@ mod tests {
         assert_eq!(guide.find.as_ref().unwrap().selected, count - 1);
         guide.handle(key(KeyCode::Down), &bindings, size);
         assert_eq!(guide.find.as_ref().unwrap().selected, 0);
-        guide.handle(key(KeyCode::Enter), &bindings, size);
-        guide.handle(key(KeyCode::Char('x')), &bindings, size);
-        assert_eq!(guide.find.as_ref().unwrap().query, "rotation");
-        guide.handle(control('f'), &bindings, size);
         guide.handle(control('u'), &bindings, size);
         assert_eq!(guide.find.as_ref().unwrap().query, "");
         assert!(!guide.handle(key(KeyCode::Esc), &bindings, size));
         assert!(guide.find.is_none());
         assert_eq!(guide.scroll, 12);
+        type_query(&mut guide, &bindings, "rotation");
+        guide.handle(key(KeyCode::Enter), &bindings, size);
+        assert!(guide.find.is_none() && guide.detail);
+        assert!(!guide.handle(key(KeyCode::Esc), &bindings, size));
+        assert!(!guide.detail);
         assert!(guide.handle(key(KeyCode::Esc), &bindings, size));
     }
 

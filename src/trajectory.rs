@@ -39,6 +39,13 @@ pub struct SelectionGroup {
     pub recompute: bool,
 }
 
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+pub struct Part {
+    pub path: String,
+    pub start: usize,
+    pub frames: usize,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct Topology {
     protocol: u32,
@@ -50,6 +57,8 @@ pub struct Topology {
     #[serde(default)]
     pub water_cache: Option<String>,
     pub frames: usize,
+    #[serde(default)]
+    pub trajectories: Vec<Part>,
     pub atoms: Vec<TopAtom>,
     pub segments: serde_json::Value,
     #[serde(default)]
@@ -83,6 +92,10 @@ pub struct Frame {
     #[serde(skip)]
     pub topology: Option<Topology>,
     pub frame: usize,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub source_frame: usize,
     pub time_ps: f64,
     #[serde(default)]
     pub display_box: Option<crate::periodic::BoxCorners>,
@@ -280,6 +293,42 @@ impl Topology {
 }
 
 /// Applies all atoms under ONE scene transform. Never center individual chains.
+pub fn resolve_paths(python: &str, patterns: &[String], exclude: &[String]) -> Result<Vec<String>> {
+    let code = format!(
+        "{}\nimport json,sys\nprint(json.dumps(resolve_trajectories(json.loads(sys.argv[1]),json.loads(sys.argv[2]))))",
+        include_str!("../scripts/proteinview_inputs.py")
+    );
+    let output = Command::new(python)
+        .args([
+            "-c",
+            &code,
+            &serde_json::to_string(patterns)?,
+            &serde_json::to_string(exclude)?,
+        ])
+        .output()
+        .context("Resolve trajectory file patterns")?;
+    let error = String::from_utf8_lossy(&output.stderr);
+    ensure!(
+        output.status.success(),
+        "{}",
+        error
+            .lines()
+            .rev()
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or("Cannot resolve trajectory inputs")
+            .trim_start_matches("ValueError: ")
+    );
+    Ok(serde_json::from_slice(&output.stdout)?)
+}
+fn worker_script() -> String {
+    let inputs = serde_json::to_string(include_str!("../scripts/proteinview_inputs.py"))
+        .expect("static Python source");
+    format!(
+        "import types,sys\n_inputs=types.ModuleType('proteinview_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['proteinview_inputs']=_inputs\n{}",
+        include_str!("trajectory_reader.py")
+    )
+}
+
 pub fn apply_frame(protein: &mut Protein, mapping: &[usize], frame: &Frame) -> Result<()> {
     apply_coordinates(protein, mapping, frame)?;
     update_secondary(protein);
@@ -412,6 +461,7 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 }
 
 enum FrameRequest {
+    Append(Vec<String>, String, usize, bool),
     Capture(usize, bool),
     Restore(std::sync::Arc<serde_json::Value>, bool, usize, bool),
     Frame(usize, bool, Vec<[f32; 3]>),
@@ -442,6 +492,10 @@ pub struct Trajectory {
     pub target: usize,
     pub playing: bool,
     pub selecting: bool,
+    pub appending: bool,
+    append_cancel: Option<tempfile::TempDir>,
+    pub source: String,
+    pub source_frame: usize,
     pub reverse: bool,
     pub looping: bool,
     pub speed: u8,
@@ -478,9 +532,20 @@ impl Trajectory {
         initial: usize,
         has_alignment: bool,
     ) -> Result<(Self, Protein)> {
+        Self::open_reporting(python, args, speed, initial, has_alignment, None)
+    }
+    pub fn open_reporting(
+        python: &str,
+        args: &[String],
+        speed: u8,
+        initial: usize,
+        has_alignment: bool,
+        progress: Option<std::sync::mpsc::Sender<String>>,
+    ) -> Result<(Self, Protein)> {
         ensure!(speed <= 10, "--speed must be between 0 and 10");
         let mut child = Command::new(python)
-            .args(["-u", "-c", include_str!("trajectory_reader.py")])
+            .args(["-u", "-c"])
+            .arg(worker_script())
             .args(args)
             .arg("--binary")
             .stdin(Stdio::piped())
@@ -491,6 +556,7 @@ impl Trajectory {
         let diagnostics = crate::worker_diagnostics::Diagnostics::capture(
             child.stderr.take().context("Worker stderr")?,
         );
+        let _relay = progress.map(|tx| diagnostics.relay(tx));
         let result = (|| -> Result<_> {
             let mut input = child.stdin.take().context("Worker stdin")?;
             let mut output = BufReader::new(child.stdout.take().context("Worker stdout")?);
@@ -512,13 +578,18 @@ impl Trajectory {
                 while let Ok(request) = rx.recv() {
                     let selection = matches!(
                         request,
-                        FrameRequest::Select(..)
+                        FrameRequest::Append(..)
+                            | FrameRequest::Select(..)
                             | FrameRequest::Layers(..)
                             | FrameRequest::Restore(..)
                             | FrameRequest::Capture(..)
                     );
                     let response = (|| -> Result<Frame> {
                         let (message, positions) = match request {
+                            FrameRequest::Append(paths, cancel, frame, aligned) => (
+                                serde_json::json!({"append_trajectories": paths, "cancel":cancel,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
                             FrameRequest::Capture(frame, aligned) => (
                                 serde_json::json!({"capture_state":true,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
@@ -593,6 +664,10 @@ impl Trajectory {
                 target: initial,
                 playing: false,
                 selecting: false,
+                appending: false,
+                append_cancel: None,
+                source: first.source.clone(),
+                source_frame: first.source_frame,
                 reverse: false,
                 looping: true,
                 speed,
@@ -625,6 +700,39 @@ impl Trajectory {
 
     pub fn is_busy(&self) -> bool {
         self.busy || self.selecting
+    }
+
+    pub fn append(&mut self, paths: Vec<String>) -> Result<()> {
+        ensure!(
+            !self.is_busy(),
+            "Wait for the current frame/selection to finish"
+        );
+        let directory = tempfile::tempdir()?;
+        let cancel = directory
+            .path()
+            .join("cancel")
+            .to_string_lossy()
+            .into_owned();
+        self.requests.send(FrameRequest::Append(
+            paths,
+            cancel,
+            self.frame,
+            self.aligned,
+        ))?;
+        self.append_cancel = Some(directory);
+        self.appending = true;
+        self.selecting = true;
+        self.busy = true;
+        self.playing = false;
+        self.dirty = false;
+        self.error = None;
+        self.progress = "Preparing appended trajectories…".into();
+        Ok(())
+    }
+    pub fn cancel_append(&mut self) {
+        if let Some(directory) = &self.append_cancel {
+            let _ = std::fs::write(directory.path().join("cancel"), b"cancel");
+        }
     }
 
     pub fn capture_state(&mut self) -> Result<()> {
@@ -777,6 +885,10 @@ impl Trajectory {
                         self.selecting = false;
                     }
                     self.busy = self.selecting;
+                    self.appending = false;
+                    self.append_cancel = None;
+                    self.source.clone_from(&frame.source);
+                    self.source_frame = frame.source_frame;
                     self.frame = frame.frame;
                     self.time_ps = frame.time_ps;
                     self.display_box = frame.display_box;
@@ -785,6 +897,8 @@ impl Trajectory {
                 }
                 Err(error) => {
                     self.selecting = false;
+                    self.appending = false;
+                    self.append_cancel = None;
                     self.error = Some(error.to_string());
                     self.playing = false;
                     self.dirty = false;
@@ -874,7 +988,7 @@ impl Trajectory {
             .unwrap_or_default();
         let width = self.topology.frames.to_string().len();
         format!(
-            "{:<5} {:>width$}/{} | {:>10.3} ns | {} {} | {} | stride {}{}{}{}",
+            "{:<5} {:>width$}/{} | {:>10.3} ns | {} {} | {} | stride {}{}{}{}{}",
             if self.playing { "PLAY" } else { "PAUSE" },
             self.frame + 1,
             self.topology.frames,
@@ -883,6 +997,20 @@ impl Trajectory {
             if self.looping { "loop" } else { "once" },
             format_args!("speed {}/10", self.speed),
             self.stride,
+            if self.source.is_empty() {
+                String::new()
+            } else {
+                let p = std::path::Path::new(&self.source);
+                format!(
+                    " | {}:{:}",
+                    p.parent()
+                        .and_then(|d| d.file_name())
+                        .map(|d| std::path::Path::new(d).join(p.file_name().unwrap_or_default()))
+                        .unwrap_or_else(|| p.to_path_buf())
+                        .display(),
+                    self.source_frame + 1
+                )
+            },
             if self.aligned { " | fit" } else { "" },
             metric,
             if self.busy && self.last_advance.elapsed() > Duration::from_millis(250) {
@@ -946,6 +1074,8 @@ mod tests {
             layer_masks_changed: true,
             topology: None,
             frame: 0,
+            source: String::new(),
+            source_frame: 0,
             time_ps: 100.0,
             positions: vec![[41.0, 0.0, 0.0], [1.0, 0.0, 0.0], [9.0, 0.0, 0.0]],
             metrics: None,
@@ -974,6 +1104,8 @@ mod tests {
             layer_masks_changed: true,
             topology: None,
             frame: 0,
+            source: String::new(),
+            source_frame: 0,
             time_ps: 0.0,
             positions: vec![[1.0, 0.0, 0.0]; 2],
             metrics: None,

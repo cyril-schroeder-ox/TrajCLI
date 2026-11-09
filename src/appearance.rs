@@ -127,6 +127,7 @@ pub struct Menu {
     clipboard: Option<[u8; 3]>,
     targets: Vec<Target>,
     selected: usize,
+    finder: Option<crate::fuzzy::Finder>,
     edit: Option<Edit>,
     maps: Option<crate::colours::Browser>,
     pub open: bool,
@@ -160,6 +161,7 @@ impl Menu {
             clipboard: None,
             targets,
             selected: 0,
+            finder: None,
             edit: None,
             maps: None,
             open: true,
@@ -193,6 +195,25 @@ impl Menu {
         })
     }
     pub fn handle(&mut self, key: KeyEvent, app: &mut App) -> bool {
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice {
+                    self.selected = i;
+                }
+                self.finder = None;
+            }
+            return true;
+        }
+        if self.edit.is_none() && self.maps.is_none() && crate::shortcuts::ctrl(key, 'f') {
+            let labels = self
+                .targets
+                .iter()
+                .map(Target::label)
+                .chain(["Colour scheme".into(), "Colour map".into()])
+                .collect();
+            self.finder = Some(crate::fuzzy::Finder::new("colour targets", labels));
+            return true;
+        }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return false;
         }
@@ -329,6 +350,10 @@ impl Menu {
         }
     }
     pub fn render(&self, frame: &mut Frame, app: &App) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         if let Some(edit) = &self.edit {
             edit.picker.render(frame);
             return;
@@ -534,6 +559,7 @@ mod tests {
             .residue_color(&app.protein.chains[0].residues[0], &app.protein.chains[0]);
         let mut menu = Menu::new(&app);
         menu.handle(key(KeyCode::Enter), &mut app);
+        menu.handle(key(KeyCode::Down), &mut app);
         for c in "102030".chars() {
             menu.handle(key(KeyCode::Char(c)), &mut app);
         }
@@ -542,6 +568,7 @@ mod tests {
         assert_eq!(app.appearance.background, None);
         menu.handle(key(KeyCode::Down), &mut app);
         menu.handle(key(KeyCode::Enter), &mut app);
+        menu.handle(key(KeyCode::Down), &mut app);
         for c in "0123FF".chars() {
             menu.handle(key(KeyCode::Char(c)), &mut app);
         }

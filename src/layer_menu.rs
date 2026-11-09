@@ -58,6 +58,7 @@ pub struct Menu {
     pub values: completion::Values,
     pub state: State,
     selected: usize,
+    finder: Option<crate::fuzzy::Finder>,
     edit: Option<Editor>,
     choices: Vec<(String, Material)>,
     picker: Option<crate::colour_picker::Picker>,
@@ -72,6 +73,7 @@ impl Menu {
             values: Default::default(),
             state,
             selected: 0,
+            finder: None,
             edit: None,
             choices: library.choices(),
             picker: None,
@@ -110,6 +112,62 @@ impl Menu {
         self.error.clear();
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<State> {
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice {
+                    if let Some(edit) = &mut self.edit {
+                        if edit.row == Field::Representation {
+                            edit.layer.style = Representation::ALL[i];
+                            if edit.layer.style == Representation::Surface {
+                                edit.colour = "inherit".into();
+                                edit.layer.element_colours = false;
+                                edit.layer.material.opacity = 0.35;
+                                edit.opacity = "0.35".into();
+                            }
+                        } else if edit.row == Field::Material {
+                            edit.layer.material = self.choices[i].1;
+                            edit.opacity = self.choices[i].1.opacity.to_string();
+                        }
+                    } else {
+                        self.selected = i;
+                    }
+                }
+                self.finder = None;
+            }
+            return None;
+        }
+        if !self.loading && self.picker.is_none() && crate::shortcuts::ctrl(key, 'f') {
+            let choices =
+                if let Some(edit) = &self.edit {
+                    match edit.row {
+                        Field::Representation => Some((
+                            "representations",
+                            Representation::ALL
+                                .iter()
+                                .map(|s| s.label().to_owned())
+                                .collect(),
+                        )),
+                        Field::Material => Some((
+                            "materials",
+                            self.choices.iter().map(|(name, _)| name.clone()).collect(),
+                        )),
+                        _ => None,
+                    }
+                } else {
+                    Some((
+                        "layers",
+                        std::iter::once("Base viewer representation".into())
+                            .chain(self.state.items.iter().map(|l| {
+                                format!("{}  {}  {}", l.name, l.expression, l.style.label())
+                            }))
+                            .collect(),
+                    ))
+                };
+            if let Some((title, labels)) = choices {
+                self.finder = Some(crate::fuzzy::Finder::new(title, labels));
+            }
+            return None;
+        }
         if self.loading {
             if key.code == KeyCode::Esc {
                 self.open = false;
@@ -158,8 +216,9 @@ impl Menu {
                         .iter()
                         .position(|s| *s == edit.layer.style)
                         .unwrap();
-                    edit.layer.style =
-                        Representation::ALL[(i as isize + direction).rem_euclid(6) as usize];
+                    edit.layer.style = Representation::ALL[(i as isize + direction)
+                        .rem_euclid(Representation::ALL.len() as isize)
+                        as usize];
                     if edit.layer.style == Representation::Surface {
                         edit.layer.element_colours = false;
                         edit.colour = "inherit".into();
@@ -455,6 +514,10 @@ impl Menu {
         }
     }
     pub fn render(&self, frame: &mut Frame) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         if let Some(picker) = &self.picker {
             picker.render(frame);
             return;

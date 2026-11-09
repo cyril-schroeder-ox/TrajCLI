@@ -1,9 +1,10 @@
 # Choosing colours
 
 Open **E**, choose Background / Chain / Ligand / Ion, and press **Enter**.
+**Ctrl+F** finds colour targets; in the picker it opens named-colour search.
 The same picker opens with **Enter** on a layer's Colour field in **L**.
 
-- **Up/Down** selects Hex, Red, Green, Blue, Hue, 2D map or Named colours.
+- **Up/Down** selects Named colours, Hex, Red, Green, Blue, Hue, then the 2D map.
 - **Left/Right** adjusts an RGB channel by 1 (0–255) or hue by 1 degree.
   Hold **Shift** for steps of 10. A focused channel also accepts an exact number.
 - The **2D map** shows saturation horizontally and brightness vertically.
@@ -11,7 +12,7 @@ The same picker opens with **Enter** on a layer's Colour field in **L**.
   arrows; **Enter** returns to the fields, and **Esc** undoes that map edit.
 - With mouse capture enabled, click or drag an RGB/hue slider or the 2D map.
 - **Named colours** opens a swatch palette: 148 CSS names and 10 Tableau names.
-  Common colours appear first. Type a name to filter, use arrows to choose, then
+  Common colours appear first. Type a name to fuzzy-find, use arrows to choose, then
   **Enter**. Exact names rank first; spaces and hyphens are ignored, so
   `light sky blue`, `LightSkyBlue` and `light-sky-blue` find the same colour.
 - The preview, RGB values and hex colour update together. **Enter** on a value
@@ -21,14 +22,20 @@ The same picker opens with **Enter** on a layer's Colour field in **L**.
 For layers, applying the picker returns to the size field; Enter then applies
 all layer changes. Esc in the picker preserves the original layer form.
 
+![Live RGB sliders, hex input, hue and 2D map](../assets/showcase/colour-picker.png)
+
+![Searchable standard colour palette with swatches](../assets/showcase/named-colours.png)
+
 ## Matplotlib maps
 
 In **E**, select **Colour scheme** and use Left/Right to choose what the colour
 encodes. Select **Colour map**, then Enter to browse all **182 Matplotlib 3.11.2
-maps**, including `_r` reversed variants, with gradient swatches. Type a name to
-filter (for example `viridis`, `cividis`, `RdBu_r` or `tab20`). Up/Down wraps;
+maps**, including `_r` reversed variants, with gradient swatches. Type a name or abbreviation to
+fuzzy-find (for example `viridis`, `cividis`, `RdBu_r` or `tab20`). Up/Down wraps;
 Enter applies and Esc cancels. Native colours restores the original palette;
 Ctrl+R on Colour map does the same.
+
+![Matplotlib map browser with gradient previews](../assets/showcase/colour-maps.png)
 
 Maps apply to these schemes:
 

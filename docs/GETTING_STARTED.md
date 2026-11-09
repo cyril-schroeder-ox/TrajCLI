@@ -13,6 +13,12 @@ The viewer starts with **NewCartoon** in **Braille**. A valid periodic cell is
 shown automatically. Space controls trajectory playback; a static model can
 still rotate. Esc closes a menu; Ctrl+C quits from anywhere.
 
+## Move around
+
+Arrows rotate; w/s/a/d pan; O centres and fits. Zoom with +/− on the English
+layout or y/x on Swiss German. **Ctrl+G** opens a short topic list: choose with
+Up/Down, Enter for details, Esc to go back. **Ctrl+F** finds features and controls.
+
 ## Download a public model
 
 ```sh
@@ -22,8 +28,8 @@ pv --fetch 1UBQ --local            # RCSB PDB: PDB ID
 ```
 
 AlphaFold downloads start in pLDDT confidence colours. RCSB downloads start in
-chain colours. These commands open a new viewer from the shell; there is no
-in-session structure-download dialog. [Download details](DOWNLOADS.md).
+chain colours. Inside the viewer, **Ctrl+O** accepts these same identifiers in the topology
+field. Review the resolved source, then press Enter to replace the current system. [Download details](DOWNLOADS.md).
 
 ## Open a trajectory
 
@@ -46,7 +52,7 @@ opening the viewer or downloading a structure.
 
 Press **Ctrl+G**, then **Ctrl+F** and type `alphafold`, `glow`, `radius`,
 `backup` or another feature. The guide includes commands and explanations as
-well as shortcuts. Left/Right jumps between guide sections.
+well as shortcuts. Enter opens the matching topic; Esc goes back.
 
 | Key | What to change |
 | --- | --- |
@@ -78,3 +84,10 @@ off for new installations. [Backup details](SESSION_BACKUP.md).
 **H** exports a PNG. **V** records live playback or renders a seamless full
 turn; choose Terminal view or Smooth render. GIF needs no extra encoder; MP4
 uses optional FFmpeg. [Exports](EXPORTS.md) · [Seamless turns](ROTATIONS.md).
+
+## Add more frames or replace the system
+
+Use **Ctrl+O**. Choose Append trajectories to retain the topology and view, or
+Replace system to open another molecule. Enter a path or wildcard pattern, then
+review the numbered file order before confirming. Loading runs in the background;
+Esc cancels. [Multiple trajectories and wildcard details](INPUTS.md).

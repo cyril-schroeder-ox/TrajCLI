@@ -68,6 +68,8 @@ impl<W: Write> Write for LimitedWriter<W> {
 pub struct Source {
     pub topology: PathBuf,
     pub trajectory: Option<PathBuf>,
+    #[serde(default)]
+    pub additional_trajectories: Vec<PathBuf>,
 }
 
 #[cfg(test)]
@@ -305,6 +307,7 @@ impl Source {
         Ok(Self {
             topology: absolute(topology.as_ref())?,
             trajectory: trajectory.map(|p| absolute(Path::new(p))).transpose()?,
+            additional_trajectories: Vec::new(),
         })
     }
     pub fn check_files(&self) -> Result<()> {
@@ -313,7 +316,7 @@ impl Source {
             "Missing topology: {}",
             self.topology.display()
         );
-        if let Some(path) = &self.trajectory {
+        for path in self.trajectory.iter().chain(&self.additional_trajectories) {
             ensure!(path.is_file(), "Missing trajectory: {}", path.display());
         }
         Ok(())
@@ -572,6 +575,11 @@ impl SavedState {
         if saved.source.topology.is_relative() {
             saved.source.topology = base.join(&saved.source.topology);
         }
+        for p in &mut saved.source.additional_trajectories {
+            if p.is_relative() {
+                *p = base.join(&*p);
+            }
+        }
         if let Some(p) = saved.source.trajectory.as_mut()
             && p.is_relative()
         {
@@ -588,6 +596,12 @@ impl SavedState {
         let mut saved = self.clone();
         if relative_paths {
             saved.source.topology = relative(&absolute(&self.source.topology)?, &parent);
+            saved.source.additional_trajectories = self
+                .source
+                .additional_trajectories
+                .iter()
+                .map(|p| absolute(p).map(|p| relative(&p, &parent)))
+                .collect::<Result<_>>()?;
             saved.source.trajectory = self
                 .source
                 .trajectory
@@ -772,6 +786,7 @@ struct PendingLoad {
 pub struct Manager {
     pub open: bool,
     files: Vec<PathBuf>,
+    finder: Option<crate::fuzzy::Finder>,
     selected: usize,
     edit: Option<String>,
     edit_action: u8,
@@ -790,6 +805,7 @@ impl Default for Manager {
         Self {
             open: false,
             files: Vec::new(),
+            finder: None,
             selected: 0,
             edit: None,
             edit_action: 0,
@@ -837,6 +853,31 @@ impl Manager {
         self.pending_save.is_some() || self.pending_load.is_some() || self.write_rx.is_some()
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Action> {
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice {
+                    self.selected = i.min(self.files.len());
+                }
+                self.finder = None;
+            }
+            return None;
+        }
+        if self.open && !self.busy() && self.edit.is_none() && crate::shortcuts::ctrl(key, 'f') {
+            let labels = std::iter::once("+ Save new version".into())
+                .chain(self.files.iter().map(|p| {
+                    if *p == crate::backup::state_path() {
+                        "Latest automatic backup".into()
+                    } else {
+                        p.file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .into_owned()
+                    }
+                }))
+                .collect();
+            self.finder = Some(crate::fuzzy::Finder::new("saved views", labels));
+            return None;
+        }
         if !self.open {
             return None;
         }
@@ -1195,6 +1236,10 @@ impl Manager {
         self.pending_save = None;
     }
     pub fn render(&self, frame: &mut TerminalFrame) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         if !self.open {
             return;
         }

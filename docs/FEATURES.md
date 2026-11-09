@@ -15,9 +15,12 @@ positions per cell with the optional project font. Octants, blocks and ASCII
 provide alternatives. Native Kitty/Sixel/iTerm2 graphics are detected at startup;
 Ctrl+P switches to pixels where supported. [Terminal setup](TERMINAL_FONT.md).
 
+The captures below use **ProteinView 0.8.12**, with the current geometric font
+and controls. Click an image to inspect it at full size.
+
 ## Molecular representations
 
-![Ribbon, backbone, wireframe and surface examples](../assets/showcase/representations.png)
+![NewCartoon, Cartoon, Tube, backbone, wireframe and surface at High quality](../assets/showcase/representations.png)
 
 The base view offers NewCartoon ribbons, Cartoon helix cylinders, Tube,
 backbone, wireframe and a Gaussian surface. Layers add independent styles,
@@ -37,6 +40,8 @@ Use RGB sliders, a live swatch, exact hex, a 2D HSV map or 158 searchable named
 colours. Apply 182 Matplotlib maps to chain IDs, sequence position, B-factor or
 pLDDT. Per-entity, residue and layer overrides remain available. [Colours](COLOURS.md).
 
+![RGB sliders, live swatch and two-dimensional HSV map](../assets/showcase/colour-picker.png)
+
 The Neon material adds a luminous core and a soft coloured halo. Glow strength
 can be adjusted on any material, independently per target or layer. Pixel
 exports retain smooth halos and transparent alpha; text views approximate the
@@ -45,6 +50,10 @@ effect with coloured samples. [Neon glow](GLOW.md).
 ![Cyan ubiquitin with Matte and Neon materials](../assets/showcase/glow.png)
 
 ## Structures, trajectories and selections
+
+**Ctrl+O** opens local files or archive IDs, or appends trajectories to the
+current topology. Batches and recursive wildcards are reviewed in order before
+loading, with background progress and cancellation. [Loading inputs](INPUTS.md).
 
 ```sh
 pv --fetch 1UBQ --local             # RCSB PDB
@@ -61,11 +70,17 @@ Custom memberships are frozen by default; the Recompute checkbox enables
 per-frame evaluation. Groups and representation layers can be copied, renamed
 and edited. [Selections](SELECTIONS.md) · [Layers](LAYERS.md).
 
+![Selection groups with a separate Recompute checkbox column](../assets/showcase/selections.png)
+
 ![Periodic cell overlay](../assets/showcase/periodic-box.png)
 
 The cell follows the trajectory. Contacts and interaction lines use the current
 cell where available; interaction labels are geometric heuristics, not affinity
 measurements. [Coordinate invariants](ARCHITECTURE.md).
+
+![DNA and histone chains in the nucleosome core particle, rendered as tubes](../assets/showcase/nucleosome.png)
+
+![AlphaFold TNFAIP8L3 model coloured by pLDDT confidence](../assets/showcase/plddt.png)
 
 ## Saved views and exports
 
@@ -88,3 +103,5 @@ materials, saved views and exports. Ctrl+F searches all content and active
 bindings; Left/Right jumps sections. Menus separate related fields with blank
 lines and use shared navigation. English and Swiss German profiles are built in.
 [Keyboard reference](KEYBOARD.md).
+
+![The searchable in-app guide finding AlphaFold download commands](../assets/showcase/guide-search.png)

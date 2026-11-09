@@ -5,8 +5,10 @@ mod backup;
 mod colour_picker;
 mod colours;
 mod completion;
+mod data_menu;
 mod event;
 mod exports;
+mod fuzzy;
 mod guide_content;
 mod keybindings;
 mod layer_menu;
@@ -78,6 +80,15 @@ struct Cli {
     apply_state: Option<PathBuf>,
     /// Structure file; with --trajectory supply the full simulation topology (preferably TPR)
     file: Option<String>,
+    /// Additional trajectory files or quoted wildcard patterns, in order
+    #[arg(value_name = "TRAJECTORY")]
+    trajectory_files: Vec<String>,
+    /// Append another trajectory or quoted wildcard pattern
+    #[arg(long, action=clap::ArgAction::Append)]
+    append_trajectory: Vec<String>,
+    /// Accept the reviewed input order without an interactive prompt
+    #[arg(long)]
+    yes: bool,
 
     /// Indexed trajectory (XTC initially); positional FILE is the full topology, preferably TPR
     #[arg(long, requires = "file", conflicts_with_all = ["fetch", "panel_server", "snapshot_interface_chain"])]
@@ -176,7 +187,7 @@ struct Cli {
     frame: usize,
 
     /// Print topology mapping and selected frame metrics as JSON, then exit
-    #[arg(long, requires = "trajectory", conflicts_with = "snapshot")]
+    #[arg(long, conflicts_with = "snapshot")]
     trajectory_info: bool,
 
     /// Cartoon geometry: auto adapts detail to text-cell resolution and zoom
@@ -377,6 +388,12 @@ fn main() -> Result<()> {
         if cli.file.is_none() {
             saved.source.check_files()?;
             cli.file = Some(saved.source.topology.to_string_lossy().into_owned());
+            cli.append_trajectory = saved
+                .source
+                .additional_trajectories
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect();
             cli.trajectory = saved
                 .source
                 .trajectory
@@ -387,6 +404,56 @@ fn main() -> Result<()> {
             cli.frame = p.frame;
         }
     }
+    let patterns = cli
+        .trajectory
+        .iter()
+        .cloned()
+        .chain(std::mem::take(&mut cli.trajectory_files))
+        .chain(std::mem::take(&mut cli.append_trajectory))
+        .collect::<Vec<_>>();
+    if !patterns.is_empty() {
+        anyhow::ensure!(
+            cli.file.is_some(),
+            "Supply a topology before trajectory files"
+        );
+        let paths = trajectory::resolve_paths(
+            &cli.python,
+            &patterns,
+            &cli.file.iter().cloned().collect::<Vec<_>>(),
+        )?;
+        let review = paths.len() > 1 || patterns.iter().any(|p| p.contains(['*', '?', '[']));
+        if review && !cli.yes && loaded_state.is_none() {
+            use std::io::{IsTerminal, Write};
+            eprintln!("Topology: {}", cli.file.as_deref().unwrap_or("(missing)"));
+            for (i, path) in paths.iter().enumerate() {
+                eprintln!("{}. {}", i + 1, path);
+            }
+            anyhow::ensure!(
+                std::io::stdin().is_terminal(),
+                "Review the input order with --yes for non-interactive loading"
+            );
+            eprint!("Load these trajectories in this order? [y/N] ");
+            std::io::stderr().flush()?;
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer)?;
+            if !answer.trim().eq_ignore_ascii_case("y")
+                && !answer.trim().eq_ignore_ascii_case("yes")
+            {
+                return Ok(());
+            }
+        }
+        cli.trajectory = paths.first().cloned();
+        cli.append_trajectory = paths.into_iter().skip(1).collect();
+    }
+    anyhow::ensure!(
+        !cli.trajectory_info || cli.trajectory.is_some(),
+        "--trajectory-info requires at least one trajectory file"
+    );
+    let background_append = !cli.append_trajectory.is_empty()
+        && loaded_state.is_none()
+        && cli.snapshot.is_none()
+        && !cli.trajectory_info
+        && cli.frame == 0;
     anyhow::ensure!(
         cli.snapshot.is_none() || cli.screenshot_style == exports::Style::Pixels,
         "Headless --snapshot uses pixels; use the H menu for current-viewport export"
@@ -569,6 +636,11 @@ fn main() -> Result<()> {
             "--cutoff".into(),
             cli.contact_cutoff.to_string(),
         ];
+        if !background_append {
+            for path in &cli.append_trajectory {
+                args.extend(["--append-trajectory".into(), path.clone()]);
+            }
+        }
         if let Some(cutoff) = cli.ions_cutoff {
             args.extend(["--ions-cutoff".into(), cutoff.to_string()]);
         }
@@ -927,7 +999,11 @@ fn main() -> Result<()> {
         app.invalidate_trajectory_caches();
     }
 
-    let state_source = visualization_state::Source::new(&file_path, cli.trajectory.as_deref())?;
+    let mut state_source = visualization_state::Source::new(&file_path, cli.trajectory.as_deref())?;
+    if !background_append {
+        state_source.additional_trajectories =
+            cli.append_trajectory.iter().map(PathBuf::from).collect();
+    }
     if let Some(saved) = &loaded_state {
         if let Some(state) = &saved.reader {
             let reader = trajectory.as_mut().expect("saved reader started above");
@@ -968,7 +1044,7 @@ fn main() -> Result<()> {
 
     // Spawn dedicated input thread — decouples input from rendering so
     // quit always works even when HD rendering is slow
-    let (input_rx, quit_flag) = event::spawn_input_thread(startup_keys);
+    let (input_rx, quit_flag, input_thread) = event::spawn_input_thread(startup_keys);
 
     // Main loop
     let mut frame_count: u64 = 0;
@@ -983,6 +1059,7 @@ fn main() -> Result<()> {
     let mut settings_open = false;
     let mut settings_row = 0;
     let mut settings_notice = String::new();
+    let mut settings_finder: Option<fuzzy::Finder> = None;
     let mut states = visualization_state::Manager::default();
     let mut backups = backup::Scheduler::new(backup::Settings::load()?, Instant::now());
     let mut downloads_requested = false;
@@ -1001,10 +1078,17 @@ fn main() -> Result<()> {
     let mut quit_after_background = false;
     let mut recording_framebuffer = render::framebuffer::Framebuffer::new(1, 1);
     let mut guide = ui::help_overlay::Guide::default();
+    let mut data_menu = data_menu::Menu::default();
+    let mut pending_append: Option<Vec<String>> = None;
+    if background_append && let Some(reader) = trajectory.as_mut() {
+        reader.append(cli.append_trajectory.clone())?;
+        data_menu.open = true;
+        data_menu.loading = true;
+    }
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let control_hints = format!(
-        "{}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
+        "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
         bindings.label("auto_rotate_x"),
         bindings.label("auto_rotate_y"),
         bindings.label("auto_rotate_z"),
@@ -1033,7 +1117,7 @@ fn main() -> Result<()> {
         bindings.label("quit")
     );
     let medium_hints = format!(
-        "{}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:help {}:quit",
+        "Ctrl+O:open {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:help {}:quit",
         bindings.label("selection"),
         bindings.label("layers"),
         bindings.label("materials"),
@@ -1053,8 +1137,13 @@ fn main() -> Result<()> {
         bindings.label("help")
     );
 
+    let tiny_hints = format!(
+        "Ctrl+O:open {}:help {}:quit",
+        bindings.label("help"),
+        bindings.label("quit")
+    );
     let compact_hints = format!(
-        "{}:play  {}:exports  {}:help  {}:quit",
+        "Ctrl+O:open {}:play  {}:exports  {}:help  {}:quit",
         bindings.label("play_pause"),
         bindings.label("settings"),
         bindings.label("help"),
@@ -1072,7 +1161,96 @@ fn main() -> Result<()> {
             recording_changed |= reader.poll_diagnostics();
         }
         recording_changed |= selections.poll(&mut trajectory);
+        recording_changed |= data_menu.poll();
+        if pending_append.is_some()
+            && let Some(reader) = trajectory.as_mut()
+            && !reader.is_busy()
+            && let Err(error) = reader.append(pending_append.take().unwrap())
+        {
+            data_menu.loading = false;
+            data_menu.notice = error.to_string();
+        }
+        if data_menu.loading
+            && !data_menu.replacing()
+            && pending_append.is_none()
+            && trajectory.as_ref().is_some_and(|r| !r.appending)
+        {
+            data_menu.loading = false;
+            data_menu.notice = trajectory
+                .as_ref()
+                .and_then(|r| r.error.clone())
+                .unwrap_or_else(|| "Trajectories loaded. Esc returns to the viewer.".into());
+            recording_changed = true;
+        }
+        if let Some(result) = data_menu.poll_loaded() {
+            recording_changed = true;
+            match result {
+                Err(error) => data_menu.notice = format!("Load failed: {error:#}"),
+                Ok(loaded) => {
+                    let picker = std::mem::replace(
+                        &mut app.picker,
+                        ratatui_image::picker::Picker::halfblocks(),
+                    );
+                    let options = app.render_options;
+                    let mut next = App::new(
+                        loaded.protein,
+                        AppConfig {
+                            analysis_box: loaded.cell,
+                            render_mode: app.render_mode,
+                            viz_mode: app.viz_mode,
+                            user_explicit_mode: true,
+                            color_override: Some(if loaded.plan.confidence {
+                                render::color::ColorSchemeType::Plddt
+                            } else {
+                                render::color::ColorSchemeType::Chain
+                            }),
+                            residue_colors: Default::default(),
+                        },
+                        term_cols,
+                        term_rows,
+                        picker,
+                        loaded.reader.is_some(),
+                    );
+                    next.render_options = options;
+                    next.show_box = next.box_geometry.is_some();
+                    next.connection_type = app.connection_type;
+                    state_source = visualization_state::Source::new(
+                        &loaded.plan.topology,
+                        loaded.plan.trajectories.first().map(String::as_str),
+                    )?;
+                    state_source.additional_trajectories = loaded
+                        .plan
+                        .trajectories
+                        .iter()
+                        .skip(1)
+                        .map(PathBuf::from)
+                        .collect();
+                    selections = scene_selection::Controller::new(
+                        cli.python.clone(),
+                        loaded.plan.topology,
+                        loaded.origin,
+                    );
+                    trajectory = loaded.reader;
+                    app = next;
+                    app.needs_clear = true;
+                    pending_append = None;
+                    pending_analysis = None;
+                    states = visualization_state::Manager::default();
+                    trajectory_header = Default::default();
+                    geometry_version = geometry_version.wrapping_add(1);
+                    data_menu.open = false;
+                    recording_changed = true;
+                }
+            }
+        }
+        if data_menu.replacing() {
+            recording_changed = true;
+        }
         if let Some(error) = selections.initialization_error.take() {
+            if pending_append.take().is_some() {
+                data_menu.loading = false;
+                data_menu.notice = error.clone();
+            }
             states.fail(error);
         }
         recording_changed |= states.poll(&mut trajectory);
@@ -1094,9 +1272,12 @@ fn main() -> Result<()> {
                 }
                 event::AppEvent::Mouse(mouse) => {
                     if mouse_enabled
+                        && !data_menu.open
                         && !app.show_help
                         && !settings_open
                         && !states.open
+                        && !states.busy()
+                        && !recorder.active()
                         && material_menu.is_none()
                         && !screenshot.is_open()
                         && !recorder.modal()
@@ -1109,9 +1290,12 @@ fn main() -> Result<()> {
                         }
                     }
                     if mouse_enabled
+                        && !data_menu.open
                         && !app.show_help
                         && !settings_open
                         && !states.open
+                        && !states.busy()
+                        && !recorder.active()
                         && material_menu.is_none()
                         && appearance_menu.is_none()
                         && !selections.is_open()
@@ -1166,7 +1350,100 @@ fn main() -> Result<()> {
                         }
                         continue;
                     }
+                    if data_menu.open {
+                        if let Some(action) = data_menu.handle(
+                            key,
+                            &cli.python,
+                            &state_source.topology,
+                            trajectory.as_mut(),
+                        ) {
+                            match action {
+                                data_menu::Action::Replace(plan) => {
+                                    if let Err(error) = data_menu.start_replace(
+                                        plan,
+                                        cli.python.clone(),
+                                        cli.pbc.clone(),
+                                        !cli.no_water_cache,
+                                    ) {
+                                        data_menu.notice = error.to_string();
+                                    }
+                                }
+                                data_menu::Action::Append(paths) => {
+                                    pending_append = Some(paths);
+                                    selections.ensure_backend(&mut trajectory);
+                                }
+                            }
+                        }
+                        if !data_menu.open {
+                            pending_append = None;
+                        }
+                        continue;
+                    }
+                    if shortcuts::ctrl(key, 'o')
+                        && !settings_open
+                        && !states.open
+                        && !states.busy()
+                        && !recorder.active()
+                        && material_menu.is_none()
+                        && appearance_menu.is_none()
+                        && !selections.is_open()
+                        && !screenshot.is_open()
+                        && !recorder.modal()
+                        && seek_input.is_none()
+                    {
+                        if let Some(reader) = trajectory.as_mut() {
+                            reader.playing = false;
+                        }
+                        data_menu.show(&state_source.topology);
+                        continue;
+                    }
+                    if shortcuts::ctrl(key, 'f')
+                        && !settings_open
+                        && !states.open
+                        && !states.busy()
+                        && !recorder.active()
+                        && material_menu.is_none()
+                        && appearance_menu.is_none()
+                        && !selections.is_open()
+                        && !screenshot.is_open()
+                        && !recorder.modal()
+                        && seek_input.is_none()
+                    {
+                        app.show_help = true;
+                        guide.handle(key, &bindings, terminal.size()?);
+                        continue;
+                    }
                     if settings_open {
+                        if let Some(finder) = &mut settings_finder {
+                            if let Some(choice) = finder.handle(key) {
+                                if let Some(row) = choice {
+                                    settings_row = row;
+                                }
+                                settings_finder = None;
+                            }
+                            continue;
+                        }
+                        if shortcuts::ctrl(key, 'f') {
+                            settings_finder = Some(fuzzy::Finder::new(
+                                "settings",
+                                [
+                                    "Download folder",
+                                    "Mouse capture",
+                                    "Keyboard layout",
+                                    "Silhouette outlines",
+                                    "Outline width",
+                                    "Outline depth jump",
+                                    "Flat colours",
+                                    "Automatic backup",
+                                    "Backup interval",
+                                    "Back up now",
+                                ]
+                                .iter()
+                                .map(|s| s.to_string())
+                                .collect(),
+                            ));
+                            continue;
+                        }
                         if key
                             .modifiers
                             .contains(crossterm::event::KeyModifiers::CONTROL)
@@ -1670,6 +1947,18 @@ fn main() -> Result<()> {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
                 let mut frame = frame;
+                if let Some(top) = &frame.topology
+                    && !top.trajectories.is_empty()
+                {
+                    state_source.trajectory = Some(PathBuf::from(&top.trajectories[0].path));
+                    state_source.additional_trajectories = top
+                        .trajectories
+                        .iter()
+                        .skip(1)
+                        .map(|p| PathBuf::from(&p.path))
+                        .collect();
+                    app.trajectory_mode = true;
+                }
                 let applied = states.on_frame(&mut app, &mut material_library, reader, &mut frame);
                 let result = match applied {
                     Ok(true) => Ok(()),
@@ -1920,7 +2209,11 @@ fn main() -> Result<()> {
                     ratatui::widgets::Paragraph::new(
                         if usize::from(controls.width) < control_hints.chars().count() {
                             if usize::from(controls.width) < medium_hints.chars().count() {
-                                compact_hints.as_str()
+                                if usize::from(controls.width) < compact_hints.chars().count() {
+                                    tiny_hints.as_str()
+                                } else {
+                                    compact_hints.as_str()
+                                }
                             } else {
                                 medium_hints.as_str()
                             }
@@ -1954,7 +2247,14 @@ fn main() -> Result<()> {
                     &backups,
                 );
             }
+            if let Some(finder) = &settings_finder {
+                finder.render(frame);
+            }
             states.render(frame);
+            data_menu.render(
+                frame,
+                trajectory.as_ref().map_or("", |r| r.progress.as_str()),
+            );
             if app.show_help {
                 guide.render(frame, &bindings);
             }
@@ -2019,6 +2319,7 @@ fn main() -> Result<()> {
 
     // Signal input thread to stop
     quit_flag.store(true, Ordering::Relaxed);
+    let _ = input_thread.join();
 
     // Restore terminal
     disable_raw_mode()?;

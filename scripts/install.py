@@ -298,6 +298,7 @@ def main(argv=None):
     copy_atomic(source / "scripts/proteinview-md", install / "bin/proteinview-md", True)
     copy_atomic(source / "scripts/pv-terminal", install / "bin/pv-terminal", True)
     for module in (
+        "proteinview_inputs.py",
         "terminal_font.py",
         "macos_terminal.py",
         "font_companion.py",

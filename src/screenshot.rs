@@ -240,6 +240,7 @@ struct Menu {
 }
 #[derive(Default)]
 pub struct Capture {
+    finder: Option<crate::fuzzy::Finder>,
     completed: bool,
     directory: Option<PathBuf>,
     style: Option<crate::exports::Style>,
@@ -315,6 +316,31 @@ impl Capture {
         let Some(menu) = self.menu.as_mut() else {
             return false;
         };
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(row) = choice {
+                    menu.row = row;
+                }
+                self.finder = None;
+            }
+            return true;
+        }
+        if self.worker.is_none() && menu.confirm.is_none() && crate::shortcuts::ctrl(key, 'f') {
+            self.finder = Some(crate::fuzzy::Finder::new(
+                "PNG options",
+                [
+                    "PNG path",
+                    "Resolution",
+                    "Mesh quality",
+                    "Appearance",
+                    "Transparent background",
+                ]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+            ));
+            return true;
+        }
         if self.worker.is_some() {
             if key.code == KeyCode::Esc {
                 self.menu = None;
@@ -475,6 +501,10 @@ impl Capture {
         true
     }
     pub fn render(&self, frame: &mut Frame) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         let Some(menu) = &self.menu else {
             return;
         };

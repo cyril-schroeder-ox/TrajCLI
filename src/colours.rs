@@ -134,9 +134,13 @@ impl Browser {
             Kind::Maps => data::MAPS.len() + 1,
         };
         let q = normalized(&self.query);
-        self.matches = (0..total)
-            .filter(|&i| normalized(self.label(i)).contains(&q))
-            .collect();
+        let mut ranked = (0..total)
+            .filter_map(|i| {
+                crate::fuzzy::score(&normalized(self.label(i)), &q).map(|rank| (rank, i))
+            })
+            .collect::<Vec<_>>();
+        ranked.sort_by_key(|&(rank, i)| (rank, i));
+        self.matches = ranked.into_iter().map(|(_, i)| i).collect();
         if matches!(self.kind, Kind::Named) && self.query.is_empty() {
             self.matches.sort_by_key(|&i| {
                 (
@@ -257,7 +261,7 @@ impl Browser {
             area,
         );
         let mut lines = vec![
-            Line::raw(format!("Find by name: {}_", self.query)),
+            Line::raw(format!("Find by name: {}_ (fuzzy)", self.query)),
             Line::raw(""),
         ];
         let start = self.selected.saturating_sub(rows.saturating_sub(1));

@@ -1,0 +1,552 @@
+//! Resolve and review inputs before replacing a system or appending trajectories.
+use crate::{fuzzy::Finder, shortcuts, trajectory::Trajectory};
+use anyhow::{Result, ensure};
+use crossterm::event::{KeyCode, KeyEvent};
+use ratatui::{
+    Frame,
+    layout::Rect,
+    style::{Color, Style},
+    text::Line,
+    widgets::{Block, Borders, Clear, Paragraph, Wrap},
+};
+use std::{
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        mpsc::{self, Receiver},
+    },
+};
+
+pub struct Plan {
+    pub topology: String,
+    pub trajectories: Vec<String>,
+    pub append: bool,
+    pub confidence: bool,
+}
+pub struct Loaded {
+    pub plan: Plan,
+    pub reader: Option<Trajectory>,
+    pub protein: crate::model::protein::Protein,
+    pub cell: Option<crate::periodic::BoxCorners>,
+    pub origin: [f64; 3],
+}
+pub enum Action {
+    Replace(Plan),
+    Append(Vec<String>),
+}
+#[derive(Default)]
+pub struct Menu {
+    pub open: bool,
+    append: bool,
+    row: usize,
+    source: String,
+    trajectories: String,
+    resolving: Option<Receiver<Result<Plan>>>,
+    loaded: Option<Receiver<Result<Loaded>>>,
+    progress: Option<Receiver<String>>,
+    cancel: Option<Arc<tempfile::TempDir>>,
+    pub replacement_progress: String,
+    review: Option<Plan>,
+    review_row: usize,
+    finder: Option<Finder>,
+    file_choices: Vec<String>,
+    pub loading: bool,
+    pub notice: String,
+}
+impl Menu {
+    pub fn show(&mut self, topology: &Path) {
+        self.open = true;
+        self.append = false;
+        self.row = 0;
+        self.source = topology.to_string_lossy().into_owned();
+        self.trajectories.clear();
+        self.review = None;
+        self.finder = None;
+        self.notice.clear();
+    }
+    pub fn poll(&mut self) -> bool {
+        let response = self.resolving.as_ref().and_then(|rx| match rx.try_recv() {
+            Ok(r) => Some(r),
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(_) => Some(Err(anyhow::anyhow!("Input resolution stopped"))),
+        });
+        if let Some(result) = response {
+            self.resolving = None;
+            match result {
+                Ok(plan) => {
+                    self.review = Some(plan);
+                    self.review_row = 0;
+                    self.notice.clear();
+                }
+                Err(e) => self.notice = e.to_string(),
+            }
+            return true;
+        }
+        false
+    }
+    pub fn start_replace(
+        &mut self,
+        plan: Plan,
+        python: String,
+        pbc: String,
+        water_cache: bool,
+    ) -> Result<()> {
+        let cancel = Arc::new(tempfile::tempdir()?);
+        let token = Arc::clone(&cancel);
+        let (tx, rx) = mpsc::channel();
+        let (progress, progress_rx) = mpsc::channel();
+        self.cancel = Some(cancel);
+        self.loaded = Some(rx);
+        self.progress = Some(progress_rx);
+        self.loading = true;
+        self.replacement_progress = "Opening and checking inputs…".into();
+        std::thread::spawn(move || {
+            let result = (|| -> Result<Loaded> {
+                let path = Path::new(&plan.topology);
+                let trajectory = if !plan.trajectories.is_empty()
+                    || path.extension().is_some_and(|e| e == "tpr")
+                {
+                    let mut args = vec![
+                        plan.topology.clone(),
+                        plan.trajectories
+                            .first()
+                            .cloned()
+                            .unwrap_or_else(|| "-".into()),
+                        "--pbc".into(),
+                        if plan.trajectories.is_empty() {
+                            "none".into()
+                        } else {
+                            pbc
+                        },
+                        "--validate-all".into(),
+                        "--cancel-file".into(),
+                        token.path().join("cancel").to_string_lossy().into_owned(),
+                    ];
+                    for value in plan.trajectories.iter().skip(1) {
+                        args.extend(["--append-trajectory".into(), value.clone()]);
+                    }
+                    if !water_cache {
+                        args.push("--no-water-cache".into());
+                    }
+                    let (reader, protein) = Trajectory::open_reporting(
+                        &python,
+                        &args,
+                        crate::trajectory::DEFAULT_SPEED,
+                        0,
+                        false,
+                        Some(progress),
+                    )?;
+                    let cell = reader.display_box;
+                    Some((reader, protein, cell))
+                } else {
+                    None
+                };
+                let (reader, mut protein, mut cell) =
+                    if let Some((reader, protein, cell)) = trajectory {
+                        (Some(reader), protein, cell)
+                    } else if path.extension().is_some_and(|e| e == "xyz") {
+                        (None, crate::parser::xyz::load_xyz(&plan.topology)?, None)
+                    } else {
+                        let (p, c) = crate::parser::pdb::load_structure_with_cell(&plan.topology)?;
+                        (None, p, c)
+                    };
+                if reader.is_none() {
+                    protein
+                        .ligands
+                        .retain(|l| l.ligand_type != crate::model::protein::LigandType::Ion);
+                }
+                let origin = crate::periodic::geometry_center(&protein, true);
+                if reader.is_none()
+                    && let Some(corners) = &mut cell
+                {
+                    for point in corners {
+                        for i in 0..3 {
+                            point[i] -= origin[i];
+                        }
+                    }
+                }
+                ensure!(!token.path().join("cancel").exists(), "Loading cancelled");
+                Ok(Loaded {
+                    plan,
+                    reader,
+                    protein,
+                    cell,
+                    origin,
+                })
+            })();
+            let _ = tx.send(result);
+        });
+        Ok(())
+    }
+    pub fn poll_loaded(&mut self) -> Option<Result<Loaded>> {
+        if let Some(progress) = &self.progress {
+            while let Ok(value) = progress.try_recv() {
+                self.replacement_progress = value;
+            }
+        }
+        let result = self.loaded.as_ref().and_then(|rx| match rx.try_recv() {
+            Ok(result) => Some(result),
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(_) => Some(Err(anyhow::anyhow!("Input loader stopped"))),
+        });
+        if result.is_some() {
+            self.loaded = None;
+            self.progress = None;
+            self.cancel = None;
+            self.loading = false;
+        }
+        result
+    }
+    pub fn replacing(&self) -> bool {
+        self.loaded.is_some()
+    }
+
+    pub fn handle(
+        &mut self,
+        key: KeyEvent,
+        python: &str,
+        current: &Path,
+        reader: Option<&mut Trajectory>,
+    ) -> Option<Action> {
+        if shortcuts::plain(key) && key.code == KeyCode::Esc {
+            if let Some(r) = reader {
+                r.cancel_append();
+            }
+            if let Some(cancel) = self.cancel.take() {
+                let _ = std::fs::write(cancel.path().join("cancel"), b"cancel");
+            }
+            if self.loaded.take().is_some() {
+                self.loading = false;
+                self.progress = None;
+            }
+            if self.finder.take().is_some() {
+                return None;
+            }
+            if self.review.take().is_some() {
+                return None;
+            }
+            self.resolving = None;
+            self.loading = false;
+            self.open = false;
+            return None;
+        }
+        if self.loading || self.resolving.is_some() {
+            return None;
+        }
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice
+                    && let Some(path) = self.file_choices.get(i)
+                {
+                    if self.row == 1 {
+                        self.source.clone_from(path);
+                    } else {
+                        self.trajectories.clone_from(path);
+                    }
+                }
+                self.finder = None;
+            }
+            return None;
+        }
+        if let Some(plan) = &self.review {
+            let count = plan.trajectories.len() + 1;
+            if shortcuts::plain(key) {
+                match key.code {
+                    KeyCode::Up => {
+                        self.review_row = crate::ui::cycle_selection(self.review_row, count, -1)
+                    }
+                    KeyCode::Down => {
+                        self.review_row = crate::ui::cycle_selection(self.review_row, count, 1)
+                    }
+                    KeyCode::Enter => {
+                        let plan = self.review.take().unwrap();
+                        self.loading = plan.append;
+                        return Some(if plan.append {
+                            Action::Append(plan.trajectories)
+                        } else {
+                            Action::Replace(plan)
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            return None;
+        }
+        if shortcuts::ctrl(key, 'f') && self.row != 0 && !(self.append && self.row == 1) {
+            self.file_choices = local_files(if self.row == 1 {
+                &self.source
+            } else {
+                &self.trajectories
+            });
+            self.finder = Some(Finder::new("files", self.file_choices.clone()));
+            return None;
+        }
+        if shortcuts::ctrl(key, 'u') {
+            if self.row == 1 && !self.append {
+                self.source.clear();
+            } else if self.row == 2 {
+                self.trajectories.clear();
+            }
+            return None;
+        }
+        if !shortcuts::plain(key) {
+            return None;
+        }
+        match key.code {
+            KeyCode::Up => self.row = crate::ui::cycle_selection(self.row, 3, -1),
+            KeyCode::Down => self.row = crate::ui::cycle_selection(self.row, 3, 1),
+            KeyCode::Left | KeyCode::Right if self.row == 0 => {
+                self.append = !self.append;
+                if self.append {
+                    self.source = current.to_string_lossy().into_owned();
+                }
+            }
+            KeyCode::Backspace => {
+                if self.row == 1 && !self.append {
+                    self.source.pop();
+                } else if self.row == 2 {
+                    self.trajectories.pop();
+                }
+            }
+            KeyCode::Char(c) if !c.is_control() => {
+                let value = if self.row == 1 && !self.append {
+                    Some(&mut self.source)
+                } else if self.row == 2 {
+                    Some(&mut self.trajectories)
+                } else {
+                    None
+                };
+                if let Some(value) = value
+                    && value.len() < 4096
+                {
+                    value.push(c);
+                }
+            }
+            KeyCode::Enter => {
+                let (source, patterns, append, python) = (
+                    self.source.trim().to_owned(),
+                    self.trajectories.trim().to_owned(),
+                    self.append,
+                    python.to_owned(),
+                );
+                let existing = reader
+                    .map(|r| {
+                        r.topology
+                            .trajectories
+                            .iter()
+                            .map(|p| p.path.clone())
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                let (tx, rx) = mpsc::channel();
+                self.resolving = Some(rx);
+                self.notice = "Resolving files; no frames loaded yet…".into();
+                std::thread::spawn(move || {
+                    let result = (|| -> Result<Plan> {
+                        ensure!(
+                            !source.is_empty(),
+                            "Enter a topology path or RCSB/AlphaFold identifier"
+                        );
+                        let local = Path::new(&source);
+                        let (topology, confidence) = if local.is_file() {
+                            (local.canonicalize()?.to_string_lossy().into_owned(), false)
+                        } else {
+                            ensure!(!append, "Current topology does not exist");
+                            let model = crate::parser::fetch::fetch_structure(&source, &python)?;
+                            (
+                                model.path.to_string_lossy().into_owned(),
+                                model.provider == "alphafold",
+                            )
+                        };
+                        ensure!(
+                            !append || !patterns.is_empty(),
+                            "Enter a trajectory path or wildcard pattern to append"
+                        );
+                        let mut exclude = existing;
+                        exclude.push(topology.clone());
+                        let trajectories = if patterns.is_empty() {
+                            Vec::new()
+                        } else {
+                            crate::trajectory::resolve_paths(
+                                &python,
+                                &[patterns],
+                                if append { &exclude } else { &[] },
+                            )?
+                        };
+                        ensure!(
+                            !append || !trajectories.is_empty(),
+                            "All matches are already loaded"
+                        );
+                        Ok(Plan {
+                            topology,
+                            trajectories,
+                            append,
+                            confidence,
+                        })
+                    })();
+                    let _ = tx.send(result);
+                });
+            }
+            _ => {}
+        }
+        None
+    }
+    pub fn render(&self, frame: &mut Frame, progress: &str) {
+        if !self.open {
+            return;
+        }
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
+        let whole = frame.area();
+        let width = whole
+            .width
+            .min(if self.review.is_some() { 160 } else { 112 });
+        let height = whole
+            .height
+            .min(if self.review.is_some() { 38 } else { 30 });
+        if width < 20 || height < 8 {
+            return;
+        }
+        let area = Rect::new(
+            whole.x + (whole.width - width) / 2,
+            whole.y + (whole.height - height) / 2,
+            width,
+            height,
+        );
+        frame.render_widget(Clear, area);
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .title(if self.review.is_some() {
+                " Review files — loading order "
+            } else {
+                " Open molecule / append trajectories "
+            })
+            .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
+        let inner = block.inner(area);
+        frame.render_widget(block, area);
+        let lines = if let Some(plan) = &self.review {
+            let mut lines = vec![
+                Line::raw(if plan.append {
+                    "Append to the current topology; keep the current view."
+                } else {
+                    "Replace the current molecule/trajectory."
+                }),
+                Line::raw(""),
+            ];
+            let entries = std::iter::once(format!("Topology: {}", plan.topology))
+                .chain(
+                    plan.trajectories
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| format!("{}. {}", i + 1, p)),
+                )
+                .collect::<Vec<_>>();
+            let top = self.review_row.saturating_sub(1);
+            for (i, text) in entries
+                .iter()
+                .enumerate()
+                .skip(top)
+                .take(usize::from(inner.height.saturating_sub(6)))
+            {
+                lines.push(Line::styled(
+                    format!("{} {text}", if i == self.review_row { ">" } else { " " }),
+                    Style::default().fg(if i == self.review_row {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
+                ));
+            }
+            lines
+        } else if self.loading {
+            vec![
+                Line::raw(if self.replacing() {
+                    "Loading replacement in the background"
+                } else {
+                    "Loading appended frames in the background"
+                }),
+                Line::raw(""),
+                Line::raw(if self.replacing() {
+                    self.replacement_progress.as_str()
+                } else {
+                    progress
+                }),
+                Line::raw(""),
+                Line::raw("Original inputs are preserved. Frames stream from a bounded cache."),
+                Line::raw("Esc: cancel loading and keep the current view"),
+            ]
+        } else {
+            vec![
+                Line::raw(format!(
+                    "{} Operation: {}",
+                    if self.row == 0 { ">" } else { " " },
+                    if self.append {
+                        "Append trajectories"
+                    } else {
+                        "Replace system"
+                    }
+                )),
+                Line::raw(""),
+                Line::raw(format!(
+                    "{} Topology / RCSB or AlphaFold ID: {}{}",
+                    if self.row == 1 { ">" } else { " " },
+                    self.source,
+                    if self.row == 1 { "_" } else { "" }
+                )),
+                Line::raw(""),
+                Line::raw(format!(
+                    "{} Trajectory / pattern (optional): {}{}",
+                    if self.row == 2 { ">" } else { " " },
+                    self.trajectories,
+                    if self.row == 2 { "_" } else { "" }
+                )),
+                Line::raw(""),
+                Line::raw("Identifiers: 1UBQ (RCSB) · P69905 / AF-P69905-F1 (AlphaFold DB)"),
+                Line::raw(
+                    "Patterns: traj?.xtc · *.xtc · **/*.xtc; exact paths may contain spaces.",
+                ),
+                Line::raw(""),
+                Line::raw(
+                    "Up/Down: field · Left/Right: operation · Ctrl+U: clear · Ctrl+F: find files",
+                ),
+                Line::raw("Enter: review resolved files before loading · Esc: close"),
+                Line::raw(""),
+                Line::raw(&self.notice),
+            ]
+        };
+        let mut content = inner;
+        if self.review.is_some() {
+            content.height = content.height.saturating_sub(3);
+            frame.render_widget(
+                Paragraph::new(
+                    "Enter: confirm and load this order · Up/Down: review · Esc: change inputs",
+                ),
+                Rect::new(inner.x, inner.bottom().saturating_sub(2), inner.width, 2),
+            );
+        }
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), content);
+    }
+}
+fn local_files(text: &str) -> Vec<String> {
+    let p = PathBuf::from(text);
+    let directory = if p.is_dir() {
+        p
+    } else {
+        p.parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_path_buf()
+    };
+    let mut paths = std::fs::read_dir(directory)
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
+    paths.sort();
+    paths
+}

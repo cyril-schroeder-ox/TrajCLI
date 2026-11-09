@@ -115,7 +115,7 @@ pub fn render(
         Line::raw("English: chains [ / ], zoom + / -; Swiss: chains j / k, zoom y / x"),
         Line::raw(notice),
         Line::raw(""),
-        Line::raw("Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
+        Line::raw("Ctrl+F: find   Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
     ];
     let line = lines
         .iter()

@@ -48,6 +48,8 @@ pv structure.pdb --helix-width 0.7 --sheet-width 0.8
 pv structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 ```
 
+![Current material editor with Neon and glow controls](../assets/showcase/materials.png)
+
 ## Atom and bond sizes
 
 In **M**, choose **Ion spheres** or **Ligand spheres** on the Target row, then
@@ -79,7 +81,7 @@ pv structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
 
 ![Ubiquitin cartoon inside a translucent Gaussian envelope](../assets/showcase/surface-pixels.png)
 
-![The surface in Braille with spatial dithering](../assets/showcase/surface.png)
+![The surface in FineDots with spatial dithering](../assets/showcase/surface-text.png)
 
 Press **v** to cycle NewCartoon, wireframe, surface, backbone, Tube and Cartoon. Surface mode adds
 a translucent molecular envelope around the cartoon. For independent per-group

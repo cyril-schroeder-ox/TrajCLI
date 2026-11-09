@@ -128,7 +128,7 @@ def main():
         assert "box:on" in "\n".join(session.screen.display)
         line = session.screen.display[0]
         start = line.index("PAUSE")
-        end = line.index("stride 1") + len("stride 1")
+        end = line.index("test.xtc:1") + len("test.xtc:1")
         assert abs((start + end) / 2 - session.screen.columns / 2) <= 1.5, line
         assert b"\x1b[?1002h" in session.raw and b"\x1b[?1003h" not in session.raw
         for columns, rows in [(80, 24), (207, 49), (50, 8), (120, 36)]:

@@ -38,6 +38,25 @@ class LauncherTests(unittest.TestCase):
                 env or {},
             )
 
+    def test_multiple_trajectories_natural_order_dedup_and_single_match_review(self):
+        for number in (1,2,10):
+            (self.root/f'traj{number}.xtc').write_bytes(self.xtc.read_bytes())
+        pattern=str(self.root/'traj*.xtc')
+        p=self.plan([str(self.tpr),pattern,str(self.root/'traj2.xtc')],local=True)
+        self.assertEqual([Path(v).name for v in p['trajectories']],['traj1.xtc','traj2.xtc','traj10.xtc'])
+        self.assertIn(pattern,p['command'])  # Binary reviews original patterns.
+        self.assertFalse(p['atoms_estimated'])
+        one=str(self.root/'traj?.xtc')
+        self.assertIn(one,self.plan([str(self.tpr),one],local=True)['command'])
+        (self.root/'traj2.xtc').write_bytes(struct.pack('>iii',1995,12,0))
+        with self.assertRaises(ValueError):self.plan([str(self.tpr),pattern],local=True)
+
+    def test_non_xtc_plan_defers_coordinate_validation_and_marks_sizing_estimate(self):
+        trajectory=self.root/'run.dcd';trajectory.write_bytes(b'header left for the coordinate reader')
+        p=self.plan([str(self.tpr),str(trajectory)],local=True)
+        self.assertTrue(p['atoms_estimated'])
+        self.assertEqual(p['trajectories'],[str(trajectory)])
+
     def test_backup_reopens_latest_source_pair_without_a_load_state_conflict(self):
         import gzip, json, os
         folder=self.root/"state/proteinview";folder.mkdir(parents=True)

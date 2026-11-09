@@ -113,6 +113,7 @@ enum State {
     Saving(Receiver<(Clip, PathBuf, Result<()>)>),
 }
 pub struct Recorder {
+    finder: Option<crate::fuzzy::Finder>,
     setup_row: usize,
     full_turn: bool,
     turn_requested: bool,
@@ -130,6 +131,7 @@ impl Default for Recorder {
     fn default() -> Self {
         Self {
             setup_row: 0,
+            finder: None,
             full_turn: false,
             turn_requested: false,
             turn: Turntable::default(),
@@ -482,6 +484,32 @@ impl Recorder {
         std::mem::take(&mut self.completed)
     }
     pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(row) = choice {
+                    self.setup_row = row;
+                }
+                self.finder = None;
+            }
+            return true;
+        }
+        if matches!(self.state, State::Setup) && crate::shortcuts::ctrl(key, 'f') {
+            self.finder = Some(crate::fuzzy::Finder::new(
+                "recording options",
+                [
+                    "Appearance",
+                    "Mesh quality",
+                    "Capture: live or one full turn",
+                    "Turn axis",
+                    "Frames per turn",
+                    "Turn frame rate",
+                ]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+            ));
+            return true;
+        }
         let key = crate::shortcuts::form_key(key);
         if matches!(
             self.state,
@@ -648,6 +676,10 @@ impl Recorder {
         true
     }
     pub fn render(&self, frame: &mut Frame) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
         if matches!(self.state, State::Setup) {
             let whole = frame.area();
             let width = whole.width.min(82);

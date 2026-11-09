@@ -99,6 +99,58 @@ class ReaderTests(unittest.TestCase):
     def open(self, **kwargs):
         return reader.Reader(self.top, self.xtc, **kwargs)
 
+    def test_append_preserves_groups_and_restarts_pbc_history_at_file_boundaries(self):
+        import shutil
+        second = self.root / "replicate-2.xtc"
+        shutil.copyfile(self.xtc, second)
+        r = self.open(water_cache=False)
+        r, _ = r.reselect("resid 1", "replace", 0, name="Frozen", recompute=False)
+        first = np.array(r.frame(0)["positions"])
+        r.frame(15)
+        updated, _ = r.append_trajectories([str(second)], 15)
+        self.assertEqual(r.metadata()["frames"], 16)  # Old reader untouched until commit.
+        self.assertEqual(updated.metadata()["frames"], 32)
+        self.assertEqual(updated.custom_groups["Frozen"]["indices"].tolist(), r.custom_groups["Frozen"]["indices"].tolist())
+        for frame in (16, 31, 0, 20, 16):
+            value = updated.frame(frame)
+            self.assertEqual(value["source"], str(second.resolve()) if frame >= 16 else str(Path(self.xtc).resolve()))
+            if frame == 16:
+                np.testing.assert_allclose(value["positions"], first, atol=.02)
+        self.assertEqual(updated.frame(16)["source_frame"], 0)
+
+    def test_multi_file_cache_reuses_existing_file_and_preserves_coordinate_order(self):
+        import shutil
+        second = self.root / 'cache-replicate-2.xtc';shutil.copyfile(self.xtc,second)
+        r = self.open()
+        cache = Path(r.cache_path); before = cache.stat().st_mtime_ns
+        expected = np.array(r.frame(0)["positions"])
+        updated, _ = r.append_trajectories([str(second)], 0)
+        self.assertEqual(len(updated.cache_paths),2)
+        self.assertEqual(Path(updated.cache_paths[0]),cache)
+        self.assertEqual(cache.stat().st_mtime_ns,before)
+        np.testing.assert_allclose(updated.frame(16)["positions"],expected,atol=.02)
+
+    def test_append_invalid_atoms_empty_matches_and_cancel_leave_original_reader_usable(self):
+        r = self.open(water_cache=False)
+        before = np.array(r.frame(7)["positions"])
+        u = mda.Universe.empty(13, trajectory=True)
+        bad = self.root / "bad-count.xtc"
+        with mda.Writer(str(bad), 13) as w: w.write(u.atoms)
+        with self.assertRaises(ValueError): r.append_trajectories([str(bad)], 7)
+        with self.assertRaises(ValueError): r.append_trajectories([str(self.root / 'missing*.xtc')], 7)
+        token = self.root / 'cancel-load'; token.write_text('cancel')
+        with self.assertRaises(InterruptedError): r.append_trajectories([str(bad)], 7, cancel=str(token))
+        np.testing.assert_allclose(r.frame(7)["positions"], before, atol=.02)
+        self.assertEqual(r.metadata()["frames"], 16)
+
+    def test_single_pdb_trajectory_checks_atom_identity_order_before_append(self):
+        u = mda.Universe(self.top)
+        path = self.root/'reordered.pdb'
+        with mda.Writer(str(path), bonds=None) as writer:
+            writer.write(u.atoms[::-1])
+        with self.assertRaisesRegex(ValueError, 'identities/order'):
+            reader.Reader(self.top, str(path), water_cache=False)
+
     def test_large_group_edit_and_restore_do_not_build_internal_expression_strings(self):
         n = 14000
         u = mda.Universe.empty(n, n_residues=1, trajectory=True)

@@ -63,38 +63,48 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
             usize::from(width).min(100)
         },
     };
-    c.heading("Start here");
-    c.text("Open a file: pv structure.pdb --local");
-    c.text("Open a trajectory: pv topology.tpr trajectory.xtc --local");
-    c.text("Start in Braille; a valid periodic cell is shown automatically. Files stay on the host running pv.");
-    c.gap();
-    c.key(
-        "help",
-        "Open this guide from any window; Esc returns to that window",
-    );
-    c.text("Ctrl+F: find a feature, shortcut or command (for example alphafold, glow, backup or colours)");
-    c.text("Left/Right: jump between guide sections; Up/Down and PageUp/PageDown: scroll");
+    c.heading("Camera framing and orientation");
+    for (a, t) in [
+        ("center_fit", "Centre + fit scene"),
+        ("follow_center", "Track geometry centre"),
+        (
+            "mouse",
+            "Mouse capture: left drag rotate, right/middle drag pan, wheel zoom",
+        ),
+        ("reset", "Reset + fit view"),
+        ("zoom_in", "Zoom in"),
+        ("zoom_out", "Zoom out"),
+        ("projection", "Ortho/perspective"),
+        ("rotate_left", "Rotate left"),
+        ("rotate_right", "Rotate right"),
+        ("rotate_up", "Rotate up"),
+        ("rotate_down", "Rotate down"),
+        ("roll_left", "Roll left"),
+        ("roll_right", "Roll right"),
+        ("pan_left", "Pan left"),
+        ("pan_right", "Pan right"),
+        ("pan_up", "Pan up"),
+        ("pan_down", "Pan down"),
+    ] {
+        c.key(a, t);
+    }
+    c.text("Adding species or showing the cell keeps the camera; fit explicitly when needed. Disable mouse capture to select terminal text.");
 
-    c.heading("Download AlphaFold / RCSB structures");
-    c.text("AlphaFold DB — UniProt accession: pv --fetch P69905 --local");
-    c.text("AlphaFold DB — exact fragment/model ID: pv --fetch AF-P69905-F1 --local");
-    c.text("RCSB PDB — four-character PDB ID: pv --fetch 1UBQ --local");
-    c.gap();
-    c.text("Use these commands from the shell to open a new viewer; downloading is available in the normal build.");
-    c.text("AlphaFold models start coloured by pLDDT confidence; RCSB models start coloured by chain. --color overrides this.");
-    c.text("For a local predicted model: pv model.cif --color plddt --local");
-    c.text("pLDDT is confidence (0–100), not a measured B-factor or evidence of binding.");
-    c.text("Downloaded structures are cached on the viewer host; saved views reference that cached file.");
-
-    c.heading("Shared menu controls");
-    c.text(crate::shortcuts::FORM_HINT);
-    c.text("Lists: Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");
-    c.text("Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset");
-    c.text("Ctrl+Q mesh Quality everywhere; independent of output pixel resolution");
-    c.text("Tab completes selection expressions; Ctrl+U clears a text field. Arrows navigate fields; lists wrap.");
-    c.gap();
-    c.text("Esc cancels the current edit or closes its window; Ctrl+C quits from every window.");
-    c.text("Ctrl+G opens this guide without losing the current editor. In the guide, Ctrl+F searches all sections.");
+    c.heading("Continuous rotation");
+    for (a, t) in [
+        ("auto_rotate_x", "Forward X rotation"),
+        ("auto_rotate_y", "Forward Y rotation"),
+        ("auto_rotate_z", "Forward Z rotation"),
+        ("reverse_rotate_x", "Reverse X rotation"),
+        ("reverse_rotate_y", "Reverse Y rotation"),
+        ("reverse_rotate_z", "Reverse Z rotation"),
+        ("rotation_slower", "Slower rotation"),
+        ("rotation_faster", "Faster rotation"),
+        ("stop_rotation", "Stop all rotation, preserving this view"),
+    ] {
+        c.key(a, t);
+    }
+    c.text("Axes can be combined; rotation also works on a paused trajectory. For a seamless loop use V → Capture: One full turn.");
 
     c.heading("Appearance: representations and colours");
     for (a, t) in [
@@ -133,19 +143,32 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         c.key(a, t);
     }
     c.gap();
-    c.text("E → target → Enter: RGB sliders / live preview / hex / 2D map / Named colours.");
+    c.text("E → target → Enter: Named colours first, then Hex, RGB sliders, Hue and the 2D map.");
     c.text("In the picker, Up/Down selects fields; Left/Right adjusts RGB/hue; Shift uses larger steps. Click or drag a slider/map when mouse capture is enabled.");
     c.text("Enter on 2D map enables four-arrow saturation/brightness editing; Enter finishes that edit; Esc undoes it.");
-    c.text("Named colours: type a name, choose a swatch, Enter applies. Ctrl+U clears the search.");
+    c.text("Named colours and Matplotlib maps: fuzzy name search; exact names rank first. Ctrl+U clears the search.");
     c.text("E → Colour map → Enter: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
+
+    c.heading("Materials, sizes and neon glow");
+    c.key(
+        "materials",
+        "Open Rendering; choose Protein, Ligand spheres, Ion spheres or Gaussian surface",
+    );
+    c.text("Ctrl+F finds a material preset. Left/Right chooses a preset or adjusts a parameter; Enter on a parameter accepts an exact value.");
+    c.text("Choose Neon for a bright core and coloured halo, or adjust Glow strength on any material. Zero disables glow.");
+    c.text("Pixel view / PNG / GIF use a soft bloom; text views approximate the halo with coloured samples. Colour and geometry remain independent.");
+    c.gap();
+    c.text("Ion/atom radius, bond width, tube radius and cartoon widths change visual sizes, not coordinates or analysis distances.");
+    c.text("Ctrl+N creates a named Matte material; Ctrl+D copies the current material. c/v copies/pastes between targets.");
+    c.text("Ctrl+S saves choices and custom materials across sessions on the viewer host. Use --materials FILE to select a shared library.");
 
     c.heading("Groups and selection expressions");
     c.key(
         "selection",
         "Species / atom selection: visible groups and per-frame recompute",
     );
-    c.text("Ctrl+N creates a group; Enter edits its selection; Ctrl+D duplicates it. Expression comes before Name.");
+    c.text("Ctrl+F finds groups by name or expression. Ctrl+N creates a group; Enter edits its selection; Ctrl+D duplicates it. Expression comes before Name.");
     c.text("Space shows/hides a group. The Recompute column [x] updates a custom selection each frame; [ ] freezes membership (default).");
     c.text("u toggles Recompute on a custom group; built-in groups have fixed membership. L creates a representation layer from the chosen group.");
     c.gap();
@@ -163,23 +186,10 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         "layers",
         "Open layers; Space toggles the base view or a selected layer",
     );
-    c.text("Ctrl+N: new layer. Enter: edit. Ctrl+D: duplicate and modify its expression. Delete: remove a layer.");
+    c.text("Ctrl+F: fuzzy-find a layer, or a representation/material in its editor. Ctrl+N: new layer. Enter: edit. Ctrl+D: duplicate and modify its expression. Delete: remove a layer.");
     c.text("A layer has its own representation, material, opacity, element/inherited/hex colour, atom radius and bond width.");
     c.text("Enter on Colour opens the shared picker; apply returns to the size field, then Enter applies the layer.");
     c.text("Layer expressions select atoms already loaded. Use G first to load more species. Layers share the camera and depth buffer in the viewer and exports.");
-
-    c.heading("Materials, sizes and neon glow");
-    c.key(
-        "materials",
-        "Open Rendering; choose Protein, Ligand spheres, Ion spheres or Gaussian surface",
-    );
-    c.text("Left/Right chooses a preset or adjusts a parameter; Enter on a parameter accepts an exact value.");
-    c.text("Choose Neon for a bright core and coloured halo, or adjust Glow strength on any material. Zero disables glow.");
-    c.text("Pixel view / PNG / GIF use a soft bloom; text views approximate the halo with coloured samples. Colour and geometry remain independent.");
-    c.gap();
-    c.text("Ion/atom radius, bond width, tube radius and cartoon widths change visual sizes, not coordinates or analysis distances.");
-    c.text("Ctrl+N creates a named Matte material; Ctrl+D copies the current material. c/v copies/pastes between targets.");
-    c.text("Ctrl+S saves choices and custom materials across sessions on the viewer host. Use --materials FILE to select a shared library.");
 
     c.heading("Playback and trajectory frames");
     for (a, t) in [
@@ -208,49 +218,6 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Speed is 0–10; stride displays every Nth saved frame. Intermediate frames are still tracked for continuous PBC reconstruction.");
     c.text("PBC at startup: --pbc continuous (default), whole or none. Alignment example: --align 'protein and name CA'.");
 
-    c.heading("Continuous rotation");
-    for (a, t) in [
-        ("auto_rotate_x", "Forward X rotation"),
-        ("auto_rotate_y", "Forward Y rotation"),
-        ("auto_rotate_z", "Forward Z rotation"),
-        ("reverse_rotate_x", "Reverse X rotation"),
-        ("reverse_rotate_y", "Reverse Y rotation"),
-        ("reverse_rotate_z", "Reverse Z rotation"),
-        ("rotation_slower", "Slower rotation"),
-        ("rotation_faster", "Faster rotation"),
-        ("stop_rotation", "Stop all rotation, preserving this view"),
-    ] {
-        c.key(a, t);
-    }
-    c.text("Axes can be combined; rotation also works on a paused trajectory. For a seamless loop use V → Capture: One full turn.");
-
-    c.heading("Camera framing and orientation");
-    for (a, t) in [
-        ("center_fit", "Centre + fit scene"),
-        ("follow_center", "Track geometry centre"),
-        (
-            "mouse",
-            "Mouse capture: left drag rotate, right/middle drag pan, wheel zoom",
-        ),
-        ("reset", "Reset + fit view"),
-        ("zoom_in", "Zoom in"),
-        ("zoom_out", "Zoom out"),
-        ("projection", "Ortho/perspective"),
-        ("rotate_left", "Rotate left"),
-        ("rotate_right", "Rotate right"),
-        ("rotate_up", "Rotate up"),
-        ("rotate_down", "Rotate down"),
-        ("roll_left", "Roll left"),
-        ("roll_right", "Roll right"),
-        ("pan_left", "Pan left"),
-        ("pan_right", "Pan right"),
-        ("pan_up", "Pan up"),
-        ("pan_down", "Pan down"),
-    ] {
-        c.key(a, t);
-    }
-    c.text("Adding species or showing the cell keeps the camera; fit explicitly when needed. Disable mouse capture to select terminal text.");
-
     c.heading("Chains and contacts");
     for (a, t) in [
         ("previous_chain", "Previous chain"),
@@ -265,7 +232,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.heading("Save, load and recover a session");
     c.key("views", "Saved visualization versions");
     c.text("S → Ctrl+N: save camera/orientation, exact frame, representations, colours, groups, materials and input paths in one compressed view file.");
-    c.text("Ctrl+O: load view in this session. On Save new, Ctrl+O accepts a file path. a applies settings to the current files/frame.");
+    c.text("Ctrl+F finds saved versions. Ctrl+O: load view in this session. On Save new, Ctrl+O accepts a file path. a applies settings to the current files/frame.");
     c.text("Shift+O reopens the recorded topology/trajectory. Ctrl+D copies a saved version; Ctrl+S offers to overwrite the selected version.");
     c.text("p chooses relative/absolute input paths. State files reference trajectories; they do not embed the trajectory.");
     c.gap();
@@ -288,9 +255,49 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("One full turn freezes the current geometry, includes no duplicate end frame, and preserves the live camera. Esc cancels rendering or discards an unsaved clip.");
     c.text("GIF works without external software; MP4 requires optional FFmpeg. Files are saved on the machine running pv.");
 
-    c.heading("Downloads, keyboard and viewer settings");
+    c.heading("Open local files and trajectories");
+    c.text("Ctrl+O: open a local molecule, fetch an RCSB/AlphaFold model, or append trajectories without leaving the viewer.");
+    c.text("Review the exact resolved files in order; Enter confirms loading, Esc goes back. Replacing a system closes the old molecule/trajectory.");
+    c.text("Append trajectories keeps the current topology, view, groups and layers. Frames are prepared in the background with a progress bar, then appended as one transaction.");
+    c.text("Wildcards work here and in the shell: traj?.xtc, *.xtc, **/*.xtc (quote patterns on the command line). Each pattern is naturally sorted; argument order is preserved and duplicate paths are removed.");
+    c.text("The header shows each frame's source file and local frame number. Coordinate-only XTC files cannot prove atom identity/order; supply the matching full topology.");
+    c.gap();
+    c.text("Open a file: pv structure.pdb --local");
+    c.text("Open a trajectory: pv topology.tpr trajectory.xtc --local");
+    c.text("Start in Braille; a valid periodic cell is shown automatically. Files stay on the host running pv.");
+    c.gap();
+    c.key(
+        "help",
+        "Open this guide from any window; Esc returns to that window",
+    );
+    c.text("Ctrl+F: find a feature, shortcut or command (for example alphafold, glow, backup or colours)");
+    c.text("Guide: Up/Down chooses a topic; Enter opens details; Esc returns to topics. Ctrl+F searches everything.");
+
+    c.heading("Download AlphaFold / RCSB structures");
+    c.text("AlphaFold DB — UniProt accession: pv --fetch P69905 --local");
+    c.text("AlphaFold DB — exact fragment/model ID: pv --fetch AF-P69905-F1 --local");
+    c.text("RCSB PDB — four-character PDB ID: pv --fetch 1UBQ --local");
+    c.gap();
+    c.text("In the viewer: Ctrl+O → Topology / ID → enter 1UBQ or P69905 → Enter → review → Enter to load. Keep Operation on Replace system.");
+    c.text("The same download commands also work from the shell. The fetched cache path is shown before the new system is loaded.");
+    c.text("AlphaFold models start coloured by pLDDT confidence; RCSB models start coloured by chain. --color overrides this.");
+    c.text("For a local predicted model: pv model.cif --color plddt --local");
+    c.text("pLDDT is confidence (0–100), not a measured B-factor or evidence of binding.");
+    c.text("Downloaded structures are cached on the viewer host; saved views reference that cached file.");
+
+    c.heading("Shared menu controls");
+    c.text(crate::shortcuts::FORM_HINT);
+    c.text("Lists: Ctrl+F fuzzy find; Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");
+    c.text("Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset");
+    c.text("Ctrl+Q mesh Quality everywhere; independent of output pixel resolution");
+    c.text("Tab completes selection expressions; Ctrl+U clears a text field. Arrows navigate fields; lists wrap.");
+    c.gap();
+    c.text("Esc cancels the current edit or closes its window; Ctrl+C quits from every window.");
+    c.text("Ctrl+G opens this guide without losing the current editor. In the guide, Ctrl+F searches all sections.");
+
+    c.heading("Viewer settings and export downloads");
     c.key("settings","Viewer settings: export folder, mouse, keyboard, silhouettes, flat colours and automatic backup");
-    c.text("D → Download folder requests setup from the local companion on your computer. Public structure fetching is separate: use pv --fetch ID from the shell.");
+    c.text("D → Download folder requests setup from the local companion on your computer. For structures, use Ctrl+O with an RCSB/AlphaFold identifier.");
     c.text("The optional companion downloads completed exports and switches the terminal font temporarily. Configure it on the computer displaying the terminal.");
     c.text("Keyboard layout: English or Swiss German, remembered across sessions. This guide displays the active bindings, including --bind overrides.");
     c.gap();

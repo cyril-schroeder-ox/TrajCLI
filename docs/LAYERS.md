@@ -70,7 +70,7 @@ material preset or opacity. Text fields accept typing and Backspace; **Ctrl+U**
 clears the current field. Tab completes expressions; Enter applies the layer.
 Invalid expressions keep the previous view and show an error.
 
-Representations include Cartoon, Surface, Backbone, Ball and stick,
+Representations include NewCartoon, Cartoon, Tube, Surface, Backbone, Ball and stick,
 Sidechains + CA, and Spheres. A cartoon includes whole residues touched by the
 selection; it never connects across an unselected residue. Other styles use the
 exact atom selection. Sidechains + CA excludes protein N, C, O and OXT atoms,
@@ -87,13 +87,18 @@ A typical scene uses:
 | --- | --- | --- | --- |
 | Base | Atoms loaded through G | Cartoon | 1 |
 | Envelope | `protein` | Surface | 0.25 |
-| Binding site | `resid 42:45` | Sidechains + CA | 1 |
+| Residue detail | `resid 40:45` | Sidechains + CA | 1 |
 | Highlight | `chainID A and resid 50` | Ball and stick, single colour | 1 |
 
 Duplicate Envelope to reuse its selection with another style, or duplicate
-Binding site to make a second material/colour variant.
+Residue detail to make a second material/colour variant.
 
 ![Layer editor with a surface and single-colour residue detail](../assets/showcase/layers.png)
+
+![The layer editor, with selection and name above appearance controls](../assets/showcase/layer-editor.png)
+
+The orange `resid 40:45` detail is an illustrative selection, not an assigned
+binding site.
 
 ![The same layers saved through the smooth renderer](../assets/showcase/layered.png)
 
@@ -129,7 +134,7 @@ Select a layer and press **Ctrl+D** to duplicate, or **Enter** to edit. A copy k
 its expression, representation, visibility, colours and material; its independent
 ID and unique suggested name prevent overwriting the original. Edit Expression
 then Name using the usual field controls; Ctrl+U clears a field. Enter applies,
-Esc cancels. K's mesh quality also applies to these layers.
+Esc cancels. Ctrl+Q mesh quality also applies to these layers.
 
 ## Colour picker and glow
 

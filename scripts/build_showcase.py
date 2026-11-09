@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Rebuild the documentation gallery from real viewer output, never mock scenes.
 
-Requires Pillow and pyte only for development. Text captures use the recorder's
-geometric glyphs, with a system font for UI symbols absent from that font.
+Requires Pillow and pyte only for development. Text captures use the bundled FineDots TTF at exact cell pitch,
+with a system font for UI symbols absent from that font.
 No desktop automation or installed ProteinView font is needed.
 """
 
 import argparse
 import codecs
 import fcntl
+import hashlib
 import json
 import os
 import pty
@@ -21,7 +22,7 @@ import time
 from pathlib import Path
 
 import pyte
-from PIL import Image, ImageColor, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKGROUND = (16, 24, 32)
@@ -73,36 +74,37 @@ def rgb(value, default):
     return ImageColor.getrgb(ANSI.get(value, "#" + value))
 
 
+CELL_WIDTH, CELL_HEIGHT = 12, 24
+
+
+class GlyphAtlas(dict):
+    """Rasterize the actual bundled font at exact cell pitch, with UI fallback."""
+
+    def __init__(self):
+        super().__init__()
+        self.font = ImageFont.truetype(str(ROOT / 'assets/fonts/ProteinViewGeometryFineDots-Regular.ttf'), 20)
+        for name in ('/System/Library/Fonts/Menlo.ttc', 'DejaVuSansMono.ttf'):
+            try:
+                self.fallback = ImageFont.truetype(name, 20)
+                break
+            except OSError:
+                continue
+        else:
+            self.fallback = ImageFont.load_default(size=20)
+        data = (ROOT / 'assets/fonts/record-glyphs.bin').read_bytes()
+        assert data[:8] == b'PVGF\x01\x08\x10\x00'
+        self.base = {chr(int.from_bytes(data[i:i+4], 'little')) for i in range(8, len(data), 20)}
+
+    def __missing__(self, char):
+        font = self.font if char in self.base or (len(char) == 1 and 0xF0000 <= ord(char) < 0xF8000) else self.fallback
+        tile = Image.new('L', (CELL_WIDTH, CELL_HEIGHT))
+        ImageDraw.Draw(tile).text((0, 18), char, font=font, fill=255, anchor='ls')
+        self[char] = tile
+        return tile
+
+
 def glyphs():
-    data = (ROOT / "assets/fonts/record-glyphs.bin").read_bytes()
-    assert data[:8] == b"PVGF\x01\x08\x10\x00"
-    atlas = {
-        chr(int.from_bytes(data[i : i + 4], "little")): data[i + 4 : i + 20]
-        for i in range(8, len(data), 20)
-    }
-    # Desktop terminals use font fallback for box drawing and non-ASCII labels.
-    # Reproduce that fallback for the UI; molecular subcells stay pixel-exact.
-    for name in (
-        "/System/Library/Fonts/SFNSMono.ttf",
-        "DejaVuSansMono.ttf",
-    ):
-        try:
-            fallback = ImageFont.truetype(name, 13)
-            break
-        except OSError:
-            continue
-    else:
-        fallback = ImageFont.load_default(size=13)
-    for char in [*(chr(i) for i in range(0x2500, 0x2580)), "Å", "α", "β", "→"]:
-        if not any(atlas.get(char, b"")):
-            tile = Image.new("1", (8, 16))
-            draw = ImageDraw.Draw(tile)
-            draw.text((0, 0), char, font=fallback, fill=1, stroke_width=0)
-            atlas[char] = bytes(
-                sum(1 << x for x in range(8) if tile.getpixel((x, y)))
-                for y in range(16)
-            )
-    return atlas
+    return GlyphAtlas()
 
 
 class TerminalCapture:
@@ -126,8 +128,9 @@ class TerminalCapture:
         self.screen = pyte.Screen(columns, rows)
         self.stream = pyte.Stream(self.screen)
         self.decoder = codecs.getincrementaldecoder("utf8")()
-        self.process = subprocess.Popen(
-            [
+        self.history = []
+        self.pending = ""
+        self.command = [
                 str(binary),
                 str(ROOT / "examples" / structure),
                 "--render",
@@ -139,19 +142,27 @@ class TerminalCapture:
                 "--python",
                 python,
                 "--truecolor",
+                "--keyboard-layout",
+                "english",
                 "--materials",
                 str(Path(self.temporary.name) / "materials.json"),
                 "--export-dir",
                 self.temporary.name,
                 *extra,
-            ],
+            ]
+        env = dict(os.environ, TERM="xterm-256color", PYTHONWARNINGS="ignore")
+        env.pop("NO_COLOR", None)
+        # Never read/write the user's keyboard, backup or material preferences.
+        for name in ("CONFIG", "STATE", "CACHE"):
+            env[f"XDG_{name}_HOME"] = str(Path(self.temporary.name) / name.lower())
+        self.process = subprocess.Popen(
+            self.command,
             stdin=slave,
             stdout=slave,
             stderr=slave,
             start_new_session=True,
-            env=dict(
-                os.environ, TERM="xterm-256color", NO_COLOR="", PYTHONWARNINGS="ignore"
-            ),
+            cwd=self.temporary.name,
+            env=env,
         )
         os.close(slave)
         self.wait("│ Chain")
@@ -166,7 +177,25 @@ class TerminalCapture:
                     data = os.read(self.master, 1 << 20)
                 except OSError:
                     return
-                self.stream.feed(self.decoder.decode(data))
+                self.pending += self.decoder.decode(data)
+                # Pyte does not consume Kitty APC probes. Real terminals hide
+                # these protocol queries; do likewise without altering cells.
+                while self.pending:
+                    start = self.pending.find("\x1b_")
+                    if start < 0:
+                        if self.pending.endswith("\x1b"):
+                            self.stream.feed(self.pending[:-1])
+                            self.pending = "\x1b"
+                        else:
+                            self.stream.feed(self.pending)
+                            self.pending = ""
+                        break
+                    self.stream.feed(self.pending[:start])
+                    self.pending = self.pending[start:]
+                    end = self.pending.find("\x1b\\", 2)
+                    if end < 0:
+                        break
+                    self.pending = self.pending[end + 2:]
 
     def wait(self, text, timeout=30):
         deadline = time.monotonic() + timeout
@@ -181,25 +210,27 @@ class TerminalCapture:
         )
 
     def send(self, text):
+        self.history.append(text)
         os.write(self.master, text.encode())
         self.pump(0.4)
 
     def image(self, atlas):
-        image = Image.new(
-            "RGB", (self.screen.columns * 8, self.screen.lines * 16), BACKGROUND
-        )
-        pixels = image.load()
+        image = Image.new('RGB', (self.screen.columns * CELL_WIDTH, self.screen.lines * CELL_HEIGHT), BACKGROUND)
         for y in range(self.screen.lines):
             for x in range(self.screen.columns):
                 cell = self.screen.buffer[y][x]
                 fg, bg = rgb(cell.fg, (229, 229, 229)), rgb(cell.bg, BACKGROUND)
                 if cell.reverse:
                     fg, bg = bg, fg
-                mask = atlas.get(cell.data, atlas["?"])
-                for dy, bits in enumerate(mask):
-                    for dx in range(8):
-                        pixels[x * 8 + dx, y * 16 + dy] = fg if bits & (1 << dx) else bg
+                tile = Image.new('RGB', (CELL_WIDTH, CELL_HEIGHT), bg)
+                tile.paste(fg, (0, 0, CELL_WIDTH, CELL_HEIGHT), atlas[cell.data])
+                image.paste(tile, (x * CELL_WIDTH, y * CELL_HEIGHT))
         return image
+
+    def resize(self, columns, rows):
+        self.screen.resize(lines=rows, columns=columns)
+        fcntl.ioctl(self.master, termios.TIOCSWINSZ, struct.pack('HHHH', rows, columns, 0, 0))
+        self.pump(.5)
 
     def close(self):
         try:
@@ -214,25 +245,7 @@ class TerminalCapture:
             self.temporary.cleanup()
 
 
-def snapshot(binary, output, structure, *options):
-    subprocess.run(
-        [
-            str(binary),
-            str(ROOT / "examples" / structure),
-            "--snapshot",
-            str(output),
-            "--snapshot-width",
-            "1280",
-            "--snapshot-height",
-            "900",
-            *options,
-        ],
-        check=True,
-        capture_output=True,
-    )
-
-
-def contact_sheet(images, output, columns=3):
+def contact_sheet(images, output, columns=3, tight=False):
     width, height, caption = 640, 400, 40
     canvas = Image.new(
         "RGB",
@@ -243,11 +256,18 @@ def contact_sheet(images, output, columns=3):
         BACKGROUND,
     )
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.truetype(
-        str(ROOT / "assets/fonts/ProteinViewGeometry-Regular.ttf"), 21
-    )
+    font = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc" if Path("/System/Library/Fonts/Menlo.ttc").exists() else "DejaVuSansMono.ttf", 21)
     for i, (name, path) in enumerate(images):
-        image = Image.open(path).convert("RGB")
+        source = Image.open(path).convert("RGBA")
+        image = Image.new("RGBA", source.size, BACKGROUND + (255,))
+        image.alpha_composite(source)
+        image = image.convert("RGB")
+        if tight:
+            box = ImageChops.difference(image, Image.new("RGB", image.size, image.getpixel((0, 0)))).getbbox()
+            if box:
+                x0, y0, x1, y1 = box
+                pad = max(12, int(max(x1 - x0, y1 - y0) * .08))
+                image = image.crop((max(0, x0 - pad), max(0, y0 - pad), min(image.width, x1 + pad), min(image.height, y1 + pad)))
         image.thumbnail((width, height), Image.Resampling.LANCZOS)
         x, y = (i % columns) * width, (i // columns) * (height + caption)
         canvas.paste(
@@ -257,299 +277,224 @@ def contact_sheet(images, output, columns=3):
     canvas.save(output, optimize=True)
 
 
+UP, DOWN, LEFT, RIGHT, ESC, END = '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x1b', '\x1b[F'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--binary", type=Path, default=ROOT / "target/release/proteinview"
-    )
-    parser.add_argument(
-        "--python",
-        default="python3",
-        help="Python with MDAnalysis for selection-menu capture",
-    )
-    parser.add_argument("--output", type=Path, default=ROOT / "assets/showcase")
+    parser.add_argument('--binary', type=Path, default=ROOT / 'target/release/proteinview')
+    parser.add_argument('--python', default='python3', help='Python with MDAnalysis')
+    parser.add_argument('--output', type=Path, default=ROOT / 'assets/showcase')
+    parser.add_argument('--section', choices=('all', 'scenes', 'menus', 'exports'), default='all')
     args = parser.parse_args()
     args.binary = args.binary.resolve()
+    args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
     atlas = glyphs()
-    manifest = []
-    render_images = []
-    for render in ("braille", "octant", "blocks", "ascii", "halfblock"):
-        session = TerminalCapture(args.binary, "4HHB.pdb", render, python=args.python)
-        try:
-            session.send("lllljj")
-            full = session.image(atlas)
-            path = args.output / (render + ".png")
-            # Crop the viewport only; the hero below preserves the complete UI.
-            full.crop((0, 16, full.width, full.height - 64)).save(path, optimize=True)
-            render_images.append(
-                (
-                    "HD (Braille alias)"
-                    if render == "halfblock"
-                    else render.upper()
-                    if render == "ascii"
-                    else render.title(),
-                    path,
-                )
-            )
-            if render == "braille":
-                full.save(args.output / "terminal.png", optimize=True)
-            manifest.append(
-                {
-                    "file": path.name,
-                    "structure": "4HHB.pdb",
-                    "render": render,
-                    "representation": "cartoon",
-                    "color": "chain",
-                    "camera_keys": "lllljj",
-                    "capture": "real PTY; bundled molecular glyphs and system UI fallback",
-                }
-            )
-        finally:
-            session.close()
-    pixel = args.output / "pixels.png"
-    snapshot(args.binary, pixel, "4HHB.pdb", "--color", "chain")
-    # Composite only for the gallery. Keep source PNG alpha in separate exports.
-    rgba = Image.open(pixel)
-    background = Image.new("RGBA", rgba.size, BACKGROUND + (255,))
-    background.alpha_composite(rgba)
-    background.convert("RGB").save(pixel, optimize=True)
-    render_images.append(("Pixels / PNG export", pixel))
-    contact_sheet(render_images, args.output / "renderers.png")
+    manifest_path = args.output / 'manifest.json'
+    version = subprocess.check_output([str(args.binary), '--version'], text=True).strip()
+    previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    captures = {c['file']: c for c in previous.get('captures', [])} if previous.get('version') == version else {}
 
-    for mode in ("cartoon", "backbone", "wireframe", "surface"):
-        session = TerminalCapture(
-            args.binary,
-            "1UBQ.pdb",
-            "braille",
-            mode=mode,
-            color="structure",
-            python=args.python,
+    def capture(name, session, viewport=False, **metadata):
+        session.pump(.3)
+        frame = session.image(atlas)
+        if viewport:
+            frame = frame.crop((CELL_WIDTH, CELL_HEIGHT, frame.width - CELL_WIDTH, frame.height - 4 * CELL_HEIGHT))
+        crop = None
+        if name in ('colour-picker', 'named-colours', 'colour-maps'):
+            height = 29 if name == 'colour-picker' else 26
+            crop = (frame.width - 76 * CELL_WIDTH, 0, frame.width, height * CELL_HEIGHT)
+        elif name == 'materials':
+            x, y = (session.screen.columns - 84) // 2, (session.screen.lines - 35) // 2
+            crop = (x * CELL_WIDTH, y * CELL_HEIGHT, (x + 84) * CELL_WIDTH, (y + 35) * CELL_HEIGHT)
+        elif name == 'layer-editor':
+            crop = (frame.width - 108 * CELL_WIDTH, CELL_HEIGHT, frame.width, 40 * CELL_HEIGHT)
+        if crop:
+            frame = frame.crop(crop)
+        frame.save(args.output / (name + '.png'), optimize=True)
+        captures[name + '.png'] = dict(
+            file=name + '.png', capture='real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback',
+            structure=Path(session.command[1]).name,
+            options=[value.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>').replace(args.python, 'python-with-MDAnalysis') for value in session.command[2:]],
+            keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history], cells=[session.screen.columns, session.screen.lines],
+            viewport_crop=viewport, panel_crop=crop, **metadata,
         )
-        try:
-            session.send("lllljj")
-            frame = session.image(atlas)
-            frame.crop((0, 16, frame.width, frame.height - 64)).save(
-                args.output / (mode + ".png"), optimize=True
-            )
-        finally:
-            session.close()
-    contact_sheet(
-        [
-            (name.title(), args.output / (name + ".png"))
-            for name in ("cartoon", "backbone", "wireframe", "surface")
-        ],
-        args.output / "representations.png",
-    )
+        print('Captured ' + name, flush=True)
 
-    for name, structure, keys, text in (
-        ("colours", "4HHB.pdb", "E", "Colours - live preview"),
-        ("selections", "4HHB.pdb", "G", "Species and atom selection"),
-        ("help", "1UBQ.pdb", "?", "grouped by task"),
-        ("periodic-box", "1UBQ.pdb", "BO", "box:on"),
-        ("interactions", "1ZVH.cif", "fI", "Interface"),
-    ):
-        session = TerminalCapture(
-            args.binary,
-            structure,
-            "braille",
-            mode="wireframe" if name == "interactions" else "cartoon",
-            python=args.python,
-        )
-        try:
-            session.send(keys)
-            session.wait(text)
-            session.pump(1)
-            session.image(atlas).save(args.output / (name + ".png"), optimize=True)
-            manifest.append(
-                {
-                    "file": name + ".png",
-                    "structure": structure,
-                    "keys": keys,
-                    "capture": "real PTY; bundled molecular glyphs and system UI fallback",
-                }
-            )
-        finally:
-            session.close()
-    for name, structure, options in (
-        ("nucleosome", "1AOI.pdb", ["--color", "chain"]),
-        ("plddt", "AF3_TNFa.pdb", ["--color", "plddt"]),
-        ("transparent", "1UBQ.pdb", ["--snapshot-transparent"]),
-        (
-            "surface-pixels",
-            "1UBQ.pdb",
-            [
-                "--mode",
-                "surface",
-                "--surface-spacing",
-                "1.25",
-                "--surface-opacity",
-                "0.25",
-                "--snapshot-transparent",
-            ],
-        ),
-    ):
-        snapshot(args.binary, args.output / (name + ".png"), structure, *options)
-        manifest.append(
-            {
-                "file": name + ".png",
-                "structure": structure,
-                "options": options,
-                "capture": "headless FullHD PNG",
-            }
-        )
-    session = TerminalCapture(args.binary, "1UBQ.pdb", "braille", python=args.python)
-    try:
-        session.send("T")
-        session.wait("Representation layers")
-        session.pump(1.5)
-        session.send("nprotein")
-        session.send("\x1b[B\x1b[D\x1b[D\x1b[D\x1b[A\x1b[A")
-        session.send("Envelope\r")
-        session.wait("Envelope | Surface")
-        session.send("nresid 40:45\x1b[A")
-        session.send("Binding site")
-        session.send("\x1b[B\x1b[B\x1b[B\x1b[B\x1b[B\x15FF6B35\r")
-        session.wait("Binding site | Sidechains + CA")
-        session.image(atlas).save(args.output / "layers.png", optimize=True)
-        session.send("\x1b")
-        target = args.output / "layered.png"
+    def start(structure='1UBQ.pdb', render='fine-dots', **kwargs):
+        return TerminalCapture(args.binary, structure, render, python=args.python,
+                               extra=('--quality', 'high', '--no-box'), **kwargs)
+
+    def render(name, structure, *options):
+        target = args.output / (name + '.png')
         target.unlink(missing_ok=True)
-        session.send("H")
-        session.wait("High-resolution screenshot")
-        session.send(str(target.resolve()) + "\r")
-        session.wait("Saved ")
-        manifest.extend(
-            [
-                {
-                    "file": "layers.png",
-                    "structure": "1UBQ.pdb",
-                    "capture": "real PTY; bundled molecular glyphs and system UI fallback",
-                },
-                {
-                    "file": "layered.png",
-                    "structure": "1UBQ.pdb",
-                    "capture": "H smooth-render screenshot",
-                    "layers": [
-                        {"selection": "protein", "style": "Surface", "opacity": 0.35},
-                        {
-                            "selection": "resid 40:45",
-                            "style": "Sidechains + CA",
-                            "colour": "FF6B35",
-                        },
-                    ],
-                },
-            ]
-        )
-    finally:
-        session.close()
-    session = TerminalCapture(
-        args.binary, "1UBQ.pdb", "braille", python=args.python, columns=120, rows=40
-    )
-    try:
-        (args.output / "rotation.gif").unlink(missing_ok=True)
-        session.send("YV")
-        session.wait("Recording options")
-        session.send("\r")
-        session.wait("REC")
-        session.pump(2)
-        session.send("V")
-        session.wait("Save recording")
-        session.send(str((args.output / "rotation.gif").resolve()) + "\r")
-        session.wait("Saved ")
-    finally:
-        session.close()
-    # Show both screenshot appearances from one frozen camera, then a smooth
-    # recording while the on-screen view remains Braille.
-    session = TerminalCapture(args.binary, "1UBQ.pdb", "braille", python=args.python)
-    try:
-        for style in ("viewport", "pixels"):
-            target = args.output / ("export-" + style + ".png")
-            target.unlink(missing_ok=True)
-            session.send("H")
-            session.send("\x12")
-            session.wait(
-                "Appearance: "
-                + {"viewport": "terminal view", "pixels": "smooth render"}[style]
-            )
-            session.send(str(target.resolve()) + "\r")
-            session.wait("Saved ")
-            session.send("\x1b")
-        target = args.output / "pixel-recording.gif"
-        target.unlink(missing_ok=True)
-        session.send("WYV")
-        session.wait("Recording options")
-        session.send("\r")
-        session.wait("REC")
-        session.pump(2)
-        session.send("V")
-        session.wait("Save recording")
-        session.send(str(target.resolve()) + "\r")
-        session.wait("Saved ")
-    finally:
-        session.close()
-    contact_sheet(
-        [
-            ("Viewport / text cells", args.output / "export-viewport.png"),
-            ("Pixel renderer", args.output / "export-pixels.png"),
-        ],
-        args.output / "export-styles.png",
-        columns=2,
-    )
-    manifest.extend(
-        [
-            {
-                "file": "surface.png",
-                "structure": "1UBQ.pdb",
-                "render": "braille",
-                "representation": "surface",
-                "color": "structure",
-                "camera_keys": "lllljj",
-                "surface_spacing": 2,
-                "surface_opacity": 0.35,
-                "capture": "real PTY; bundled molecular glyphs and system UI fallback",
-            },
-            {
-                "file": "rotation.gif",
-                "structure": "1UBQ.pdb",
-                "appearance": "terminal view",
-                "render": "braille",
-                "capture": "viewer recorder",
-            },
-            {
-                "file": "pixel-recording.gif",
-                "structure": "1UBQ.pdb",
-                "appearance": "smooth render",
-                "capture": "viewer recorder; filename retained for existing links",
-            },
-            {
-                "file": "export-viewport.png",
-                "structure": "1UBQ.pdb",
-                "appearance": "terminal view",
-                "capture": "H screenshot menu",
-            },
-            {
-                "file": "export-pixels.png",
-                "structure": "1UBQ.pdb",
-                "appearance": "smooth render",
-                "capture": "H screenshot menu",
-            },
-        ]
-    )
-    (args.output / "manifest.json").write_text(
-        json.dumps(
-            {
-                "version": subprocess.check_output(
-                    [str(args.binary), "--version"], text=True
-                ).strip(),
-                "captures": manifest,
-            },
-            indent=2,
-        )
-        + "\n"
-    )
-    print(f"Generated gallery in {args.output}")
+        with tempfile.TemporaryDirectory(prefix='proteinview-snapshot-') as temporary:
+            command = [str(args.binary), str(ROOT / 'examples' / structure),
+                       '--snapshot', str(target), '--snapshot-width', '1280',
+                       '--snapshot-height', '900', '--quality', 'high', '--no-box',
+                       '--materials', str(Path(temporary) / 'materials.json'), *options]
+            env = dict(os.environ)
+            for setting in ('CONFIG', 'STATE', 'CACHE'):
+                env[f'XDG_{setting}_HOME'] = str(Path(temporary) / setting.lower())
+            subprocess.run(command, check=True, capture_output=True, env=env)
+        captures[target.name] = dict(file=target.name, structure=structure,
+            options=command[4:command.index('--materials')] + list(options), capture='headless molecular pixel renderer')
+        print('Rendered ' + name, flush=True)
+
+    if args.section in ('all', 'scenes'):
+        render_images = []
+        for renderer in ('fine-dots', 'braille', 'octant', 'blocks', 'ascii'):
+            session = start('4HHB.pdb', renderer)
+            try:
+                session.send(LEFT * 4 + UP * 2)
+                capture(renderer, session, viewport=True)
+                if renderer == 'fine-dots':
+                    capture('terminal', session)
+                render_images.append(({'fine-dots': 'FineDots · 3 × 5', 'ascii': 'ASCII'}.get(renderer, renderer.title()), args.output / (renderer + '.png')))
+            finally:
+                session.close()
+        render('pixels', '4HHB.pdb', '--color', 'chain', '--silhouette')
+        render_images.append(('Smooth render · High quality', args.output / 'pixels.png'))
+        contact_sheet(render_images, args.output / 'renderers.png', tight=True)
+        styles = ('newcartoon', 'cartoon', 'tube', 'backbone', 'wireframe', 'surface')
+        for mode in styles:
+            render(mode, '1UBQ.pdb', '--mode', mode, '--color', 'structure', '--silhouette')
+        # Keep a separate text surface illustration for the materials page.
+        session = start(mode='surface', color='structure')
+        try:
+            capture('surface-text', session, viewport=True)
+        finally:
+            session.close()
+        contact_sheet([('NewCartoon' if m == 'newcartoon' else m.title(), args.output / (m + '.png')) for m in styles], args.output / 'representations.png', tight=True)
+        for name, structure, options in (
+            ('nucleosome', '1AOI.pdb', ('--color', 'chain', '--mode', 'tube')),
+            ('plddt', 'AF3_TNFa.pdb', ('--color', 'plddt', '--silhouette')),
+            ('transparent', '1UBQ.pdb', ('--snapshot-transparent', '--silhouette')),
+            ('surface-pixels', '1UBQ.pdb', ('--mode', 'surface', '--surface-spacing', '1.25', '--surface-opacity', '.25', '--snapshot-transparent')),
+        ):
+            render(name, structure, *options)
+        session = TerminalCapture(args.binary, '1UBQ.pdb', 'fine-dots', python=args.python,
+                                  extra=('--quality', 'high'))
+        try:
+            session.wait('box:on')
+            capture('periodic-box', session)
+        finally:
+            session.close()
+        subprocess.run([args.python, str(ROOT / 'scripts/build_glow_showcase.py'), '--binary', str(args.binary), '--output', str(args.output / 'glow.png')], check=True)
+        captures['glow.png'] = dict(file='glow.png', structure='1UBQ.pdb', capture='two actual transparent molecular renders, composited and labelled', settings='glow.json')
+
+    if args.section in ('all', 'menus'):
+        session = start('4HHB.pdb', columns=180, rows=54)
+        try:
+            session.send('E'); session.wait('Colours - live preview')
+            capture('colours', session)
+            # Select chain A, leaving the background dark in picker previews.
+            session.send(DOWN + '\r'); session.wait('Colour picker')
+            session.send(DOWN + '03EDF9'); session.wait('#03EDF9')
+            capture('colour-picker', session)
+            session.send(UP + '\r'); session.wait('Named colours')
+            capture('named-colours', session)
+            session.send(ESC); session.send(ESC)
+            session.send(END + '\r'); session.wait('Matplotlib colour maps')
+            capture('colour-maps', session)
+            session.send('viridis\r'); session.wait('Colour map: viridis')
+            session.send(ESC)
+            session.send('G'); session.wait('Species and atom selection')
+            session.send('\x0eprotein' + DOWN + 'Protein copy\r')
+            session.wait('Custom: Protein copy')
+            capture('selections', session)
+            session.send('\x0eprotein and name CA' + DOWN + 'Alpha carbons')
+            session.wait('Name (optional): Alpha carbons')
+            capture('selection-editor', session)
+            session.send(ESC); session.send(ESC)
+            session.send('M'); session.wait('Rendering: materials and geometry')
+            session.send(LEFT * 2 + DOWN + RIGHT * 5)
+            session.wait('Preset: Neon')
+            capture('materials', session)
+            session.send(ESC)
+            session.resize(112, 28)
+            session.send('\x07'); session.wait('ProteinView guide - topics')
+            capture('help', session)
+            session.send('\r'); session.wait('Topics > Camera framing')
+            capture('guide-camera', session)
+            session.send('\x06alphafold'); session.wait('AlphaFold')
+            capture('guide-search', session)
+        finally:
+            session.close()
+
+        session = start(columns=180, rows=54)
+        try:
+            session.send('L'); session.wait('Representation layers')
+            # The editor starts on Expression, then Name, Representation, Material.
+            session.send('\x0eprotein' + DOWN + 'Envelope' + DOWN + LEFT * 3 + '\r')
+            session.wait('Envelope | Surface')
+            session.send('\x0eresid 40:45' + DOWN + 'Residues 40-45' + DOWN * 4 + RIGHT * 2 + 'FF6B35' + DOWN + '\r')
+            session.wait('Residues 40-45 | Sidechains + CA')
+            capture('layers', session)
+            session.send(DOWN * 2 + '\r'); session.wait('Expression: resid 40:45')
+            capture('layer-editor', session)
+            session.send(ESC); session.send(ESC)
+            target = args.output / 'layered.png'; target.unlink(missing_ok=True)
+            session.send('H'); session.wait('High-resolution screenshot')
+            session.send(str(target) + '\r'); session.wait('Saved ', timeout=90)
+            captures[target.name] = dict(file=target.name, structure='1UBQ.pdb', capture='H smooth render from layered PTY scene', keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history],
+                layers=[dict(expression='protein', style='Surface', opacity=.35), dict(expression='resid 40:45', style='Sidechains + CA', colour='FF6B35')])
+        finally:
+            session.close()
+
+        session = start(columns=160, rows=46)
+        try:
+            session.send('\x0f' + DOWN + '\x15' + 'P69905')
+            session.wait('Topology / RCSB or AlphaFold ID: P69905')
+            capture('open-inputs', session, note='AlphaFold identifier entered, before review/download; no private input data')
+        finally:
+            session.close()
+
+    if args.section in ('all', 'exports'):
+        session = start(columns=100, rows=36, color='structure')
+        try:
+            for style in ('viewport', 'pixels'):
+                target = args.output / ('export-' + style + '.png'); target.unlink(missing_ok=True)
+                session.send('H'); session.wait('High-resolution screenshot')
+                session.send(str(target) + DOWN * 3)
+                session.send(RIGHT)
+                session.wait('Appearance: ' + ('Terminal view' if style == 'viewport' else 'Smooth render'))
+                capture('png-options', session) if style == 'pixels' else None
+                session.send('\r'); session.wait('Saved ', timeout=90); session.send(ESC)
+                captures[target.name] = dict(file=target.name, structure='1UBQ.pdb', capture='H screenshot export', appearance=style, keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history])
+            for style, name in (('viewport', 'rotation'), ('pixels', 'pixel-recording')):
+                target = args.output / (name + '.gif'); target.unlink(missing_ok=True)
+                session.send('V'); session.wait('Recording options')
+                if style == 'pixels': session.send(RIGHT)
+                session.send(DOWN * 2)
+                # Full-turn choice persists between clips; only enable once.
+                if style == 'viewport': session.send(RIGHT)
+                session.send(DOWN * 2)
+                if style == 'viewport': session.send(LEFT * 2)
+                session.wait('Frames per turn: 36')
+                session.wait('Capture: One full turn')
+                if style == 'pixels': capture('recording-options', session)
+                session.send('\r'); session.wait('Save recording', timeout=120)
+                session.send(str(target) + '\r'); session.wait('Saved ', timeout=90)
+                captures[target.name] = dict(file=target.name, structure='1UBQ.pdb', capture='viewer full-turn recorder', appearance=style, frames=36, fps=20, axis='Y', keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history])
+                print('Recorded ' + name, flush=True)
+        finally:
+            session.close()
+        contact_sheet([('FineDots · terminal view', args.output / 'export-viewport.png'), ('Smooth render · High quality', args.output / 'export-pixels.png')], args.output / 'export-styles.png', columns=2)
+
+    sources = {c['structure'] for c in captures.values() if 'structure' in c}
+    inventory = {}
+    for path in sorted(args.output.iterdir()):
+        if path.suffix in ('.png', '.gif'):
+            with Image.open(path) as image:
+                inventory[path.name] = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size, size=list(image.size), frames=getattr(image, 'n_frames', 1))
+    manifest_path.write_text(json.dumps(dict(version=version,
+        binary_sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest(),
+        inputs={n: hashlib.sha256((ROOT / 'examples' / n).read_bytes()).hexdigest() for n in sorted(sources)},
+        captures=list(captures.values()), images=inventory), indent=2) + '\n')
+    print(f'Generated {args.section} gallery in {args.output}', flush=True)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

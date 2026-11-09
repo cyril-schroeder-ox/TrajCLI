@@ -19,7 +19,7 @@ def main():
     try:
         session=tui.Session(binary,f.ReaderTests.top,f.ReaderTests.xtc);session.resize(207,54);session.pump(.4)
         initial=save('initial')
-        session.send('E\r');see('Colour picker');see('Hex: #101820_')
+        session.send('E\r'+DOWN);see('Colour picker');see('Hex: #101820_')
         session.send(DOWN+RIGHT);see('Red: 17')
         session.send('\x1b[1;2C');see('Red: 27')
         session.send('200');see('Red: 200')
@@ -29,19 +29,19 @@ def main():
         session.send(ESC);see('Colours - live preview');session.send(ESC)
         cancelled=save('cancelled')['appearance']; assert {k:v for k,v in cancelled.items() if k!='revision'}=={k:v for k,v in initial['appearance'].items() if k!='revision'}
         checks.append('RGB and hue exact values, single/coarse arrow steps, map keyboard movement and nested Esc restore exact original appearance')
-        session.send('E\r'+UP+'\r');see('Named colours');see('158 matches')
+        session.send('E\r\r');see('Named colours');see('158 matches')
         session.send('light sky blue');see('1 matches');session.send('\r');see('#87CEFA');see('RGB 135, 206, 250')
         session.send('\r');see('Colours - live preview');session.send(ESC)
         assert save('named')['appearance']['background']==[135,206,250]
-        session.send('E\r'+UP+'\r'+'blue');see('> blue ');session.send('\r\r'+ESC)
+        session.send('E\r\r'+'blue');see('> blue ');session.send('\r\r'+ESC)
         assert save('exact-name')['appearance']['background']==[0,0,255]
         checks.append('158 searchable named swatches, spaces/case normalization, exact names rank before partial matches, exact RGB persists')
         # Sliders and the SV plane accept SGR mouse click/drag, not camera gestures.
         session.send('E\r')
         x0=207-76+1;right=x0+15+(74-23)-1
-        click(right,5);see('Red: 255')
-        click(x0+15,5,True);see('Red: 0')
-        click(x0+1,12);see('#FFFFFF')
+        click(right,7);see('Red: 255')
+        click(x0+15,7,True);see('Red: 0')
+        click(x0+1,14);see('#FFFFFF')
         session.send(UP+'\r');see('Colours - live preview');session.send(ESC)
         mouse_state=save('mouse'); assert mouse_state['appearance']['background']==[255,255,255]; assert mouse_state['camera']==initial['camera']
         session.send('E'+END+'\r');see('Matplotlib colour maps');see('183 matches')
@@ -53,14 +53,14 @@ def main():
         restored=save('restored');assert restored['colors']['colormap']=='viridis_r'
         checks.append('mouse RGB/2D selection leaves camera unchanged; 182 maps, reversal, scheme switching, frames and saved-view restore')
         session.send('L\x0eprotein'+DOWN+'Named layer'+DOWN*4+'\r');see('Colour picker')
-        session.send(UP+'\r'+'rebeccapurple'+'\r');see('#663399');session.send('\r');see('Atom radius multiplier');session.send('\r');see('Named layer |');session.send(ESC)
+        session.send('\r'+'rebeccapurple'+'\r');see('#663399');session.send('\r');see('Atom radius multiplier');session.send('\r');see('Named layer |');session.send(ESC)
         state=save('layer');assert state['layers'][0]['colour']==[102,51,153]
-        session.send('L'+DOWN+'\r'+DOWN*5+'\r');see('Colour picker');session.send('123456'+ESC);see('Colour: hex #663399');session.send(ESC);session.send(ESC)
+        session.send('L'+DOWN+'\r'+DOWN*5+'\r');see('Colour picker');session.send(DOWN+'123456'+ESC);see('Colour: hex #663399');session.send(ESC);session.send(ESC)
         assert save('layer-cancel')['layers'][0]['colour']==[102,51,153]
         checks.append('layers share the named/RGB/2D picker; commit and nested cancellation preserve the layer selection and colour')
-        session.send('E\r');session.resize(50,8);session.pump(.4);see('Colour picker');session.send(UP+'\r');see('Named colours');session.send('no-such-colour');session.send('\r');session.send(ESC);session.send(ESC);session.send(ESC)
+        session.send('E\r');session.resize(50,8);session.pump(.4);see('Colour picker');session.send('\r');see('Named colours');session.send('no-such-colour');session.send('\r');session.send(ESC);session.send(ESC);session.send(ESC)
         session.resize(207,54);session.pump(.4);session.send('D');see('Viewer settings');session.send(ESC)
-        session.send('E\r'+UP+'\r'+'\x03');session.pump(.3);assert session.child.wait(timeout=5)==0
+        session.send('E\r\r'+'\x03');session.pump(.3);assert session.child.wait(timeout=5)==0
         checks.append('small terminals and empty searches remain escapable; Ctrl+C quits inside the nested palette')
         print(json.dumps(dict(status='passed',checks=checks)))
     finally:

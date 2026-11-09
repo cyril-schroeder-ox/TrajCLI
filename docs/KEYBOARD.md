@@ -16,13 +16,14 @@ entering expressions, names, colours and paths.
 | Ctrl+N | **N**ew group, layer, Matte material or saved version |
 | Ctrl+D | **D**uplicate a selected group, layer, material or saved version |
 | Ctrl+S | **S**ave material choices, or current view over a selected saved version |
-| Ctrl+O | **O**pen the selected saved view; on New, enter a state-file path |
+| Ctrl+O | **O**pen: viewport → molecule/trajectories; saved views → load a view |
 | Ctrl+R | **R**eset the focused choice/value, colour, camera or saved path mode |
 | Ctrl+Q | Mesh **Q**uality: Low → Medium → High |
 | Ctrl+U | Clear the current text field |
 | Ctrl+G | Open the **G**uide/help, retaining the current form |
-| Ctrl+F in the guide | **F**ind features, shell commands and shortcuts |
-| Left / Right in the guide | Previous / next task section; wraps |
+| Ctrl+F | **F**ind: current menu items/choices, or guide features from the viewport |
+| Guide overview: Up/Down, Enter | Select a topic, open details |
+| Left / Right in guide details | Previous / next task section; wraps |
 | Tab | Complete an expression in the group/layer editors |
 | Esc | Cancel an edit or close the window/help |
 | Ctrl+C | Quit from any window; wait for in-progress saves to finish |
@@ -47,6 +48,7 @@ Ctrl+R resets choices and numeric values instead. Bare q never changes quality.
 
 | Key | Window / mnemonic |
 | --- | --- |
+| Ctrl+O | **O**pen molecule / append trajectories |
 | G | **G**roups / atom selections |
 | L | Representation **L**ayers |
 | M | **M**aterials, neon glow and geometry |
@@ -122,18 +124,21 @@ into an expression, name or path remain text.
 | f / I | Interface analysis / **i**nteraction lines |
 | W | Switch the default recording appearance before recording |
 
-## Find in the guide
+## Find and browse
 
-Open the guide with Ctrl+G, then press **Ctrl+F** and type. Results update as you
-type, with matching letters highlighted and contiguous matches ranked first.
-Matching ignores case and allows skipped letters: `mesh qlty` finds mesh quality.
-Multiple words narrow the search; section names and your active shortcut bindings
-are included. This uses a small built-in matcher with no additional dependency.
+**Ctrl+F** searches the current menu: groups, layers, colour targets, material
+controls/presets, saved views, settings and PNG/recording options. In a layer
+editor it finds representation or material choices. In the Open dialog it finds
+local files. The named-colour and map browsers search as you type. Enter chooses
+a result; Esc returns without applying it. Lists wrap and Ctrl+U clears search.
 
-Up/Down moves through results and wraps; Home/End and PageUp/PageDown also work.
-Enter leaves text entry for browsing; Ctrl+F resumes editing. Ctrl+U clears the
-query. Esc first clears Find and restores your guide scroll position; a second
-Esc closes the guide and returns to the underlying menu or editor.
+From the viewport Ctrl+F searches the guide; Ctrl+G opens its compact topic list.
+Camera orientation comes first. Up/Down selects a topic, Enter opens details,
+Left/Right changes detailed topics, and Esc returns one level at a time.
+Search results include feature descriptions, shell examples and active bindings.
+Matching ignores case and allows skipped letters: `mesh qlty` finds mesh quality;
+multiple words narrow results. Exact/contiguous matches rank first. Enter opens
+the relevant topic at the matching text. No search dependency is required.
 
 ## Keyboard layouts
 

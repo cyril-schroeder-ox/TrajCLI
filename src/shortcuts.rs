@@ -4,7 +4,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 pub const FORM_HINT: &str =
     "Up/Down: field   Left/Right: choice   Space: checkbox   Enter: apply   Esc: cancel";
 pub const LIST_HINT: &str =
-    "Ctrl+N: new   Enter: edit   Ctrl+D: duplicate   Space: show/hide   Esc: close";
+    "Ctrl+F: find   Ctrl+N: new   Enter: edit   Ctrl+D: duplicate   Space: show/hide   Esc: close";
 
 pub fn normalize(mut key: KeyEvent) -> KeyEvent {
     if key.modifiers.contains(KeyModifiers::SHIFT)

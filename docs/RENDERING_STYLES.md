@@ -23,6 +23,8 @@ sheet and tube/coil size controls; spline layers have a backbone size multiplier
 VMD reference: [Cartoon](https://www.ks.uiuc.edu/Research/vmd/vmd-1.9.3/ug/node69.html),
 [NewCartoon](https://www.ks.uiuc.edu/Research/vmd/vmd-1.9.3/ug/node70.html).
 
+![Current representations rendered at High mesh quality](../assets/showcase/representations.png)
+
 ## Silhouette outlines
 
 Press **b** for **borders/silhouettes**. The same setting is available in `D`,

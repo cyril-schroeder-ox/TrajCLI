@@ -55,15 +55,19 @@ pub enum AppEvent {
 
 /// Spawns a dedicated input thread that sends key and resize events through a channel.
 /// The thread checks `quit_flag` each iteration and stops when it's set.
-/// Returns (receiver, quit_flag).
+/// Returns (receiver, quit_flag, join handle).
 pub fn spawn_input_thread(
     startup_keys: Vec<KeyEvent>,
-) -> (mpsc::Receiver<AppEvent>, Arc<AtomicBool>) {
+) -> (
+    mpsc::Receiver<AppEvent>,
+    Arc<AtomicBool>,
+    thread::JoinHandle<()>,
+) {
     let (tx, rx) = mpsc::channel();
     let quit_flag = Arc::new(AtomicBool::new(false));
     let quit = quit_flag.clone();
 
-    thread::spawn(move || {
+    let handle = thread::spawn(move || {
         let mut replies = ReplyFilter::default();
         for key in startup_keys {
             if tx.send(AppEvent::Key(key)).is_err() {
@@ -96,7 +100,7 @@ pub fn spawn_input_thread(
         }
     });
 
-    (rx, quit_flag)
+    (rx, quit_flag, handle)
 }
 
 #[cfg(test)]

@@ -5,6 +5,8 @@ The protocol carries only the selected coordinates over a local anonymous pipe.
 """
 
 import argparse
+import bisect
+import time
 from collections import OrderedDict
 import contextlib
 import fcntl
@@ -22,6 +24,23 @@ import MDAnalysis as mda
 import numpy as np
 from MDAnalysis.lib.distances import capped_distance, distance_array, minimize_vectors
 from MDAnalysis.lib.mdamath import make_whole
+
+
+try:
+    from proteinview_inputs import resolve_trajectories
+except ModuleNotFoundError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from proteinview_inputs import resolve_trajectories
+
+
+def loading_progress(done, total, path=""):
+    filled = 20 * done // max(1, total)
+    print(f"ProteinView: loading frames [{'#' * filled}{'.' * (20 - filled)}] {done}/{total} {path}", file=sys.stderr, flush=True)
+
+
+def check_cancel(path):
+    if path and Path(path).exists():
+        raise InterruptedError("Trajectory loading cancelled")
 
 
 def emit(value):
@@ -222,7 +241,10 @@ class Reader:
         static_scene=False,
         _source=None,
         _indices=None,
+        _cancel=None,
     ):
+        self.cancel = _cancel
+        check_cancel(_cancel)
         # No guessed bonds: bonded connectivity must come from the topology.
         self.u = mda.Universe(
             topology if _source is None else _source.original_u._topology,
@@ -230,6 +252,24 @@ class Reader:
         )
         if self.u.atoms.n_atoms != self.u.trajectory.n_atoms:
             raise ValueError("Topology/trajectory atom counts differ")
+        paths = trajectory if isinstance(trajectory, list) else [trajectory]
+        readers = getattr(self.u.trajectory, "readers", [self.u.trajectory])
+        self.parts = []
+        start = 0
+        for path, frames in zip(paths, [len(r) for r in readers]):
+            self.parts.append(dict(path=str(Path(path).resolve()), start=start, frames=frames))
+            start += frames
+        self.part_starts = [p["start"] for p in self.parts]
+        for path in paths:
+            check_cancel(_cancel)
+            if Path(path).suffix.lower() in (".pdb", ".gro"):
+                candidate = mda.Universe(path, to_guess=())
+                try:
+                    for attr in ("names", "resnames", "resids"):
+                        if not np.array_equal(getattr(candidate.atoms, attr), getattr(self.u.atoms, attr)):
+                            raise ValueError(f"Trajectory atom identities/order differ: {path} ({attr})")
+                finally:
+                    candidate.trajectory.close()
         self.config = dict(
             topology=topology,
             trajectory=trajectory,
@@ -262,6 +302,7 @@ class Reader:
             if len(s.atoms)
         ]
         self.cache_path = None
+        self.cache_paths = []
         if _indices is None:
             self._validate_spatial_query(selection)
             self.selected = self.u.select_atoms(selection_expression(selection), periodic=True)
@@ -378,6 +419,32 @@ class Reader:
         )
         self.frame(0)
 
+    def append_trajectories(self, patterns, target, aligned=True, cancel=None):
+        previous = [] if self.config["static_scene"] else [p["path"] for p in self.parts]
+        extra = resolve_trajectories(patterns, exclude=previous + [self.config["topology"]])
+        if not extra:
+            raise ValueError("All matching trajectories are already loaded")
+        check_cancel(cancel)
+        candidate, frame = self.restore_state(self.capture_state(), target=target, aligned=aligned,
+                                              trajectory_override=previous + extra, cancel=cancel)
+        # Read and validate all added frames without retaining coordinate arrays.
+        # Water-free caches already perform this pass while being written.
+        total = sum(p["frames"] for p in candidate.parts)
+        added_start = sum(p["frames"] for p in candidate.parts[:len(previous)])
+        last_progress = 0.0
+        loading_progress(added_start, total)
+        for i in range(added_start, total):
+            check_cancel(cancel)
+            ts = candidate.u.trajectory[i]
+            if not np.isfinite(ts.positions).all():
+                raise ValueError(f"Non-finite coordinates in appended frame {i + 1}")
+            if time.monotonic() - last_progress > .1 or i + 1 == total:
+                loading_progress(i + 1, total)
+                last_progress = time.monotonic()
+        frame = candidate.frame(target, aligned, arrays=True)
+        candidate.cancel = None
+        return candidate, frame
+
     def _strip_water(self, topology, trajectory, required):
         # Resolve selections on the ORIGINAL topology. Never reinterpret an index
         # selection after stripping, and never remove explicitly requested waters.
@@ -402,63 +469,62 @@ class Reader:
             return
         lookup = np.full(len(self.u.atoms), -1, dtype=np.int64)
         lookup[keep.indices] = np.arange(len(keep))
-        identity = []
-        for filename in (topology, trajectory):
-            path = Path(filename).resolve()
-            stat = path.stat()
-            identity.append(
-                [str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns]
-            )
-        key = hashlib.sha256(
-            json.dumps(
-                ["pv-water-v1", mda.__version__, identity, keep.indices.tolist()]
-            ).encode()
-        ).hexdigest()
-        directory = Path(trajectory).resolve().parent / ".proteinview-cache"
-        cache = directory / (key + ".xtc")
+        paths = trajectory if isinstance(trajectory, list) else [trajectory]
         frames = len(self.u.trajectory)
+        caches = []
         try:
-            directory.mkdir(exist_ok=True)
-            with (directory / (key + ".lock")).open("a") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX)
-                valid = False
-                if cache.is_file():
-                    try:
-                        with mda.coordinates.XTC.XTCReader(str(cache)) as check:
-                            valid = check.n_atoms == len(keep) and len(check) == frames
-                            if valid:
-                                check[-1]
-                    except (OSError, ValueError, EOFError):
-                        pass
-                if not valid:
-                    print(
-                        f"ProteinView: preparing selection cache ({len(keep)}/{len(self.u.atoms)} atoms); original files preserved",
-                        file=sys.stderr,
-                        flush=True,
-                    )
-                    fd, temporary = tempfile.mkstemp(suffix=".xtc", dir=directory)
-                    os.close(fd)
-                    try:
-                        with mda.Writer(temporary, len(keep), precision=6) as writer:
-                            for _ in self.u.trajectory:
-                                writer.write(keep)
-                        # Refuse a cache generated while either source changed.
-                        for path, size, mtime, ctime in identity:
-                            stat = Path(path).stat()
-                            if (stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns) != (
-                                size,
-                                mtime,
-                                ctime,
-                            ):
-                                raise ValueError(
-                                    "Source changed during water-cache creation"
-                                )
-                        os.replace(temporary, cache)
-                    finally:
-                        if os.path.exists(temporary):
-                            os.unlink(temporary)
+            for part, filename in zip(self.parts, paths):
+                check_cancel(self.cancel)
+                identity = []
+                for source in (topology, filename):
+                    path = Path(source).resolve()
+                    stat = path.stat()
+                    identity.append([str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns])
+                key = hashlib.sha256(json.dumps(["pv-water-v1", mda.__version__, identity, keep.indices.tolist()]).encode()).hexdigest()
+                directory = Path(filename).resolve().parent / ".proteinview-cache"
+                cache = directory / (key + ".xtc")
+                directory.mkdir(exist_ok=True)
+                with (directory / (key + ".lock")).open("a") as lock:
+                    while True:
+                        check_cancel(self.cancel)
+                        try:
+                            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            break
+                        except BlockingIOError:
+                            time.sleep(.1)
+                    valid = False
+                    if cache.is_file():
+                        try:
+                            with mda.coordinates.XTC.XTCReader(str(cache)) as check:
+                                valid = check.n_atoms == len(keep) and len(check) == part["frames"]
+                                if valid: check[-1]
+                        except (OSError, ValueError, EOFError):
+                            pass
+                    if not valid:
+                        print(f"ProteinView: preparing selection cache ({len(keep)}/{len(self.u.atoms)} atoms); original files preserved",file=sys.stderr,flush=True)
+                        fd, temporary = tempfile.mkstemp(suffix=".xtc", dir=directory)
+                        os.close(fd)
+                        try:
+                            last_progress = 0.0
+                            loading_progress(part["start"], frames, str(filename))
+                            with mda.Writer(temporary, len(keep), precision=6) as writer:
+                                for i in range(part["start"], part["start"] + part["frames"]):
+                                    check_cancel(self.cancel)
+                                    ts = self.u.trajectory[i]
+                                    if not np.isfinite(ts.positions).all(): raise ValueError(f"Non-finite coordinates in frame {i+1}")
+                                    writer.write(keep)
+                                    if time.monotonic() - last_progress > .1 or i + 1 == part["start"] + part["frames"]:
+                                        loading_progress(i + 1, frames, str(filename)); last_progress = time.monotonic()
+                            for path, size, mtime, ctime in identity:
+                                stat = Path(path).stat()
+                                if (stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns) != (size, mtime, ctime):
+                                    raise ValueError("Source changed during water-cache creation")
+                            os.replace(temporary, cache)
+                        finally:
+                            if os.path.exists(temporary): os.unlink(temporary)
+                caches.append(str(cache))
             reduced = mda.Merge(keep)
-            reduced.load_new(str(cache))
+            reduced.load_new(caches if len(caches)>1 else caches[0])
             # Rebind all groups through the original-to-cache lookup.
             for name in (
                 "selected",
@@ -475,7 +541,8 @@ class Reader:
                     setattr(self, name, reduced.atoms[lookup[group.indices]])
             self.original_indices = keep.indices.copy()
             self.u = reduced
-            self.cache_path = str(cache)
+            self.cache_path = caches[0]
+            self.cache_paths = caches
             print(
                 f"ProteinView: using selection cache ({len(keep)}/{self.original_count} atoms)",
                 file=sys.stderr,
@@ -970,7 +1037,7 @@ class Reader:
             layer_static={str(key): value.tolist() for key, value in self.layer_static.items()},
         )
 
-    def restore_state(self, state, settings=False, target=None, aligned=True):
+    def restore_state(self, state, settings=False, target=None, aligned=True, trajectory_override=None, cancel=None):
         """Construct a replacement before committing; state files contain data only."""
         if state.get("version") != 1:
             raise ValueError("Unsupported reader state version")
@@ -982,7 +1049,9 @@ class Reader:
         config = self.config.copy() if settings else dict(state["config"])
         # Never follow a saved worker path when applying to an already loaded scene.
         config["topology"] = self.config["topology"]
-        config["trajectory"] = self.config["trajectory"]
+        config["trajectory"] = self.config["trajectory"] if trajectory_override is None else trajectory_override
+        if trajectory_override is not None:
+            config["static_scene"] = False
         if set(config) != set(self.config):
             raise ValueError("Invalid saved trajectory configuration")
         def indices(value):
@@ -1041,7 +1110,7 @@ class Reader:
             raise ValueError("Invalid saved origin")
         if reference is not None and (reference.ndim != 2 or reference.shape[1] != 3 or not np.isfinite(reference).all()):
             raise ValueError("Invalid saved alignment reference")
-        candidate = Reader(selection=selection if len(selected) else "all", origin=origin, reference=reference, _source=self, _indices=selected if len(selected) else None, **config)
+        candidate = Reader(selection=selection if len(selected) else "all", origin=origin, reference=reference, _source=self, _indices=selected if len(selected) else None, _cancel=cancel, **config)
         if candidate.fit is not None and reference is not None and reference.shape != (len(candidate.fit), 3):
             raise ValueError("Saved alignment reference does not match fit atoms")
         if not len(selected):
@@ -1082,7 +1151,9 @@ class Reader:
             atom_count=self.original_count,
             decoded_atoms=len(self.u.atoms),
             water_cache=self.cache_path,
+            water_cache_files=self.cache_paths,
             frames=len(self.u.trajectory),
+            trajectories=[] if self.config["static_scene"] else self.parts,
             atoms=self.atom_records,
             pbc=self.pbc,
             alignment=self.fit is not None,
@@ -1150,6 +1221,10 @@ class Reader:
             # Restore a preceding checkpoint on backward/repeated seeks, then
             # replay. Results are independent of seek order; coordinates remain
             # bounded to one frame in memory. Re-reading strips old transforms.
+            start = self.part_starts[max(0, bisect.bisect_right(self.part_starts, target)-1)]
+            if self.current < start:
+                self.current = start - 1
+                self.previous = None
             known = self.history.get(target)
             if known is not None:
                 # Reconstruct this raw frame directly into its recorded periodic
@@ -1165,6 +1240,8 @@ class Reader:
                 ts = self.u.trajectory[index]
                 if self.u is self.original_u and self.query_u is not None and index == target:
                     self._remember_raw(ts)
+                if index in self.part_starts[1:]:
+                    self.previous = None  # Each file starts its own continuous-PBC history.
                 self._whole(ts)
                 self.current = index
                 # Count entry overhead too: zero-fragment states have nbytes=0.
@@ -1294,8 +1371,10 @@ class Reader:
             metrics = dict(
                 pairs=int(count), cutoff_angstrom=self.cutoff, minimum_angstrom=minimum
             )
+        part = self.parts[max(0, bisect.bisect_right(self.part_starts, target) - 1)]
         return dict(
             type="frame",
+            source=part["path"], source_frame=target - part["start"],
             frame=target,
             time_ps=float(ts.time),
             box=ts.dimensions.tolist() if ts.dimensions is not None else None,
@@ -1312,6 +1391,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("topology")
     parser.add_argument("trajectory")
+    parser.add_argument("--append-trajectory", action="append", default=[])
+    parser.add_argument("--cancel-file")
+    parser.add_argument("--validate-all", action="store_true")
     parser.add_argument("--binary", action="store_true")
     parser.add_argument("--origin", type=json.loads)
     parser.add_argument("--native-chains", action="store_true")
@@ -1352,9 +1434,10 @@ def main():
                 stdout=sys.stderr,
                 check=True,
             )
+        paths = resolve_trajectories([trajectory, *args.append_trajectory]) if args.trajectory != "-" else [trajectory]
         reader = Reader(
             args.topology,
-            trajectory,
+            paths if len(paths) > 1 else paths[0],
             args.select,
             args.fit,
             args.pbc,
@@ -1368,7 +1451,17 @@ def main():
             origin=args.origin,
             native_chains=args.native_chains,
             static_scene=args.trajectory == "-",
+            _cancel=args.cancel_file,
         )
+        if args.validate_all:
+            total=len(reader.u.trajectory);last_progress=0.0
+            loading_progress(0,total)
+            for i,ts in enumerate(reader.u.trajectory):
+                check_cancel(args.cancel_file)
+                if not np.isfinite(ts.positions).all():raise ValueError(f"Non-finite coordinates in frame {i+1}")
+                if time.monotonic()-last_progress>.1 or i+1==total:
+                    loading_progress(i+1,total);last_progress=time.monotonic()
+        reader.cancel=None
         serve(reader, args.binary)
 
 
@@ -1378,7 +1471,14 @@ def serve(reader, binary=False):
     for line in sys.stdin:
         request = json.loads(line)
         try:
-            if "capture_state" in request:
+            if "append_trajectories" in request:
+                try:
+                    reader, frame = reader.append_trajectories(request["append_trajectories"], request["frame"], request.get("aligned", True), request.get("cancel"))
+                except InterruptedError:
+                    frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
+                frame["membership_update"] = True
+                emit(reader.metadata())
+            elif "capture_state" in request:
                 frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
                 frame["reader_state"] = reader.capture_state()
             elif "restore_state" in request:

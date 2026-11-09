@@ -77,6 +77,67 @@ impl Diagnostics {
     }
 }
 
+/// Forward bounded progress while a worker is opening, before its first reply.
+pub struct Relay {
+    stop: std::sync::mpsc::Sender<()>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl Drop for Relay {
+    fn drop(&mut self) {
+        let _ = self.stop.send(());
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+impl Diagnostics {
+    pub fn relay(&self, tx: std::sync::mpsc::Sender<String>) -> Relay {
+        let tail = Arc::clone(&self.tail);
+        let (stop, rx) = std::sync::mpsc::channel();
+        let thread = std::thread::spawn(move || {
+            let mut revision = 0;
+            loop {
+                let value = {
+                    let state = tail.lock().unwrap();
+                    if revision == state.revision {
+                        None
+                    } else {
+                        revision = state.revision;
+                        let bytes: Vec<_> = state.bytes.iter().copied().collect();
+                        Some(
+                            String::from_utf8_lossy(&bytes)
+                                .lines()
+                                .rev()
+                                .find(|line| line.starts_with("ProteinView:"))
+                                .unwrap_or("")
+                                .chars()
+                                .filter(|c| !c.is_control())
+                                .take(240)
+                                .collect::<String>(),
+                        )
+                    }
+                };
+                if let Some(value) = value
+                    && !value.is_empty()
+                    && tx.send(value).is_err()
+                {
+                    break;
+                }
+                if !matches!(
+                    rx.recv_timeout(Duration::from_millis(75)),
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                ) {
+                    break;
+                }
+            }
+        });
+        Relay {
+            stop,
+            thread: Some(thread),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

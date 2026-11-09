@@ -14,6 +14,11 @@ state lives in modules so loading, rendering and menu code have distinct owners:
 - `scene_selection.rs`: asynchronous static-backend initialization and atomic
   selection commits. `selection_menu.rs` owns only the interaction and display
   state of that menu. Neither component changes camera framing.
+- `data_menu.rs`: asynchronous input resolution, ordered review and transactional
+  replacement loading. Candidate readers validate before committing; cancellation
+  leaves the existing app/reader in place.
+- `fuzzy.rs`: shared Unicode-aware, bounded-query subsequence matching and a
+  modal finder; `proteinview_inputs.py` resolves ordered paths without MDAnalysis.
 - `periodic.rs`: cell parsing/drawing and a shared minimum-image metric. The
   triclinic nearest-image search uses reciprocal-vector bounds rather than
   assuming that independently rounded fractional coordinates are always nearest.
@@ -111,3 +116,16 @@ normal query is needed. Surface and layer caches are independent of camera motio
 motion. Input events are drained before drawing, so drag bursts coalesce into one
 render. Mouse capture is disabled on exit and panic. Modal menus and chrome do
 not rotate the camera; native pixel and text panning use their own pixel scales.
+
+## Ordered trajectory sources
+
+Each input carries its path, global start frame and frame count. MDAnalysis
+ChainReader concatenates in the supplied order (`continuous=False`); timestamps
+are not deduplicated. Source-local frame indices appear in the header and the
+ordered paths persist in view files. PBC history resets between input files.
+Append uses a candidate Reader and restores group/layer membership only after
+validation; errors leave the old reader intact. Per-file reduced caches reuse
+existing files rather than duplicating all previous frames. Stderr progress is
+drained into a bounded tail and displayed by the TUI.
+
+[MDAnalysis ChainReader contract](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/chain.html).

@@ -3,8 +3,11 @@
 [Project home](../README.md) · [Getting started](GETTING_STARTED.md) · [Keyboard reference](KEYBOARD.md) · [Feature gallery](FEATURES.md)
 
 In the viewer, **Ctrl+G** opens the guide from any window. **Ctrl+F** searches
-features, commands and your current shortcuts; **Left/Right** jumps between
-sections. Esc returns to your editor.
+features, commands and your current shortcuts. The first page lists topic titles:
+**Up/Down** chooses, **Enter** opens details, **Esc** goes back. **Left/Right**
+moves between detailed topics.
+
+![Compact guide topic list, starting with camera orientation](../assets/showcase/help.png)
 
 ## Open and explore
 
@@ -12,6 +15,8 @@ sections. Esc returns to your editor.
 | --- | --- |
 | Install on my laptop or HPC | [Installation](LINUX.md) |
 | Open my first structure or trajectory | [Getting started](GETTING_STARTED.md) |
+| Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
+| Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#viewport-and-playback) |
 | Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
 | Understand pLDDT colouring | [Public structures](DOWNLOADS.md#confidence-colours) |
 | Play, seek, align or reconstruct periodic trajectories | [Trajectory guide](../TRAJECTORY.md) |
