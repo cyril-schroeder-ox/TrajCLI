@@ -109,8 +109,8 @@ impl ConnectionType {
     /// This checks the `SSH_CLIENT`, `SSH_TTY`, and `SSH_CONNECTION`
     /// environment variables. Note that this can produce false positives
     /// in containers, CI environments, or VS Code Remote sessions where
-    /// these variables may be inherited. Users can override the default
-    /// render mode with `--fullhd` if detection is wrong.
+    /// these variables may be inherited. Graphics capabilities are queried
+    /// independently; this flag only controls the SSH bandwidth notice.
     pub fn detect() -> Self {
         if std::env::var("SSH_CLIENT").is_ok()
             || std::env::var("SSH_TTY").is_ok()
@@ -883,9 +883,13 @@ impl App {
         }
     }
 
-    /// Upgrade to FullHD (Sixel/Kitty) or back to HalfBlock.
-    /// Bound to `M` (Shift+M).  Warns when entering FullHD over SSH.
+    /// Toggle the graphics protocol discovered at startup (Ctrl+P).
     pub fn toggle_fullhd(&mut self, term_cols: u16, term_rows: u16) {
+        if !crate::terminal_graphics::available(&self.picker) {
+            self.analysis_error =
+                Some("Pixel graphics unavailable in this terminal; keeping text view".into());
+            return;
+        }
         let zoom = self.camera.zoom;
         self.recalculate_zoom(term_cols, term_rows);
         let old_fit = self.camera.zoom;
@@ -936,6 +940,20 @@ mod camera_preservation_tests {
         app.camera.pan_x = 7.0;
         app.camera.rot_y = 0.8;
         let camera = app.camera.clone();
+        app.toggle_fullhd(120, 40);
+        assert_eq!(app.render_mode, RenderMode::Ascii);
+        assert_eq!(app.camera.zoom, camera.zoom);
+        assert!(app.analysis_error.as_ref().unwrap().contains("unavailable"));
+        app.picker
+            .set_protocol_type(ratatui_image::picker::ProtocolType::Kitty);
+        app.toggle_fullhd(120, 40);
+        assert_eq!(app.render_mode, RenderMode::FullHD);
+        // 10x20 physical pixels replace each 2x4 text raster cell.
+        assert!((app.camera.zoom / camera.zoom - 5.0).abs() < 1e-12);
+        app.toggle_fullhd(120, 40);
+        assert!((app.camera.zoom - camera.zoom).abs() < 1e-12);
+        app.render_mode = RenderMode::Ascii;
+        app.camera = camera.clone();
         for _ in 0..6 {
             app.toggle_hd(120, 40);
             app.cycle_viz_mode();

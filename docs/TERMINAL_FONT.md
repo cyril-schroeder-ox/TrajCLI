@@ -149,7 +149,10 @@ to be checked; headless Linux tests do not establish that result.
 On an unsupported desktop, setup installs the font and explains manual selection.
 Choose **ProteinView Geometry Fine Dots** in that terminal's font preferences. This depends
 on the terminal application, rather than the Linux distro. Supported Kitty/Sixel
-pixel graphics provide another font-independent option.
+pixel graphics provide another font-independent option. The viewer queries support
+and cell size at startup on macOS/Linux; Ctrl+P switches to pixels without a
+`--fullhd` flag. Braille remains the startup default. Unsupported terminals stay
+in text mode instead of labelling a text fallback as pixel graphics.
 
 The viewer publishes a renderer/runtime title once per second, even when paused.
 The helper waits for a clock advance before switching; frozen titles release the

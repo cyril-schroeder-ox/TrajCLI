@@ -24,6 +24,7 @@ mod screenshot;
 mod selection_menu;
 mod settings;
 mod shortcuts;
+mod terminal_graphics;
 mod terminal_title;
 mod trajectory;
 mod ui;
@@ -183,7 +184,7 @@ struct Cli {
     #[arg(long)]
     hd: bool,
 
-    /// Force full pixel graphics (Sixel/Kitty/iTerm2) regardless of SSH
+    /// Start with pixel graphics (Sixel/Kitty/iTerm2) when supported
     #[arg(long, alias = "pixel")]
     fullhd: bool,
 
@@ -849,7 +850,7 @@ fn main() -> Result<()> {
     }
     let _terminal_guard = TerminalGuard;
 
-    // Setup terminal — must happen before Picker::from_query_stdio()
+    // Setup terminal before querying its capabilities.
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen)?;
@@ -860,15 +861,9 @@ fn main() -> Result<()> {
     mouse::capture(mouse_enabled)?;
     let mut mouse_drag = mouse::Drag::default();
 
-    // Detect terminal graphics protocol (Sixel/Kitty/iTerm2) and font size.
-    // Must be called after entering alternate screen but before spawning the
-    // input thread (which reads from stdin).
-    let picker = if render_mode == RenderMode::FullHD {
-        ratatui_image::picker::Picker::from_query_stdio()
-            .unwrap_or_else(|_| ratatui_image::picker::Picker::halfblocks())
-    } else {
-        ratatui_image::picker::Picker::halfblocks()
-    };
+    // Probe once regardless of the initial mode. Braille stays the default;
+    // Ctrl+P can use the discovered protocol later without another stdin reader.
+    let (picker, startup_keys) = terminal_graphics::detect(render_mode);
     log!(
         logfile,
         "picker: protocol={:?} font_size={:?}",
@@ -959,7 +954,7 @@ fn main() -> Result<()> {
 
     // Spawn dedicated input thread — decouples input from rendering so
     // quit always works even when HD rendering is slow
-    let (input_rx, quit_flag) = event::spawn_input_thread();
+    let (input_rx, quit_flag) = event::spawn_input_thread(startup_keys);
 
     // Main loop
     let mut frame_count: u64 = 0;
@@ -1732,6 +1727,12 @@ fn main() -> Result<()> {
         {
             trajectory::update_secondary(&mut app.protein);
             app.secondary_dirty = false;
+        }
+        // Also cover a pixel view restored from the in-session saved-view menu.
+        if app.render_mode == RenderMode::FullHD && !terminal_graphics::available(&app.picker) {
+            app.render_mode = RenderMode::Braille;
+            app.analysis_error =
+                Some("Pixel graphics unavailable in this terminal; using Braille".into());
         }
         if backup_due {
             let result = states.execute(

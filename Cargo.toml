@@ -1,6 +1,6 @@
 [package]
 name = "proteinview"
-version = "0.8.8"
+version = "0.8.9"
 edition = "2024"
 description = "Terminal molecular structure and trajectory viewer"
 license = "MIT"
@@ -28,6 +28,9 @@ rayon = "1"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 tempfile = "3.27.0"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.4", features = ["fs", "termios"] }
 
 [features]
 default = []

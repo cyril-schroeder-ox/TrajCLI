@@ -140,7 +140,14 @@ controls, named material copies and opacity in smooth/text exports.
 The legacy `--hd` / `--render halfblock` option currently uses the same shaded
 Braille path, so those two gallery panels match. Text modes work over ordinary SSH. Braille/octants benefit from the bundled font;
 [automatic terminal setup](TERMINAL_FONT.md) supports macOS Terminal and GNOME
-Console. Native pixels need a supported terminal graphics protocol. The sixth
+Console. On macOS/Linux, startup automatically queries graphics support and cell size,
+including over SSH. Braille stays the default. **Ctrl+P** switches to native
+pixels when available; `--fullhd` optionally starts there. A silent/unsupported
+terminal keeps its text view, with a notice when pixels are requested.
+The query has a one-second deadline, preserves early keyboard input and leaves
+no background reader. Kitty, Sixel and iTerm2 replies are recognized directly,
+without requiring the client’s environment variables to be forwarded over SSH.
+Native pixels need a supported terminal graphics protocol. The sixth
 panel above is a FullHD PNG export, which also works headlessly.
 
 Wireframe bonds now use a thinner default stroke. `--bond-scale 0.8` is the
