@@ -99,6 +99,29 @@ class ReaderTests(unittest.TestCase):
     def open(self, **kwargs):
         return reader.Reader(self.top, self.xtc, **kwargs)
 
+    def test_large_group_edit_and_restore_do_not_build_internal_expression_strings(self):
+        n = 14000
+        u = mda.Universe.empty(n, n_residues=1, trajectory=True)
+        u.add_TopologyAttr("names", ["CA"] * n)
+        u.add_TopologyAttr("elements", ["C"] * n)
+        u.add_TopologyAttr("resnames", ["ALA"])
+        u.add_TopologyAttr("resids", [1])
+        u.add_TopologyAttr("segids", ["A"])
+        u.add_TopologyAttr("chainIDs", ["A"] * n)
+        u.atoms.positions = np.arange(n * 3, dtype=np.float32).reshape(n, 3) * .001
+        top, xtc = self.root / "large-group.pdb", self.root / "large-group.xtc"
+        with mda.Writer(str(top), bonds=None) as writer: writer.write(u.atoms)
+        with mda.Writer(str(xtc), n) as writer: writer.write(u.atoms)
+        r = reader.Reader(str(top), str(xtc), pbc="none", water_cache=False)
+        r, _ = r.reselect("all", "replace", 0, name="Large", recompute=False)
+        r, _ = r.edit_group("index 100:13999", "Edited", "Large", False, False, 0)
+        self.assertEqual(len(r.selected), n - 100)
+        self.assertEqual(r.selection_text, "all")
+        state = r.capture_state()
+        restored, _ = r.restore_state(state)
+        self.assertEqual(restored.original_name, str(top))
+        self.assertEqual(restored.capture_state(), state)
+
     def test_capture_rejects_oversized_shared_groups_before_expanding_lists(self):
         r = self.open()
         r.custom_groups["Huge"] = dict(expression="all", recompute=False,

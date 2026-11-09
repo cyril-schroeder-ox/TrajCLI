@@ -53,6 +53,7 @@ class Session:
         )
         os.close(slave)
         self.wait("stride")
+        self.wait("quit")  # Wait for the complete first paint, including the footer.
 
     def resize(self, columns, rows):
         fcntl.ioctl(

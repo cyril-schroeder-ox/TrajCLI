@@ -221,6 +221,7 @@ class Reader:
         native_chains=False,
         static_scene=False,
         _source=None,
+        _indices=None,
     ):
         # No guessed bonds: bonded connectivity must come from the topology.
         self.u = mda.Universe(
@@ -249,7 +250,7 @@ class Reader:
         self.selection_text = selection
         self.original_count = len(self.u.atoms)
         self.original_indices = np.arange(self.original_count)
-        self.original_name = str(self.u.filename)
+        self.original_name = str(self.u.filename) if _source is None else _source.original_name
         self.original_segments = [
             dict(
                 segid=s.segid,
@@ -261,10 +262,11 @@ class Reader:
             if len(s.atoms)
         ]
         self.cache_path = None
-        self._validate_spatial_query(selection)
-        self.selected = self.u.select_atoms(
-            selection_expression(selection), periodic=True
-        )
+        if _indices is None:
+            self._validate_spatial_query(selection)
+            self.selected = self.u.select_atoms(selection_expression(selection), periodic=True)
+        else:
+            self.selected = self.u.atoms[np.asarray(_indices, dtype=np.intp)]
         if not len(self.selected):
             raise ValueError("Empty rendering selection")
         self.fit = self.u.select_atoms(fit) if fit else None
@@ -767,8 +769,7 @@ class Reader:
         current = self.original_indices[self.selected.indices]
         if not np.array_equal(indices, current):
             text = self.selection_text
-            expression = "index " + " ".join(str(int(i)) for i in indices) if len(indices) else "not all"
-            candidate, frame = self.reselect(expression, "replace", target, aligned, _record=False)
+            candidate, frame = self.reselect(text, "replace", target, aligned, _record=False, _indices=indices)
             candidate.selection_text = text
         else:
             candidate, frame = self, self.frame(target, aligned, arrays=arrays)
@@ -809,8 +810,7 @@ class Reader:
             indices=np.array([],dtype=np.uint32)
             for step in steps:
                 indices=self._combine(indices,groups[step["group"]]["indices"] if step.get("group") is not None else step["indices"],step["mode"])
-            text="index "+" ".join(str(int(i)) for i in indices) if len(indices) else "not all"
-            candidate,frame=self.reselect(text,"replace",target,aligned,_record=False)
+            candidate,frame=self.reselect(self.selection_text,"replace",target,aligned,_record=False,_indices=indices)
         else:
             frame=self.frame(target,aligned,arrays=True)
         candidate.custom_groups=groups
@@ -818,7 +818,7 @@ class Reader:
         return candidate,frame
 
     def reselect(self, expression, mode, target, aligned=True, name=None,
-                 recompute=None, _record=True):
+                 recompute=None, _record=True, _indices=None):
         if recompute is not None and not isinstance(recompute, bool):
             raise ValueError("Recompute must be on or off")
         if mode == "recompute":
@@ -835,7 +835,7 @@ class Reader:
                 raise
         if mode not in ("replace", "add", "remove", "toggle"):
             raise ValueError("Unknown selection mode")
-        if len(expression) > 65536:
+        if _indices is None and len(expression) > 65536:
             raise ValueError("Selection is too long")
         if name is not None:
             if (
@@ -851,8 +851,8 @@ class Reader:
                 raise ValueError("At most 128 custom groups per session")
         u = self.original_u
         existing = name is not None and name in self.custom_groups and mode == "toggle"
-        matched = (self.custom_groups[name]["indices"].copy() if existing
-                   else self._query(expression, target))
+        matched = (np.asarray(_indices, dtype=np.uint32) if _indices is not None else
+                   self.custom_groups[name]["indices"] if existing else self._query(expression, target))
         current = self.original_indices[self.selected.indices]
         if mode == "toggle":
             mode = "remove" if np.isin(matched, current).all() else "add"
@@ -911,12 +911,11 @@ class Reader:
                 raise
         # Expanding beyond a cached subset is transactional: reconstruct from
         # frame zero with the SAME origin, fit reference and initial image anchor.
-        selection = "index " + " ".join(str(int(i)) for i in indices)
         # Once runtime selection expands, share immutable topology and stream
         # the full input. Never build a new whole-trajectory cache per expansion.
         config = dict(self.config, water_cache=False)
-        candidate = Reader(selection=selection, origin=self.origin,
-                           reference=self.reference, _source=self, **config)
+        candidate = Reader(selection=expression, origin=self.origin,
+                           reference=self.reference, _source=self, _indices=indices, **config)
         candidate.selection_text = expression
         candidate.layer_specs = self.layer_specs.copy()
         candidate.layer_static = self.layer_static.copy()
@@ -1031,7 +1030,9 @@ class Reader:
             for step in steps:
                 matched = groups[step["group"]]["indices"] if step["group"] is not None else step["indices"]
                 selected = self._combine(selected, matched, step["mode"])
-        selection = "index " + " ".join(str(int(i)) for i in selected) if len(selected) else "all"
+        selection = state["selection_text"]
+        if not isinstance(selection,str) or len(selection)>65536:
+            raise ValueError("Invalid saved selection expression")
         origin = self.origin if settings else state["origin"]
         reference = self.reference if settings else state["reference"]
         origin = None if origin is None else np.asarray(origin, dtype=np.float64)
@@ -1040,7 +1041,7 @@ class Reader:
             raise ValueError("Invalid saved origin")
         if reference is not None and (reference.ndim != 2 or reference.shape[1] != 3 or not np.isfinite(reference).all()):
             raise ValueError("Invalid saved alignment reference")
-        candidate = Reader(selection=selection, origin=origin, reference=reference, **config)
+        candidate = Reader(selection=selection if len(selected) else "all", origin=origin, reference=reference, _source=self, _indices=selected if len(selected) else None, **config)
         if candidate.fit is not None and reference is not None and reference.shape != (len(candidate.fit), 3):
             raise ValueError("Saved alignment reference does not match fit atoms")
         if not len(selected):
