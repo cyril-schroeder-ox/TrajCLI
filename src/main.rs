@@ -992,7 +992,7 @@ fn main() -> Result<()> {
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let control_hints = format!(
-        "{}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
+        "{}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
         bindings.label("auto_rotate_x"),
         bindings.label("auto_rotate_y"),
         bindings.label("auto_rotate_z"),
@@ -1001,6 +1001,8 @@ fn main() -> Result<()> {
         bindings.label("reverse_rotate_z"),
         bindings.label("stop_rotation"),
         bindings.label("appearance"),
+        bindings.label("silhouette"),
+        bindings.label("flat_colours"),
         bindings.label("selection"),
         bindings.label("layers"),
         bindings.label("materials"),
@@ -1019,13 +1021,15 @@ fn main() -> Result<()> {
         bindings.label("quit")
     );
     let medium_hints = format!(
-        "{}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:mouse {}:help {}:quit",
+        "{}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:help {}:quit",
         bindings.label("selection"),
         bindings.label("layers"),
         bindings.label("materials"),
         bindings.label("views"),
         bindings.label("screenshot"),
         bindings.label("record"),
+        bindings.label("silhouette"),
+        bindings.label("flat_colours"),
         bindings.label("mouse"),
         bindings.label("help"),
         bindings.label("quit")
@@ -1547,6 +1551,15 @@ fn main() -> Result<()> {
                             app.camera.projection = projection;
                             app.camera.distance = (app.protein.bounding_radius() * 3.0).max(10.0);
                             app.fit_current_scene(cols, rows);
+                        }
+                        KeyCode::Char('e') => {
+                            app.render_options.silhouette.enabled =
+                                !app.render_options.silhouette.enabled;
+                            material_library.silhouette = app.render_options.silhouette;
+                        }
+                        KeyCode::Char('N') => {
+                            app.render_options.flat_colours = !app.render_options.flat_colours;
+                            material_library.flat_colours = app.render_options.flat_colours;
                         }
                         KeyCode::Char('c') => app.cycle_color(),
                         KeyCode::Char('C') => app.cycle_chain_palette(),

@@ -105,6 +105,8 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("fullhd", "Ctrl+P", Char('M')),
         ("palette", "C", Char('C')),
         ("colour", "c", Char('c')),
+        ("silhouette", "b", Char('e')),
+        ("flat_colours", "U", Char('N')),
         ("play_pause", "space", Char(' ')),
         ("reverse", "R", Char('R')),
         ("play_forward", "F", Char('F')),
@@ -390,6 +392,8 @@ impl KeyBindings {
                     ("layers", "Representation layers"),
                     ("selection", "Species / atom selection"),
                     ("colour", "Colour scheme"),
+                    ("silhouette", "Borders / silhouettes"),
+                    ("flat_colours", "Unlit / flat colours"),
                     ("palette", "Chain palette"),
                     (
                         "representation",
@@ -518,6 +522,10 @@ mod tests {
                 KeyboardLayout::Swiss => ('j', 'k', 'y', 'x', "[]+-"),
             };
             for (actual, expected) in [
+                ('b', 'e'),
+                ('U', 'N'),
+                (',', 'b'),
+                ('S', 'U'),
                 (previous, '['),
                 (next, ']'),
                 (zoom_in, 'y'),
@@ -609,7 +617,7 @@ mod tests {
                 KeyCode::Char(canonical)
             );
         }
-        for removed in "KTU?bnp:yxhjklr".chars() {
+        for removed in "KT?np:yxhjklr".chars() {
             assert!(
                 bindings
                     .translate(KeyEvent::new(KeyCode::Char(removed), KeyModifiers::NONE))

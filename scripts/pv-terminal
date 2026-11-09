@@ -8,16 +8,12 @@ import signal
 import subprocess
 import sys
 import time
-from terminal_font import FINE_FONT_FILE, install_terminal_font
-from macos_terminal import FONT_NAME, font_available, terminal
+from terminal_font import FINE_FONT_FILE, FINE_12_FONT_FILE, install_terminal_font
+from macos_terminal import font_for_size, font_available, terminal
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    bundled_font = (
-        Path(__file__).resolve().parents[1]
-        / "assets/fonts" / FINE_FONT_FILE
-    )
     parser.add_argument(
         "--install-font",
         action="store_true",
@@ -31,6 +27,9 @@ def main():
     )
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    font_name = font_for_size(args.font_size)
+    font_file = FINE_12_FONT_FILE if args.font_size == 12 else FINE_FONT_FILE
+    bundled_font = Path(__file__).resolve().parents[1] / "assets/fonts" / font_file
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not args.check_font and not args.install_font and not command:
         parser.error("Supply a command after --, e.g. -- pv structure.pdb")
@@ -47,14 +46,14 @@ def main():
             "Run this helper locally in macOS Terminal, wrapping the SSH command for remote viewing."
         )
     if args.install_font:
-        installed = install_terminal_font(bundled_font, filename=FINE_FONT_FILE)
+        installed = install_terminal_font(bundled_font, filename=font_file)
         print(f"Installed font: {installed}")
         if not command and not args.check_font:
             return 0
         deadline = time.monotonic() + 3
-        while not font_available() and time.monotonic() < deadline:
+        while not font_available(font_name) and time.monotonic() < deadline:
             time.sleep(0.1)
-    if not font_available():
+    if not font_available(font_name):
         raise RuntimeError(
             f"Install {bundled_font} once in Font Book. macOS Terminal cannot load a private font supplied by a remote program."
         )
@@ -73,7 +72,7 @@ def main():
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, terminate)
     try:
-        selected = terminal(tty, FONT_NAME, str(args.font_size or int(old_size)))
+        selected = terminal(tty, font_name, str(args.font_size or int(old_size)))
         if not selected.replace(" ", "").lower().startswith("proteinviewgeometry"):
             raise RuntimeError("Terminal did not select the requested font.")
         child_env = dict(os.environ, PROTEINVIEW_FONT_ACTIVE="1")

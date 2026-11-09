@@ -24,7 +24,13 @@ helper. The new helper uses this font throughout the viewer: all 618 original
 glyphs, including text and ordinary Braille, are preserved exactly. Only the new
 renderer uses the additional dotted alphabet. The original font remains installed.
 
-The 32,768 dot patterns reuse one circle outline; the font is about 2.9 MB.
+For a larger display in macOS Terminal, use
+`python3 scripts/pv-font-companion --install --font-size 12`. The helper selects
+the fitted **ProteinView Geometry Fine Dots 12** face: an 8 × 16 point cell with
+even dot spacing. The existing face remains available for 10 pt. The original
+shell font and size are restored on exit.
+
+The 32,768 dot patterns reuse one circle outline; each face is about 2.9 MB.
 The viewer uses 240 bytes of reusable dot masks for text exports, with no runtime
 font-building dependency. PNG/GIF/MP4 viewport exports support the finer grid.
 

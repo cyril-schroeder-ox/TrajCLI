@@ -19,7 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from macos_terminal import FONT_NAME, font_available, terminal, terminal_tabs
+from macos_terminal import MANAGED_FONT_NAMES, font_for_size, font_available, terminal, terminal_tabs
 from terminal_font import FONT_FILES, install_terminal_fonts
 
 LABEL = "org.proteinview.font-companion"
@@ -60,6 +60,7 @@ class Companion:
 
     def __init__(self, change, state=None, font_size=None):
         self.font_size = validate_font_size(font_size)
+        self.font_name = font_for_size(font_size)
         self.change = change
         self.state = Path(state) if state else None
         self.active = {}
@@ -83,7 +84,7 @@ class Companion:
     def release(self, key, record=None):
         saved = self.active[key]
         # Respect a deliberate user font change during the viewer session.
-        if record is None or record["font"] == FONT_NAME:
+        if record is None or record["font"] == self.font_name:
             self.change(saved, saved["font"], saved["size"])
         del self.active[key]
         self.save()
@@ -113,7 +114,7 @@ class Companion:
             saved = self.active[key]
             if key in self.blocked:
                 self.release(key, record)
-            elif record and record["font"] != FONT_NAME:
+            elif record and record["font"] != self.font_name:
                 self.blocked.add(key)
                 self.release(key, record)
             elif record and not record.get("selected", True):
@@ -145,7 +146,7 @@ class Companion:
             self.active[key] = saved
             self.save()
             try:
-                self.change(saved, FONT_NAME, self.font_size or record["size"])
+                self.change(saved, self.font_name, self.font_size or record["size"])
             except RuntimeError:
                 # Keep the journal until the next observation confirms rollback
                 # or restores a change that completed before the API failed.
@@ -164,13 +165,13 @@ class Companion:
 
 def change_font(saved, name, size, recover=False):
     # A closed tab must never turn into "whichever tab is now frontmost".
-    if recover or name != FONT_NAME:
+    if recover or name not in MANAGED_FONT_NAMES:
         result = terminal(
             saved["tty"], "--recover", name, str(saved["window"]), str(size)
         )
     else:
         result = terminal(saved["tty"], name, str(size), str(saved["window"]))
-    if not recover and name == FONT_NAME and result != name:
+    if not recover and name in MANAGED_FONT_NAMES and result != name:
         raise RuntimeError("Terminal did not select the requested font")
 
 
@@ -389,7 +390,7 @@ def main(argv=None):
                     # A freshly installed font can take time to reach CoreText.
                     # Keep the service alive until registration becomes visible.
                     if not font_ready:
-                        font_ready = font_available()
+                        font_ready = font_available(companion.font_name)
                         if not font_ready:
                             raise RuntimeError(
                                 "Waiting for the installed ProteinView font to become available"
@@ -402,7 +403,7 @@ def main(argv=None):
                     downloads.tick(records, time.monotonic())
                     managed_tabs = sum(
                         (r["window"], r["tty"]) in companion.active
-                        and r["font"] == FONT_NAME
+                        and r["font"] == companion.font_name
                         for r in records
                     )
                     last_error = None

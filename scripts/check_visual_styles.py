@@ -27,6 +27,26 @@ def main():
     checks=[]
     try:
         session=start();see('NewCartoon');assert not backup.exists()
+        # Public shortcuts are translated once, after text editors. They must
+        # toggle the same options shown and persisted by D and M in both layouts.
+        initial=save('quick-before')
+        for layout in ('English','Swiss German'):
+            session.send('D'+DOWN*2);see('Keyboard layout: '+layout)
+            session.send(ESC);session.send('bU')
+            session.send('D');see('Silhouette outlines: [x]');see('Flat colours: [x]')
+            session.send('\x13');see('Saved rendering choices');session.send(ESC)
+            material=json.loads((folder/'materials.json').read_text())
+            assert material['flat_colours'] and material['silhouette']['enabled']
+            state=save('quick-'+layout.replace(' ','-'))
+            assert state['camera']==initial['camera'] and state['reader']['frame']==initial['reader']['frame']
+            assert state['render_options']['flat_colours'] and state['render_options']['silhouette']['enabled']
+            session.send('HbU');see('PNG path: bU_');session.send(ESC)
+            state=save('quick-text-'+layout.replace(' ','-'))
+            assert state['render_options']['flat_colours'] and state['render_options']['silhouette']['enabled']
+            session.send('bUD');see('Silhouette outlines: [ ]');see('Flat colours: [ ]')
+            session.send('\x13'+DOWN*2+RIGHT+ESC)
+        checks.append('b borders and U unlit toggle live options in both layouts; text input, camera, frame and persisted materials stay correct')
+        for path in (folder/'proteinview-views').glob('quick-*.pvstate.json.gz'):path.unlink()
         for style in ['Wireframe','Surface','Backbone','Tube','Cartoon','NewCartoon']:
             session.send('v');see(style)
         session.send('D'+DOWN*3+' '+DOWN+RIGHT);see('Outline width: 2 px')

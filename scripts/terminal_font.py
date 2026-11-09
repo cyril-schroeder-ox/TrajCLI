@@ -14,10 +14,12 @@ import tempfile
 
 FONT_FILE = "ProteinViewGeometry-Regular.ttf"
 FINE_FONT_FILE = "ProteinViewGeometryFineDots-Regular.ttf"
-FONT_FILES = (FONT_FILE, FINE_FONT_FILE)
+FINE_12_FONT_FILE = "ProteinViewGeometryFineDots12-Regular.ttf"
+FONT_FILES = (FONT_FILE, FINE_FONT_FILE, FINE_12_FONT_FILE)
 # Only a known shipped asset can be upgraded automatically. Unknown user fonts
 # remain protected; the previous owned font is kept outside the TTF extension.
 OWNED_PREVIOUS = {
+    FINE_12_FONT_FILE: set(),
     FONT_FILE: {"f6b2d299d430a5c67f4d13b412815891d1d70a5438555878f2d1605cd255cbb8"},
     FINE_FONT_FILE: {
         "0c4e8e23e5fb76d2cfced7b612a41f4d5aba04522dad96b9dedca646928f99d9",

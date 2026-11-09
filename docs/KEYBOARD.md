@@ -108,6 +108,8 @@ into an expression, name or path remain text.
 | v | Cycle molecular representation |
 | Ctrl+P | Toggle native **P**ixel graphics |
 | c / C | Cycle colour scheme / chain palette |
+| b | Toggle **b**orders / silhouettes |
+| U | Toggle **u**nlit / flat colours |
 | g | Show/hide ligands |
 | J | Show/hide hydrogens |
 | [ / ] | Previous / next chain |

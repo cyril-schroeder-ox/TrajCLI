@@ -18,5 +18,15 @@ for name in ["ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular
                        "ascent": font.ascender, "descent": font.descender])
     }
 }
+let fittedName = "ProteinViewGeometryFineDots12-Regular"
+let fittedURL = root.appendingPathComponent("assets/fonts/\(fittedName).ttf")
+precondition(CTFontManagerRegisterFontsForURL(fittedURL as CFURL, .process, nil))
+guard let fitted = NSFont(name: fittedName, size: 12) else { fatalError("12 pt font unavailable") }
+let fittedRows = ceil(fitted.ascender) + ceil(-fitted.descender) + ceil(fitted.leading)
+precondition(fittedRows == 16)
+precondition(ceil(fitted.maximumAdvancement.width) == 8)
+report.append(["font": fittedName, "size": 12, "rounded_cell_height": fittedRows,
+               "rounded_cell_width": ceil(fitted.maximumAdvancement.width),
+               "ascent": fitted.ascender, "descent": fitted.descender])
 let data = try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
 print(String(decoding: data, as: UTF8.self))

@@ -56,7 +56,7 @@ class Session:
                      XDG_CACHE_HOME=str(Path(topology).parent / "cache")),
         )
         os.close(slave)
-        self.wait("stride")
+        self.wait("ProteinView")  # Static structures have no trajectory/stride header.
         self.wait("quit")  # Wait for the complete first paint, including the footer.
         assert self.screen.display[-1].startswith("  "), "Controls should align with Chain text"
 

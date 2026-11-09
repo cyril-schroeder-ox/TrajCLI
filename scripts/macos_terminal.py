@@ -11,6 +11,13 @@ import subprocess
 import sys
 
 FONT_NAME = "ProteinViewGeometryFineDots-Regular"
+FONT_NAME_12 = "ProteinViewGeometryFineDots12-Regular"
+MANAGED_FONT_NAMES = ("ProteinViewGeometry-Regular", FONT_NAME, FONT_NAME_12)
+
+
+def font_for_size(size):
+    return FONT_NAME_12 if size == 12 else FONT_NAME
+
 SCRIPT = r"""
 on run argv
     set targetTTY to item 1 of argv
@@ -30,7 +37,7 @@ on run argv
                     set requestedFont to item 2 of argv
                     set requestedSize to item 3 of argv
                     if (count of argv) is 5 then
-                        if (font name of t) is not in {"ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular"} then return "unchanged"
+                        if (font name of t) is not in {"ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular", "ProteinViewGeometryFineDots12-Regular"} then return "unchanged"
                         set requestedFont to item 3 of argv
                         set requestedSize to item 5 of argv
                     end if
@@ -76,7 +83,7 @@ end run
 """
 
 
-def font_available():
+def font_available(font_name=FONT_NAME):
     if sys.platform != "darwin":
         raise RuntimeError(
             "This optional helper is for macOS; run proteinview-md normally on Linux."
@@ -92,14 +99,14 @@ def font_available():
     ct.CTFontCreateWithName.restype = C.c_void_p
     ct.CTFontCopyPostScriptName.argtypes = [C.c_void_p]
     ct.CTFontCopyPostScriptName.restype = C.c_void_p
-    name = cf.CFStringCreateWithCString(None, FONT_NAME.encode(), 0x08000100)
+    name = cf.CFStringCreateWithCString(None, font_name.encode(), 0x08000100)
     font = ct.CTFontCreateWithName(name, 12, None)
     actual = ct.CTFontCopyPostScriptName(font)
     buffer = C.create_string_buffer(1024)
     cf.CFStringGetCString(actual, buffer, len(buffer), 0x08000100)
     for obj in (actual, font, name):
         cf.CFRelease(obj)
-    return buffer.value.decode() == FONT_NAME
+    return buffer.value.decode() == font_name
 
 
 def terminal(*args):

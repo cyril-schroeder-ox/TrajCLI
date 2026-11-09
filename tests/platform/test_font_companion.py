@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import font_companion as fonts
-from macos_terminal import FONT_NAME
+from macos_terminal import FONT_NAME, FONT_NAME_12
 
 
 def record(
@@ -32,6 +32,21 @@ def record(
 
 
 class FontPresenceTests(unittest.TestCase):
+    def test_fitted_twelve_point_font_is_used_and_original_appearance_restored(self):
+        change = Mock()
+        worker = fonts.Companion(change, font_size=12)
+        worker.tick([record()], 0)
+        worker.tick([record(1)], 1)
+        self.assertEqual(change.call_args.args[1:], (FONT_NAME_12, 12))
+        worker.tick([record(2, font=FONT_NAME_12)], 2)
+        self.assertEqual(change.call_count, 1)
+        worker.tick([record(title="shell", font=FONT_NAME_12)], 3)
+        self.assertEqual(change.call_args.args[1:], ("SFMono-Regular", 14))
+        self.assertFalse(worker.active)
+        with patch.object(fonts, "terminal", return_value=FONT_NAME_12) as terminal:
+            fonts.change_font(record(), FONT_NAME_12, 12)
+            self.assertEqual(terminal.call_args.args[1], FONT_NAME_12)
+
     def test_font_stays_selected_across_every_renderer_and_inactive_tabs(self):
         change = Mock()
         worker = fonts.Companion(change)

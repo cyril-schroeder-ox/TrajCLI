@@ -7,10 +7,43 @@ from fontTools.ttLib import TTFont
 ROOT=Path(__file__).resolve().parents[2]
 BASE=ROOT/'assets/fonts/ProteinViewGeometry-Regular.ttf'
 FINE=ROOT/'assets/fonts/ProteinViewGeometryFineDots-Regular.ttf'
+FITTED=ROOT/'assets/fonts/ProteinViewGeometryFineDots12-Regular.ttf'
 START=0xF0000
 
 
 class FineDotFontTests(unittest.TestCase):
+    def test_twelve_point_face_keeps_text_shapes_and_all_pattern_bits(self):
+        with TTFont(FINE) as original, TTFont(FITTED,checkChecksums=2) as fitted:
+            cmap=fitted.getBestCmap()
+            self.assertEqual(fitted['hhea'].ascent,950)
+            self.assertEqual(fitted['hhea'].descent,-299)
+            self.assertEqual({w for w,_ in fitted['hmtx'].metrics.values()},{666})
+            for cp in range(32,127):
+                name=cmap[cp]
+                self.assertEqual(original['glyf'][name].compile(original['glyf']),fitted['glyf'][name].compile(fitted['glyf']))
+            for mask in range(1<<15):
+                glyph=fitted['glyf'][cmap[START+mask]]
+                actual=[] if not mask else [c.getComponentInfo()[1][-2:] for c in glyph.components]
+                expected=[(round((bit%3+.5)*(2000/9))-100,round(1000-(bit//3+.5)*(800/3))) for bit in range(15) if mask&(1<<bit)]
+                self.assertEqual(actual,expected,mask)
+
+    def test_twelve_point_dots_tile_without_a_boundary_gap_or_overhang(self):
+        # Tenfold physical scale: 12 pt has 8 x 16 point cells, baseline 12.
+        font=ImageFont.truetype(str(FITTED),120)
+        im=Image.new('L',(80,480));draw=ImageDraw.Draw(im)
+        for row in range(3):
+            draw.text((0,120+row*160),chr(START+0x7fff),font=font,fill=255,anchor='ls')
+        runs=[]
+        for y in range(im.height):
+            if im.getpixel((13,y))>127:
+                if runs and runs[-1][-1]==y-1:runs[-1].append(y)
+                else:runs.append([y])
+        centres=[(row[0]+row[-1])/2 for row in runs]
+        self.assertEqual(len(centres),15)
+        self.assertTrue(all(abs(b-a-32)<=.5 for a,b in zip(centres,centres[1:])),centres)
+        self.assertGreater(im.getbbox()[0],0)
+        self.assertLess(im.getbbox()[2],80)
+
     def test_original_glyphs_and_text_metrics_are_identical(self):
         with TTFont(BASE) as base, TTFont(FINE,checkChecksums=2) as fine:
             for name in base.getGlyphOrder():

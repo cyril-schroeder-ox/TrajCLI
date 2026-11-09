@@ -155,7 +155,7 @@ def main():
         session.send('[');see('Chain B')
         session.send(']');see('Chain A')
         checks.append('Ctrl+G help replaces F1; Swiss j/k and y/x work, settings switch live and persist across sessions')
-        for old in ('K', 'T', 'U', '?', 'q'):
+        for old in ('K', 'T', '?', 'q'):
             session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('ProteinView controls - grouped by task')
             assert session.child.poll() is None, old
         session.send('G');see('Species and atom selection')

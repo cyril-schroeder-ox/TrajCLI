@@ -25,7 +25,8 @@ VMD reference: [Cartoon](https://www.ks.uiuc.edu/Research/vmd/vmd-1.9.3/ug/node6
 
 ## Silhouette outlines
 
-Open `D`, move to **Silhouette outlines**, and use Space to toggle. Arrows on
+Press **b** for **borders/silhouettes**. The same setting is available in `D`,
+under **Silhouette outlines** (Space toggles). Arrows on
 **Outline width** or **Outline depth jump** adjust those values. A larger depth
 jump outlines fewer internal overlaps. Ctrl+R resets the focused setting;
 Ctrl+S remembers the rendering settings for future sessions. Esc closes.
@@ -58,11 +59,14 @@ unrecognized conflicting font files are protected.
 macOS Terminal rounds cell metrics. At 10 pt (or integer multiples of 10), the font gives exact
 advances and line heights. The descender metric is inset by one font unit to
 avoid CoreText rounding 3 px to 3.00003 px and Terminal reserving a fourth row.
-Glyph outlines and text shapes are unchanged. A client can select 10 pt without
-changing a shared Terminal profile:
+Glyph outlines and text shapes are unchanged. The additional **ProteinView Geometry Fine Dots 12** face is fitted to Terminal’s
+8 × 16 point cell at **12 pt**, preserving the 2:1 aspect ratio and continuous
+dot pitch. Letters keep their original outlines at the larger size. The helper
+automatically selects this face when 12 pt is requested. A client can select it
+without changing a shared Terminal profile:
 
 ```sh
-python3 scripts/pv-font-companion --install --font-size 10
+python3 scripts/pv-font-companion --install --font-size 12
 ```
 
 The chosen size persists through helper updates. The helper journals and restores
@@ -76,6 +80,9 @@ store settings, not a bitmap or a copy of the font, so density alone does not
 increase state-file size.
 
 ## Flat colours
+
+Press **U** for **unlit/flat colours**. These quick toggles work in both keyboard
+layouts and are listed in the guide; typing in a form keeps its normal meaning.
 
 In `D`, select **Flat colours** and press Space. Ctrl+S remembers the choice;
 Ctrl+R resets the focused field. Or launch with `--flat-colours`.
