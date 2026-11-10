@@ -27,8 +27,9 @@ actual screen refresh or paint rate.
 - Text cartoons select spline/tube detail according to camera zoom and text-cell
   resolution. Zooming increases detail. `--detail full` restores the original
   mesh density; FullHD and snapshot exports retain full detail.
-- `--render octant` uses solid 2×4 subcells. It is opt-in because normal macOS
-  fonts may lack the newer characters; `m` retains its existing text-mode cycle.
+- `--render octant` uses solid 2×4 subcells. The `m` cycle includes it after FineDots,
+  followed by Quadrant (2×2), shaded text and ASCII. Octants require a font
+  supporting those newer characters; the bundled Geometry font includes them.
 - **ProteinView Geometry** is built entirely from geometry: circles for Braille,
   rectangles for octants, an original 5×7 text grid and rectangular UI borders.
   No source font is loaded. All advances are equal and all 256 Braille and octant

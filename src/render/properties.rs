@@ -41,7 +41,7 @@ pub fn charge_rgb(value: f64) -> [u8; 3] {
     diverging(value, [255, 0, 0], [0, 0, 255])
 }
 pub fn hydrophobic_rgb(value: f64) -> [u8; 3] {
-    diverging(value / 4.5, [30, 144, 255], [255, 69, 0])
+    diverging(value / 4.5, [0, 139, 139], [183, 134, 11])
 }
 #[derive(Clone, Copy, Debug)]
 struct Source {
@@ -221,9 +221,9 @@ mod tests {
         assert_eq!(charge_rgb(-1.), [255, 0, 0]);
         assert_eq!(charge_rgb(0.), [255; 3]);
         assert_eq!(charge_rgb(1.), [0, 0, 255]);
-        assert_eq!(hydrophobic_rgb(4.5), [255, 69, 0]);
+        assert_eq!(hydrophobic_rgb(4.5), [183, 134, 11]);
         assert_eq!(hydrophobic_rgb(0.0), [255, 255, 255]);
-        assert_eq!(hydrophobic_rgb(-4.5), [30, 144, 255]);
+        assert_eq!(hydrophobic_rgb(-4.5), [0, 139, 139]);
         assert_eq!(hydrophobicity("ILE"), Some(4.5));
         assert_eq!(hydrophobicity("HOH"), None);
         assert_eq!(residue_charge("ASH"), 0.);

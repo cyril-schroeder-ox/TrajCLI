@@ -30,7 +30,7 @@ sessions. Saved views and automatic backups preserve glow as well.
 ## Live view and exports
 
 Native pixel graphics and smooth PNG / GIF / MP4 exports show the soft halo.
-Braille, FineDots, octants, blocks and ASCII approximate it with dim coloured
+Braille, FineDots, Octant, Quadrant and ASCII approximate it with dim coloured
 samples around the bright shape. A text cell's colour limits and the terminal's
 palette still apply; `--truecolor` preserves more colour levels. Pixel output
 provides the smoothest result.

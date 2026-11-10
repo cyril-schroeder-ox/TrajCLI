@@ -51,7 +51,7 @@ impl<W: Write> Session<W> {
             RenderMode::FineDots => "FineDots",
             RenderMode::Octant => "Octant",
             RenderMode::Ascii => "ASCII",
-            RenderMode::Blocks => "Blocks",
+            RenderMode::Quadrant => "Quadrant",
             RenderMode::HalfBlock => "Shaded",
             RenderMode::FullHD => "FullHD",
         };
@@ -198,7 +198,7 @@ mod tests {
         session.update_at(RenderMode::Ascii, Duration::ZERO);
         assert_eq!(length, session.output.len());
         session.export_saved();
-        session.update_at(RenderMode::Blocks, Duration::ZERO);
+        session.update_at(RenderMode::Quadrant, Duration::ZERO);
         assert!(String::from_utf8_lossy(session.output).contains(" · export 2"));
     }
     #[test]

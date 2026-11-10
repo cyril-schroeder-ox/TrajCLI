@@ -346,7 +346,7 @@ def main():
 
     if args.section in ('all', 'scenes'):
         render_images = []
-        for renderer in ('fine-dots', 'braille', 'octant', 'blocks', 'ascii'):
+        for renderer in ('fine-dots', 'braille', 'octant', 'quadrant', 'ascii'):
             session = start('4HHB.pdb', renderer)
             try:
                 session.send(LEFT * 4 + UP * 2)
@@ -433,6 +433,7 @@ def main():
 
         session = start(columns=180, rows=54)
         try:
+            session.send('G'); session.wait('[x] Protein'); session.send(ESC)
             session.send('L'); session.wait('Representation layers')
             # The editor starts on Expression, then Name, Representation, Material.
             session.send('\x0eprotein' + DOWN + 'Envelope' + DOWN + LEFT * 3 + '\r')
@@ -501,6 +502,9 @@ def main():
         binary_sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest(),
         inputs={n: hashlib.sha256((ROOT / 'examples' / n).read_bytes()).hexdigest() for n in sorted(sources)},
         captures=list(captures.values()), images=inventory), indent=2) + '\n')
+    if args.output.resolve() == (ROOT / 'assets/showcase').resolve():
+        from build_gallery_page import build
+        build()
     print(f'Generated {args.section} gallery in {args.output}', flush=True)
 
 

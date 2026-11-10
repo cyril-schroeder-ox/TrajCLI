@@ -1064,7 +1064,7 @@ fn encode_turn(
                     RenderMode::Ascii => {
                         crate::render::framebuffer::framebuffer_to_ascii_widget(fb, depth)
                     }
-                    RenderMode::Blocks => {
+                    RenderMode::Quadrant => {
                         crate::render::framebuffer::framebuffer_to_blocks_widget(fb, depth)
                     }
                     RenderMode::Octant => {

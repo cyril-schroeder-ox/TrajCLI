@@ -1,6 +1,6 @@
 # Feature gallery
 
-[Guide index](README.md) · [Getting started](GETTING_STARTED.md) · [All controls](KEYBOARD.md)
+[Guide index](README.md) · [Getting started](GETTING_STARTED.md) · [All controls](KEYBOARD.md) · [All images and videos](GALLERY.md)
 
 ProteinView combines a trajectory reader with a software molecular renderer.
 Representation, colour, material and terminal display are independent choices.
@@ -11,11 +11,11 @@ Images use bundled public structures; [provenance and generation](../assets/show
 ![Haemoglobin across terminal renderers and pixel output](../assets/showcase/renderers.png)
 
 Braille works over ordinary SSH. FineDots adds 3 × 5 independently addressable
-positions per cell with the optional project font. Octants, blocks and ASCII
+positions per cell with the optional project font. Octant, Quadrant and ASCII
 provide alternatives. Native Kitty/Sixel/iTerm2 graphics are detected at startup;
 Ctrl+P switches to pixels where supported. [Terminal setup](TERMINAL_FONT.md).
 
-The captures below use **ProteinView 0.8.14**, with the current geometric font
+The captures below use **ProteinView 0.8.15**, with the current geometric font
 and controls. Click an image to inspect it at full size.
 
 ## Molecular property colours

@@ -192,7 +192,7 @@ fn render_text_buffer(
         framebuffer_to_ascii_widget(fb, depth)
     } else if app.render_mode == RenderMode::Octant {
         framebuffer_to_octant_widget(fb, depth)
-    } else if app.render_mode == RenderMode::Blocks {
+    } else if app.render_mode == RenderMode::Quadrant {
         framebuffer_to_blocks_widget(fb, depth)
     } else {
         framebuffer_to_braille_widget(fb, depth)
@@ -392,7 +392,7 @@ mod tests {
         assert_eq!(cache.rasterizations, 4);
         draw(&app, &mut cache, 1, true);
         assert_eq!(cache.rasterizations, 5);
-        app.render_mode = RenderMode::Blocks;
+        app.render_mode = RenderMode::Quadrant;
         draw(&app, &mut cache, 1, true);
         assert_eq!(cache.rasterizations, 6);
         terminal

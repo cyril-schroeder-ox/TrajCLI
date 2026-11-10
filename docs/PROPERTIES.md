@@ -6,7 +6,7 @@ in saved views. The `c` viewport shortcut cycles the same schemes.
 
 | Scheme | Values and native colours |
 | --- | --- |
-| Hydrophobicity | Kyte–Doolittle: −4.5 Dodger Blue, 0 White, +4.5 Orange Red |
+| Hydrophobicity | Kyte–Doolittle: −4.5 Teal, 0 White, +4.5 Ochre |
 | Residue charge | Formal side-chain charge: negative red, neutral white, positive blue |
 | Potential | Coulombic potential: −10 red, 0 white, +10 blue, kcal/(mol·e) |
 
@@ -16,8 +16,8 @@ pv structure.pdb --color charge
 pv production.tpr production.xtc --color electrostatic
 ```
 
-The [Chimera hydrophobicity palette](https://www.cgl.ucsf.edu/chimera/docs/UsersGuide/tutorials/surfprop.html)
-uses Dodger Blue (`#1E90FF`), White (`#FFFFFF`) and Orange Red (`#FF4500`);
+The palette uses Teal (`#008B8B`), White (`#FFFFFF`) and Ochre (`#B7860B`),
+matched to colour-managed sRGB samples of the reference ChimeraX palette;
 it is **residue hydropathy**, not ChimeraX's molecular lipophilicity potential
 (MLP). The standard twenty Kyte–Doolittle values are used, with common protonation
 and MSE aliases. Unknown residues and nonprotein molecules are grey.

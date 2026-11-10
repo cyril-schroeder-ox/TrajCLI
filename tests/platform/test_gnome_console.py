@@ -102,7 +102,7 @@ class ConsoleTests(unittest.TestCase):
     def test_all_renderers_keep_one_console_font_transaction(self):
         self.start()
         for second, mode in enumerate(
-            ("ASCII", "Blocks", "FullHD", "Shaded", "Braille"), 2
+            ("ASCII", "Quadrant", "Blocks", "FullHD", "Shaded", "Braille"), 2
         ):
             self.worker.tick({"window-a": title(second, mode)}, second)
         self.assertEqual(len(self.desktop.writes), 1)

@@ -209,7 +209,7 @@ struct Cli {
     #[arg(long)]
     no_terminal_title: bool,
 
-    /// Render mode: ascii, braille, fine-dots (custom font), octant, blocks, halfblock, fullhd
+    /// Render mode: ascii, braille, fine-dots (custom font), octant, quadrant, halfblock, fullhd
     #[arg(long = "render", value_name = "MODE")]
     render_mode: Option<String>,
 
@@ -754,7 +754,7 @@ fn main() -> Result<()> {
             "braille" => RenderMode::Braille,
             "fine-dots" => RenderMode::FineDots,
             "octant" | "octants" => RenderMode::Octant,
-            "blocks" | "quadrant" => RenderMode::Blocks,
+            "quadrant" | "blocks" => RenderMode::Quadrant,
             "halfblock" | "hd" | "half-block" => RenderMode::HalfBlock,
             "fullhd" | "pixel" | "full-hd" => RenderMode::FullHD,
             _ => {

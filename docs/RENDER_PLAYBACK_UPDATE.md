@@ -11,7 +11,7 @@ initial direction and `--no-loop` stops at the endpoint. Startup is still paused
 With any stride, endpoints are displayed before wrapping. Manual step/seek pauses
 and clamps. The actions can be remapped in `keys.json` or with `--bind`.
 
-Use `--render blocks` for solid quadrants without Braille dot gaps. The camera,
+Use `--render quadrant` for solid quadrants without Braille dot gaps. The camera,
 shading, z-buffer and depth-based surface selection stay the same. The framebuffer
 still uses 2×4 samples per cell; pairs of vertical samples map to 2×2 quadrants.
 This trades vertical detail for solid coverage. It does not delete empty image

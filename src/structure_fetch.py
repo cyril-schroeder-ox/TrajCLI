@@ -53,7 +53,7 @@ def opener():
 
 
 def response(url, open_url):
-    request = urllib.request.Request(trusted_url(url), headers={"User-Agent": "ProteinView/0.8.14"})
+    request = urllib.request.Request(trusted_url(url), headers={"User-Agent": "ProteinView/0.8.15"})
     return open_url(request, timeout=30)
 
 

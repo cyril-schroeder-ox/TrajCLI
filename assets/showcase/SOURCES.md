@@ -1,6 +1,6 @@
 # Gallery provenance
 
-These images were generated with **ProteinView-light 0.8.14** from public,
+These images were generated with **ProteinView-light 0.8.15** from public,
 unchanged bundled inputs. No work trajectories or unpublished structures appear.
 The [manifest](manifest.json) records the exact binary SHA-256, input hashes,
 render settings, key sequences, image hashes and GIF frame counts.

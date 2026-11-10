@@ -4,7 +4,7 @@
 Explore protein, DNA/RNA, ligands and ions over SSH while large simulation files
 stay on the machine that holds them.
 
-[Get started](docs/GETTING_STARTED.md) · [Install](docs/LINUX.md) · [AlphaFold / RCSB](docs/DOWNLOADS.md) · [User guide](docs/README.md) · [Keyboard reference](docs/KEYBOARD.md)
+[Get started](docs/GETTING_STARTED.md) · [Install](docs/LINUX.md) · [AlphaFold / RCSB](docs/DOWNLOADS.md) · [User guide](docs/README.md) · [Keyboard reference](docs/KEYBOARD.md) · [All images and videos](docs/GALLERY.md)
 
 ![Haemoglobin in FineDots with NewCartoon ribbons and chain colours](assets/showcase/terminal.png)
 
@@ -13,7 +13,7 @@ stay on the machine that holds them.
   trajectories during a session with **Ctrl+O**.
 - **Choose the look:** Tube, Cartoon, NewCartoon, backbone, wireframe and
   Gaussian surfaces, with independent representation layers.
-- **Choose the detail:** SSH-safe Braille, denser FineDots, octants, blocks,
+- **Choose the detail:** SSH-safe Braille, denser FineDots, Octant, Quadrant,
   ASCII, or native pixels when your terminal supports them.
 - **Style it:** RGB sliders, 2D colour picking, 158 named colours, 182 Matplotlib
   maps, group materials, adjustable atom radii, silhouettes, flat shading and neon glow.
@@ -81,9 +81,8 @@ molecular representation. [Styles and silhouettes](docs/RENDERING_STYLES.md).
 | **Ctrl+O** — Open | Replace the molecule from local files / archive IDs, or append trajectories after reviewing their order |
 | **G** — Groups | Load species; create, edit and duplicate selections; freeze membership or recompute each frame |
 | **L** — Layers | Combine representations with independent colours, materials, opacity and sizes |
-| **M** — Materials | Assign materials per selection group or layer; edit shared presets |
+| **M** — Materials | Assign materials by group or layer; create presets; adjust shading, glow, atom sizes and geometry |
 | **E** — Colours | Property schemes, RGB sliders, hex, live swatches, 2D HSV picker, named colours and Matplotlib maps |
-| **M** — Materials | Shading, neon glow, atom/ion radii, bond widths, cartoon geometry and mesh quality |
 | **S** — Saved views | Save/load the exact view, apply settings to other data, or reopen referenced files |
 | **H / V** — Exports | PNG images, live recordings or seamless full-turn GIF/MP4 |
 | **D** — Settings | Local export downloads, mouse, keyboard layout, outlines and automatic backup |

@@ -74,7 +74,8 @@ pub enum RenderMode {
     /// Solid 2x4 octants; requires a font supporting Unicode 16 octants.
     Octant,
     /// Solid Unicode quadrants, without Braille's gaps between dot rows.
-    Blocks,
+    #[serde(alias = "Blocks")]
+    Quadrant,
     /// HD-quality colored braille via software rasterizer (Lambert shading,
     /// z-buffer, depth fog).  Fast everywhere including SSH.
     HalfBlock,
@@ -89,7 +90,7 @@ impl RenderMode {
             Self::Braille => "Braille",
             Self::FineDots => "FineDots",
             Self::Octant => "Octant",
-            Self::Blocks => "Blocks",
+            Self::Quadrant => "Quadrant",
             Self::HalfBlock => "HD",
             Self::FullHD => "FullHD",
         }
@@ -248,7 +249,7 @@ impl App {
                 };
                 0.9 * px_w.min(px_h) / (2.0 * radius)
             }
-            RenderMode::Ascii | RenderMode::Blocks | RenderMode::HalfBlock => {
+            RenderMode::Ascii | RenderMode::Quadrant | RenderMode::HalfBlock => {
                 let px_w = vp_cols * 2.0;
                 let px_h = vp_rows * 4.0;
                 0.9 * px_w.min(px_h) / (2.0 * radius)
@@ -888,7 +889,7 @@ impl App {
                     (vp_cols * 2.0, vp_rows * 4.0)
                 }
             }
-            RenderMode::Ascii | RenderMode::Blocks | RenderMode::HalfBlock => {
+            RenderMode::Ascii | RenderMode::Quadrant | RenderMode::HalfBlock => {
                 (vp_cols * 2.0, vp_rows * 4.0)
             }
             RenderMode::Braille | RenderMode::FineDots | RenderMode::Octant => {
@@ -898,7 +899,7 @@ impl App {
         self.camera.zoom = 0.9 * px_w.min(px_h) / (2.0 * radius);
     }
 
-    /// Cycle text renderers: ASCII -> Braille -> blocks -> shaded text -> ASCII.
+    /// Cycle all text renderers, including the solid 2x4 octant mode.
     /// From FullHD, steps down to HalfBlock (next lower tier).
     /// Bound to `m`.
     pub fn toggle_hd(&mut self, term_cols: u16, term_rows: u16) {
@@ -914,9 +915,9 @@ impl App {
         self.render_mode = match self.render_mode {
             RenderMode::Ascii => RenderMode::Braille,
             RenderMode::Braille => RenderMode::FineDots,
-            RenderMode::FineDots => RenderMode::Blocks,
-            RenderMode::Octant => RenderMode::Blocks,
-            RenderMode::Blocks => RenderMode::HalfBlock,
+            RenderMode::FineDots => RenderMode::Octant,
+            RenderMode::Octant => RenderMode::Quadrant,
+            RenderMode::Quadrant => RenderMode::HalfBlock,
             RenderMode::HalfBlock => RenderMode::Ascii,
             RenderMode::FullHD => RenderMode::HalfBlock,
         };
@@ -967,6 +968,14 @@ mod camera_preservation_tests {
     use super::*;
     #[test]
     fn text_modes_and_representations_preserve_user_camera() {
+        assert_eq!(
+            serde_json::from_str::<RenderMode>("\"Blocks\"").unwrap(),
+            RenderMode::Quadrant
+        );
+        assert_eq!(
+            serde_json::to_string(&RenderMode::Quadrant).unwrap(),
+            "\"Quadrant\""
+        );
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
         let mut app = App::new(
             protein,
@@ -1001,8 +1010,16 @@ mod camera_preservation_tests {
         assert!((app.camera.zoom - camera.zoom).abs() < 1e-12);
         app.render_mode = RenderMode::Ascii;
         app.camera = camera.clone();
-        for _ in 0..6 {
+        for mode in [
+            RenderMode::Braille,
+            RenderMode::FineDots,
+            RenderMode::Octant,
+            RenderMode::Quadrant,
+            RenderMode::HalfBlock,
+            RenderMode::Ascii,
+        ] {
             app.toggle_hd(120, 40);
+            assert_eq!(app.render_mode, mode);
             app.cycle_viz_mode();
             assert_eq!(app.camera.zoom, camera.zoom);
             assert_eq!(app.camera.pan_x, camera.pan_x);

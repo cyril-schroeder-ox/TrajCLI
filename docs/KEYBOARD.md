@@ -139,7 +139,7 @@ into an expression, name or path remain text.
 | Ctrl+R | Reset and fit the camera |
 | o | Orthographic/perspective projection |
 | Q | Toggle mouse capture |
-| m | Cycle text render **m**ode: Braille → FineDots → Blocks → shaded → ASCII |
+| m | Cycle text render **m**ode: Braille → FineDots → Octant → Quadrant → shaded → ASCII |
 | v | Cycle molecular representation |
 | Ctrl+P | Toggle native **P**ixel graphics when automatically detected |
 | c / C | Cycle colour scheme / chain palette |

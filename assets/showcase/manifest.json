@@ -1,6 +1,6 @@
 {
-  "version": "proteinview 0.8.14",
-  "binary_sha256": "9c05b7fd57e97e1eae3499a8afc87d112b3c01acf623a0975fddc9155ff90e94",
+  "version": "proteinview 0.8.15",
+  "binary_sha256": "a5eea9111083da0cce21a395646232ff9ddc4a29e700ea13ce471ffb58f82bf8",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
     "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
@@ -145,12 +145,12 @@
       "panel_crop": null
     },
     {
-      "file": "blocks.png",
+      "file": "quadrant.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "4HHB.pdb",
       "options": [
         "--render",
-        "blocks",
+        "quadrant",
         "--mode",
         "newcartoon",
         "--color",
@@ -1085,6 +1085,8 @@
         "--no-box"
       ],
       "keys": [
+        "G",
+        "\u001b",
         "L",
         "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
         "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r"
@@ -1121,6 +1123,8 @@
         "--no-box"
       ],
       "keys": [
+        "G",
+        "\u001b",
         "L",
         "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
         "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r",
@@ -1143,6 +1147,8 @@
       "structure": "1UBQ.pdb",
       "capture": "H smooth render from layered PTY scene",
       "keys": [
+        "G",
+        "\u001b",
         "L",
         "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
         "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r",
@@ -1408,15 +1414,6 @@
       ],
       "frames": 1
     },
-    "blocks.png": {
-      "sha256": "a416a850459639cf2611707b7446af2827cf9a7c10b91b4fda73a7d0a4998f2c",
-      "bytes": 22078,
-      "size": [
-        1896,
-        1080
-      ],
-      "frames": 1
-    },
     "braille.png": {
       "sha256": "1026a088c5e1e30685c421d19c885db037ab4b0cb1caf0c704722e57c229b194",
       "bytes": 318123,
@@ -1670,8 +1667,8 @@
       "frames": 1
     },
     "properties.png": {
-      "sha256": "3d770d552c7f203ce4532b82c5e65df66e99b687293add2e704829dd591496ad",
-      "bytes": 283005,
+      "sha256": "526192c6d7255592b5c4cf29529c64ef87c2a35405c1a0d16610b00eb27f812e",
+      "bytes": 277000,
       "size": [
         1920,
         440
@@ -1697,11 +1694,20 @@
       "frames": 1
     },
     "property-hydrophobicity.png": {
-      "sha256": "289cebc564517c328301a25a7ea1a712947c2d6ec4c38f15e4d891f061c3a17b",
-      "bytes": 234282,
+      "sha256": "034a7fbf893f414210a71ec35e415e64c3b38d90452c3c4ce7f9aa7f33d38c98",
+      "bytes": 220572,
       "size": [
         1280,
         900
+      ],
+      "frames": 1
+    },
+    "quadrant.png": {
+      "sha256": "a416a850459639cf2611707b7446af2827cf9a7c10b91b4fda73a7d0a4998f2c",
+      "bytes": 22078,
+      "size": [
+        1896,
+        1080
       ],
       "frames": 1
     },
@@ -1715,8 +1721,8 @@
       "frames": 1
     },
     "renderers.png": {
-      "sha256": "9c25686ad9486f0868aca72f37af116e22cf3e4f996934058ba5611df0a026ec",
-      "bytes": 891585,
+      "sha256": "345bfb9bb842a653627976e0dab496afffa6f84958a82201a40d609e675608f7",
+      "bytes": 891126,
       "size": [
         1920,
         880

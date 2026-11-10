@@ -30,7 +30,10 @@ display, use
 `python3 scripts/pv-font-companion --install --font-size 12`. The helper selects
 the fitted **ProteinView Geometry Fine Dots 12** face: an 8 × 16 point cell with
 even dot spacing. The existing face remains available for 10 pt. The original
-shell font and size are restored on exit.
+shell font and size are restored on exit. A temporary Terminal Automation timeout is
+retried after a short delay instead of leaving the viewer on a system font.
+The 10 pt geometry face uses a 6 × 12 point cell; the 12 pt face is fitted
+separately to an 8 × 16 point cell.
 
 The 32,768 dot patterns reuse one circle outline; each face is about 2.9 MB.
 The viewer uses 240 bytes of reusable dot masks for text exports, with no runtime

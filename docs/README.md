@@ -1,6 +1,6 @@
 # ProteinView guide
 
-[Project home](../README.md) · [Getting started](GETTING_STARTED.md) · [Keyboard reference](KEYBOARD.md) · [Feature gallery](FEATURES.md)
+[Project home](../README.md) · [Getting started](GETTING_STARTED.md) · [Keyboard reference](KEYBOARD.md) · [Feature gallery](FEATURES.md) · [All images and videos](GALLERY.md)
 
 In the viewer, **Ctrl+G** opens the guide from any window. **Ctrl+F** searches
 features, commands and your current shortcuts. The first page lists topic titles:

@@ -57,7 +57,7 @@ well as shortcuts. Enter opens the matching topic; Esc goes back.
 | Key | What to change |
 | --- | --- |
 | v | Base molecular representation |
-| m | Text renderer; Braille, FineDots, octants, blocks or ASCII |
+| m | Text renderer; Braille, FineDots, Octant, Quadrant, shaded or ASCII |
 | Ctrl+P | Native pixel graphics, when detected in your terminal |
 | E | RGB / hex / named colours, 2D colour picker and Matplotlib maps |
 | M | Materials, glow, atom / ion radii, bond widths and mesh quality |

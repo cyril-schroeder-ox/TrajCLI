@@ -114,7 +114,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         ),
         (
             "render",
-            "Text renderer: Braille / FineDots / octants / blocks / ASCII",
+            "Text renderer: Braille / FineDots / Octant / Quadrant / shaded / ASCII",
         ),
         (
             "fullhd",
@@ -150,7 +150,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("E → Colour map → Enter: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
 
-    c.text("E → Colour scheme: hydrophobicity uses Kyte–Doolittle values, Dodger Blue (hydrophilic) through White to Orange Red (hydrophobic).");
+    c.text("E → Colour scheme: hydrophobicity uses Kyte–Doolittle values, Teal (hydrophilic) through White to Ochre (hydrophobic).");
     c.text("Residue charge uses red (negative), white (neutral), blue (positive). Potential calculates a Coulombic field, with the same colours at -10/0/+10 kcal/(mol e).");
     c.text("Potential uses topology partial charges when complete; otherwise the status explicitly says formal approximation. See docs/PROPERTIES.md for charge assumptions and limits.");
 

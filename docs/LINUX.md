@@ -5,7 +5,7 @@ Neither Slurm, a GPU, a graphical desktop nor the custom font is required.
 Linux x86-64 is tested; other Linux architectures are source-build
 options rather than currently validated binary distributions.
 
-Use a UTF-8 terminal. Braille uses the terminal's font. `--render blocks` and
+Use a UTF-8 terminal. Braille uses the terminal's font. `--render quadrant` and
 `--render ascii` provide alternatives; octants need a font with those symbols.
 Graphics protocols are optional. Optional font automation supports macOS Terminal and GNOME Console.
 

@@ -1,6 +1,6 @@
 [package]
 name = "proteinview"
-version = "0.8.14"
+version = "0.8.15"
 edition = "2024"
 description = "Terminal molecular structure and trajectory viewer"
 license = "MIT"

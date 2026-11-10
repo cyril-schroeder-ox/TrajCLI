@@ -429,7 +429,7 @@ impl Menu {
         lines.push(Line::raw(""));
         lines.push(Line::raw(match app.color_scheme.scheme_type {
             crate::render::color::ColorSchemeType::Hydrophobicity => {
-                "Kyte–Doolittle: Dodger Blue -4.5 · White 0 · Orange Red +4.5 (hydrophobic)"
+                "Kyte–Doolittle: Teal -4.5 · White 0 · Ochre +4.5 (hydrophobic)"
             }
             crate::render::color::ColorSchemeType::ResidueCharge => {
                 "Formal side-chain charge: red -1 · white 0 · blue +1; His neutral unless HIP/HSP."

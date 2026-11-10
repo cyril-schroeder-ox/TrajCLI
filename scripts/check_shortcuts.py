@@ -46,11 +46,11 @@ def main():
         after=json.loads(gzip.decompress((views/'fine-after.pvstate.json.gz').read_bytes()))
         assert before['camera']==after['camera'] and after['render_mode']=='FineDots'
         session.send(ESC)
-        for _ in range(4):session.send('m')
-        see('Braille')
+        for mode in ('Octant', 'Quadrant', 'HD', 'ASCII', 'Braille'):
+            session.send('m'); see(mode + ' | spin:')
         # Keep the following saved-view list fixtures independent.
         for path in views.glob('fine-*.pvstate.json.gz'):path.unlink()
-        checks.append('FineDots emits denser single-cell glyphs, preserves exact camera state and cycles back to Braille')
+        checks.append('FineDots emits denser single-cell glyphs, preserves exact camera state and cycles through Octant, Quadrant, HD and ASCII back to Braille')
         # New/Edit/Duplicate work with the same controls in every editable list.
         session.send('G\x0e');see('REPLACE expression')
         session.send('seg'+TAB+'A'+DOWN+'Shortcut group'+DOWN+' '+DOWN+RIGHT)

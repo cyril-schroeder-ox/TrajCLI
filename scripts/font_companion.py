@@ -25,9 +25,10 @@ from terminal_font import FONT_FILES, install_terminal_fonts
 LABEL = "org.proteinview.font-companion"
 # Terminal can surround the application title with its own profile/TTY labels.
 PRESENCE = re.compile(
-    r"ProteinView · (ASCII|Braille|FineDots|Octant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
+    r"ProteinView · (ASCII|Braille|FineDots|Octant|Quadrant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
 )
 LEASE_SECONDS = 6.0
+RETRY_SECONDS = 5.0
 
 
 def validate_font_size(size):
@@ -114,6 +115,26 @@ class Companion:
             saved = self.active[key]
             if key in self.blocked:
                 self.release(key, record)
+            elif saved.get("awaiting"):
+                if record is None or marker is None:
+                    self.release(key, record)
+                elif not record.get("selected", True):
+                    continue
+                elif record["font"] == self.font_name and record["size"] == (self.font_size or saved["size"]):
+                    # A timed-out AppleEvent may have completed in Terminal.
+                    saved.pop("awaiting")
+                    saved.update(marker=marker, advanced=now)
+                elif record["font"] not in (saved["font"], self.font_name):
+                    self.blocked.add(key)
+                    self.release(key, record)
+                elif marker == tuple(saved["marker"]) and now - saved["advanced"] > LEASE_SECONDS:
+                    self.release(key, record)
+                    self.pending[key] = marker
+                else:
+                    if marker != tuple(saved["marker"]):
+                        saved.update(marker=marker, advanced=now)
+                    if now >= saved["retry_after"]:
+                        self.apply(key, saved, now)
             elif record and record["font"] != self.font_name:
                 self.blocked.add(key)
                 self.release(key, record)
@@ -145,14 +166,22 @@ class Companion:
             # Journal the original appearance before attempting the change.
             self.active[key] = saved
             self.save()
-            try:
-                self.change(saved, self.font_name, self.font_size or record["size"])
-            except RuntimeError:
-                # Keep the journal until the next observation confirms rollback
-                # or restores a change that completed before the API failed.
-                self.blocked.add(key)
-                raise
+            self.apply(key, saved, now)
         self.pending = {k: v for k, v in self.pending.items() if k in current}
+
+    def apply(self, key, saved, now):
+        saved.update(awaiting=True, retry_after=now + RETRY_SECONDS)
+        try:
+            self.change(saved, self.font_name, self.font_size or saved["size"])
+        except (subprocess.TimeoutExpired, OSError):
+            # A temporary Automation failure must not permanently disable the
+            # correct font until the viewer exits. Inspect before retrying.
+            raise
+        except RuntimeError:
+            self.blocked.add(key)
+            raise
+        else:
+            saved.pop("awaiting")
 
     def close(self):
         for key in list(self.active):
@@ -415,7 +444,8 @@ def main(argv=None):
                 ) as error:
                     # Failures never enable arbitrary fonts or block the viewer.
                     # Deduplicate messages; don't log titles or terminal text.
-                    message = str(error)
+                    message = ("Terminal appearance request timed out; retrying."
+                               if isinstance(error, subprocess.TimeoutExpired) else str(error))
                     if message != last_error:
                         print(message, file=sys.stderr, flush=True)
                         last_error = message

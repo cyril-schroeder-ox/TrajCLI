@@ -53,7 +53,7 @@ class FontPresenceTests(unittest.TestCase):
         worker.tick([record(0)], 0)
         worker.tick([record(1)], 1)
         for second, mode in enumerate(
-            ("ASCII", "FineDots", "Blocks", "FullHD", "Shaded", "Octant", "Braille"), 2
+            ("ASCII", "FineDots", "Quadrant", "Blocks", "FullHD", "Shaded", "Octant", "Braille"), 2
         ):
             worker.tick(
                 [
@@ -235,6 +235,37 @@ class FontPresenceTests(unittest.TestCase):
         worker.tick([record(2)], 2)
         self.assertFalse(worker.active)
         self.assertEqual(change.call_count, 1)
+
+    def test_transient_timeout_retries_without_permanently_blocking_the_tab(self):
+        change = Mock(side_effect=[fonts.subprocess.TimeoutExpired("osascript", 5), None, None])
+        worker = fonts.Companion(change, font_size=10)
+        worker.tick([record()], 0)
+        with self.assertRaises(fonts.subprocess.TimeoutExpired):
+            worker.tick([record(1)], 1)
+        worker.tick([record(2)], 2)
+        self.assertEqual(change.call_count, 1)
+        worker.tick([record(6)], 6)
+        self.assertEqual(change.call_count, 2)
+        shown = record(7, font=FONT_NAME)
+        shown["size"] = 10
+        worker.tick([shown], 7)
+        self.assertTrue(worker.active)
+        self.assertFalse(worker.blocked)
+        worker.tick([record(title="shell", font=FONT_NAME)], 8)
+        self.assertEqual(change.call_args.args[1:], ("SFMono-Regular", 14))
+
+    def test_timeout_that_completed_is_adopted_and_manual_override_is_respected(self):
+        for observed, expected_calls, active in ((FONT_NAME, 1, True), ("Menlo-Regular", 1, False)):
+            change = Mock(side_effect=fonts.subprocess.TimeoutExpired("osascript", 5))
+            worker = fonts.Companion(change, font_size=10)
+            worker.tick([record()], 0)
+            with self.assertRaises(fonts.subprocess.TimeoutExpired):
+                worker.tick([record(1)], 1)
+            shown = record(2, font=observed)
+            shown["size"] = 10
+            worker.tick([shown], 2)
+            self.assertEqual(change.call_count, expected_calls)
+            self.assertEqual(bool(worker.active), active)
 
     def test_standalone_installer_needs_no_local_viewer_or_rust_build(self):
         with (
