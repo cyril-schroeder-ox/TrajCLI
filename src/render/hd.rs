@@ -16,6 +16,8 @@ use rayon::prelude::*;
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RenderOptions {
     #[serde(default)]
+    pub nucleotide_style: super::nucleotides::Style,
+    #[serde(default)]
     pub quality: super::quality::Quality,
     pub hydrogens: bool,
     pub bond_scale: f64,
@@ -33,6 +35,8 @@ pub struct RenderOptions {
     pub silhouette: super::silhouette::Silhouette,
     #[serde(default)]
     pub flat_colours: bool,
+    #[serde(default)]
+    pub axes: crate::render::axes::Axes,
     pub dither: bool,
     pub base_visible: bool,
     pub high_quality: bool,
@@ -40,6 +44,7 @@ pub struct RenderOptions {
 impl Default for RenderOptions {
     fn default() -> Self {
         Self {
+            nucleotide_style: Default::default(),
             quality: Default::default(),
             hydrogens: false,
             bond_scale: 0.8,
@@ -52,6 +57,7 @@ impl Default for RenderOptions {
             tube_radius_scale: 1.0,
             silhouette: Default::default(),
             flat_colours: false,
+            axes: Default::default(),
             dither: false,
             base_visible: true,
             high_quality: false,
@@ -279,6 +285,7 @@ pub fn render_hd_framebuffer_into<'a>(
     if !interactions.is_empty() {
         render_interactions_fb(fb, interactions, &cache, half_w, half_h);
     }
+    super::axes::pixels(fb, camera, options.axes);
 }
 
 /// Convert projected coords (centered at origin) to pixel coords (top-left origin).

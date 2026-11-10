@@ -132,7 +132,7 @@ class TerminalCapture:
         self.pending = ""
         self.command = [
                 str(binary),
-                str(ROOT / "examples" / structure),
+                *([str(ROOT / "examples" / structure)] if structure else []),
                 "--render",
                 render,
                 "--mode",
@@ -165,7 +165,11 @@ class TerminalCapture:
             env=env,
         )
         os.close(slave)
-        self.wait("│ Chain")
+        try:
+            self.wait("Ctrl+O:open")
+        except Exception:
+            self.close()
+            raise
 
     def pump(self, duration=0.2):
         deadline = time.monotonic() + duration
@@ -237,7 +241,7 @@ class TerminalCapture:
     def close(self):
         try:
             if self.process.poll() is None:
-                self.send("\x03")
+                self.send("\x18")
                 self.process.wait(timeout=5)
         finally:
             if self.process.poll() is None:
@@ -279,6 +283,7 @@ def contact_sheet(images, output, columns=3, tight=False):
     canvas.save(output, optimize=True)
 
 
+HOME = '\x1b[H'
 UP, DOWN, LEFT, RIGHT, ESC, END = '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x1b', '\x1b[F'
 
 
@@ -317,7 +322,7 @@ def main():
         frame.save(args.output / (name + '.png'), optimize=True)
         captures[name + '.png'] = dict(
             file=name + '.png', capture='real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback',
-            structure=Path(session.command[1]).name,
+            **({'structure': Path(session.command[1]).name} if not session.command[1].startswith('-') else {}),
             options=[value.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>').replace(args.python, 'python-with-MDAnalysis') for value in session.command[2:]],
             keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history], cells=[session.screen.columns, session.screen.lines],
             viewport_crop=viewport, panel_crop=crop, **metadata,
@@ -376,6 +381,13 @@ def main():
             ('surface-pixels', '1UBQ.pdb', ('--mode', 'surface', '--surface-spacing', '1.25', '--surface-opacity', '.25', '--snapshot-transparent')),
         ):
             render(name, structure, *options)
+        render('axis-triad', '1UBQ.pdb', '--color', 'chain', '--axes', '--axes-position', 'bottom-right', '--silhouette')
+        nucleotide_images = []
+        for style, label in (('plain','Plain'),('filled','Filled'),('slab','Slab'),('tube-slab','Tube/Slab'),('tube-ellipsoid','Tube/Ellipsoid'),('tube-muffler','Tube/Muffler'),('ladder','Ladder'),('stubs','Stubs')):
+            name = 'dna-' + style
+            render(name, '1BNA.pdb', '--nucleotide-style', style, '--color', 'nucleotide', '--silhouette')
+            nucleotide_images.append((label, args.output / (name + '.png')))
+        contact_sheet(nucleotide_images, args.output / 'nucleotides.png', columns=4, tight=True)
         for scheme in ('hydrophobicity','charge','electrostatic'):
             render('property-'+scheme,'1UBQ.pdb','--mode','surface','--surface-opacity','1','--color',scheme,'--silhouette')
         contact_sheet([('Hydrophobicity',args.output/'property-hydrophobicity.png'),('Residue charge',args.output/'property-charge.png'),('Potential · formal approximation',args.output/'property-electrostatic.png')],args.output/'properties.png',tight=True)
@@ -390,6 +402,57 @@ def main():
         captures['glow.png'] = dict(file='glow.png', structure='1UBQ.pdb', capture='two actual transparent molecular renders, composited and labelled', settings='glow.json')
 
     if args.section in ('all', 'menus'):
+        session = TerminalCapture(args.binary, '4HHB.pdb', 'braille', mode='wireframe', color='element', python=args.python,
+            extra=('--quality','high','--no-box','--select','resname HEM and chainID A','--ions-cutoff','0.01','--pbc','none'))
+        try:
+            session.send(LEFT*14+UP*5)
+            target=args.output/'atomic-ligand.png';target.unlink(missing_ok=True)
+            session.send('H');session.wait('High-resolution screenshot');session.send(str(target)+'\r');session.wait('Saved ',timeout=90)
+            captures[target.name]=dict(file=target.name,structure='4HHB.pdb',capture='H smooth atomic render from real PTY; camera rotated to expose the heme plane',selection='resname HEM and chainID A',keys=[key.replace(str(ROOT),'<repository>').replace(session.temporary.name,'<temporary>') for key in session.history])
+        finally:
+            session.close()
+        session = start('1UBQ.pdb', columns=160, rows=46)
+        try:
+            session.send('j'*4+'i'*3+'\x01')
+            capture('axes-terminal',session)
+            session.send('D\x06Axes position\r');session.wait('Axes position: Bottom right')
+            capture('axes-settings',session)
+            session.send(ESC);session.send('\x03');session.wait('Quit ProteinView?')
+            capture('quit-options',session)
+        finally:
+            session.close()
+        session = start(None, columns=160, rows=46)
+        try:
+            capture('empty-startup', session)
+        finally:
+            session.close()
+        session = start('1BNA.pdb', color='nucleotide', columns=180, rows=54)
+        try:
+            session.send('N'); session.wait('Nucleotide styles')
+            capture('nucleotide-menu', session)
+        finally:
+            session.close()
+        for name, structure, specs in (
+            ('independent-properties', '4HHB.pdb', [('chainID A', 'A hydrophobicity', 'Surface', 'hydrophobicity'), ('chainID B', 'B electrostatics', 'Surface', 'electrostatic')]),
+        ):
+            session = start(structure, columns=180, rows=54)
+            try:
+                session.send('G'); session.wait('[x] Protein'); session.send(ESC)
+                for expression, label, style, colour in specs:
+                    session.send('L\x0e'+expression+DOWN+label+DOWN+'\x06'+style+'\r')
+                    session.wait('Representation: '+style)
+                    session.send(DOWN+'\x06Matte\r'); session.wait('Material preset: Matte')
+                    session.send(DOWN*2+'\x06'+colour+'\r'); session.wait('Colour: '+colour)
+                    session.send(DOWN+'\r'); session.wait(label+' | '+style); session.send(ESC)
+                session.send('L'+HOME+' '); session.pump(.5); session.send(ESC)
+                session.send('O')
+                target = args.output / (name+'.png'); target.unlink(missing_ok=True)
+                session.send('H'); session.wait('High-resolution screenshot')
+                session.send(str(target)+'\r'); session.wait('Saved ',timeout=90)
+                captures[target.name] = dict(file=target.name, structure=structure, capture='H smooth render from actual layered PTY scene', layers=[dict(expression=e,name=l,style=t,colour=c) for e,l,t,c in specs], keys=[key.replace(str(ROOT),'<repository>').replace(session.temporary.name,'<temporary>') for key in session.history])
+                print('Captured '+name,flush=True)
+            finally:
+                session.close()
         session = start('4HHB.pdb', columns=180, rows=54)
         try:
             session.send('E'); session.wait('Colours - live preview')

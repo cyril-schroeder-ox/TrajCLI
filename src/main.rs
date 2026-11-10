@@ -24,6 +24,7 @@ mod parser;
 mod periodic;
 #[cfg(test)]
 mod playback_benchmark;
+mod quit_menu;
 mod recording;
 mod render;
 mod scene_selection;
@@ -148,6 +149,22 @@ struct Cli {
     /// Saved frames per displayed frame; all intermediate PBC states are still tracked
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
     stride: u32,
+
+    /// Load only source frames 1, 1+N, ... from each trajectory (separate from playback stride)
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
+    load_stride: u32,
+
+    /// Show the system-axis orientation widget (Ctrl+A toggles it)
+    #[arg(long)]
+    axes: bool,
+
+    /// Place the system-axis widget at an edge or corner
+    #[arg(long, value_enum)]
+    axes_position: Option<render::axes::Position>,
+
+    /// DNA/RNA depiction (N opens the style chooser in the viewer)
+    #[arg(long, value_enum)]
+    nucleotide_style: Option<render::nucleotides::Style>,
 
     /// Disable the reusable water-free XTC cache (original files are never modified)
     #[arg(long)]
@@ -522,6 +539,7 @@ fn main() -> Result<()> {
     }
     material_library.validate()?;
     let render_options = render::hd::RenderOptions {
+        nucleotide_style: cli.nucleotide_style.unwrap_or_default(),
         hydrogens: cli.hydrogens,
         bond_scale: material_library.bond_scale,
         ion_radius_scale: material_library.ion_radius_scale,
@@ -533,6 +551,10 @@ fn main() -> Result<()> {
         tube_radius_scale: material_library.tube_radius_scale,
         silhouette: material_library.silhouette,
         flat_colours: material_library.flat_colours,
+        axes: render::axes::Axes {
+            visible: cli.axes || material_library.axes.visible,
+            position: cli.axes_position.unwrap_or(material_library.axes.position),
+        },
         dither: false,
         base_visible: true,
         high_quality: false,
@@ -602,8 +624,11 @@ fn main() -> Result<()> {
     } else if let Some(path) = &cli.file {
         path.clone()
     } else {
-        eprintln!("Error: provide a file path or use --fetch <PDB_ID>");
-        std::process::exit(1);
+        anyhow::ensure!(
+            cli.snapshot.is_none() && !cli.panel_server,
+            "Load a structure before exporting"
+        );
+        String::new()
     };
 
     let title_loading = terminal_title::Loading::new(
@@ -618,7 +643,13 @@ fn main() -> Result<()> {
     let is_xyz = lower.ends_with(".xyz");
     let mut trajectory = None;
     let mut raw_static_box = None;
-    let protein_result = if cli.trajectory.is_some()
+    let protein_result = if file_path.is_empty() {
+        Ok(model::protein::Protein {
+            name: "No molecule loaded".into(),
+            chains: Vec::new(),
+            ligands: Vec::new(),
+        })
+    } else if cli.trajectory.is_some()
         || lower.ends_with(".tpr")
         || cli.ions_cutoff.is_some()
         || loaded_state.as_ref().is_some_and(|s| s.reader.is_some())
@@ -638,7 +669,18 @@ fn main() -> Result<()> {
             },
             "--cutoff".into(),
             cli.contact_cutoff.to_string(),
+            "--load-stride".into(),
+            cli.load_stride.to_string(),
         ];
+        if !applying_settings
+            && let Some(config) = loaded_state
+                .as_ref()
+                .and_then(|s| s.reader.as_ref())
+                .and_then(|s| s.get("config"))
+            && let Some(steps) = config.get("trajectory_steps").filter(|s| !s.is_null())
+        {
+            args.extend(["--trajectory-steps".into(), steps.to_string()]);
+        }
         if !background_append {
             for path in &cli.append_trajectory {
                 args.extend(["--append-trajectory".into(), path.clone()]);
@@ -785,6 +827,7 @@ fn main() -> Result<()> {
         "hydrophobicity" => Some(render::color::ColorSchemeType::Hydrophobicity),
         "charge" => Some(render::color::ColorSchemeType::ResidueCharge),
         "electrostatic" => Some(render::color::ColorSchemeType::Electrostatic),
+        "nucleotide" => Some(render::color::ColorSchemeType::Nucleotide),
         _ => {
             eprintln!(
                 "Warning: unknown color scheme '{}', using structure",
@@ -927,6 +970,7 @@ fn main() -> Result<()> {
     let original_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let _ = mouse::capture(false);
+        event::restore_keyboard_protocol();
         let _ = disable_raw_mode();
         let _ = execute!(io::stderr(), LeaveAlternateScreen);
         original_hook(info);
@@ -936,6 +980,7 @@ fn main() -> Result<()> {
     impl Drop for TerminalGuard {
         fn drop(&mut self) {
             let _ = mouse::capture(false);
+            event::restore_keyboard_protocol();
             let _ = disable_raw_mode();
             let _ = execute!(io::stderr(), LeaveAlternateScreen);
         }
@@ -946,6 +991,7 @@ fn main() -> Result<()> {
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen)?;
+    event::enable_keyboard_protocol()?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
@@ -1060,11 +1106,16 @@ fn main() -> Result<()> {
     if let Some(map) = cli.colormap {
         app.set_colormap(Some(map));
     }
+    if let Some(style) = cli.nucleotide_style {
+        app.render_options.nucleotide_style = style;
+    }
+    let mut nucleotide_menu: Option<fuzzy::Finder> = None;
     let mut appearance_menu: Option<appearance::Menu> = None;
     let mut material_menu: Option<group_material_menu::Menu> = None;
     let mut pending_group_materials: Option<layers::State> = None;
     let mut settings_open = false;
     let mut settings_row = 0;
+    let mut settings_axes_picker = false;
     let mut settings_notice = String::new();
     let mut settings_finder: Option<fuzzy::Finder> = None;
     let mut states = visualization_state::Manager::default();
@@ -1084,12 +1135,16 @@ fn main() -> Result<()> {
     let mut screenshot = screenshot::Capture::new(export_dir.clone(), cli.screenshot_style);
     let mut last_viewport = ratatui::layout::Rect::default();
     let mut quit_after_background = false;
+    let mut immediate_quit = false;
+    let mut quit_menu = quit_menu::Menu::default();
+    let mut quit_save_started = false;
     let mut recording_framebuffer = render::framebuffer::Framebuffer::new(1, 1);
     let mut guide = ui::help_overlay::Guide::default();
     let mut data_menu = data_menu::Menu::default();
-    let mut pending_append: Option<Vec<String>> = None;
+    let mut pending_append: Option<(Vec<String>, u32)> = None;
+    let mut pending_replacement: Option<data_menu::Plan> = None;
     if background_append && let Some(reader) = trajectory.as_mut() {
-        reader.append(cli.append_trajectory.clone())?;
+        reader.append(cli.append_trajectory.clone(), cli.load_stride)?;
         data_menu.open = true;
         data_menu.loading = true;
     }
@@ -1173,7 +1228,8 @@ fn main() -> Result<()> {
         if pending_append.is_some()
             && let Some(reader) = trajectory.as_mut()
             && !reader.is_busy()
-            && let Err(error) = reader.append(pending_append.take().unwrap())
+            && let (paths, step) = pending_append.take().unwrap()
+            && let Err(error) = reader.append(paths, step)
         {
             data_menu.loading = false;
             data_menu.notice = error.to_string();
@@ -1181,6 +1237,7 @@ fn main() -> Result<()> {
         if data_menu.loading
             && !data_menu.replacing()
             && pending_append.is_none()
+            && pending_replacement.is_none()
             && trajectory.as_ref().is_some_and(|r| !r.appending)
         {
             data_menu.loading = false;
@@ -1190,7 +1247,9 @@ fn main() -> Result<()> {
                 .unwrap_or_else(|| "Trajectories loaded. Esc returns to the viewer.".into());
             recording_changed = true;
         }
-        if let Some(result) = data_menu.poll_loaded() {
+        if !quit_menu.open
+            && let Some(result) = data_menu.poll_loaded()
+        {
             recording_changed = true;
             match result {
                 Err(error) => data_menu.notice = format!("Load failed: {error:#}"),
@@ -1220,6 +1279,8 @@ fn main() -> Result<()> {
                         loaded.reader.is_some(),
                     );
                     next.render_options = options;
+                    next.render_options.base_visible = true;
+                    pending_group_materials = None;
                     next.show_box = next.box_geometry.is_some();
                     next.connection_type = app.connection_type;
                     state_source = visualization_state::Source::new(
@@ -1263,6 +1324,49 @@ fn main() -> Result<()> {
         }
         recording_changed |= states.poll(&mut trajectory);
         backups.observe(&states);
+        if quit_menu.waiting && !states.busy() && trajectory.as_ref().is_none_or(|r| !r.is_busy()) {
+            if quit_save_started {
+                quit_menu.waiting = false;
+                quit_save_started = false;
+                if states.message.starts_with("Saved ") {
+                    quit_menu.open = false;
+                    app.should_quit = true;
+                } else {
+                    quit_menu.message = format!("Save failed; session kept: {}", states.message);
+                }
+            } else {
+                match states.execute(
+                    visualization_state::Action::Save(backup::state_path(), true),
+                    &mut app,
+                    &mut material_library,
+                    &mut trajectory,
+                    &state_source,
+                    last_viewport,
+                ) {
+                    Ok(_) => quit_save_started = true,
+                    Err(error) => {
+                        quit_menu.waiting = false;
+                        quit_menu.message = format!("Save failed; session kept: {error:#}");
+                    }
+                }
+            }
+        }
+        if pending_replacement.is_some() && !states.busy() && !quit_menu.open {
+            let plan = pending_replacement.take().unwrap();
+            data_menu.loading = false;
+            if data_menu.open && states.message.starts_with("Saved ") {
+                if let Err(error) = data_menu.start_replace(
+                    plan,
+                    cli.python.clone(),
+                    cli.pbc.clone(),
+                    !cli.no_water_cache,
+                ) {
+                    data_menu.notice = error.to_string();
+                }
+            } else if data_menu.open {
+                data_menu.notice = format!("Save failed; current session kept: {}", states.message);
+            }
+        }
         if quit_after_background {
             recorder.finish_for_quit();
         }
@@ -1280,6 +1384,8 @@ fn main() -> Result<()> {
                 }
                 event::AppEvent::Mouse(mouse) => {
                     if mouse_enabled
+                        && !quit_menu.open
+                        && nucleotide_menu.is_none()
                         && !data_menu.open
                         && !app.show_help
                         && !settings_open
@@ -1299,6 +1405,8 @@ fn main() -> Result<()> {
                         }
                     }
                     if mouse_enabled
+                        && !quit_menu.open
+                        && nucleotide_menu.is_none()
                         && !data_menu.open
                         && !app.show_help
                         && !settings_open
@@ -1306,6 +1414,7 @@ fn main() -> Result<()> {
                         && !states.busy()
                         && !recorder.active()
                         && material_menu.is_none()
+                        && nucleotide_menu.is_none()
                         && appearance_menu.is_none()
                         && !selections.is_open()
                         && !screenshot.is_open()
@@ -1333,10 +1442,40 @@ fn main() -> Result<()> {
                 }
                 event::AppEvent::Key(key) => {
                     let key = shortcuts::normalize(key);
-                    if shortcuts::ctrl(key, 'c') {
-                        recorder.finish_for_quit();
+                    let command = bindings.translate(key).map(|k| k.code);
+                    if command == Some(KeyCode::Char('!')) {
+                        immediate_quit = true;
                         app.should_quit = true;
                         break;
+                    }
+                    if shortcuts::ctrl(key, 'c') || command == Some(KeyCode::Char('q')) {
+                        quit_menu.show();
+                        if let Some(reader) = trajectory.as_mut() {
+                            reader.playing = false;
+                        }
+                        continue;
+                    }
+                    if quit_menu.open {
+                        if let Some(action) = quit_menu.handle(key) {
+                            match action {
+                                quit_menu::Action::Discard => {
+                                    quit_menu.open = false;
+                                    app.should_quit = true;
+                                    break;
+                                }
+                                quit_menu::Action::Save => {
+                                    if state_source.topology.as_os_str().is_empty() {
+                                        quit_menu.open = false;
+                                        app.should_quit = true;
+                                        break;
+                                    }
+                                    quit_menu.waiting = true;
+                                    quit_menu.message = "Saving latest session backup…".into();
+                                    quit_save_started = false;
+                                }
+                            }
+                        }
+                        continue;
                     }
                     if !app.show_help
                         && bindings
@@ -1377,14 +1516,40 @@ fn main() -> Result<()> {
                                         data_menu.notice = error.to_string();
                                     }
                                 }
-                                data_menu::Action::Append(paths) => {
-                                    pending_append = Some(paths);
+                                data_menu::Action::SaveThenReplace(plan) => {
+                                    match states.execute(
+                                        visualization_state::Action::Save(
+                                            backup::state_path(),
+                                            true,
+                                        ),
+                                        &mut app,
+                                        &mut material_library,
+                                        &mut trajectory,
+                                        &state_source,
+                                        last_viewport,
+                                    ) {
+                                        Ok(_) => {
+                                            pending_replacement = Some(plan);
+                                            data_menu.loading = true;
+                                            data_menu.replacement_progress =
+                                                "Saving the current session backup…".into();
+                                        }
+                                        Err(error) => {
+                                            data_menu.notice = format!(
+                                                "Save failed; current session kept: {error:#}"
+                                            )
+                                        }
+                                    }
+                                }
+                                data_menu::Action::Append(paths, step) => {
+                                    pending_append = Some((paths, step));
                                     selections.ensure_backend(&mut trajectory);
                                 }
                             }
                         }
                         if !data_menu.open {
                             pending_append = None;
+                            pending_replacement = None;
                         }
                         continue;
                     }
@@ -1394,6 +1559,7 @@ fn main() -> Result<()> {
                         && !states.busy()
                         && !recorder.active()
                         && material_menu.is_none()
+                        && nucleotide_menu.is_none()
                         && appearance_menu.is_none()
                         && !selections.is_open()
                         && !screenshot.is_open()
@@ -1412,6 +1578,7 @@ fn main() -> Result<()> {
                         && !states.busy()
                         && !recorder.active()
                         && material_menu.is_none()
+                        && nucleotide_menu.is_none()
                         && appearance_menu.is_none()
                         && !selections.is_open()
                         && !screenshot.is_open()
@@ -1426,9 +1593,15 @@ fn main() -> Result<()> {
                         if let Some(finder) = &mut settings_finder {
                             if let Some(choice) = finder.handle(key) {
                                 if let Some(row) = choice {
-                                    settings_row = row;
+                                    if settings_axes_picker {
+                                        app.render_options.axes.position =
+                                            render::axes::Position::ALL[row];
+                                    } else {
+                                        settings_row = row;
+                                    }
                                 }
                                 settings_finder = None;
+                                settings_axes_picker = false;
                             }
                             continue;
                         }
@@ -1446,6 +1619,8 @@ fn main() -> Result<()> {
                                     "Automatic backup",
                                     "Backup interval",
                                     "Back up now",
+                                    "System axes",
+                                    "Axes position",
                                 ]
                                 .iter()
                                 .map(|s| s.to_string())
@@ -1465,9 +1640,9 @@ fn main() -> Result<()> {
                         };
                         match key.code {
                             KeyCode::Esc => settings_open = false,
-                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 10, -1),
+                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 12, -1),
                             KeyCode::Down => {
-                                settings_row = ui::cycle_selection(settings_row, 10, 1)
+                                settings_row = ui::cycle_selection(settings_row, 12, 1)
                             }
                             KeyCode::Left | KeyCode::Right if settings_row == 2 => {
                                 let layout = keyboard_layout.other();
@@ -1497,6 +1672,16 @@ fn main() -> Result<()> {
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
                             }
+                            KeyCode::Enter if settings_row == 11 => {
+                                settings_axes_picker = true;
+                                settings_finder = Some(fuzzy::Finder::new(
+                                    "Axes position",
+                                    render::axes::Position::ALL
+                                        .iter()
+                                        .map(|p| p.label().to_owned())
+                                        .collect(),
+                                ));
+                            }
                             KeyCode::Enter if settings_row == 9 => {
                                 backups.request();
                                 settings_notice = "Backup requested".into();
@@ -1524,6 +1709,7 @@ fn main() -> Result<()> {
                             KeyCode::Char('s') => {
                                 material_library.silhouette = app.render_options.silhouette;
                                 material_library.flat_colours = app.render_options.flat_colours;
+                                material_library.axes = app.render_options.axes;
                                 settings_notice = match material_library.save(&material_path) {
                                     Ok(()) => "Saved rendering choices for future runs".into(),
                                     Err(e) => e.to_string(),
@@ -1537,6 +1723,7 @@ fn main() -> Result<()> {
                                 );
                                 material_library.silhouette = app.render_options.silhouette;
                                 material_library.flat_colours = app.render_options.flat_colours;
+                                material_library.axes = app.render_options.axes;
                             }
                         }
                         continue;
@@ -1572,6 +1759,15 @@ fn main() -> Result<()> {
                     }
                     if recorder.handle(key, last_viewport) {
                         recorder.start_requested(&app, last_viewport);
+                        continue;
+                    }
+                    if let Some(menu) = nucleotide_menu.as_mut() {
+                        if let Some(choice) = menu.handle(key) {
+                            if let Some(i) = choice {
+                                app.set_nucleotide_style(render::nucleotides::Style::ALL[i]);
+                            }
+                            nucleotide_menu = None;
+                        }
                         continue;
                     }
                     if let Some(menu) = material_menu.as_mut() {
@@ -1779,6 +1975,11 @@ fn main() -> Result<()> {
                         KeyCode::Char('l') | KeyCode::Right => app.camera.rotate_y(1.0),
                         KeyCode::Char('j') | KeyCode::Down => app.camera.rotate_x(1.0),
                         KeyCode::Char('k') | KeyCode::Up => app.camera.rotate_x(-1.0),
+                        KeyCode::Insert => app.camera.roll_view_forward(-1.0),
+                        KeyCode::Delete => app.camera.roll_view_forward(1.0),
+                        KeyCode::Char('@') => {
+                            app.render_options.axes.visible = !app.render_options.axes.visible
+                        }
                         KeyCode::Char('u') => app.camera.rotate_z(-1.0),
                         KeyCode::Char('i') => app.camera.rotate_z(1.0),
                         KeyCode::Char('X') => app
@@ -1839,6 +2040,15 @@ fn main() -> Result<()> {
                             mouse::capture(mouse_enabled)?;
                             mouse_drag.reset();
                         }
+                        KeyCode::Char('~') => {
+                            nucleotide_menu = Some(fuzzy::Finder::new(
+                                "Nucleotide styles (colours: E → Nucleotide)",
+                                render::nucleotides::Style::ALL
+                                    .iter()
+                                    .map(|s| s.label().into())
+                                    .collect(),
+                            ));
+                        }
                         KeyCode::Char('K') => {
                             selections.ensure_backend(&mut trajectory);
                             material_menu =
@@ -1887,6 +2097,7 @@ fn main() -> Result<()> {
                         KeyCode::Char('N') => {
                             app.render_options.flat_colours = !app.render_options.flat_colours;
                             material_library.flat_colours = app.render_options.flat_colours;
+                            material_library.axes = app.render_options.axes;
                         }
                         KeyCode::Char('c') => app.cycle_color(),
                         KeyCode::Char('C') => app.cycle_chain_palette(),
@@ -1940,6 +2151,9 @@ fn main() -> Result<()> {
         }
 
         if app.should_quit {
+            if immediate_quit {
+                break;
+            }
             recorder.finish_for_quit();
             if recorder.busy() || states.busy() || screenshot.busy() {
                 quit_after_background = true;
@@ -2022,8 +2236,10 @@ fn main() -> Result<()> {
         let status_changed = trajectory
             .as_ref()
             .is_some_and(|r| trajectory_header.update(r, had_input));
-        let backup_ready = !app.should_quit
+        let backup_ready = !state_source.topology.as_os_str().is_empty()
+            && !app.should_quit
             && !quit_after_background
+            && !quit_menu.open
             && !states.open
             && !states.busy()
             && last_viewport.width > 0
@@ -2057,7 +2273,7 @@ fn main() -> Result<()> {
         if app.follow_center && (new_frame || had_input) {
             app.update_geometry_center();
         }
-        if !states.open && (!states.busy() || backups.active()) {
+        if !quit_menu.open && !states.open && (!states.busy() || backups.active()) {
             app.tick();
         } else {
             app.camera.reset_tick_timer();
@@ -2194,6 +2410,10 @@ fn main() -> Result<()> {
                 geometry_version,
                 cli.truecolor,
             );
+            if state_source.topology.as_os_str().is_empty() {
+                let area = chunks[1];
+                frame.render_widget(ratatui::widgets::Paragraph::new("No molecule loaded\n\nCtrl+O: open topology, RCSB / AlphaFold / UniProt ID\nTrajectories are optional").alignment(Alignment::Center), Rect::new(area.x, area.y + area.height / 2, area.width, area.height.saturating_sub(area.height / 2)));
+            }
             ui::statusbar::render_statusbar(frame, chunks[2], &app);
             // Match the status text after its "│ " prefix, including sidebars.
             let controls = chunks[3];
@@ -2266,6 +2486,9 @@ fn main() -> Result<()> {
             if let Some(menu) = &appearance_menu {
                 menu.render(frame, &app);
             }
+            if let Some(menu) = &nucleotide_menu {
+                menu.render(frame);
+            }
             if let Some(menu) = &material_menu {
                 menu.render(frame, &material_library, app.render_options.quality);
             }
@@ -2300,6 +2523,7 @@ fn main() -> Result<()> {
                     }
                 }
             }
+            quit_menu.render(frame, bindings.label("quit_immediate"));
             if !cli.truecolor {
                 for cell in &mut frame.buffer_mut().content {
                     cell.fg = ui::palette::ansi256(cell.fg);
@@ -2357,6 +2581,7 @@ fn main() -> Result<()> {
     let _ = input_thread.join();
 
     // Restore terminal
+    event::restore_keyboard_protocol();
     disable_raw_mode()?;
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;

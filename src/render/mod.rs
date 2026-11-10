@@ -19,3 +19,7 @@ pub mod silhouette;
 pub mod glow;
 
 pub mod properties;
+
+pub mod nucleotides;
+
+pub mod axes;

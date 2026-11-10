@@ -274,6 +274,8 @@ pub struct Library {
     pub silhouette: crate::render::silhouette::Silhouette,
     #[serde(default)]
     pub flat_colours: bool,
+    #[serde(default)]
+    pub axes: crate::render::axes::Axes,
     pub custom: BTreeMap<String, Material>,
 }
 impl Default for Library {
@@ -296,6 +298,7 @@ impl Default for Library {
             tube_radius_scale: 1.0,
             silhouette: Default::default(),
             flat_colours: false,
+            axes: Default::default(),
             custom: BTreeMap::new(),
         }
     }

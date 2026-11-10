@@ -2,6 +2,14 @@
 
 [Guide index](README.md) · [Public downloads](DOWNLOADS.md) · [Trajectory/PBC guide](../TRAJECTORY.md)
 
+## Start empty or with a topology only
+
+`pv --local` opens an empty viewer. **Ctrl+O** loads a molecule when ready.
+`pv structure.pdb --local` (also mmCIF/XYZ/TPR) loads a static topology without
+requiring a trajectory. Static TPR coordinates require GROMACS.
+
+![Empty viewer with the open-file control](../assets/showcase/empty-startup.png)
+
 ## While viewing
 
 Press **Ctrl+O** from the viewport. Up/Down selects a field; Left/Right changes
@@ -9,7 +17,10 @@ Operation. Ctrl+U clears a field and Ctrl+F finds local files in its directory.
 
 - **Replace system:** enter a topology/structure path, RCSB ID (`1UBQ`) or
   AlphaFold accession (`P69905`). Trajectory/pattern is optional. Successful
-  loading starts a fresh view of that molecule; the previous system is released.
+  loading starts a fresh view with fresh selections. After file review, choose
+  **Save latest session backup**, **Discard**, or **Cancel**. Save writes the
+  complete compressed session before loading; a save failure keeps the current
+  session. The rolling backup is overwritten rather than accumulating files.
 - **Append trajectories:** retain the current topology, camera, groups, layers,
   colours and materials. Enter the next trajectory path or a wildcard pattern.
 
@@ -50,10 +61,28 @@ launch plan without loading frames. XTC atom counts come from small headers;
 other formats use a labelled sizing estimate until full validation. Repeated `--append-trajectory FILE` is also
 accepted. A single explicit trajectory retains the usual direct start.
 
+## Load only every Nth frame
+
+```sh
+pv topology.tpr trajectory.xtc --load-stride 5 --local
+```
+
+In **Ctrl+O**, set **Load every Nth frame** before reviewing the files. The
+review states the sampling interval. Each input contributes source frames
+**1, 1+N, 1+2N, …**. Appending can use a different interval without changing
+already loaded frames. Saved views and backups preserve each file's interval.
+The ordinary playback stride is separate: it skips between available frames.
+
+Sampling does not build a full-frame water-free cache. Frames stream on demand;
+continuous PBC still decodes intermediate source frames when necessary to retain
+correct no-jump reconstruction. Sampling reduces the available coordinate frames,
+but is not a promise of an N-fold speedup for continuous PBC. Whole/none modes
+can seek directly to selected source frames.
+
 ## Frames, checks and memory
 
-All frames are appended in file order, including overlapping timestamps; none
-are silently dropped. Seek (`t`) uses the combined **1-based** frame number.
+Selected frames are appended in file order, including overlapping timestamps;
+with the default sampling interval 1, every source frame remains available. Seek (`t`) uses the combined **1-based** frame number.
 The header also shows the active trajectory filename and its local 1-based frame.
 Each file retains its own time values, so time can reset at a file boundary.
 Continuous PBC history restarts at each input boundary, allowing independent
@@ -66,6 +95,6 @@ use files produced from the same topology and atom order. Mismatches, unreadable
 frames and non-finite coordinates reject the pending load.
 
 Frames stream on demand rather than all residing in RAM. Water-free caches are
-built per input file and existing caches are reused when appending. This uses
+built per input file for unsampled input, and existing caches are reused when appending. This uses
 extra disk space but avoids rewriting the first trajectory for each addition.
 The full ordered source list persists in saved views and rolling backups.

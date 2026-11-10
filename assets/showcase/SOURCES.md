@@ -1,14 +1,15 @@
 # Gallery provenance
 
-These images were generated with **ProteinView-light 0.8.15** from public,
+These images were generated with **ProteinView-light 0.8.16** from public,
 unchanged bundled inputs. No work trajectories or unpublished structures appear.
 The [manifest](manifest.json) records the exact binary SHA-256, input hashes,
 render settings, key sequences, image hashes and GIF frame counts.
 
 | Input | Identity | Used for |
 | --- | --- | --- |
-| [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours and group menus |
+| [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours/group menus, heme atoms and independent property layers |
 | [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations, materials/layers, periodic box, PNG/GIF exports and glow |
+| [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles and style chooser |
 | [1AOI](https://www.rcsb.org/structure/1AOI) | Nucleosome core particle with DNA and histones | Protein–DNA geometry |
 | [Bundled AlphaFold file](../../examples/AF3_TNFa.pdb) | Human TNFAIP8L3, accession A0A494C051 | pLDDT colouring |
 

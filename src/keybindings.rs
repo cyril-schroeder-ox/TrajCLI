@@ -97,6 +97,7 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
     let swiss = layout == KeyboardLayout::Swiss;
     vec![
         ("quit", "Ctrl+C", Char('q')),
+        ("quit_immediate", "Ctrl+X", Char('!')),
         ("zoom_in", if swiss { "y" } else { "+" }, Char('y')),
         ("zoom_out", if swiss { "x" } else { "-" }, Char('x')),
         ("projection", "o", Char('o')),
@@ -127,6 +128,9 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("rotate_down", "down", Down),
         ("roll_left", "u", Char('u')),
         ("roll_right", "i", Char('i')),
+        ("roll_forward", "j", Insert),
+        ("roll_backward", "k", Delete),
+        ("axes", "Ctrl+A", Char('@')),
         ("auto_rotate_x", "X", Char('X')),
         ("auto_rotate_y", "Y", Char('Y')),
         ("auto_rotate_z", "Z", Char('Z')),
@@ -138,6 +142,7 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("rotation_faster", "6", Char('6')),
         ("appearance", "E", Char('E')),
         ("materials", "M", Char('K')),
+        ("nucleotides", "N", Char('~')),
         ("views", "S", Char('U')),
         ("settings", "D", Char('D')),
         ("selection", "G", Char('G')),
@@ -155,8 +160,16 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("pan_left", "a", Char('a')),
         ("pan_right", "d", Char('d')),
         ("reset", "Ctrl+R", Char('r')),
-        ("previous_chain", if swiss { "j" } else { "[" }, Char('[')),
-        ("next_chain", if swiss { "k" } else { "]" }, Char(']')),
+        (
+            "previous_chain",
+            if swiss { "Ctrl+Left" } else { "[" },
+            Char('['),
+        ),
+        (
+            "next_chain",
+            if swiss { "Ctrl+Right" } else { "]" },
+            Char(']'),
+        ),
         ("ligands", "g", Char('g')),
         ("interface", "f", Char('f')),
         ("interactions", "I", Char('I')),
@@ -344,17 +357,15 @@ mod tests {
                     KeyCode::Char(canonical)
                 );
             }
-            let (previous, next, zoom_in, zoom_out, removed) = match layout {
-                KeyboardLayout::English => ('[', ']', '+', '-', "jkyx"),
-                KeyboardLayout::Swiss => ('j', 'k', 'y', 'x', "[]+-"),
+            let (zoom_in, zoom_out, removed) = match layout {
+                KeyboardLayout::English => ('+', '-', "yx"),
+                KeyboardLayout::Swiss => ('y', 'x', "[]+-"),
             };
             for (actual, expected) in [
                 ('b', 'e'),
                 ('U', 'N'),
                 (',', 'b'),
                 ('S', 'U'),
-                (previous, '['),
-                (next, ']'),
                 (zoom_in, 'y'),
                 (zoom_out, 'x'),
             ] {
@@ -364,6 +375,32 @@ mod tests {
                         .unwrap()
                         .code,
                     KeyCode::Char(expected)
+                );
+            }
+            for (physical, canonical) in [
+                (KeyCode::Char('j'), KeyCode::Insert),
+                (KeyCode::Char('k'), KeyCode::Delete),
+            ] {
+                assert_eq!(
+                    bindings
+                        .translate(KeyEvent::new(physical, KeyModifiers::NONE))
+                        .unwrap()
+                        .code,
+                    canonical
+                );
+            }
+            let (previous, next, modifiers) = if layout == KeyboardLayout::Swiss {
+                (KeyCode::Left, KeyCode::Right, KeyModifiers::CONTROL)
+            } else {
+                (KeyCode::Char('['), KeyCode::Char(']'), KeyModifiers::NONE)
+            };
+            for (code, canonical) in [(previous, '['), (next, ']')] {
+                assert_eq!(
+                    bindings
+                        .translate(KeyEvent::new(code, modifiers))
+                        .unwrap()
+                        .code,
+                    KeyCode::Char(canonical)
                 );
             }
             for actual in removed.chars() {
@@ -444,7 +481,7 @@ mod tests {
                 KeyCode::Char(canonical)
             );
         }
-        for removed in "KT?np:yxhjklr".chars() {
+        for removed in "KT?np:yxhlr".chars() {
             assert!(
                 bindings
                     .translate(KeyEvent::new(KeyCode::Char(removed), KeyModifiers::NONE))

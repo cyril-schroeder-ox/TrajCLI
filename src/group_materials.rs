@@ -109,6 +109,8 @@ mod tests {
             ..Material::MATTE
         };
         let mut layer = crate::layers::Layer {
+            inherit_material: false,
+            colour_scheme: None,
             id: 1,
             name: "first".into(),
             expression: "all".into(),

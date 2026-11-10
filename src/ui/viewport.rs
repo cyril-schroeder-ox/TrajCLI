@@ -18,7 +18,7 @@ use crate::render::kitty_png::KittyPngImage;
 /// Retain rasterized terminal cells while only controls/header/status change.
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<([u64; 29], [u64; 24], [u64; 13])>,
+    key: Option<([u64; 29], [u64; 24], [u64; 15])>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
@@ -111,6 +111,8 @@ pub fn render_viewport_cached(
             u64::from(app.render_options.silhouette.width),
             app.render_options.silhouette.depth_jump.to_bits(),
             app.render_options.flat_colours as u64,
+            app.render_options.axes.visible as u64,
+            app.render_options.axes.position as u64,
         ],
     );
     if cache.key != Some(key) || cache.buffer.is_none() {
@@ -170,6 +172,7 @@ fn render_text_buffer(
         interactions,
         hd::RenderOptions {
             dither: true,
+            axes: Default::default(),
             ..app.render_options
         },
     );
@@ -186,6 +189,7 @@ fn render_text_buffer(
             truecolor,
         }
         .render(buffer.area, buffer);
+        crate::render::axes::text(buffer, &app.camera, app.render_options.axes);
         return;
     }
     let mut widget = if app.render_mode == RenderMode::Ascii {
@@ -199,6 +203,7 @@ fn render_text_buffer(
     };
     widget.truecolor = truecolor;
     widget.render(buffer.area, buffer);
+    crate::render::axes::text(buffer, &app.camera, app.render_options.axes);
 }
 
 /// Render the FullHD viewport using graphics protocol (Sixel/Kitty/iTerm2) when
@@ -265,6 +270,11 @@ fn render_fullhd_viewport(
         interactions,
         hd::RenderOptions {
             dither: !is_graphics,
+            axes: if is_graphics {
+                app.render_options.axes
+            } else {
+                Default::default()
+            },
             ..app.render_options
         },
     );
@@ -288,6 +298,7 @@ fn render_fullhd_viewport(
             let mut buffer = Buffer::empty(rect);
             framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32)
                 .render(rect, &mut buffer);
+            crate::render::axes::text(&mut buffer, &app.camera, app.render_options.axes);
             cache.buffer = Some(buffer);
         }
     }
@@ -328,6 +339,12 @@ fn render_fullhd_viewport(
     // Fallback: colored braille character rendering (always works).
     let widget = framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32);
     frame.render_widget(widget, area);
+    crate::render::axes::text_at(
+        frame.buffer_mut(),
+        area,
+        &app.camera,
+        app.render_options.axes,
+    );
     if let Some(cache) = capture {
         cache.framebuffer = Some(fb);
     }

@@ -38,6 +38,17 @@ class LauncherTests(unittest.TestCase):
                 env or {},
             )
 
+    def test_empty_launch_and_topology_only_and_load_stride(self):
+        self.assertEqual(launcher.resolve_input([]), ([],None,None))
+        with patch.object(launcher.shutil,"which",return_value=None):
+            empty=launcher.make_plan([],dict(self.options,local=True),self.root,{})
+        self.assertIsNone(empty["topology"])
+        self.assertIn("--render",empty["command"])
+        static=self.plan([str(self.tpr)],local=True)
+        self.assertIsNone(static["trajectory"])
+        sampled=self.plan([str(self.tpr),str(self.xtc),"--load-stride","5"],local=True)
+        self.assertEqual(launcher.option_value(sampled["command"],"--load-stride"),"5")
+
     def test_multiple_trajectories_natural_order_dedup_and_single_match_review(self):
         for number in (1,2,10):
             (self.root/f'traj{number}.xtc').write_bytes(self.xtc.read_bytes())

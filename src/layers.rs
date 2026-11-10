@@ -20,9 +20,10 @@ pub enum Style {
     Spheres,
     Tube,
     VmdCartoon,
+    Nucleotides(crate::render::nucleotides::Style),
 }
 impl Style {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 16] = [
         Self::Cartoon,
         Self::VmdCartoon,
         Self::Tube,
@@ -31,9 +32,20 @@ impl Style {
         Self::Sticks,
         Self::Sidechains,
         Self::Spheres,
+        Self::Nucleotides(crate::render::nucleotides::Style::Plain),
+        Self::Nucleotides(crate::render::nucleotides::Style::Filled),
+        Self::Nucleotides(crate::render::nucleotides::Style::Slab),
+        Self::Nucleotides(crate::render::nucleotides::Style::TubeSlab),
+        Self::Nucleotides(crate::render::nucleotides::Style::TubeEllipsoid),
+        Self::Nucleotides(crate::render::nucleotides::Style::TubeMuffler),
+        Self::Nucleotides(crate::render::nucleotides::Style::Ladder),
+        Self::Nucleotides(crate::render::nucleotides::Style::Stubs),
     ];
     pub fn uses_spline(self) -> bool {
-        matches!(self, Self::Cartoon | Self::Tube | Self::VmdCartoon)
+        matches!(
+            self,
+            Self::Cartoon | Self::Tube | Self::VmdCartoon | Self::Nucleotides(_)
+        )
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -45,6 +57,16 @@ impl Style {
             Self::Spheres => "Spheres",
             Self::Tube => "Tube",
             Self::VmdCartoon => "Cartoon",
+            Self::Nucleotides(style) => match style {
+                crate::render::nucleotides::Style::Plain => "Nucleotides: Plain",
+                crate::render::nucleotides::Style::Filled => "Nucleotides: Filled",
+                crate::render::nucleotides::Style::Slab => "Nucleotides: Slab",
+                crate::render::nucleotides::Style::TubeSlab => "Nucleotides: Tube/Slab",
+                crate::render::nucleotides::Style::TubeEllipsoid => "Nucleotides: Tube/Ellipsoid",
+                crate::render::nucleotides::Style::TubeMuffler => "Nucleotides: Tube/Muffler",
+                crate::render::nucleotides::Style::Ladder => "Nucleotides: Ladder",
+                crate::render::nucleotides::Style::Stubs => "Nucleotides: Stubs",
+            },
         }
     }
 }
@@ -55,6 +77,10 @@ pub struct Layer {
     pub expression: String,
     pub style: Style,
     pub material: Material,
+    #[serde(default)]
+    pub inherit_material: bool,
+    #[serde(default)]
+    pub colour_scheme: Option<crate::render::color::ColorSchemeType>,
     pub colour: Option<[u8; 3]>,
     pub element_colours: bool,
     pub visible: bool,
@@ -189,17 +215,18 @@ impl State {
             *out = Vec::new();
         }
         let mut selected = vec![false; protein.atom_count()];
+        let mut schemes: Vec<ColorScheme> = Vec::new();
         let active = self
             .items
             .iter()
-            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
+            .filter(|l| {
+                !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
+            })
             .count();
         let share = budget / active.max(1);
-        for layer in self
-            .items
-            .iter()
-            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
-        {
+        for layer in self.items.iter().filter(|l| {
+            !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
+        }) {
             selected.fill(false);
             if let Some(mask) = self.masks.iter().find(|m| m.id == layer.id) {
                 for &i in &mask.indices {
@@ -220,12 +247,42 @@ impl State {
                 crate::render::color::ColorSchemeType::Element,
                 protein.residue_count(),
             );
-            let colours = if layer.element_colours {
+            let colours = if let Some(kind) = layer.colour_scheme {
+                let index = schemes
+                    .iter()
+                    .position(|c| c.scheme_type == kind)
+                    .unwrap_or_else(|| {
+                        let mut local = colours.clone();
+                        local.scheme_type = kind;
+                        local.prepare(protein);
+                        schemes.push(local);
+                        schemes.len() - 1
+                    });
+                &schemes[index]
+            } else if layer.element_colours {
                 &element_scheme
             } else {
                 colours
             };
             match layer.style {
+                Style::Nucleotides(style) => {
+                    let mut subset = subset(protein, &selected, true);
+                    subset.chains.retain(|c| {
+                        matches!(c.molecule_type, MoleculeType::DNA | MoleculeType::RNA)
+                    });
+                    subset.ligands.clear();
+                    let lod = text_lod
+                        .unwrap_or_else(|| {
+                            crate::render::ribbon::RibbonLod::for_residue_count(
+                                subset.residue_count(),
+                            )
+                            .with_quality(options.quality)
+                        })
+                        .with_nucleotides(style, options.hydrogens)
+                        .with_radius(options.tube_radius_scale * layer.radius_scale)
+                        .bounded(&subset, share)?;
+                    crate::render::ribbon::append_ribbon_mesh_with_lod(&subset, colours, lod, out);
+                }
                 Style::Cartoon | Style::Tube | Style::VmdCartoon | Style::Surface => {
                     let subset = subset(protein, &selected, layer.style.uses_spline());
                     if layer.style == Style::Surface {
@@ -248,6 +305,7 @@ impl State {
                                     options.sheet_width * layer.radius_scale,
                                 )
                                 .with_radius(options.tube_radius_scale * layer.radius_scale)
+                                .with_nucleotides(options.nucleotide_style, options.hydrogens)
                                 .with_style(match layer.style {
                                     Style::Tube => crate::render::ribbon::BackboneStyle::Tube,
                                     Style::VmdCartoon => {
@@ -276,9 +334,14 @@ impl State {
                     share,
                 )?,
             }
-            let material = std::sync::Arc::new(layer.material);
+            let material = (!layer.inherit_material).then(|| std::sync::Arc::new(layer.material));
             for triangle in &mut out[start..] {
-                triangle.material = Some(material.clone());
+                triangle.material = material.clone().or_else(|| {
+                    let centre = std::array::from_fn(|i| {
+                        (triangle.verts[0][i] + triangle.verts[1][i] + triangle.verts[2][i]) / 3.
+                    });
+                    colours.group_material(centre)
+                });
                 if let Some(rgb) = layer.colour {
                     triangle.color = rgb;
                     triangle.colour_override = true;
@@ -396,7 +459,7 @@ fn triangle(out: &mut Vec<RibbonTriangle>, verts: [[f64; 3]; 3], colour: [u8; 3]
         normal,
     });
 }
-fn cylinder(
+pub(crate) fn cylinder(
     out: &mut Vec<RibbonTriangle>,
     a: [f64; 3],
     b: [f64; 3],
@@ -469,7 +532,7 @@ fn sphere(
     }
 }
 #[allow(clippy::too_many_arguments)]
-fn atoms_and_bonds(
+pub(crate) fn atoms_and_bonds(
     out: &mut Vec<RibbonTriangle>,
     protein: &Protein,
     colours: &ColorScheme,
@@ -641,6 +704,76 @@ fn atoms_and_bonds(
 mod tests {
     use super::*;
     #[test]
+    fn independent_property_layers_share_sources_and_inherit_materials() {
+        use crate::render::color::{ColorSchemeType as C, color_to_rgb};
+        let p = crate::parser::pdb::load_structure("examples/4HHB.pdb").unwrap();
+        let index_b = p.chains[0]
+            .residues
+            .iter()
+            .map(|r| r.atoms.len())
+            .sum::<usize>();
+        let global = ColorScheme::new(C::Chain, p.residue_count());
+        let mut state = State::default();
+        for (id, index, kind) in [(1, 0, C::Hydrophobicity), (2, index_b, C::Electrostatic)] {
+            state.items.push(Layer {
+                id,
+                name: format!("Property {id}"),
+                expression: "protein".into(),
+                style: Style::Sticks,
+                material: Material {
+                    opacity: 0.,
+                    ..Material::MATTE
+                },
+                inherit_material: true,
+                colour_scheme: Some(kind),
+                colour: None,
+                element_colours: false,
+                visible: true,
+                material_only: false,
+                selection_group: None,
+                radius_scale: 1.,
+                bond_scale: Some(1.),
+            });
+            state.masks.push(Mask {
+                id,
+                indices: vec![index],
+            });
+        }
+        let mesh = state
+            .mesh_bounded(&p, &global, RenderOptions::default(), None, 10_000, None)
+            .unwrap();
+        let n = crate::render::quality::Quality::Low.sphere_triangles();
+        assert_eq!(mesh.len(), 2 * n);
+        for (i, kind) in [C::Hydrophobicity, C::Electrostatic]
+            .into_iter()
+            .enumerate()
+        {
+            let mut expected = ColorScheme::new(kind, p.residue_count());
+            expected.prepare(&p);
+            let chain = &p.chains[i];
+            let residue = &chain.residues[0];
+            let rgb = color_to_rgb(expected.atom_color(&residue.atoms[0], residue, chain));
+            assert!(
+                mesh[i * n..(i + 1) * n]
+                    .iter()
+                    .all(|t| t.color == rgb && t.material.is_none())
+            );
+        }
+        let mut value = serde_json::to_value(&state.items[0]).unwrap();
+        value.as_object_mut().unwrap().remove("inherit_material");
+        value.as_object_mut().unwrap().remove("colour_scheme");
+        let old: Layer = serde_json::from_value(value).unwrap();
+        assert!(!old.inherit_material && old.colour_scheme.is_none());
+        state.items[0].inherit_material = false;
+        assert_eq!(
+            state
+                .mesh_bounded(&p, &global, RenderOptions::default(), None, 10_000, None)
+                .unwrap()
+                .len(),
+            n
+        );
+    }
+    #[test]
     fn sphere_quality_keeps_radius_and_emits_requested_subdivisions() {
         let centre = [1.2, 3.4, 5.6];
         let radius = 2.0;
@@ -707,6 +840,8 @@ mod tests {
         );
         let mut state = State {
             items: vec![Layer {
+                inherit_material: false,
+                colour_scheme: None,
                 id: 1,
                 name: "sticks".into(),
                 expression: "protein".into(),
@@ -755,6 +890,8 @@ mod tests {
         let mut state = State::default();
         for id in 1..=4 {
             state.items.push(Layer {
+                inherit_material: false,
+                colour_scheme: None,
                 id,
                 name: format!("{id}"),
                 expression: "protein".into(),
@@ -807,6 +944,8 @@ mod tests {
             protein.residue_count(),
         );
         let layer = |id, style| Layer {
+            inherit_material: false,
+            colour_scheme: None,
             id,
             name: format!("Layer {id}"),
             material_only: false,
@@ -882,6 +1021,8 @@ mod tests {
         let count = protein.chains[0].residues[0].atoms.len();
         let mut state = State::default();
         state.items.push(Layer {
+            inherit_material: false,
+            colour_scheme: None,
             id: 1,
             name: "Site".into(),
             expression: "resid 1".into(),

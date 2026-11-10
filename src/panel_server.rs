@@ -850,6 +850,7 @@ fn color_name(color: ColorSchemeType) -> &'static str {
         ColorSchemeType::Hydrophobicity => "hydrophobicity",
         ColorSchemeType::ResidueCharge => "charge",
         ColorSchemeType::Electrostatic => "electrostatic",
+        ColorSchemeType::Nucleotide => "nucleotide",
     }
 }
 

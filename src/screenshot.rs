@@ -122,7 +122,9 @@ impl Scene {
             .layers
             .items
             .iter()
-            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
+            .filter(|l| {
+                !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
+            })
             .count()
             + 2;
         let share = self.render_options.quality.triangle_budget() / slots;

@@ -305,7 +305,11 @@ mod tests {
 impl Source {
     pub fn new(topology: impl AsRef<Path>, trajectory: Option<&str>) -> Result<Self> {
         Ok(Self {
-            topology: absolute(topology.as_ref())?,
+            topology: if topology.as_ref().as_os_str().is_empty() {
+                PathBuf::new()
+            } else {
+                absolute(topology.as_ref())?
+            },
             trajectory: trajectory.map(|p| absolute(Path::new(p))).transpose()?,
             additional_trajectories: Vec::new(),
         })
@@ -646,6 +650,7 @@ impl SavedState {
         imported.tube_radius_scale = self.render_options.tube_radius_scale;
         imported.silhouette = self.render_options.silhouette;
         imported.flat_colours = self.render_options.flat_colours;
+        imported.axes = self.render_options.axes;
         imported.ion_radius_scale = self.render_options.ion_radius_scale;
         imported.ligand_radius_scale = self.render_options.ligand_radius_scale;
         imported.validate()?;
@@ -1073,6 +1078,7 @@ impl Manager {
     ) -> Result<bool> {
         match action {
             Action::Save(path, overwrite) => {
+                source.check_files()?;
                 let saved =
                     SavedState::capture(app, library, trajectory.as_ref(), source, viewport);
                 if let Some(reader) = trajectory.as_mut() {
@@ -1084,6 +1090,10 @@ impl Manager {
                 }
             }
             Action::Load(path, settings) => {
+                ensure!(
+                    !source.topology.as_os_str().is_empty(),
+                    "No molecule loaded; use Shift+O to reopen the saved files"
+                );
                 self.restore_viewport = viewport;
                 let saved = SavedState::read(&path)?;
                 let mut imported = saved.materials.clone();
@@ -1094,6 +1104,7 @@ impl Manager {
                 imported.tube_radius_scale = saved.render_options.tube_radius_scale;
                 imported.silhouette = saved.render_options.silhouette;
                 imported.flat_colours = saved.render_options.flat_colours;
+                imported.axes = saved.render_options.axes;
                 imported.ion_radius_scale = saved.render_options.ion_radius_scale;
                 imported.ligand_radius_scale = saved.render_options.ligand_radius_scale;
                 imported.validate()?;

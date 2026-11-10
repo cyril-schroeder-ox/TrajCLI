@@ -9,7 +9,7 @@
 //!
 //! The output mesh is in world space; the caller projects through the camera.
 
-use crate::model::protein::{MoleculeType, Protein, SecondaryStructure, is_purine};
+use crate::model::protein::{MoleculeType, Protein, SecondaryStructure};
 use crate::render::color::{ColorScheme, color_to_rgb};
 
 // ---------------------------------------------------------------------------
@@ -47,9 +47,17 @@ pub struct RibbonLod {
     sheet_width: f64,
     radius_scale: f64,
     style: BackboneStyle,
+    nucleotide_style: super::nucleotides::Style,
+    hydrogens: bool,
+    quality: super::quality::Quality,
 }
 
 impl RibbonLod {
+    pub fn with_nucleotides(mut self, style: super::nucleotides::Style, hydrogens: bool) -> Self {
+        self.nucleotide_style = style;
+        self.hydrogens = hydrogens;
+        self
+    }
     pub fn with_style(mut self, style: BackboneStyle) -> Self {
         self.style = style;
         self
@@ -70,6 +78,9 @@ impl RibbonLod {
             sheet_width: 1.0,
             radius_scale: 1.0,
             style: BackboneStyle::NewCartoon,
+            nucleotide_style: Default::default(),
+            hydrogens: false,
+            quality: Default::default(),
             spline_subdivisions: ((zoom * 4.0 / 2.0).ceil() as usize)
                 .clamp(2, DEFAULT_SPLINE_SUBDIVISIONS),
             coil_segments: if zoom * COIL_RADIUS < 1.5 {
@@ -83,12 +94,14 @@ impl RibbonLod {
     }
 
     pub fn with_quality(mut self, quality: super::quality::Quality) -> Self {
+        self.quality = quality;
         self.spline_subdivisions *= quality.scale();
         self.coil_segments *= quality.scale();
         self
     }
     pub fn key(self) -> u64 {
-        (self.spline_subdivisions * 100 + self.coil_segments) as u64
+        (self.spline_subdivisions * 100 + self.coil_segments) as u64 * 16
+            + self.nucleotide_style as u64
     }
     pub fn bounded(mut self, protein: &Protein, budget: usize) -> anyhow::Result<Self> {
         // Rings have max(coil_segments,4) vertices; nucleic base plates add 12 triangles.
@@ -97,11 +110,22 @@ impl RibbonLod {
                 .chains
                 .iter()
                 .map(|c| {
-                    c.residues.len().saturating_mul(
+                    let extra = if matches!(c.molecule_type, MoleculeType::DNA | MoleculeType::RNA)
+                    {
+                        super::nucleotides::estimate(
+                            c,
+                            lod.nucleotide_style,
+                            lod.quality,
+                            lod.hydrogens,
+                        )
+                    } else {
+                        0
+                    };
+                    extra.saturating_add(c.residues.len().saturating_mul(
                         2 * lod.spline_subdivisions * lod.coil_segments.max(4)
                             + 2 * lod.coil_segments.max(4)
                             + 12,
-                    )
+                    ))
                 })
                 .sum::<usize>()
         };
@@ -124,6 +148,9 @@ impl RibbonLod {
             sheet_width: 1.0,
             radius_scale: 1.0,
             style: BackboneStyle::NewCartoon,
+            nucleotide_style: Default::default(),
+            hydrogens: false,
+            quality: Default::default(),
             spline_subdivisions: DEFAULT_SPLINE_SUBDIVISIONS,
             coil_segments: DEFAULT_COIL_SEGMENTS,
         }
@@ -135,6 +162,9 @@ impl RibbonLod {
             sheet_width: 1.0,
             radius_scale: 1.0,
             style: BackboneStyle::NewCartoon,
+            nucleotide_style: Default::default(),
+            hydrogens: false,
+            quality: Default::default(),
             spline_subdivisions: LARGE_SPLINE_SUBDIVISIONS,
             coil_segments: LARGE_COIL_SEGMENTS,
         }
@@ -724,13 +754,33 @@ pub fn append_ribbon_mesh_with_lod(
                 if lod.style == BackboneStyle::Tube {
                     generate_backbone_style(chain, color_scheme, &lod, triangles);
                 } else {
-                    generate_nucleic_acid_ribbon(chain, color_scheme, &lod, triangles);
+                    if !lod.nucleotide_style.atomic() {
+                        append_nucleic_backbone(chain, color_scheme, &lod, triangles);
+                    }
+                    super::nucleotides::append(
+                        chain,
+                        color_scheme,
+                        lod.nucleotide_style,
+                        lod.quality,
+                        lod.hydrogens,
+                        lod.radius_scale,
+                        triangles,
+                    );
                 }
             }
             MoleculeType::SmallMolecule => {
                 // Small molecule rendering handled separately; skip in ribbon pass
             }
         }
+    }
+    if lod.nucleotide_style == super::nucleotides::Style::Ladder {
+        super::nucleotides::append_pairs(
+            protein,
+            color_scheme,
+            lod.quality,
+            lod.radius_scale,
+            triangles,
+        );
     }
 }
 
@@ -1298,21 +1348,8 @@ fn generate_chain_ribbon(
 // Nucleic acid (RNA/DNA) ribbon generation
 // ---------------------------------------------------------------------------
 
-/// Half-width and half-thickness for base slabs (Angstroms).
-const BASE_SLAB_HALF_WIDTH: f64 = 1.0;
-const BASE_SLAB_HALF_THICKNESS: f64 = 0.2;
-
-/// Pyrimidine ring atom names (C, U, T, DC, DT).
-const PYRIMIDINE_ATOMS: &[&str] = &["N1", "C2", "N3", "C4", "C5", "C6"];
-/// Purine ring atom names (A, G, DA, DG).
-const PURINE_ATOMS: &[&str] = &["N1", "C2", "N3", "C4", "C5", "C6", "N7", "C8", "N9"];
-
-/// Generate nucleic acid cartoon ribbon for a single chain.
-///
-/// Produces:
-///   1. A backbone tube through C4' atoms (always coil cross-section).
-///   2. 3D base slabs extending from C1' toward the base ring centroid.
-fn generate_nucleic_acid_ribbon(
+/// Backbone tube follows the actual sugar positions.
+fn append_nucleic_backbone(
     chain: &crate::model::protein::Chain,
     color_scheme: &ColorScheme,
     lod: &RibbonLod,
@@ -1325,7 +1362,10 @@ fn generate_nucleic_acid_ribbon(
         .residues
         .iter()
         .filter_map(|res| {
-            let c4 = res.atoms.iter().find(|a| a.name.trim() == "C4'")?;
+            let c4 = res
+                .atoms
+                .iter()
+                .find(|a| matches!(a.name.trim(), "C4'" | "C4*"))?;
             let color = color_to_rgb(color_scheme.residue_color(res, chain));
             Some(CaRecord {
                 pos: [c4.x, c4.y, c4.z],
@@ -1338,134 +1378,7 @@ fn generate_nucleic_acid_ribbon(
 
     // Delegate spline interpolation, framing, and meshing to shared helper.
     build_spline_tube(&c4_records, lod, out);
-
-    // ----- Part 2: base slabs -----
-
-    for residue in &chain.residues {
-        // Find C1' atom.
-        let c1_prime = match residue.atoms.iter().find(|a| a.name.trim() == "C1'") {
-            Some(a) => [a.x, a.y, a.z],
-            None => continue,
-        };
-
-        // Determine which ring atoms to look for.
-        let ring_names: &[&str] = if is_purine(&residue.name) {
-            PURINE_ATOMS
-        } else {
-            PYRIMIDINE_ATOMS
-        };
-
-        // Collect found base ring atom positions.
-        let ring_positions: Vec<V3> = ring_names
-            .iter()
-            .filter_map(|&name| {
-                residue
-                    .atoms
-                    .iter()
-                    .find(|a| a.name.trim() == name)
-                    .map(|a| [a.x, a.y, a.z])
-            })
-            .collect();
-
-        if ring_positions.len() < 3 {
-            continue;
-        }
-
-        // Compute base ring centroid.
-        let count = ring_positions.len() as f64;
-        let centroid = ring_positions.iter().fold([0.0, 0.0, 0.0], |acc, p| {
-            [
-                acc[0] + p[0] / count,
-                acc[1] + p[1] / count,
-                acc[2] + p[2] / count,
-            ]
-        });
-
-        // Direction from C1' to centroid (long axis of slab).
-        let dir = v3_sub(centroid, c1_prime);
-        let dir_len = v3_len(dir);
-        if dir_len < 1e-6 {
-            continue;
-        }
-        let long_axis = v3_normalize(dir);
-
-        // Width axis: perpendicular to long axis and a reference up vector.
-        let up = [0.0, 1.0, 0.0];
-        let mut width_axis = v3_cross(long_axis, up);
-        if v3_len(width_axis) < 1e-6 {
-            // long_axis is nearly parallel to up; use alternative.
-            width_axis = v3_cross(long_axis, [1.0, 0.0, 0.0]);
-        }
-        width_axis = v3_normalize(width_axis);
-
-        // Thickness axis: perpendicular to both long and width.
-        let thick_axis = v3_normalize(v3_cross(long_axis, width_axis));
-
-        let color = color_to_rgb(color_scheme.residue_color(residue, chain));
-
-        // Build 8 corners of the slab box.
-        // The slab goes from C1' to centroid, with half-width and half-thickness
-        // offsets along the width and thickness axes.
-        let hw = BASE_SLAB_HALF_WIDTH;
-        let ht = BASE_SLAB_HALF_THICKNESS;
-        let w_off = v3_scale(width_axis, hw);
-        let t_off = v3_scale(thick_axis, ht);
-
-        // Front face (at C1') corners: top-left, top-right, bottom-right, bottom-left
-        let f_tl = v3_add(c1_prime, v3_add(w_off, t_off));
-        let f_tr = v3_add(c1_prime, v3_sub(t_off, w_off));
-        let f_br = v3_sub(c1_prime, v3_add(w_off, t_off));
-        let f_bl = v3_add(c1_prime, v3_sub(w_off, t_off));
-
-        // Back face (at centroid) corners
-        let b_tl = v3_add(centroid, v3_add(w_off, t_off));
-        let b_tr = v3_add(centroid, v3_sub(t_off, w_off));
-        let b_br = v3_sub(centroid, v3_add(w_off, t_off));
-        let b_bl = v3_add(centroid, v3_sub(w_off, t_off));
-
-        // Emit 6 faces x 2 triangles = 12 triangles.
-        // Front face (at C1')
-        emit_quad(f_tl, f_tr, f_br, f_bl, color, out);
-        // Back face (at centroid)
-        emit_quad(b_tr, b_tl, b_bl, b_br, color, out);
-        // Top face
-        emit_quad(f_tl, b_tl, b_tr, f_tr, color, out);
-        // Bottom face
-        emit_quad(f_bl, f_br, b_br, b_bl, color, out);
-        // Left face
-        emit_quad(f_tl, f_bl, b_bl, b_tl, color, out);
-        // Right face
-        emit_quad(f_tr, b_tr, b_br, f_br, color, out);
-    }
 }
-
-/// Emit two triangles for a quad face (v0, v1, v2, v3) with correct normals.
-fn emit_quad(v0: V3, v1: V3, v2: V3, v3: V3, color: [u8; 3], out: &mut Vec<RibbonTriangle>) {
-    let n1 = triangle_normal(v0, v1, v2);
-    out.push(RibbonTriangle {
-        surface: false,
-        material: None,
-        smooth: None,
-        colour_override: false,
-        verts: [v0, v1, v2],
-        color,
-        normal: n1,
-    });
-    let n2 = triangle_normal(v0, v2, v3);
-    out.push(RibbonTriangle {
-        surface: false,
-        material: None,
-        smooth: None,
-        colour_override: false,
-        verts: [v0, v2, v3],
-        color,
-        normal: n2,
-    });
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 #[cfg(test)]
 mod tests {

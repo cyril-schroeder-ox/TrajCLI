@@ -1,8 +1,9 @@
 {
-  "version": "proteinview 0.8.15",
-  "binary_sha256": "a5eea9111083da0cce21a395646232ff9ddc4a29e700ea13ce471ffb58f82bf8",
+  "version": "proteinview 0.8.16",
+  "binary_sha256": "5c4b824bc6bed45536cc7cefc49ec8ad71a506f20bcf41b9607bf6eacf5f5031",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
+    "1BNA.pdb": "df42f1506792f191b957227b061360652adcf6f813eb69d9ec553067ea584670",
     "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
     "4HHB.pdb": "c62774ac679a220a493aab5d177ab34248ab700235dc6d941f5f3cbefde334ed",
     "AF3_TNFa.pdb": "4c0bb15263e85e0e09bf0913e72569b4ee57b7db9f994e08a16a7f8b9e8c72fa"
@@ -448,6 +449,169 @@
       "capture": "headless molecular pixel renderer"
     },
     {
+      "file": "dna-plain.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "plain",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-filled.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "filled",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-slab.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "slab",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-tube-slab.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-slab",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-tube-ellipsoid.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-ellipsoid",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-tube-muffler.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-muffler",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-ladder.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "ladder",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "dna-stubs.png",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--nucleotide-style",
+        "stubs",
+        "--color",
+        "nucleotide",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "atomic-ligand.png",
+      "structure": "4HHB.pdb",
+      "capture": "H smooth atomic render from real PTY; camera rotated to expose the heme plane",
+      "selection": "resname HEM and chainID A",
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A\u001b[A\u001b[A\u001b[A",
+        "H",
+        "<repository>/assets/showcase/atomic-ligand.png\r"
+      ]
+    },
+    {
       "file": "property-hydrophobicity.png",
       "structure": "1UBQ.pdb",
       "options": [
@@ -546,6 +710,108 @@
       "structure": "1UBQ.pdb",
       "capture": "two actual transparent molecular renders, composited and labelled",
       "settings": "glow.json"
+    },
+    {
+      "file": "empty-startup.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "options": [
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        160,
+        46
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "nucleotide-menu.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1BNA.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "N"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "independent-properties.png",
+      "structure": "4HHB.pdb",
+      "capture": "H smooth render from actual layered PTY scene",
+      "layers": [
+        {
+          "expression": "chainID A",
+          "name": "A hydrophobicity",
+          "style": "Surface",
+          "colour": "hydrophobicity"
+        },
+        {
+          "expression": "chainID B",
+          "name": "B electrostatics",
+          "style": "Surface",
+          "colour": "electrostatic"
+        }
+      ],
+      "keys": [
+        "G",
+        "\u001b",
+        "L\u000echainID A\u001b[BA hydrophobicity\u001b[B\u0006Surface\r",
+        "\u001b[B\u0006Matte\r",
+        "\u001b[B\u001b[B\u0006hydrophobicity\r",
+        "\u001b[B\r",
+        "\u001b",
+        "L\u000echainID B\u001b[BB electrostatics\u001b[B\u0006Surface\r",
+        "\u001b[B\u0006Matte\r",
+        "\u001b[B\u001b[B\u0006electrostatic\r",
+        "\u001b[B\r",
+        "\u001b",
+        "L\u001b[H ",
+        "\u001b",
+        "O",
+        "H",
+        "<repository>/assets/showcase/independent-properties.png\r"
+      ]
     },
     {
       "file": "colours.png",
@@ -1393,6 +1659,132 @@
         "\r",
         "<repository>/assets/showcase/pixel-recording.gif\r"
       ]
+    },
+    {
+      "file": "axis-triad.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--color",
+        "chain",
+        "--axes",
+        "--axes-position",
+        "bottom-right",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "axes-terminal.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "jjjjiii\u0001"
+      ],
+      "cells": [
+        160,
+        46
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "axes-settings.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "jjjjiii\u0001",
+        "D\u0006Axes position\r"
+      ],
+      "cells": [
+        160,
+        46
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
+      "file": "quit-options.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "jjjjiii\u0001",
+        "D\u0006Axes position\r",
+        "\u001b",
+        "\u0003"
+      ],
+      "cells": [
+        160,
+        46
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
     }
   ],
   "images": {
@@ -1402,6 +1794,42 @@
       "size": [
         1896,
         1080
+      ],
+      "frames": 1
+    },
+    "atomic-ligand.png": {
+      "sha256": "5027fe8252b27d64aabb9427baa52a0724b895fad2d608222250a918736b9fae",
+      "bytes": 143064,
+      "size": [
+        1920,
+        1080
+      ],
+      "frames": 1
+    },
+    "axes-settings.png": {
+      "sha256": "be2b3e640304eeb8787befd955cb1ceebb6701f8295d2448c51cea3c17159c03",
+      "bytes": 26199,
+      "size": [
+        1920,
+        1104
+      ],
+      "frames": 1
+    },
+    "axes-terminal.png": {
+      "sha256": "fd0aef6b473bfe122ee2240ec8d19d4d6a57d5a2cc9ebd67ad1cd4a3422b93cc",
+      "bytes": 174331,
+      "size": [
+        1920,
+        1104
+      ],
+      "frames": 1
+    },
+    "axis-triad.png": {
+      "sha256": "62cda985662473643d98131d65100b506a3b3a93b215eb27ea05b4598534cfcb",
+      "bytes": 102355,
+      "size": [
+        1280,
+        900
       ],
       "frames": 1
     },
@@ -1459,6 +1887,87 @@
       ],
       "frames": 1
     },
+    "dna-filled.png": {
+      "sha256": "7f67acd0da2c834a2ffdba67244aa373d480631cbc58a0c1896bd3be47a6c8fb",
+      "bytes": 97070,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-ladder.png": {
+      "sha256": "c19d6b7644c4b80c2d16b9c07c02791e3c1ccef7c14dad1a4ca4c499aa6164e9",
+      "bytes": 89566,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-plain.png": {
+      "sha256": "0599e6adfa7eedd4f5df13c13f687090f6d39be43c0816047edf76c0588a60f7",
+      "bytes": 113148,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-slab.png": {
+      "sha256": "4e6ad333c07d1679c8e54cb6cfb8363c9d7c2cc7da4a06ad5b77984083b39877",
+      "bytes": 79430,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-stubs.png": {
+      "sha256": "6405bf7dc7287d47bb727c8be02bc281bd525f48f8ba1a69f7a87c670e58b227",
+      "bytes": 87625,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-tube-ellipsoid.png": {
+      "sha256": "cd23f42deee4e3b55c4c81c8d7161750f25d3cfa41056881d870d89c0baa7d41",
+      "bytes": 91852,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-tube-muffler.png": {
+      "sha256": "2bc3f00fbc348d3aebcb0a8be8a97dd9c23172119c94c20c7f871f4eed22c635",
+      "bytes": 82228,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "dna-tube-slab.png": {
+      "sha256": "9db733f4a871ef3908fad46b711ca1e343d7e5086f8b0e80464753d5919fbe2d",
+      "bytes": 71887,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "empty-startup.png": {
+      "sha256": "3996cc05c4d6abd286873c6ceffe0098f6ff635240f700e30c9a9c6223e51664",
+      "bytes": 12372,
+      "size": [
+        1920,
+        1104
+      ],
+      "frames": 1
+    },
     "export-pixels.png": {
       "sha256": "1ac9ab1332894a3cf8c9dde7d5dd6ff0adc6b11ffe6237465b8af876104727aa",
       "bytes": 142026,
@@ -1505,8 +2014,8 @@
       "frames": 1
     },
     "group-materials.png": {
-      "sha256": "e79f0b6f525bc135d5e7aba8822653157269a35d76375aa78deffd6f5dd6cd32",
-      "bytes": 23509,
+      "sha256": "c615c01165cde6c8c83c8dbd0f699ce42f7367811ffa757dec94ee53ee21eede",
+      "bytes": 23258,
       "size": [
         2160,
         1296
@@ -1514,8 +2023,8 @@
       "frames": 1
     },
     "guide-camera.png": {
-      "sha256": "458039b463d2081d76cd6fa03ed63dc5cc1922434f1b043afd8ac94236d9beb7",
-      "bytes": 9853,
+      "sha256": "1df84fe81b85b48d71a01676032a93379acb23ebcfa7db6fc099f2b6385a7086",
+      "bytes": 12314,
       "size": [
         1344,
         672
@@ -1523,8 +2032,8 @@
       "frames": 1
     },
     "guide-search.png": {
-      "sha256": "3ea35aebf4990caa2ca3b8c33dd0d8f527cb95994171eae739437d73179fe9b6",
-      "bytes": 14549,
+      "sha256": "34746a64376753e47c78cb871188cf3f14785f87f8ca4b0fca9b0d546a830e56",
+      "bytes": 14548,
       "size": [
         1344,
         672
@@ -1532,11 +2041,20 @@
       "frames": 1
     },
     "help.png": {
-      "sha256": "64d4a4a2797bdd2861ddd2a934841a8afe4e4f0e240307e16f0c4c0a90776771",
-      "bytes": 9753,
+      "sha256": "77aa07dd111259d537f6c78951f60483037ba90737e29cc2f3be5155463fabc3",
+      "bytes": 10050,
       "size": [
         1344,
         672
+      ],
+      "frames": 1
+    },
+    "independent-properties.png": {
+      "sha256": "152c75b924aeee9512a3653c8faf8fba69ed1267962b215253f1ff9576edd1a4",
+      "bytes": 426364,
+      "size": [
+        1920,
+        1080
       ],
       "frames": 1
     },
@@ -1603,6 +2121,24 @@
       ],
       "frames": 1
     },
+    "nucleotide-menu.png": {
+      "sha256": "04b7cb274aa76cfb357d16a2092866cf14a42132a5c392e44bd0c4a208794549",
+      "bytes": 18627,
+      "size": [
+        2160,
+        1296
+      ],
+      "frames": 1
+    },
+    "nucleotides.png": {
+      "sha256": "5907d7cb677ebed2f088852af4291d056663fed8a3067ed517b63bb8f81b57ca",
+      "bytes": 470169,
+      "size": [
+        2560,
+        880
+      ],
+      "frames": 1
+    },
     "octant.png": {
       "sha256": "cde4403248cbf5e3889cb84d85e6f43f48621430575d92e4668dcd5cfc6d7800",
       "bytes": 27036,
@@ -1613,8 +2149,8 @@
       "frames": 1
     },
     "open-inputs.png": {
-      "sha256": "5bf514844f7a9ea61b0cea2edd1deac58d0d4fa2b09c89017dcda9158adb569f",
-      "bytes": 17738,
+      "sha256": "72e51e5d2763114b446b1e52d993846fd0fa81e70d8d7f068205dd276c78ceb5",
+      "bytes": 18026,
       "size": [
         1920,
         1104
@@ -1708,6 +2244,15 @@
       "size": [
         1896,
         1080
+      ],
+      "frames": 1
+    },
+    "quit-options.png": {
+      "sha256": "68cbba9d82611759974c65abea7a63a133394a617bb39d966ba6b2eda3720d14",
+      "bytes": 26851,
+      "size": [
+        1920,
+        1104
       ],
       "frames": 1
     },

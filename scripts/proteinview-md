@@ -119,9 +119,8 @@ def resolve_input(args):
             args += ["--append-trajectory", referenced(path)]
         args += (["--backup"] if backup_requested else ["--load-state", str(state_path)]) + remaining
     if not args or args[0].startswith("-"):
-        raise ValueError(
-            "Put the input first: pv trajectory.xtc, pv simulation_directory/, or pv topology.tpr --trajectory trajectory.xtc"
-        )
+        # Options-only launches are validated by the viewer, which accepts an empty scene.
+        return args, None, None
     first = Path(args[0]).expanduser().resolve()
     remaining = args[1:]
     if remaining and not remaining[0].startswith("-"):
@@ -359,15 +358,15 @@ def main(args=None):
                 os.environ["PROTEINVIEW_FFMPEG"] = str(candidate)
                 break
 
-    if not viewer or any(arg in ("--help", "-h", "--version", "-V") for arg in viewer):
-        if not viewer or "--help" in viewer or "-h" in viewer:
+    if any(arg in ("--help", "-h", "--version", "-V") for arg in viewer):
+        if "--help" in viewer or "-h" in viewer:
             print(
                 "Usage: pv trajectory.xtc [viewer options]\n       pv simulation_directory/\n       pv structure.pdb\n       pv topology.tpr\n       pv topology.tpr trajectory.xtc\n       pv topology.pdb --trajectory trajectory.xtc\n       pv --backup\n       pv --fetch P69905\n"
                 "Allocation options: --cpus N --mem 2G --time 01:00:00 --partition cpu\n"
                 "--plan: print sizing/command without allocating; --local: explicitly bypass Slurm.\n",
                 flush=True,
             )
-        os.execv(str(binary), [str(binary)] + (viewer or ["--help"]))
+        os.execv(str(binary), [str(binary)] + viewer)
     if not os.environ.get("PROTEINVIEW_FFMPEG") and not shutil.which("ffmpeg"):
         for candidate in sorted(
             (install_dir / "video-tools/imageio_ffmpeg/binaries").glob("ffmpeg-*")

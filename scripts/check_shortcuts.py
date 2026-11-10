@@ -141,20 +141,20 @@ def main():
         def saved_view(name):
             return json.loads(gzip.decompress((fixture.ReaderTests.root/f'proteinview-views/{name}.pvstate.json.gz').read_bytes()))
         assert saved_view('layout-after')['camera']['zoom'] > saved_view('layout-before')['camera']['zoom']
-        session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('j');see('Chain B')
-        session.send('k');see('Chain A')
+        session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('\x1b[1;5D');see('Chain B')
+        session.send('\x1b[1;5C');see('Chain A')
         session.send('\x1bOP');absent('ProteinView guide - topics')
         session.send(HELP);see('ProteinView guide - topics')
-        session.send('\x06previous chain');see('> j: Previous chain')
+        session.send('\x06previous chain');see('> Ctrl+Left: Previous chain')
         session.send(ESC)
         session.send(ESC)
         session.close();session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
-        session.send('D'+UP*8);see('> Keyboard layout: Swiss German')
+        session.send('D'+DOWN*2);see('> Keyboard layout: Swiss German')
         session.send(LEFT);see('> Keyboard layout: English')
         session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('j');see('Chain A')
         session.send('[');see('Chain B')
         session.send(']');see('Chain A')
-        checks.append('Ctrl+G help replaces F1; Swiss j/k and y/x work, settings switch live and persist across sessions')
+        checks.append('Ctrl+G help replaces F1; Swiss Ctrl+Left/Right and y/x work, settings switch live and persist across sessions')
         for old in ('K', 'T', '?', 'q'):
             session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('ProteinView guide - topics')
             assert session.child.poll() is None, old
@@ -191,16 +191,17 @@ def main():
         see('Saved ')
         assert (fixture.ReaderTests.root/'escaped-export.png').is_file()
         checks.append('Esc leaves all windows, editors, invalid forms and recording states; active recording respects child-menu cancellation; PNG saves finish after dismissal')
-        # Ctrl+C must quit from every modal, including file-name text inputs.
+        # Ctrl+C must offer quit choices from every modal, including file-name text inputs.
         for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 'G\x0e', 'L\x0e', 'M\x1b[F\r\x04'):
             session.send(opener)
-            session.send('\x03')
+            session.send('\x03');see('Quit ProteinView?')
+            session.send(ESC);session.send('\x18')
             session.child.wait(timeout=8)
             assert session.child.returncode == 0, (opener, session.child.returncode)
             os.close(session.master); session = None
             if opener != 'M\x1b[F\r\x04':
                 session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
-        checks.append('Ctrl+C exits every modal and text editor without getting trapped')
+        checks.append('Ctrl+C offers quit choices from every modal/editor; Esc returns and Ctrl+X exits without a prompt')
         print(json.dumps({'status':'passed','checks':checks}))
     finally:
         if session is not None: session.close()

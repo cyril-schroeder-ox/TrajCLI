@@ -22,6 +22,7 @@ pub struct Plan {
     pub trajectories: Vec<String>,
     pub append: bool,
     pub confidence: bool,
+    pub load_stride: u32,
 }
 pub struct Loaded {
     pub plan: Plan,
@@ -32,7 +33,8 @@ pub struct Loaded {
 }
 pub enum Action {
     Replace(Plan),
-    Append(Vec<String>),
+    Append(Vec<String>, u32),
+    SaveThenReplace(Plan),
 }
 #[derive(Default)]
 pub struct Menu {
@@ -40,7 +42,10 @@ pub struct Menu {
     append: bool,
     row: usize,
     source: String,
-    cursors: [crate::text_input::Cursor; 2],
+    cursors: [crate::text_input::Cursor; 3],
+    load_stride: String,
+    save_prompt: bool,
+    save_row: usize,
     trajectories: String,
     resolving: Option<Receiver<Result<Plan>>>,
     loaded: Option<Receiver<Result<Loaded>>>,
@@ -61,6 +66,8 @@ impl Menu {
         self.row = 0;
         self.source = topology.to_string_lossy().into_owned();
         self.trajectories.clear();
+        self.load_stride = "1".into();
+        self.save_prompt = false;
         self.cursors = Default::default();
         self.review = None;
         self.finder = None;
@@ -120,6 +127,8 @@ impl Menu {
                         } else {
                             pbc
                         },
+                        "--load-stride".into(),
+                        plan.load_stride.to_string(),
                         "--validate-all".into(),
                         "--cancel-file".into(),
                         token.path().join("cancel").to_string_lossy().into_owned(),
@@ -224,6 +233,10 @@ impl Menu {
             if self.finder.take().is_some() {
                 return None;
             }
+            if self.save_prompt {
+                self.save_prompt = false;
+                return None;
+            }
             if self.review.take().is_some() {
                 return None;
             }
@@ -250,6 +263,30 @@ impl Menu {
             }
             return None;
         }
+        if self.save_prompt {
+            if shortcuts::plain(key) {
+                match key.code {
+                    KeyCode::Up => self.save_row = crate::ui::cycle_selection(self.save_row, 3, -1),
+                    KeyCode::Down => {
+                        self.save_row = crate::ui::cycle_selection(self.save_row, 3, 1)
+                    }
+                    KeyCode::Enter => {
+                        self.save_prompt = false;
+                        if self.save_row == 2 {
+                            return None;
+                        }
+                        let plan = self.review.take().unwrap();
+                        return Some(if self.save_row == 0 {
+                            Action::SaveThenReplace(plan)
+                        } else {
+                            Action::Replace(plan)
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            return None;
+        }
         if let Some(plan) = &self.review {
             let count = plan.trajectories.len() + 1;
             if shortcuts::plain(key) {
@@ -261,10 +298,15 @@ impl Menu {
                         self.review_row = crate::ui::cycle_selection(self.review_row, count, 1)
                     }
                     KeyCode::Enter => {
+                        if !plan.append && !current.as_os_str().is_empty() {
+                            self.save_prompt = true;
+                            self.save_row = 0;
+                            return None;
+                        }
                         let plan = self.review.take().unwrap();
                         self.loading = plan.append;
                         return Some(if plan.append {
-                            Action::Append(plan.trajectories)
+                            Action::Append(plan.trajectories, plan.load_stride)
                         } else {
                             Action::Replace(plan)
                         });
@@ -274,7 +316,8 @@ impl Menu {
             }
             return None;
         }
-        if shortcuts::ctrl(key, 'f') && self.row != 0 && !(self.append && self.row == 1) {
+        if shortcuts::ctrl(key, 'f') && matches!(self.row, 1 | 2) && !(self.append && self.row == 1)
+        {
             self.file_choices = local_files(if self.row == 1 {
                 &self.source
             } else {
@@ -287,6 +330,8 @@ impl Menu {
             Some((&mut self.source, 0))
         } else if self.row == 2 {
             Some((&mut self.trajectories, 1))
+        } else if self.row == 3 {
+            Some((&mut self.load_stride, 2))
         } else {
             None
         };
@@ -299,9 +344,13 @@ impl Menu {
             return None;
         }
         match key.code {
-            KeyCode::Up => self.row = crate::ui::cycle_selection(self.row, 3, -1),
-            KeyCode::Down => self.row = crate::ui::cycle_selection(self.row, 3, 1),
+            KeyCode::Up => self.row = crate::ui::cycle_selection(self.row, 4, -1),
+            KeyCode::Down => self.row = crate::ui::cycle_selection(self.row, 4, 1),
             KeyCode::Left | KeyCode::Right if self.row == 0 => {
+                if current.as_os_str().is_empty() {
+                    self.notice = "Open a topology before appending trajectories".into();
+                    return None;
+                }
                 self.append = !self.append;
                 if self.append {
                     self.source = current.to_string_lossy().into_owned();
@@ -329,6 +378,14 @@ impl Menu {
                 }
             }
             KeyCode::Enter => {
+                let Ok(load_stride) = self.load_stride.parse::<u32>().map(|n| n.max(1)) else {
+                    self.notice = "Load every Nth frame: enter a positive integer".into();
+                    return None;
+                };
+                if self.load_stride == "0" {
+                    self.notice = "Load every Nth frame: enter a positive integer".into();
+                    return None;
+                }
                 let (source, patterns, append, python) = (
                     self.source.trim().to_owned(),
                     self.trajectories.trim().to_owned(),
@@ -388,6 +445,7 @@ impl Menu {
                             trajectories,
                             append,
                             confidence,
+                            load_stride,
                         })
                     })();
                     let _ = tx.send(result);
@@ -432,13 +490,44 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let mut lines = if let Some(plan) = &self.review {
+        let mut lines = if self.save_prompt {
+            let mut lines = vec![
+                Line::raw("Save the current complete session before replacing it?"),
+                Line::raw(""),
+            ];
+            for (i, label) in [
+                "Save latest session backup, then load",
+                "Discard current session and load",
+                "Cancel — keep current session",
+            ]
+            .iter()
+            .enumerate()
+            {
+                lines.push(Line::styled(
+                    format!("{} {label}", if i == self.save_row { ">" } else { " " }),
+                    Style::default().fg(if i == self.save_row {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
+                ));
+                lines.push(Line::raw(""));
+            }
+            lines.push(Line::raw(
+                "Up/Down: choose · Enter: confirm · Esc: return to file review",
+            ));
+            lines
+        } else if let Some(plan) = &self.review {
             let mut lines = vec![
                 Line::raw(if plan.append {
                     "Append to the current topology; keep the current view."
                 } else {
                     "Replace the current molecule/trajectory."
                 }),
+                Line::raw(format!(
+                    "Load every {} source frame(s), starting at frame 1 of each file.",
+                    plan.load_stride
+                )),
                 Line::raw(""),
             ];
             let entries = std::iter::once(format!("Topology: {}", plan.topology))
@@ -474,11 +563,13 @@ impl Menu {
                     "Loading appended frames in the background"
                 }),
                 Line::raw(""),
-                Line::raw(if self.replacing() {
-                    self.replacement_progress.as_str()
-                } else {
-                    progress
-                }),
+                Line::raw(
+                    if self.replacing() || self.replacement_progress.starts_with("Saving ") {
+                        self.replacement_progress.as_str()
+                    } else {
+                        progress
+                    },
+                ),
                 Line::raw(""),
                 Line::raw("Original inputs are preserved. Frames stream from a bounded cache."),
                 Line::raw("Esc: cancel loading and keep the current view"),
@@ -509,6 +600,12 @@ impl Menu {
                     if self.row == 2 { "_" } else { "" }
                 )),
                 Line::raw(""),
+                Line::raw(format!(
+                    "{} Load every Nth frame: {}",
+                    if self.row == 3 { ">" } else { " " },
+                    self.load_stride
+                )),
+                Line::raw(""),
                 Line::raw("Identifiers: 1UBQ (RCSB) · P69905 / AF-P69905-F1 (AlphaFold DB)"),
                 Line::raw(
                     "Patterns: traj?.xtc · *.xtc · **/*.xtc; exact paths may contain spaces.",
@@ -523,7 +620,7 @@ impl Menu {
             ]
         };
         let mut content = inner;
-        if self.review.is_some() {
+        if self.review.is_some() && !self.save_prompt {
             content.height = content.height.saturating_sub(3);
             frame.render_widget(
                 Paragraph::new(
@@ -544,6 +641,13 @@ impl Menu {
                 lines[4] = self.cursors[1].line(
                     "> Trajectory / pattern (optional): ",
                     &self.trajectories,
+                    "",
+                    inner.width,
+                );
+            } else if self.row == 3 {
+                lines[6] = self.cursors[2].line(
+                    "> Load every Nth frame: ",
+                    &self.load_stride,
                     "",
                     inner.width,
                 );

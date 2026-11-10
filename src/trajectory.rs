@@ -465,7 +465,7 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 }
 
 enum FrameRequest {
-    Append(Vec<String>, String, usize, bool),
+    Append(Vec<String>, String, usize, bool, u32),
     Capture(usize, bool),
     Restore(std::sync::Arc<serde_json::Value>, bool, usize, bool),
     Frame(usize, bool, Vec<[f32; 3]>),
@@ -590,8 +590,8 @@ impl Trajectory {
                     );
                     let response = (|| -> Result<Frame> {
                         let (message, positions) = match request {
-                            FrameRequest::Append(paths, cancel, frame, aligned) => (
-                                serde_json::json!({"append_trajectories": paths, "cancel":cancel,"frame":frame,"aligned":aligned}),
+                            FrameRequest::Append(paths, cancel, frame, aligned, load_stride) => (
+                                serde_json::json!({"append_trajectories": paths, "load_stride":load_stride, "cancel":cancel,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
                             ),
                             FrameRequest::Capture(frame, aligned) => (
@@ -706,7 +706,7 @@ impl Trajectory {
         self.busy || self.selecting
     }
 
-    pub fn append(&mut self, paths: Vec<String>) -> Result<()> {
+    pub fn append(&mut self, paths: Vec<String>, load_stride: u32) -> Result<()> {
         ensure!(
             !self.is_busy(),
             "Wait for the current frame/selection to finish"
@@ -722,6 +722,7 @@ impl Trajectory {
             cancel,
             self.frame,
             self.aligned,
+            load_stride,
         ))?;
         self.append_cancel = Some(directory);
         self.appending = true;

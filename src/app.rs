@@ -534,6 +534,11 @@ impl App {
         }
     }
 
+    pub fn set_nucleotide_style(&mut self, style: crate::render::nucleotides::Style) {
+        self.render_options.nucleotide_style = style;
+        self.viz_mode = VizMode::Cartoon;
+        self.mesh_dirty = true;
+    }
     pub fn cycle_viz_mode(&mut self) {
         self.viz_mode = self.viz_mode.next();
     }
@@ -648,7 +653,11 @@ impl App {
             self.render_options.sheet_width,
         )
         .with_quality(self.render_options.quality)
-        .with_radius(self.render_options.tube_radius_scale);
+        .with_radius(self.render_options.tube_radius_scale)
+        .with_nucleotides(
+            self.render_options.nucleotide_style,
+            self.render_options.hydrogens,
+        );
         self.render_options.base_visible = self.layers.base_visible;
         // Each active base mesh and layer receives a share of one scene budget.
         // Reserving the base share while hidden avoids rebuilding all overlays for a visibility toggle.
@@ -656,7 +665,9 @@ impl App {
             .layers
             .items
             .iter()
-            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
+            .filter(|l| {
+                !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
+            })
             .count();
         let slots = active + 2;
         let share = self.render_options.quality.triangle_budget() / slots;
@@ -1066,6 +1077,8 @@ mod camera_preservation_tests {
         assert_eq!(app.surface_cache.as_ptr(), allocation);
         assert_eq!(app.surface_cache.len(), count);
         app.layers.items.push(crate::layers::Layer {
+            inherit_material: false,
+            colour_scheme: None,
             id: 1,
             name: "Envelope".into(),
             expression: "protein".into(),

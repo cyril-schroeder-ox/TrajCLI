@@ -4,9 +4,9 @@
 
 Every current screenshot and animation, on one page. Click an image to open its full resolution; the recordings below play as animated GIFs.
 
-Captured with **proteinview 0.8.15** from bundled public structures. [Inputs, settings and provenance](../assets/showcase/SOURCES.md).
+Captured with **proteinview 0.8.16** from bundled public structures. [Inputs, settings and provenance](../assets/showcase/SOURCES.md).
 
-[Animations](#animations) · [Molecules and periodic cells](#molecules-and-periodic-cells) · [Terminal renderers and pixels](#terminal-renderers-and-pixels) · [Representations](#representations) · [Colours and glow](#colours-and-glow) · [Groups, layers and materials](#groups-layers-and-materials) · [Guide and loading](#guide-and-loading) · [Exports](#exports)
+[Animations](#animations) · [Molecules and periodic cells](#molecules-and-periodic-cells) · [Terminal renderers and pixels](#terminal-renderers-and-pixels) · [Representations](#representations) · [Orientation and exit](#orientation-and-exit) · [DNA, RNA and atoms](#dna-rna-and-atoms) · [Colours and glow](#colours-and-glow) · [Groups, layers and materials](#groups-layers-and-materials) · [Guide and loading](#guide-and-loading) · [Exports](#exports)
 
 ## Animations
 
@@ -108,7 +108,75 @@ Captured with **proteinview 0.8.15** from bundled public structures. [Inputs, se
 
 [![Transparent background](../assets/showcase/transparent.png)](../assets/showcase/transparent.png)
 
+## Orientation and exit
+
+### System axes and screen-relative roll in the live view
+
+[![System axes and screen-relative roll in the live view](../assets/showcase/axes-terminal.png)](../assets/showcase/axes-terminal.png)
+
+### Red/yellow/blue XYZ triad in a PNG
+
+[![Red/yellow/blue XYZ triad in a PNG](../assets/showcase/axis-triad.png)](../assets/showcase/axis-triad.png)
+
+### Axis-widget placement
+
+[![Axis-widget placement](../assets/showcase/axes-settings.png)](../assets/showcase/axes-settings.png)
+
+### Save backup, quit, or cancel
+
+[![Save backup, quit, or cancel](../assets/showcase/quit-options.png)](../assets/showcase/quit-options.png)
+
+## DNA, RNA and atoms
+
+### Eight DNA/RNA styles
+
+[![Eight DNA/RNA styles](../assets/showcase/nucleotides.png)](../assets/showcase/nucleotides.png)
+
+### Plain
+
+[![Plain](../assets/showcase/dna-plain.png)](../assets/showcase/dna-plain.png)
+
+### Filled
+
+[![Filled](../assets/showcase/dna-filled.png)](../assets/showcase/dna-filled.png)
+
+### Slab
+
+[![Slab](../assets/showcase/dna-slab.png)](../assets/showcase/dna-slab.png)
+
+### Tube/Slab
+
+[![Tube/Slab](../assets/showcase/dna-tube-slab.png)](../assets/showcase/dna-tube-slab.png)
+
+### Tube/Ellipsoid
+
+[![Tube/Ellipsoid](../assets/showcase/dna-tube-ellipsoid.png)](../assets/showcase/dna-tube-ellipsoid.png)
+
+### Tube/Muffler
+
+[![Tube/Muffler](../assets/showcase/dna-tube-muffler.png)](../assets/showcase/dna-tube-muffler.png)
+
+### Ladder
+
+[![Ladder](../assets/showcase/dna-ladder.png)](../assets/showcase/dna-ladder.png)
+
+### Stubs
+
+[![Stubs](../assets/showcase/dna-stubs.png)](../assets/showcase/dna-stubs.png)
+
+### Atomic ligand · ball and stick
+
+[![Atomic ligand · ball and stick](../assets/showcase/atomic-ligand.png)](../assets/showcase/atomic-ligand.png)
+
+### Nucleotide style chooser
+
+[![Nucleotide style chooser](../assets/showcase/nucleotide-menu.png)](../assets/showcase/nucleotide-menu.png)
+
 ## Colours and glow
+
+### Independent properties · A hydrophobicity and B electrostatics
+
+[![Independent properties · A hydrophobicity and B electrostatics](../assets/showcase/independent-properties.png)](../assets/showcase/independent-properties.png)
 
 ### Colour schemes and targets
 
@@ -177,6 +245,10 @@ Captured with **proteinview 0.8.15** from bundled public structures. [Inputs, se
 [![Material creator and parameter sliders](../assets/showcase/materials.png)](../assets/showcase/materials.png)
 
 ## Guide and loading
+
+### Start without a molecule
+
+[![Start without a molecule](../assets/showcase/empty-startup.png)](../assets/showcase/empty-startup.png)
 
 ### Guide topic list
 

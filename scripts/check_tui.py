@@ -99,7 +99,7 @@ class Session:
         assert "quit" in self.screen.display[-1], self.screen.display[-1]
 
     def close(self):
-        self.send("\x03")
+        self.send("\x18")
         try:
             self.child.wait(timeout=5)
         except subprocess.TimeoutExpired:

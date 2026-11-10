@@ -99,6 +99,57 @@ class ReaderTests(unittest.TestCase):
     def open(self, **kwargs):
         return reader.Reader(self.top, self.xtc, **kwargs)
 
+    def test_sampling_preserves_raw_source_indices_pbc_selections_and_state(self):
+        import json
+        full = self.open(water_cache=False)
+        sampled = self.open(load_stride=3)
+        self.assertIsNone(sampled.cache_path)  # Never build an all-frame cache for sampled inputs.
+        self.assertEqual(sampled.metadata()["frames"], 6)
+        self.assertEqual(sampled.metadata()["trajectories"][0]["load_stride"], 3)
+        for logical in (5, 2, 0, 4, 1):
+            value = sampled.frame(logical)
+            reference = full.frame(logical * 3)
+            self.assertEqual(value["frame"], logical)
+            self.assertEqual(value["source_frame"], logical * 3)
+            self.assertEqual(value["time_ps"], reference["time_ps"])
+            np.testing.assert_allclose(value["positions"], reference["positions"], atol=.02)
+            np.testing.assert_array_equal(sampled._query("prop x > 5", logical), full._query("prop x > 5", logical * 3))
+        saved = json.loads(json.dumps(sampled.capture_state()))
+        restored, frame = full.restore_state(saved)
+        self.assertEqual(frame["frame"], 1)
+        self.assertEqual(restored.capture_state(), saved)
+        with self.assertRaises(ValueError): sampled.frame(6)
+        with self.assertRaises(ValueError): self.open(load_stride=0)
+        with self.assertRaises(ValueError): self.open(load_stride=True)
+        # Applying settings retains the target session's own sampling.
+        applied, frame = full.restore_state(saved, settings=True, target=7)
+        self.assertEqual(applied.metadata()["frames"], 16)
+        self.assertEqual(frame["source_frame"], 7)
+
+    def test_append_can_use_a_different_sampling_interval_without_resampling_old_frames(self):
+        import shutil
+        second = self.root / 'sampled-replicate-2.xtc'; shutil.copyfile(self.xtc, second)
+        first = self.open(load_stride=3)
+        first.frame(5)
+        updated, frame = first.append_trajectories([str(second)], 5, load_stride=5)
+        self.assertEqual(first.metadata()["frames"], 6)
+        self.assertEqual(updated.metadata()["frames"], 10)
+        self.assertEqual(frame["source_frame"], 15)
+        self.assertEqual([p["frames"] for p in updated.metadata()["trajectories"]], [6, 4])
+        for logical, raw in ((6,0),(9,15),(7,5),(0,0)):
+            frame=updated.frame(logical)
+            self.assertEqual(frame["source_frame"], raw)
+            reference=self.open(water_cache=False).frame(raw)
+            np.testing.assert_allclose(frame["positions"], reference["positions"], atol=.02)
+        saved=updated.capture_state()
+        restored,frame=updated.restore_state(saved)
+        self.assertEqual(restored.capture_state(),saved)
+        # Legacy saved reader configurations still open with their original 1:1 mapping.
+        legacy=self.open(water_cache=False).capture_state()
+        legacy["config"].pop("load_stride"); legacy["config"].pop("trajectory_steps")
+        restored,_=self.open(water_cache=False).restore_state(legacy)
+        self.assertEqual(restored.metadata()["frames"],16)
+
     def test_append_preserves_groups_and_restarts_pbc_history_at_file_boundaries(self):
         import shutil
         second = self.root / "replicate-2.xtc"

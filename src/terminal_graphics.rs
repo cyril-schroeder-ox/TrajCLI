@@ -273,7 +273,8 @@ pub fn detect(_initial_mode: crate::app::RenderMode) -> (Picker, Vec<KeyEvent>) 
                 Err(_) => break,
             }
             if replies.keys.iter().any(|k| {
-                k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL)
+                matches!(k.code, KeyCode::Char('c' | 'x'))
+                    && k.modifiers.contains(KeyModifiers::CONTROL)
             }) {
                 break;
             }

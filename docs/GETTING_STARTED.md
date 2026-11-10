@@ -5,17 +5,21 @@
 ## Open a structure
 
 ```sh
-pv structure.pdb --local
+pv --local                     # start empty; Ctrl+O opens a molecule
+pv structure.pdb --local        # topology only
 pv structure.cif --local
 ```
 
 The viewer starts with **NewCartoon** in **Braille**. A valid periodic cell is
 shown automatically. Space controls trajectory playback; a static model can
-still rotate. Esc closes a menu; Ctrl+C quits from anywhere.
+still rotate. Esc closes a menu; Ctrl+C offers Save backup / Quit / Cancel; Ctrl+X exits immediately.
 
 ## Move around
 
-Arrows rotate; w/s/a/d pan; O centres and fits. Zoom with +/− on the English
+Arrows rotate about model axes; u/i roll left/right; j/k roll forward/backward
+relative to the screen, regardless of the current orientation. Ctrl+A shows the
+red/yellow/blue XYZ triad; D places it at any edge or corner.
+w/s/a/d pan; O centres and fits. Zoom with +/− on the English
 layout or y/x on Swiss German. **Ctrl+G** opens a short topic list: choose with
 Up/Down, Enter for details, Esc to go back. **Ctrl+F** finds features and controls.
 
@@ -36,6 +40,7 @@ field. Review the resolved source, then press Enter to replace the current syste
 ```sh
 pv topology.tpr trajectory.xtc --local
 pv topology.tpr trajectory.xtc --local --align 'protein and name CA'
+pv topology.tpr trajectory.xtc --local --load-stride 5
 ```
 
 The full topology must match the trajectory's atom count and order. For TPR,
@@ -62,7 +67,8 @@ well as shortcuts. Enter opens the matching topic; Esc goes back.
 | E | RGB / hex / named colours, 2D colour picker and Matplotlib maps |
 | M | Materials, glow, atom / ion radii, bond widths and mesh quality |
 | G | Atom groups and selection expressions |
-| L | Independent representation layers |
+| L | Independent representation layers and colour properties |
+| N | Eight DNA/RNA nucleotide styles |
 | b / U | Silhouettes / flat colours |
 | O | Centre and fit the visible scene |
 

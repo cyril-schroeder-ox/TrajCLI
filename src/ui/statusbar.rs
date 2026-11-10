@@ -54,6 +54,20 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
             ),
         ];
 
+        if app.protein.chains.iter().any(|c| {
+            matches!(
+                c.molecule_type,
+                crate::model::protein::MoleculeType::DNA | crate::model::protein::MoleculeType::RNA
+            )
+        }) {
+            spans.push(Span::styled(
+                format!(
+                    "│ DNA/RNA: {} ",
+                    app.render_options.nucleotide_style.label()
+                ),
+                Style::default().fg(Color::Cyan),
+            ));
+        }
         if app.protein.ligand_count() > 0 {
             spans.push(Span::styled(
                 "\u{2502} ",

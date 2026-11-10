@@ -70,7 +70,7 @@ def main():
         see('Materials by group')
         see('Custom: My group')
         # The first row is Protein. Assign translucent matte without adding geometry.
-        session.send(RIGHT)
+        session.send(RIGHT * 2)
         see('Translucent matte')
         session.pump(.4)
         session.send(ESC)
@@ -109,7 +109,7 @@ def main():
         session.send('G\x0esegid A' + DOWN + 'Twin\r')
         see('Custom: Twin')
         session.send(ESC)
-        session.send('M\x06My group\r' + RIGHT)
+        session.send('M\x06My group\r' + RIGHT * 2)
         session.pump(.4)
         session.send('\x06Twin\r\r\x06Neon\r')
         see('Preset: Neon')

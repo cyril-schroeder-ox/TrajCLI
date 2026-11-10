@@ -15,7 +15,7 @@ positions per cell with the optional project font. Octant, Quadrant and ASCII
 provide alternatives. Native Kitty/Sixel/iTerm2 graphics are detected at startup;
 Ctrl+P switches to pixels where supported. [Terminal setup](TERMINAL_FONT.md).
 
-The captures below use **ProteinView 0.8.15**, with the current geometric font
+The captures below use **ProteinView 0.8.16**, with the current geometric font
 and controls. Click an image to inspect it at full size.
 
 ## Molecular property colours
@@ -42,6 +42,24 @@ cartoon widths, atom/ion radii and bond widths. Silhouettes follow boundaries
 and depth discontinuities; flat colours remove lighting and depth tint.
 [Materials and sizes](RENDERING.md).
 
+## Orientation and system axes
+
+![System axes in the live viewer](../assets/showcase/axes-terminal.png)
+
+**u/i** roll left/right; the adjacent **j/k** roll forward/backward relative to
+the screen. **Ctrl+A** shows the red/yellow/blue XYZ triad; **D** places it at any
+edge or corner. Labels distinguish axes independently of colour. **Ctrl+C**
+offers Save backup / Quit / Cancel; **Ctrl+X** exits immediately.
+
+## DNA, RNA and atomic detail
+
+![Eight nucleotide depictions](../assets/showcase/nucleotides.png)
+
+**N** offers Plain, Filled, Slab, Tube/Slab, Tube/Ellipsoid, Tube/Muffler,
+Ladder and Stubs. **E → Nucleotide** colours A red, T/U blue, G green and C
+yellow. Each layer can choose its own nucleotide style. Ball-and-stick and
+spheres also resolve small ligands. [DNA/RNA and atoms](NUCLEOTIDES.md).
+
 ## Colours and glow
 
 Use RGB sliders, a live swatch, exact hex, a 2D HSV map or 158 searchable named
@@ -57,10 +75,17 @@ effect with coloured samples. [Neon glow](GLOW.md).
 
 ![Cyan ubiquitin with Matte and Neon materials](../assets/showcase/glow.png)
 
+![Independent property colouring in one scene](../assets/showcase/independent-properties.png)
+
+Layers choose colour properties independently: chain A can show hydrophobicity
+while chain B shows electrostatic potential. Explicit hex overrides and inherited
+materials remain available. Saved views preserve these settings.
+
 ## Structures, trajectories and selections
 
 **Ctrl+O** opens local files or archive IDs, or appends trajectories to the
-current topology. Batches and recursive wildcards are reviewed in order before
+current topology. Start empty, load topology alone, or sample every Nth source
+frame. Replacing a system offers Save backup / Discard / Cancel. Batches and recursive wildcards are reviewed in order before
 loading, with background progress and cancellation. [Loading inputs](INPUTS.md).
 
 ```sh

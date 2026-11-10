@@ -32,6 +32,7 @@ moves between detailed topics.
 | Add a soft neon halo to selected shapes | [Neon glow](GLOW.md) |
 | Enlarge ions or adjust shading / mesh quality | [Materials and geometry](RENDERING.md) |
 | Select atoms or make groups update each frame | [Selections](SELECTIONS.md) |
+| Style DNA/RNA bases or show atoms and bonds | [Nucleotides](NUCLEOTIDES.md) |
 | Combine representations, edit or duplicate them | [Layers](LAYERS.md) |
 
 ## Save and share
@@ -53,3 +54,5 @@ moves between detailed topics.
 
 Older development notes remain in this directory. The pages above describe the
 current interface; the in-app guide always shows the bindings active in your session.
+
+Modified deletion keys and terminal setup: [Text editing](TERMINAL_KEYS.md).

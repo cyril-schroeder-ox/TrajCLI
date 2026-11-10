@@ -18,6 +18,7 @@ pub enum ColorSchemeType {
     Hydrophobicity,
     ResidueCharge,
     Electrostatic,
+    Nucleotide,
 }
 
 impl ColorSchemeType {
@@ -37,7 +38,8 @@ impl ColorSchemeType {
             Self::Plddt => Self::Hydrophobicity,
             Self::Hydrophobicity => Self::ResidueCharge,
             Self::ResidueCharge => Self::Electrostatic,
-            Self::Electrostatic => Self::Structure,
+            Self::Electrostatic => Self::Nucleotide,
+            Self::Nucleotide => Self::Structure,
             // Interface is toggled separately via 'f' key
             Self::Interface => Self::Structure,
         }
@@ -55,6 +57,7 @@ impl ColorSchemeType {
             Self::Hydrophobicity => "Hydrophobicity",
             Self::ResidueCharge => "Residue charge",
             Self::Electrostatic => "Potential",
+            Self::Nucleotide => "Nucleotide",
         }
     }
 }
@@ -211,6 +214,9 @@ impl ColorScheme {
         }
         match self.scheme_type {
             ColorSchemeType::Structure => self.structure_color(residue),
+            ColorSchemeType::Nucleotide => {
+                nucleotide_base_color(&residue.name).unwrap_or_else(|| self.chain_color(chain))
+            }
             ColorSchemeType::Chain => self.chain_color(chain),
             ColorSchemeType::Element => Color::Rgb(144, 144, 144),
             ColorSchemeType::BFactor => self.bfactor_color(residue),
@@ -312,7 +318,7 @@ impl ColorScheme {
             return Color::Rgb(r, g, b);
         }
         match self.scheme_type {
-            ColorSchemeType::Structure => match ligand.ligand_type {
+            ColorSchemeType::Nucleotide | ColorSchemeType::Structure => match ligand.ligand_type {
                 LigandType::Ligand => Color::Rgb(255, 0, 255), // magenta for ligands
                 LigandType::Ion | LigandType::NearbyIon => Color::Rgb(0, 255, 255), // cyan for ions
             },
@@ -489,11 +495,11 @@ fn chain_index(id: &str) -> usize {
 /// Returns a base-type color for nucleotide residues, or `None` for non-nucleotides.
 fn nucleotide_base_color(name: &str) -> Option<Color> {
     match name {
-        "A" | "DA" | "AMP" => Some(Color::Rgb(220, 60, 60)), // Adenine — red
-        "U" | "UMP" => Some(Color::Rgb(60, 60, 220)),        // Uracil — blue
-        "T" | "DT" => Some(Color::Rgb(60, 60, 220)),         // Thymine — blue
-        "G" | "DG" | "GMP" => Some(Color::Rgb(60, 180, 60)), // Guanine — green
-        "C" | "DC" | "CMP" => Some(Color::Rgb(220, 200, 40)), // Cytosine — yellow
+        "A" | "DA" | "AMP" => Some(Color::Rgb(255, 28, 51)), // Adenine — red
+        "U" | "UMP" => Some(Color::Rgb(64, 64, 255)),        // Uracil — blue
+        "T" | "DT" => Some(Color::Rgb(64, 64, 255)),         // Thymine — blue
+        "G" | "DG" | "GMP" => Some(Color::Rgb(0, 255, 0)),   // Guanine — green
+        "C" | "DC" | "CMP" => Some(Color::Rgb(255, 255, 0)), // Cytosine — yellow
         "I" | "DI" => Some(Color::Rgb(150, 100, 180)),       // Inosine — purple
         _ => None,
     }
@@ -615,7 +621,7 @@ mod tests {
     #[test]
     fn structure_color_adenine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(220, 60, 60);
+        let expected = Color::Rgb(255, 28, 51);
 
         for name in &["A", "DA", "AMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -630,7 +636,7 @@ mod tests {
     #[test]
     fn structure_color_uracil_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(60, 60, 220);
+        let expected = Color::Rgb(64, 64, 255);
 
         for name in &["U", "UMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -645,7 +651,7 @@ mod tests {
     #[test]
     fn structure_color_thymine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(60, 60, 220);
+        let expected = Color::Rgb(64, 64, 255);
 
         for name in &["T", "DT"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -660,7 +666,7 @@ mod tests {
     #[test]
     fn structure_color_guanine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(60, 180, 60);
+        let expected = Color::Rgb(0, 255, 0);
 
         for name in &["G", "DG", "GMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -675,7 +681,7 @@ mod tests {
     #[test]
     fn structure_color_cytosine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(220, 200, 40);
+        let expected = Color::Rgb(255, 255, 0);
 
         for name in &["C", "DC", "CMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);

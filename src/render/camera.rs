@@ -179,6 +179,24 @@ impl Camera {
     pub fn rotate_x(&mut self, dir: f64) {
         self.rot_x += dir * Self::ROT_STEP;
     }
+    /// Pre-multiply the current orientation by a camera-space X rotation.
+    /// Euler storage remains compatible with existing saved views and renderers.
+    pub fn roll_view_forward(&mut self, dir: f64) {
+        let cache = self.projection_cache();
+        let (sin, cos) = (dir * Self::ROT_STEP).sin_cos();
+        let columns = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]].map(|[x, y, z]| {
+            let [x, y, z] = cache.rotate_normal(x, y, z);
+            [x, cos * y - sin * z, sin * y + cos * z]
+        });
+        self.rot_y = (-columns[0][2]).clamp(-1., 1.).asin();
+        if self.rot_y.cos().abs() > 1e-10 {
+            self.rot_x = columns[1][2].atan2(columns[2][2]);
+            self.rot_z = columns[0][1].atan2(columns[0][0]);
+        } else {
+            self.rot_x = 0.;
+            self.rot_z = (-columns[1][0]).atan2(columns[1][1]);
+        }
+    }
     pub fn rotate_y(&mut self, dir: f64) {
         self.rot_y -= dir * Self::ROT_STEP;
     }
@@ -333,6 +351,61 @@ impl Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn view_relative_roll_composes_after_orientation_including_gimbal_lock() {
+        let basis = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+        for angles in [
+            [0., 0., 0.],
+            [0.3, 1.1, -0.9],
+            [-0.8, -1.3, 2.],
+            [0., std::f64::consts::FRAC_PI_2, 0.],
+            [0., -std::f64::consts::FRAC_PI_2, 0.],
+        ] {
+            let mut camera = Camera {
+                rot_x: angles[0],
+                rot_y: angles[1],
+                rot_z: angles[2],
+                zoom: 2.,
+                pan_x: 3.,
+                target: [1., 2., 3.],
+                ..Default::default()
+            };
+            let before = camera.clone();
+            let directions =
+                basis.map(|[x, y, z]| camera.projection_cache().rotate_normal(x, y, z));
+            camera.roll_view_forward(-1.);
+            let (s, c) = (-Camera::ROT_STEP).sin_cos();
+            for ([x, y, z], [a, b, d]) in directions
+                .into_iter()
+                .zip(basis.map(|[x, y, z]| camera.projection_cache().rotate_normal(x, y, z)))
+            {
+                for (actual, expected) in
+                    [a, b, d].into_iter().zip([x, c * y - s * z, s * y + c * z])
+                {
+                    assert!((actual - expected).abs() < 1e-10);
+                }
+            }
+            assert_eq!(
+                (camera.zoom, camera.pan_x, camera.target),
+                (before.zoom, before.pan_x, before.target)
+            );
+            camera.roll_view_forward(1.);
+            for ([x, y, z], expected) in basis.into_iter().zip(directions) {
+                let actual = camera.projection_cache().rotate_normal(x, y, z);
+                for (a, b) in actual.into_iter().zip(expected) {
+                    assert!((a - b).abs() < 1e-10);
+                }
+            }
+        }
+        let mut locked = Camera {
+            rot_y: std::f64::consts::FRAC_PI_2,
+            ..Default::default()
+        };
+        locked.roll_view_forward(0.);
+        let normal = locked.projection_cache().rotate_normal(0., 1., 0.);
+        assert!((normal[1] - 1.).abs() < 1e-10);
+    }
 
     #[test]
     fn each_auto_rotation_axis_toggles_and_stops_independently() {
@@ -515,7 +588,7 @@ mod tests {
         let expected_max = Camera::AUTO_ROTATE_SPEED * Camera::MAX_DT;
         assert!(
             cam.rot_y.abs() <= expected_max + 0.001,
-            "rotation should be clamped to at most {:.4} rad, got {:.4}",
+            "rotation should be clamped to at most {:0.4} rad, got {:0.4}",
             expected_max,
             cam.rot_y.abs()
         );

@@ -5,7 +5,7 @@ The list includes the same selection groups as G, plus representation layers.
 
 ![Materials assigned by selection group](../assets/showcase/group-materials.png)
 Up/Down selects a row; Left/Right assigns a material; Enter opens its material
-parameters. Ctrl+F finds a group, Ctrl+R restores inheritance, and Esc goes back.
+parameters. Ctrl+F finds a group, Ctrl+R restores inheritance; Left/Right also cycles through Inherit, and Esc goes back.
 Changes preview live; colours remain in **E**.
 
 Group assignments change the material of existing base geometry without adding

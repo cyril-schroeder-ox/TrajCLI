@@ -13,7 +13,8 @@ struct ReplyFilter(Option<(bool, Instant, usize)>);
 impl ReplyFilter {
     fn accepts(&mut self, key: KeyEvent) -> bool {
         if key.code == KeyCode::Esc
-            || (key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
+            || (matches!(key.code, KeyCode::Char('c' | 'x'))
+                && key.modifiers.contains(KeyModifiers::CONTROL))
         {
             self.0 = None;
             return true;
@@ -101,6 +102,25 @@ pub fn spawn_input_thread(
     });
 
     (rx, quit_flag, handle)
+}
+
+// Ask capable terminals to preserve Ctrl/Shift on otherwise ambiguous keys.
+// A stack entry is restored exactly once on normal exit or panic.
+static ENHANCED_KEYS: AtomicBool = AtomicBool::new(false);
+pub fn enable_keyboard_protocol() -> std::io::Result<()> {
+    crossterm::execute!(
+        std::io::stdout(),
+        event::PushKeyboardEnhancementFlags(
+            event::KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
+        )
+    )?;
+    ENHANCED_KEYS.store(true, Ordering::Relaxed);
+    Ok(())
+}
+pub fn restore_keyboard_protocol() {
+    if ENHANCED_KEYS.swap(false, Ordering::Relaxed) {
+        let _ = crossterm::execute!(std::io::stderr(), event::PopKeyboardEnhancementFlags);
+    }
 }
 
 #[cfg(test)]

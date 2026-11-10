@@ -17,7 +17,7 @@ The same picker opens with **Enter** on a layer's Colour field in **L**.
   `light sky blue`, `LightSkyBlue` and `light-sky-blue` find the same colour.
 - The preview, RGB values and hex colour update together. **Enter** on a value
   applies it; **Esc** restores the original entity colour. **Ctrl+U** clears a
-  value/search, **Ctrl+R** resets the colour. **Ctrl+C** always quits.
+  value/search, **Ctrl+R** resets the colour. **Ctrl+C** opens quit/save choices; **Ctrl+X** exits immediately.
 
 For layers, applying the picker returns to the size field; Enter then applies
 all layer changes. Esc in the picker preserves the original layer form.

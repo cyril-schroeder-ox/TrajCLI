@@ -29,7 +29,8 @@ stay on the machine that holds them.
 ## Open something
 
 ```sh
-# Your files
+# Start empty, or open your files
+pv --local
 pv structure.pdb --local
 pv topology.tpr trajectory.xtc --local
 
@@ -81,6 +82,7 @@ molecular representation. [Styles and silhouettes](docs/RENDERING_STYLES.md).
 | **Ctrl+O** — Open | Replace the molecule from local files / archive IDs, or append trajectories after reviewing their order |
 | **G** — Groups | Load species; create, edit and duplicate selections; freeze membership or recompute each frame |
 | **L** — Layers | Combine representations with independent colours, materials, opacity and sizes |
+| **N** — Nucleotides | Eight DNA/RNA styles; atom-level, slab, ellipsoid, ladder and stubs |
 | **M** — Materials | Assign materials by group or layer; create presets; adjust shading, glow, atom sizes and geometry |
 | **E** — Colours | Property schemes, RGB sliders, hex, live swatches, 2D HSV picker, named colours and Matplotlib maps |
 | **S** — Saved views | Save/load the exact view, apply settings to other data, or reopen referenced files |
@@ -93,9 +95,13 @@ pixels when detected. **b** toggles silhouette borders; **U** toggles flat colou
 
 Arrows navigate fields and change choices. Lists wrap. **Tab** completes selection
 expressions. **Ctrl+D** duplicates groups, layers, materials or saved views.
-**Esc** cancels/closes; **Ctrl+C** quits from anywhere. English and Swiss German
+**Esc** cancels/closes; **Ctrl+C** offers Save backup / Quit / Cancel; **Ctrl+X** exits immediately. English and Swiss German
 keyboard profiles are available; the in-app guide shows your actual bindings.
 [Full controls](docs/KEYBOARD.md).
+
+**u/i** roll left/right; **j/k** roll forward/backward around the screen horizontal
+axis. **Ctrl+A** toggles labelled red/yellow/blue system axes; **D** changes their
+edge/corner placement. [Full controls](docs/KEYBOARD.md).
 
 ## Explore trajectories
 
@@ -168,6 +174,7 @@ SSH terminals keep the text path. [Font/helper setup and terminal limits](docs/T
 | RGB, named palettes and Matplotlib | [Colours](docs/COLOURS.md) |
 | Soft luminous halos | [Neon glow](docs/GLOW.md) |
 | Selection syntax / periodic distances | [Selections](docs/SELECTIONS.md) |
+| DNA/RNA styles and atomic ligands | [Nucleotides and atoms](docs/NUCLEOTIDES.md) |
 | Multiple representations / copies | [Layers](docs/LAYERS.md) |
 | Materials / geometry / quality | [Rendering](docs/RENDERING.md) |
 | Runtime cost | [Performance and memory](docs/PERFORMANCE.md) |

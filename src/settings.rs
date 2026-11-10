@@ -112,7 +112,20 @@ pub fn render(
         Line::raw(backups.status.as_str()),
         Line::raw("One latest backup; S / Ctrl+O: load view; pv --backup: restore"),
         Line::raw(""),
-        Line::raw("English: chains [ / ], zoom + / -; Swiss: chains j / k, zoom y / x"),
+        Line::raw("Orientation widget"),
+        Line::raw(format!(
+            "{} System axes: [{}] (Space / viewport Ctrl+A: toggle)",
+            if selected == 10 { ">" } else { " " },
+            if options.axes.visible { "x" } else { " " }
+        )),
+        Line::raw(format!(
+            "{} Axes position: {} (Left/Right; Enter: find)",
+            if selected == 11 { ">" } else { " " },
+            options.axes.position.label()
+        )),
+        Line::raw("X red · Y yellow · Z blue; labels distinguish the axes too."),
+        Line::raw(""),
+        Line::raw("English chains [ / ]; Swiss Ctrl+Left/Right. Roll: u/i and j/k."),
         Line::raw(notice),
         Line::raw(""),
         Line::raw("Ctrl+F: find   Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
@@ -139,6 +152,14 @@ pub fn edit_rendering(
     use crossterm::event::KeyCode;
     let s = &mut options.silhouette;
     match key.code {
+        KeyCode::Char(' ') if row == 10 => options.axes.visible = !options.axes.visible,
+        KeyCode::Left | KeyCode::Right if row == 11 => {
+            options.axes.position =
+                options
+                    .axes
+                    .position
+                    .step(if key.code == KeyCode::Right { 1 } else { -1 })
+        }
         KeyCode::Char(' ') if row == 6 => options.flat_colours = !options.flat_colours,
         KeyCode::Char(' ') if row == 3 => s.enabled = !s.enabled,
         KeyCode::Left | KeyCode::Right if row == 4 => {
@@ -159,6 +180,8 @@ pub fn edit_rendering(
             4 => s.width = 1,
             5 => s.depth_jump = 0.02,
             6 => options.flat_colours = false,
+            10 => options.axes.visible = false,
+            11 => options.axes.position = Default::default(),
             _ => {}
         },
         _ => {}

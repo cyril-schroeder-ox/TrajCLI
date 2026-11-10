@@ -58,23 +58,23 @@ def main():
         import MDAnalysis as mda
         bad=folder/'bad-count.xtc';u=mda.Universe.empty(13,trajectory=True)
         with mda.Writer(str(bad),13) as writer:writer.write(u.atoms)
-        session.send('\x0f'+DOWN*2+str(bad)+'\r');see('Review files');session.send('\r');see('Load failed:');session.send(ESC);see('17/32')
-        # Cancel immediately after confirmation, before a candidate can commit.
+        session.send('\x0f'+DOWN*2+str(bad)+'\r');see('Review files');session.send('\r');see('Save the current complete session');session.send(DOWN+'\r');see('Load failed:');session.send(ESC);see('17/32')
+        # Cancel from the save prompt, before a candidate can start loading.
         session.send('\x0f'+DOWN*2+str(second)+'\r');see('Review files')
-        session.send('\r'+ESC);session.pump(.6);see('17/32')
+        session.send('\r');see('Save the current complete session');session.send(DOWN*2+'\r');session.send(ESC);session.send(ESC);session.pump(.6);see('17/32')
         assert 'Open molecule / append trajectories' not in screen()
         # Successful replacement clears system-specific layers/groups, resets frames.
-        session.send('\x0f'+DOWN*2+str(second)+'\r');see('Review files');session.send('\r');see('1/16');see('replicate-2.xtc:1')
+        session.send('\x0f'+DOWN*2+str(second)+'\r');see('Review files');session.send('\r');see('Save the current complete session');session.send(DOWN+'\r');see('1/16');see('replicate-2.xtc:1')
         replacement=save('replacement');assert not replacement['layers']
         assert not replacement['source']['additional_trajectories']
         assert Path(replacement['source']['trajectory']).name==second.name
         # Native static replacement, then append to that topology in the same process.
-        session.send('\x0f'+DOWN+"\x15"+str(ROOT/'examples/1UBQ.pdb')+'\r');see('Review files');session.send('\r');see('76 res')
+        session.send('\x0f'+DOWN+"\x15"+str(ROOT/'examples/1UBQ.pdb')+'\r');see('Review files');session.send('\r');see('Save the current complete session');session.send(DOWN+'\r');see('76 res')
         native=save('native-replacement');assert Path(native['source']['topology']).name=='1UBQ.pdb'
         session.send('\x0f'+ESC);see('76 res')
         checks.append('failed replacement preserves the current system; successful trajectory/native replacements reset source, frames and layers without restarting the viewer')
-        session.send('\x0f'+'\x03');session.pump(.2);assert session.child.wait(timeout=5)==0
-        checks.append('unmatched patterns keep the current system usable; Esc and Ctrl+C exit all new input states')
+        session.send('\x0f'+'\x03');see('Quit ProteinView?');session.send(ESC);session.send('\x18');session.pump(.2);assert session.child.wait(timeout=5)==0
+        checks.append('unmatched patterns keep the current system usable; Esc returns from inputs; Ctrl+C prompts and Ctrl+X exits')
         # Metadata-only review runs before the reader is started. Rejected/non-TTY
         # batches can therefore safely include an incompatible trajectory.
         command=[str(binary),f.ReaderTests.top,f.ReaderTests.xtc,str(bad),'--python',sys.executable,'--trajectory-info']

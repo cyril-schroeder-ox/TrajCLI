@@ -142,3 +142,18 @@ Enter on the Colour field opens the same RGB / HSV / named-colour picker as E.
 Applying returns to the size field; Enter then applies the layer. Choose Neon
 as the material preset for a soft halo on just that layer. Copies preserve the
 material, glow, colour and geometry controls. [Colours](COLOURS.md) · [Glow](GLOW.md).
+
+## Independent properties and inherited materials
+
+Each layer can use its own colour property. On its **Colour** field press
+**Ctrl+F**, search for **hydrophobicity**, **electrostatic**, **charge**, or another
+scheme, and press Enter. Colours are evaluated using that layer's selection;
+electrostatic source charges come from the full loaded scene. For example, select
+`chainID A` in one layer and colour it by hydrophobicity; use `chainID B` in
+another layer with electrostatic colouring. Hide the base representation when
+you want only these independent layers. Fixed hex colours keep their priority.
+
+The material choice includes **Inherit** in both L and M. Inherited layers use
+matching group assignments or the global protein/surface default, including
+opacity; explicit presets remain independent. Ctrl+R in M returns to Inherit.
+Copying or saving a layer preserves both its colour property and inheritance.

@@ -242,6 +242,8 @@ class Reader:
         _source=None,
         _indices=None,
         _cancel=None,
+        load_stride=1,
+        trajectory_steps=None,
     ):
         self.cancel = _cancel
         check_cancel(_cancel)
@@ -260,6 +262,21 @@ class Reader:
             self.parts.append(dict(path=str(Path(path).resolve()), start=start, frames=frames))
             start += frames
         self.part_starts = [p["start"] for p in self.parts]
+        if type(load_stride) is not int or not 1 <= load_stride <= 2**32 - 1:
+            raise ValueError("Load stride must be a positive integer")
+        steps = [load_stride] * len(self.parts) if trajectory_steps is None else trajectory_steps
+        if len(steps) != len(self.parts) or any(type(n) is not int or not 1 <= n <= 2**32 - 1 for n in steps):
+            raise ValueError("Invalid trajectory sampling intervals")
+        self.sampled_parts = []
+        count = 0
+        for part, step in zip(self.parts, steps):
+            frames = (part["frames"] + step - 1) // step
+            self.sampled_parts.append(dict(path=part["path"], start=count, frames=frames,
+                                           raw_start=part["start"], raw_frames=part["frames"], load_stride=step))
+            count += frames
+        self.sampled_starts = [part["start"] for part in self.sampled_parts]
+        self.frame_count = count
+        self.logical_current = 0
         for path in paths:
             check_cancel(_cancel)
             if Path(path).suffix.lower() in (".pdb", ".gro"):
@@ -284,6 +301,8 @@ class Reader:
             ions_around=ions_around,
             native_chains=native_chains,
             static_scene=static_scene,
+            load_stride=load_stride,
+            trajectory_steps=list(steps),
         )
         self.native_chains = native_chains
         self.original_u = self.u
@@ -371,7 +390,7 @@ class Reader:
         self.layer_static = {}
         self.completion_values = self._completion_values() if _source is None else _source.completion_values
         self.atom_records = self._atom_metadata()
-        if water_cache:
+        if water_cache and all(step == 1 for step in steps):
             self._strip_water(topology, trajectory, required)
             required = self.selected
             for group in (self.fit, self.a, self.b, self.image, self.ion_reference):
@@ -419,23 +438,24 @@ class Reader:
         )
         self.frame(0)
 
-    def append_trajectories(self, patterns, target, aligned=True, cancel=None):
+    def append_trajectories(self, patterns, target, aligned=True, cancel=None, load_stride=1):
         previous = [] if self.config["static_scene"] else [p["path"] for p in self.parts]
         extra = resolve_trajectories(patterns, exclude=previous + [self.config["topology"]])
         if not extra:
             raise ValueError("All matching trajectories are already loaded")
         check_cancel(cancel)
         candidate, frame = self.restore_state(self.capture_state(), target=target, aligned=aligned,
-                                              trajectory_override=previous + extra, cancel=cancel)
+                                              trajectory_override=previous + extra, cancel=cancel,
+                                              trajectory_steps=([p["load_stride"] for p in self.sampled_parts] if previous else []) + [load_stride] * len(extra))
         # Read and validate all added frames without retaining coordinate arrays.
         # Water-free caches already perform this pass while being written.
-        total = sum(p["frames"] for p in candidate.parts)
-        added_start = sum(p["frames"] for p in candidate.parts[:len(previous)])
+        total = candidate.frame_count
+        added_start = sum(p["frames"] for p in candidate.sampled_parts[:len(previous)])
         last_progress = 0.0
         loading_progress(added_start, total)
         for i in range(added_start, total):
             check_cancel(cancel)
-            ts = candidate.u.trajectory[i]
+            ts = candidate.u.trajectory[candidate.raw_frame(i)]
             if not np.isfinite(ts.positions).all():
                 raise ValueError(f"Non-finite coordinates in appended frame {i + 1}")
             if time.monotonic() - last_progress > .1 or i + 1 == total:
@@ -776,7 +796,7 @@ class Reader:
     def _query(self, expression, target):
         # One full decode per requested raw frame; query and display coordinates
         # have separate ownership so no-jump/alignment never leaks into prop queries.
-        target = int(target)
+        target = self.raw_frame(int(target))
         self._validate_spatial_query(expression)
         if self.raw_target != target:
             self._remember_raw(self.original_u.trajectory[target])
@@ -1032,7 +1052,7 @@ class Reader:
             raise ValueError("View state exceeds its 64 MiB serialization budget; reduce groups or selections")
         return dict(
             version=1, identity=self.topology_identity(), config=dict(self.config, topology=None, trajectory=None),
-            frame=self.current, selection_text=self.selection_text,
+            frame=self.logical_current, selection_text=self.selection_text,
             indices=self.original_indices[self.selected.indices].tolist(),
             origin=None if self.origin is None else self.origin.tolist(),
             reference=None if self.reference is None else self.reference.tolist(),
@@ -1044,21 +1064,24 @@ class Reader:
             layer_static={str(key): value.tolist() for key, value in self.layer_static.items()},
         )
 
-    def restore_state(self, state, settings=False, target=None, aligned=True, trajectory_override=None, cancel=None):
+    def restore_state(self, state, settings=False, target=None, aligned=True, trajectory_override=None, cancel=None, trajectory_steps=None):
         """Construct a replacement before committing; state files contain data only."""
         if state.get("version") != 1:
             raise ValueError("Unsupported reader state version")
         if not settings and state.get("identity") != self.topology_identity():
             raise ValueError("Topology atom identities/order differ; use Apply settings to re-evaluate expressions")
-        target = int(self.current if settings else state["frame"]) if target is None else int(target)
-        if not 0 <= target < len(self.u.trajectory):
+        target = int(self.logical_current if settings else state["frame"]) if target is None else int(target)
+        if target < 0:
             raise ValueError("Saved frame is outside this trajectory")
         config = self.config.copy() if settings else dict(state["config"])
+        config.setdefault("load_stride", 1)
+        config.setdefault("trajectory_steps", None)
         # Never follow a saved worker path when applying to an already loaded scene.
         config["topology"] = self.config["topology"]
         config["trajectory"] = self.config["trajectory"] if trajectory_override is None else trajectory_override
         if trajectory_override is not None:
             config["static_scene"] = False
+            config["trajectory_steps"] = trajectory_steps
         if set(config) != set(self.config):
             raise ValueError("Invalid saved trajectory configuration")
         def indices(value):
@@ -1159,8 +1182,8 @@ class Reader:
             decoded_atoms=len(self.u.atoms),
             water_cache=self.cache_path,
             water_cache_files=self.cache_paths,
-            frames=len(self.u.trajectory),
-            trajectories=[] if self.config["static_scene"] else self.parts,
+            frames=self.frame_count,
+            trajectories=[] if self.config["static_scene"] else self.sampled_parts,
             atoms=self.atom_records,
             pbc=self.pbc,
             alignment=self.fit is not None,
@@ -1220,10 +1243,16 @@ class Reader:
                 centers[k] += shift @ inverse
         self.previous = centers
 
-    def frame(self, target, aligned=True, arrays=False):
-        target = int(target)
-        if not 0 <= target < len(self.u.trajectory):
+    def raw_frame(self, target):
+        if not 0 <= target < self.frame_count:
             raise ValueError("Frame out of range")
+        part = self.sampled_parts[bisect.bisect_right(self.sampled_starts, target) - 1]
+        return part["raw_start"] + (target - part["start"]) * part["load_stride"]
+
+    def frame(self, target, aligned=True, arrays=False):
+        logical_target = int(target)
+        target = self.raw_frame(logical_target)
+
         if self.pbc == "continuous":
             # Restore a preceding checkpoint on backward/repeated seeks, then
             # replay. Results are independent of seek order; coordinates remain
@@ -1378,18 +1407,19 @@ class Reader:
             metrics = dict(
                 pairs=int(count), cutoff_angstrom=self.cutoff, minimum_angstrom=minimum
             )
+        self.logical_current = logical_target
         part = self.parts[max(0, bisect.bisect_right(self.part_starts, target) - 1)]
         return dict(
             type="frame",
             source=part["path"], source_frame=target - part["start"],
-            frame=target,
+            frame=logical_target,
             time_ps=float(ts.time),
             box=ts.dimensions.tolist() if ts.dimensions is not None else None,
             positions=coords if arrays else coords.tolist(),
             metrics=metrics,
             ions=nearby_ions,
             display_box=display_box,
-            layer_masks=self.layer_memberships(target),
+            layer_masks=self.layer_memberships(logical_target),
             aligned=self.fit is not None and aligned,
         )
 
@@ -1399,6 +1429,8 @@ def main():
     parser.add_argument("topology")
     parser.add_argument("trajectory")
     parser.add_argument("--append-trajectory", action="append", default=[])
+    parser.add_argument("--load-stride", type=int, default=1)
+    parser.add_argument("--trajectory-steps", type=json.loads)
     parser.add_argument("--cancel-file")
     parser.add_argument("--validate-all", action="store_true")
     parser.add_argument("--binary", action="store_true")
@@ -1459,11 +1491,14 @@ def main():
             native_chains=args.native_chains,
             static_scene=args.trajectory == "-",
             _cancel=args.cancel_file,
+            load_stride=args.load_stride,
+            trajectory_steps=args.trajectory_steps,
         )
         if args.validate_all:
-            total=len(reader.u.trajectory);last_progress=0.0
+            total=reader.frame_count;last_progress=0.0
             loading_progress(0,total)
-            for i,ts in enumerate(reader.u.trajectory):
+            for i in range(total):
+                ts = reader.u.trajectory[reader.raw_frame(i)]
                 check_cancel(args.cancel_file)
                 if not np.isfinite(ts.positions).all():raise ValueError(f"Non-finite coordinates in frame {i+1}")
                 if time.monotonic()-last_progress>.1 or i+1==total:
@@ -1480,7 +1515,7 @@ def serve(reader, binary=False):
         try:
             if "append_trajectories" in request:
                 try:
-                    reader, frame = reader.append_trajectories(request["append_trajectories"], request["frame"], request.get("aligned", True), request.get("cancel"))
+                    reader, frame = reader.append_trajectories(request["append_trajectories"], request["frame"], request.get("aligned", True), request.get("cancel"), request.get("load_stride", 1))
                 except InterruptedError:
                     frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
                 frame["membership_update"] = True

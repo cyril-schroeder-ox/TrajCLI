@@ -115,7 +115,7 @@ impl Menu {
                 .map(|l| Row {
                     name: format!("Layer: {}", l.name),
                     target: Target::Layer(l.id),
-                    material: Some(l.material),
+                    material: (!l.inherit_material).then_some(l.material),
                 }),
         );
         rows.push(Row {
@@ -135,7 +135,10 @@ impl Menu {
         match target {
             Target::Layer(id) => {
                 if let Some(l) = state.items.iter_mut().find(|l| l.id == *id) {
-                    l.material = material.unwrap_or(Material::MATTE);
+                    l.inherit_material = material.is_none();
+                    if let Some(material) = material {
+                        l.material = material;
+                    }
                 }
             }
             Target::Group { expression, group } => {
@@ -160,6 +163,8 @@ impl Menu {
                         return;
                     }
                     state.items.push(Layer {
+                        inherit_material: false,
+                        colour_scheme: None,
                         id: state.next_id(),
                         name: format!("Material: {}", self.rows[self.selected].name),
                         expression: expression.clone(),
@@ -265,14 +270,16 @@ impl Menu {
                     return;
                 }
                 let choices = library.choices();
-                let current = row.material.unwrap_or(library.active.protein);
-                let i = choices.iter().position(|(_, m)| *m == current).unwrap_or(0);
+                let i = row
+                    .material
+                    .and_then(|m| choices.iter().position(|(_, p)| *p == m))
+                    .map_or(0, |i| i + 1);
                 let next = crate::ui::cycle_selection(
                     i,
-                    choices.len(),
+                    choices.len() + 1,
                     if key.code == KeyCode::Right { 1 } else { -1 },
                 );
-                self.assign(&row.target, Some(choices[next].1), app);
+                self.assign(&row.target, next.checked_sub(1).map(|i| choices[i].1), app);
             }
             KeyCode::Enter => {
                 let row = self.rows[self.selected].clone();
@@ -403,7 +410,7 @@ impl Menu {
         lines.extend([
             Line::raw(""),
             Line::raw("Up/Down: group   Left/Right: material   Enter: edit material"),
-            Line::raw("Ctrl+F: find   Ctrl+R: inherit (groups) / Matte (layers)   Esc: close"),
+            Line::raw("Ctrl+F: find   Ctrl+R: inherit   Esc: close"),
             Line::raw(""),
             Line::raw("Overlapping group assignments: later assignments take precedence."),
             Line::raw("Saved views include these assignments; material presets are shared with L."),

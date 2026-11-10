@@ -110,7 +110,7 @@ def main():
             session.wait('Viewer settings')
             session.wait('Silhouette outlines: [x]');session.wait('Flat colours: [x]')
             session.send(ESC)
-            session.send('\x03');session.child.wait(timeout=3)
+            session.send('\x03');session.wait('Quit ProteinView?');session.send('\x18');session.child.wait(timeout=3)
             assert session.child.returncode == 0
             session.close(); session = None
         checks.append('silent/text terminals time out cleanly; delayed replies cannot trigger commands; no false FullHD label and all keys still work')
@@ -119,10 +119,10 @@ def main():
         session = Terminal(reply, 'typed')
         session.wait('probe-über.png_')
         session.send(ESC);session.close();session = None
-        session = Terminal(b'\x03', 'early-quit', early_quit=True)
+        session = Terminal(b'\x18', 'early-quit', early_quit=True)
         assert session.child.wait(timeout=3) == 0
         session.close();session = None
-        checks.append('Unicode filenames and Ctrl+C typed during the startup probe are preserved')
+        checks.append('Unicode filenames and immediate exit typed during the startup probe are preserved')
         print(json.dumps(dict(status='passed', checks=checks)))
     finally:
         if session is not None:session.close()

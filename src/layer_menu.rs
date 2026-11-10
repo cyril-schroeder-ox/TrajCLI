@@ -13,6 +13,53 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph},
 };
+const COLOUR_MODES: &[&str] = &[
+    "element",
+    "inherit",
+    "hex",
+    "structure",
+    "chain",
+    "bfactor",
+    "sequence",
+    "plddt",
+    "hydrophobicity",
+    "charge",
+    "electrostatic",
+    "nucleotide",
+];
+fn property(name: &str) -> Option<crate::render::color::ColorSchemeType> {
+    use crate::render::color::ColorSchemeType as C;
+    Some(match name {
+        "structure" => C::Structure,
+        "chain" => C::Chain,
+        "bfactor" => C::BFactor,
+        "sequence" => C::Rainbow,
+        "plddt" => C::Plddt,
+        "hydrophobicity" => C::Hydrophobicity,
+        "charge" => C::ResidueCharge,
+        "electrostatic" => C::Electrostatic,
+        "nucleotide" => C::Nucleotide,
+        _ => return None,
+    })
+}
+fn colour_text(layer: &Layer) -> String {
+    if let Some(rgb) = layer.colour {
+        return crate::appearance::hex(rgb);
+    }
+    if let Some(kind) = layer.colour_scheme {
+        return COLOUR_MODES
+            .iter()
+            .find(|n| property(n) == Some(kind))
+            .unwrap_or(&"inherit")
+            .to_string();
+    }
+    if layer.element_colours {
+        "element"
+    } else {
+        "inherit"
+    }
+    .into()
+}
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(usize)]
 enum Field {
@@ -92,6 +139,8 @@ impl Menu {
         self.edit = Some(Editor {
             cursors: Default::default(),
             layer: Layer {
+                inherit_material: false,
+                colour_scheme: None,
                 id: self.state.next_id(),
                 name: String::new(),
                 expression,
@@ -130,8 +179,18 @@ impl Menu {
                                 edit.opacity = "0.35".into();
                             }
                         } else if edit.row == Field::Material {
-                            edit.layer.material = self.choices[i].1;
-                            edit.opacity = self.choices[i].1.opacity.to_string();
+                            edit.layer.inherit_material = i == 0;
+                            if i > 0 {
+                                edit.layer.material = self.choices[i - 1].1;
+                                edit.opacity = edit.layer.material.opacity.to_string();
+                            }
+                        } else if edit.row == Field::Colour {
+                            edit.colour = if COLOUR_MODES[i] == "hex" {
+                                edit.hex_colour.clone()
+                            } else {
+                                COLOUR_MODES[i].into()
+                            };
+                            edit.replace_colour = COLOUR_MODES[i] == "hex";
                         }
                     } else {
                         self.selected = i;
@@ -154,7 +213,13 @@ impl Menu {
                         )),
                         Field::Material => Some((
                             "materials",
-                            self.choices.iter().map(|(name, _)| name.clone()).collect(),
+                            std::iter::once("Inherit".into())
+                                .chain(self.choices.iter().map(|(name, _)| name.clone()))
+                                .collect(),
+                        )),
+                        Field::Colour => Some((
+                            "colour properties",
+                            COLOUR_MODES.iter().map(|n| n.to_string()).collect(),
                         )),
                         _ => None,
                     }
@@ -217,7 +282,7 @@ impl Menu {
             let plain_text = matches!(edit.row, Field::Expression | Field::Name);
             if edit.row == Field::Colour
                 && matches!(key.code,KeyCode::Char(c) if crate::shortcuts::plain(key)&&(c.is_ascii_hexdigit()||c=='#'))
-                && (edit.replace_colour || matches!(edit.colour.as_str(), "element" | "inherit"))
+                && (edit.replace_colour || COLOUR_MODES.contains(&edit.colour.as_str()))
             {
                 edit.colour.clear();
                 edit.replace_colour = false;
@@ -247,6 +312,9 @@ impl Menu {
                     if changed && edit.row == Field::Expression {
                         edit.layer.selection_group = None;
                     }
+                    if changed && edit.row == Field::Opacity {
+                        edit.layer.inherit_material = false;
+                    }
                     return None;
                 }
                 if matches!(key.code, KeyCode::Char(_))
@@ -274,25 +342,32 @@ impl Menu {
                         .rem_euclid(Representation::ALL.len() as isize)
                         as usize];
                     if edit.layer.style == Representation::Surface {
-                        edit.layer.element_colours = false;
-                        edit.colour = "inherit".into();
+                        if edit.colour == "element" {
+                            edit.colour = "inherit".into();
+                            edit.layer.element_colours = false;
+                        }
                         edit.layer.material.opacity = 0.35;
                         edit.opacity = "0.35".into();
                     }
                 }
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Material => {
-                    let i = self
-                        .choices
-                        .iter()
-                        .position(|(_, m)| *m == edit.layer.material)
-                        .unwrap_or(0);
-                    let material = self.choices
-                        [(i as isize + direction).rem_euclid(self.choices.len() as isize) as usize]
-                        .1;
-                    edit.layer.material = material;
-                    edit.opacity = material.opacity.to_string();
+                    let i = if edit.layer.inherit_material {
+                        0
+                    } else {
+                        self.choices
+                            .iter()
+                            .position(|(_, m)| *m == edit.layer.material)
+                            .map_or(0, |i| i + 1)
+                    };
+                    let next = crate::ui::cycle_selection(i, self.choices.len() + 1, direction);
+                    edit.layer.inherit_material = next == 0;
+                    if next > 0 {
+                        edit.layer.material = self.choices[next - 1].1;
+                        edit.opacity = edit.layer.material.opacity.to_string();
+                    }
                 }
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Opacity => {
+                    edit.layer.inherit_material = false;
                     let value = edit.opacity.parse::<f64>().unwrap_or(1.0);
                     edit.opacity =
                         format!("{:.2}", (value + direction as f64 * 0.05).clamp(0.0, 1.0));
@@ -309,19 +384,18 @@ impl Menu {
                     *text = format!("{:.2}", (value + direction as f64 * 0.1).clamp(0.1, max));
                 }
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Colour => {
-                    let current = match edit.colour.as_str() {
-                        "element" => 0,
-                        "inherit" | "" => 1,
-                        _ => 2,
-                    };
+                    let current = COLOUR_MODES
+                        .iter()
+                        .position(|m| *m == edit.colour)
+                        .unwrap_or(2);
                     if current == 2 {
                         edit.hex_colour = edit.colour.clone();
                     }
-                    let next = crate::ui::cycle_selection(current, 3, direction);
-                    edit.colour = match next {
-                        0 => "element".into(),
-                        1 => "inherit".into(),
-                        _ => edit.hex_colour.clone(),
+                    let next = crate::ui::cycle_selection(current, COLOUR_MODES.len(), direction);
+                    edit.colour = if next == 2 {
+                        edit.hex_colour.clone()
+                    } else {
+                        COLOUR_MODES[next].into()
                     };
                     edit.replace_colour = next == 2;
                 }
@@ -352,19 +426,19 @@ impl Menu {
                         layer.validate_geometry()?;
                         let colour = edit.colour.trim();
                         layer.element_colours = colour == "element";
-                        layer.colour =
-                            if colour.is_empty() || matches!(colour, "inherit" | "element") {
-                                None
-                            } else {
-                                let hex = colour.trim_start_matches('#');
-                                anyhow::ensure!(
-                                    hex.len() == 6 && hex.bytes().all(|c| c.is_ascii_hexdigit()),
-                                    "Colour: inherit, element, or six hex digits"
-                                );
-                                Some(std::array::from_fn(|i| {
-                                    u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()
-                                }))
-                            };
+                        layer.colour_scheme = property(colour);
+                        layer.colour = if colour.is_empty() || COLOUR_MODES.contains(&colour) {
+                            None
+                        } else {
+                            let hex = colour.trim_start_matches('#');
+                            anyhow::ensure!(
+                                hex.len() == 6 && hex.bytes().all(|c| c.is_ascii_hexdigit()),
+                                "Colour: inherit, element, or six hex digits"
+                            );
+                            Some(std::array::from_fn(|i| {
+                                u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()
+                            }))
+                        };
                         Ok(layer)
                     })();
                     match result {
@@ -507,17 +581,7 @@ impl Menu {
                     });
                     self.edit = Some(Editor {
                         cursors: Default::default(),
-                        colour: layer
-                            .colour
-                            .map(|c| format!("{:02X}{:02X}{:02X}", c[0], c[1], c[2]))
-                            .unwrap_or(
-                                if layer.element_colours {
-                                    "element"
-                                } else {
-                                    "inherit"
-                                }
-                                .into(),
-                            ),
+                        colour: colour_text(&layer),
                         hex_colour: layer
                             .colour
                             .map(crate::appearance::hex)
@@ -537,17 +601,7 @@ impl Menu {
                 let layer = self.state.items[self.selected - 1].clone();
                 self.edit = Some(Editor {
                     cursors: Default::default(),
-                    colour: layer
-                        .colour
-                        .map(|c| format!("{:02X}{:02X}{:02X}", c[0], c[1], c[2]))
-                        .unwrap_or(
-                            if layer.element_colours {
-                                "element"
-                            } else {
-                                "inherit"
-                            }
-                            .into(),
-                        ),
+                    colour: colour_text(&layer),
                     hex_colour: layer
                         .colour
                         .map(crate::appearance::hex)
@@ -592,12 +646,15 @@ impl Menu {
             Line::raw(""),
         ];
         if let Some(edit) = &self.edit {
-            let material = self
-                .choices
-                .iter()
-                .find(|(_, m)| *m == edit.layer.material)
-                .map(|(n, _)| n.as_str())
-                .unwrap_or("Custom / opacity override");
+            let material = if edit.layer.inherit_material {
+                "Inherit"
+            } else {
+                self.choices
+                    .iter()
+                    .find(|(_, m)| *m == edit.layer.material)
+                    .map(|(n, _)| n.as_str())
+                    .unwrap_or("Custom / opacity override")
+            };
             let fields = [
                 format!("Expression: {}", edit.layer.expression),
                 format!("Name (optional): {}", edit.layer.name),
@@ -610,8 +667,15 @@ impl Menu {
                     }
                 ),
                 format!("Material preset: {material}"),
-                format!("Opacity: {}", edit.opacity),
-                if matches!(edit.colour.as_str(), "element" | "inherit") {
+                format!(
+                    "Opacity: {}",
+                    if edit.layer.inherit_material {
+                        "inherited"
+                    } else {
+                        &edit.opacity
+                    }
+                ),
+                if COLOUR_MODES.contains(&edit.colour.as_str()) {
                     format!("Colour: {}", edit.colour)
                 } else {
                     format!("Colour: hex #{}", edit.colour.trim_start_matches('#'))
@@ -658,7 +722,7 @@ impl Menu {
                             .spans;
                     }
                 }
-                if i == 5 && !matches!(edit.colour.as_str(), "element" | "inherit") {
+                if i == 5 && !COLOUR_MODES.contains(&edit.colour.as_str()) {
                     spans.push(Span::raw("  "));
                     if let Some([r, g, b]) = crate::appearance::parse_hex(&edit.colour) {
                         spans.push(Span::styled("  ", Style::default().bg(Color::Rgb(r, g, b))));
@@ -716,7 +780,7 @@ impl Menu {
                     .map_or(0, |m| m.indices.len());
                 lines.push(Line::styled(
                     format!(
-                        "{} [{}] {} | {} | {:.0}% | {count} atoms",
+                        "{} [{}] {} | {} | {} | {count} atoms",
                         if self.selected == i + 1 { ">" } else { " " },
                         if layer.visible { "x" } else { " " },
                         layer.name,
@@ -725,7 +789,11 @@ impl Menu {
                         } else {
                             layer.style.label()
                         },
-                        layer.material.opacity * 100.0
+                        if layer.inherit_material {
+                            "Inherit".into()
+                        } else {
+                            format!("{:.0}%", layer.material.opacity * 100.0)
+                        }
                     ),
                     Style::default().fg(if self.selected == i + 1 {
                         Color::Cyan

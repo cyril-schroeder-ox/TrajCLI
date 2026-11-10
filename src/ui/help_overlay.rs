@@ -391,7 +391,11 @@ mod tests {
             &["zoom_in=e".into()],
         );
         assert!(hits(&english, "previous chain")[0].text.starts_with("[:"));
-        assert!(hits(&swiss, "previous chain")[0].text.starts_with("j:"));
+        assert!(
+            hits(&swiss, "previous chain")[0]
+                .text
+                .starts_with("Ctrl+Left:")
+        );
         assert!(hits(&swiss, "zoom in")[0].text.starts_with("e:"));
         assert!(
             hits(&swiss, "mesh qlty")

@@ -77,10 +77,22 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         ("projection", "Ortho/perspective"),
         ("rotate_left", "Rotate left"),
         ("rotate_right", "Rotate right"),
-        ("rotate_up", "Rotate up"),
-        ("rotate_down", "Rotate down"),
-        ("roll_left", "Roll left"),
-        ("roll_right", "Roll right"),
+        ("rotate_up", "Rotate up around the model X axis"),
+        ("rotate_down", "Rotate down around the model X axis"),
+        ("roll_left", "Roll left (around the viewing axis)"),
+        ("roll_right", "Roll right (around the viewing axis)"),
+        (
+            "roll_forward",
+            "Roll forward around the screen horizontal axis",
+        ),
+        (
+            "roll_backward",
+            "Roll backward around the screen horizontal axis",
+        ),
+        (
+            "axes",
+            "Show/hide system axes: X red, Y yellow, Z blue; D changes position",
+        ),
         ("pan_left", "Pan left"),
         ("pan_right", "Pan right"),
         ("pan_up", "Pan up"),
@@ -154,6 +166,12 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Residue charge uses red (negative), white (neutral), blue (positive). Potential calculates a Coulombic field, with the same colours at -10/0/+10 kcal/(mol e).");
     c.text("Potential uses topology partial charges when complete; otherwise the status explicitly says formal approximation. See docs/PROPERTIES.md for charge assumptions and limits.");
 
+    c.heading("DNA, RNA and atom-level views");
+    c.key("nucleotides", "Nucleotide styles: Plain / Filled / Slab / Tube-Slab / Ellipsoid / Muffler / Ladder / Stubs; type to find a style, Enter applies, Esc cancels.");
+    c.text("E → Nucleotide colours: A red, T/U blue, G green, C yellow. In L choose a Nucleotides representation for an individual group or chain.");
+    c.text("L also offers Ball and stick and Spheres for DNA/RNA, small ligands or any atom selection. Radius and bond controls change appearance only; J controls hydrogen visibility.");
+    c.text("Ladder pairs compatible bases by heavy-atom geometry; it is a depiction, not a hydrogen-bond analysis. See docs/NUCLEOTIDES.md.");
+
     c.heading("Materials, sizes and neon glow");
     c.text("M opens Materials by group, focused on Protein. Up/Down selects a group or layer; Left/Right assigns a preset; Enter edits its material. Ctrl+R restores inheritance.");
     c.text("Group assignments shade existing geometry; they do not add duplicate representations. Saved views retain them. Later assignments take precedence on overlaps; explicit layer materials remain independent.");
@@ -169,6 +187,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Ion/atom radius, bond width, tube radius and cartoon widths change visual sizes, not coordinates or analysis distances.");
     c.text("Ctrl+N creates a named Matte material; Ctrl+D copies the current material. c/v copies/pastes between targets.");
     c.text("Ctrl+S saves choices and custom materials across sessions on the viewer host. Use --materials FILE to select a shared library.");
+    c.text("M Left/Right includes Inherit for both groups and layers; Ctrl+R also restores it. Inherited layers use matching group assignments or the global protein/surface material.");
 
     c.heading("Groups and selection expressions");
     c.key(
@@ -222,7 +241,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         c.key(a, t);
     }
     c.gap();
-    c.text("Speed is 0–10; stride displays every Nth saved frame. Intermediate frames are still tracked for continuous PBC reconstruction.");
+    c.text("Speed is 0–10; playback stride skips available frames. CLI --load-stride N or Ctrl+O → Load every Nth frame selects source frames 1, 1+N, ... per file. Appends can use their own sampling. Continuous PBC still tracks intermediate source frames when needed.");
     c.text("PBC at startup: --pbc continuous (default), whole or none. Alignment example: --align 'protein and name CA'.");
 
     c.heading("Chains and contacts");
@@ -264,7 +283,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
 
     c.heading("Open local files and trajectories");
     c.text("Ctrl+O: open a local molecule, fetch an RCSB/AlphaFold model, or append trajectories without leaving the viewer.");
-    c.text("Review the exact resolved files in order; Enter confirms loading, Esc goes back. Replacing a system closes the old molecule/trajectory.");
+    c.text("Start empty with pv --local, or load a topology alone. Ctrl+O reviews the exact file order before loading; Esc goes back. Replacement offers Save latest backup / Discard / Cancel. Save or load failures preserve the current session.");
     c.text("Append trajectories keeps the current topology, view, groups and layers. Frames are prepared in the background with a progress bar, then appended as one transaction.");
     c.text("Wildcards work here and in the shell: traj?.xtc, *.xtc, **/*.xtc (quote patterns on the command line). Each pattern is naturally sorted; argument order is preserved and duplicate paths are removed.");
     c.text("The header shows each frame's source file and local frame number. Coordinate-only XTC files cannot prove atom identity/order; supply the matching full topology.");
@@ -298,14 +317,14 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Lists: Ctrl+F fuzzy find; Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");
     c.text("Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset");
     c.text("Ctrl+Q mesh Quality everywhere; Low/Medium/High appears in the status bar, independently of pixel resolution");
-    c.text("Text: Left/Right caret; Ctrl+arrows words; Home/End start/end; Backspace/Delete erase; Ctrl+Backspace word; Shift+Backspace or Ctrl+U clear.");
+    c.text("Text: Left/Right caret; Ctrl+arrows words; Home/End start/end; Backspace/Delete erase; Ctrl+Backspace word; Shift+Backspace/Delete or Ctrl+U clear the whole field. Word deletion stops at punctuation and path separators (/ or backslash).");
     c.text("Tab completes expressions at the underlined caret. Up/Down changes fields; lists wrap. Numeric arrows adjust values until typing starts.");
     c.gap();
-    c.text("Esc cancels the current edit or closes its window; Ctrl+C quits from every window.");
+    c.text("Esc cancels an edit or closes its window. Ctrl+C asks Save latest backup and quit / Quit without saving / Cancel. Ctrl+X exits immediately without asking.");
     c.text("Ctrl+G opens this guide without losing the current editor. In the guide, Ctrl+F searches all sections.");
 
     c.heading("Viewer settings and export downloads");
-    c.key("settings","Viewer settings: export folder, mouse, keyboard, silhouettes, flat colours and automatic backup");
+    c.key("settings","Viewer settings: export folder, mouse, keyboard, silhouettes, flat colours, automatic backup and axis-widget position");
     c.text("D → Download folder requests setup from the local companion on your computer. For structures, use Ctrl+O with an RCSB/AlphaFold identifier.");
     c.text("The optional companion downloads completed exports and switches the terminal font temporarily. Configure it on the computer displaying the terminal.");
     c.text("Keyboard layout: English or Swiss German, remembered across sessions. This guide displays the active bindings, including --bind overrides.");

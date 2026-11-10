@@ -26,7 +26,8 @@ entering expressions, names, colours and paths.
 | Left / Right in guide details | Previous / next task section; wraps |
 | Tab | Complete an expression in the group/layer editors |
 | Esc | Cancel an edit or close the window/help |
-| Ctrl+C | Quit from any window; wait for in-progress saves to finish |
+| Ctrl+C | Ask Save latest backup and quit / Quit without saving / Cancel |
+| Ctrl+X | Exit immediately from any window, without a prompt |
 
 Actions apply where supported. Colour targets are fixed: Enter edits their
 colour, while c/v transfers a colour between targets. Groups and layers have
@@ -59,12 +60,12 @@ long text scrolls around the caret.
 | Home / End | Start / end of the field |
 | Backspace / Delete | Delete before / after the caret |
 | Ctrl+Backspace | Delete the previous word |
-| Shift+Backspace | Clear the entire field |
+| Shift+Backspace/Delete | Clear the entire field |
 | Ctrl+U | Clear the entire field reliably in any terminal |
 
 Option/Alt+Backspace and Ctrl+W also accept the usual terminal word-deletion
 sequences. Modifier combinations work when the terminal sends distinct key
-codes; some terminals send ordinary Backspace for Shift+Backspace. Ctrl+U remains
+codes; some terminals send ordinary Backspace for Shift+Backspace/Delete. Ctrl+U remains
 available in that case. Ctrl+A / Ctrl+E also move to the start / end.
 
 Up/Down still changes fields or search results; Tab completes the expression at
@@ -130,7 +131,10 @@ into an expression, name or path remain text.
 | 7 / 8 / 9 | Toggle reverse X / Y / Z rotation |
 | 5 / 6 | Slower / faster rotation |
 | z | Stop rotation |
-| Arrows | Rotate left/right/up/down |
+| Left / Right | Rotate left/right |
+| Up / Down | Rotate about the model X axis |
+| j / k | Roll forward/backward about the screen horizontal axis |
+| Ctrl+A | Show/hide system axes; D changes their position |
 | u / i | Roll left/right |
 | w / s / a / d | Pan up/down/left/right |
 | + / - | Zoom in/out |
@@ -139,6 +143,7 @@ into an expression, name or path remain text.
 | Ctrl+R | Reset and fit the camera |
 | o | Orthographic/perspective projection |
 | Q | Toggle mouse capture |
+| N | Choose a DNA/RNA nucleotide style with fuzzy search |
 | m | Cycle text render **m**ode: Braille → FineDots → Octant → Quadrant → shaded → ASCII |
 | v | Cycle molecular representation |
 | Ctrl+P | Toggle native **P**ixel graphics when automatically detected |
@@ -179,12 +184,29 @@ labels follow the active bindings. No default shortcut needs a function key.
 
 | Action | English | Swiss German |
 | --- | --- | --- |
-| Previous / next chain | [ / ] | j / k |
+| Previous / next chain | [ / ] | Ctrl+Left / Ctrl+Right |
 | Zoom in / out | + / - | y / x |
 
-The Swiss keys are adjacent, unmodified letters on a Swiss German keyboard.
+Swiss chain switching uses the directional arrows with Ctrl; zoom uses adjacent
+letters. The nearby u/i and j/k roll controls are shared by both layouts.
 All other controls are shared. Custom bindings override either profile; there
 are no additional aliases for profile-specific keys.
+
+## Screen-relative roll and system axes
+
+**u/i** roll left/right around the viewing axis. The adjacent **j/k** keys roll
+forward/backward around the screen horizontal axis, after the current orientation.
+This remains correct after compound rotations; ordinary arrows retain the model-axis
+rotation controls. Roll changes the camera only, not the source coordinates or PBC.
+
+**Ctrl+A** toggles labelled system axes: X red, Y yellow, Z blue. The triad follows
+the camera orientation and defaults to the bottom-right corner. In **D**, choose
+**Axes position** with arrows, or Enter for a fuzzy list: top/bottom, left/right,
+and all four corners. Ctrl+S remembers the preference; saved views, PNGs and
+recordings preserve the widget. It is hidden in very small terminal windows.
+
+From the CLI: `pv structure.pdb --axes --axes-position bottom-right`.
+[Terminal text-editing encodings](TERMINAL_KEYS.md) explain modified deletion keys.
 
 ## Cancellation
 
@@ -194,7 +216,8 @@ underlying editor. While recording, Esc closes an open menu first; from the
 viewport it stops and discards the recording. Esc also discards a recording
 being finalized or waiting for a filename. V stops recording and offers to save.
 PNG/video saves already requested continue in the background after Esc closes
-their window; success or failure is reported. Ctrl+C waits for these saves.
+their window; success or failure is reported. Normal quit finishes requested
+export writes; Ctrl+X exits immediately and can abandon work in progress.
 
 ## Custom bindings
 

@@ -269,7 +269,7 @@ impl Menu {
                     if app.show_interface {
                         app.toggle_interface();
                     }
-                    let count = if app.has_plddt { 9 } else { 8 };
+                    let count = if app.has_plddt { 10 } else { 9 };
                     for _ in 0..if key.code == KeyCode::Left {
                         count - 1
                     } else {
@@ -437,6 +437,7 @@ impl Menu {
             crate::render::color::ColorSchemeType::Electrostatic => {
                 "Coulombic potential: red -10 · white 0 · blue +10 kcal/(mol e), dielectric 4r."
             }
+            crate::render::color::ColorSchemeType::Nucleotide => "Nucleotide bases: A red · T/U blue · G green · C yellow; other molecules keep chain colours.",
             _ => "",
         }));
         lines.push(Line::raw(

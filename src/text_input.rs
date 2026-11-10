@@ -63,7 +63,7 @@ impl Cursor {
                     following(s, p)
                 }
             }
-            KeyCode::Backspace if key.modifiers.contains(M::SHIFT) => {
+            KeyCode::Backspace | KeyCode::Delete if key.modifiers.contains(M::SHIFT) => {
                 s.clear();
                 next = 0;
                 changed = true;
@@ -229,36 +229,30 @@ fn previous(s: &str, p: usize) -> usize {
 fn following(s: &str, p: usize) -> usize {
     s[p..].chars().next().map_or(p, |c| p + c.len_utf8())
 }
-fn class(c: char) -> u8 {
-    if c.is_whitespace() {
-        0
-    } else if c.is_alphanumeric() || c == '_' {
-        1
-    } else {
-        2
-    }
-}
 fn word_left(s: &str, mut p: usize) -> usize {
-    while p > 0 && s[..p].chars().next_back().is_some_and(char::is_whitespace) {
+    while p > 0
+        && s[..p]
+            .chars()
+            .next_back()
+            .is_some_and(|c| !c.is_alphanumeric())
+    {
         p = previous(s, p);
     }
-    if p == 0 {
-        return 0;
-    }
-    let kind = class(s[..p].chars().next_back().unwrap());
-    while p > 0 && class(s[..p].chars().next_back().unwrap()) == kind {
+    while p > 0
+        && s[..p]
+            .chars()
+            .next_back()
+            .is_some_and(char::is_alphanumeric)
+    {
         p = previous(s, p);
     }
     p
 }
 fn word_right(s: &str, mut p: usize) -> usize {
-    if p < s.len() {
-        let kind = class(s[p..].chars().next().unwrap());
-        while p < s.len() && class(s[p..].chars().next().unwrap()) == kind {
-            p = following(s, p);
-        }
+    while p < s.len() && s[p..].chars().next().is_some_and(|c| !c.is_alphanumeric()) {
+        p = following(s, p);
     }
-    while p < s.len() && s[p..].chars().next().is_some_and(char::is_whitespace) {
+    while p < s.len() && s[p..].chars().next().is_some_and(char::is_alphanumeric) {
         p = following(s, p);
     }
     p
@@ -266,6 +260,44 @@ fn word_right(s: &str, mut p: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn path_and_punctuation_word_deletion_and_both_shift_keys_clear_fields() {
+        for (value, remaining) in [
+            ("/mnt/group/filename.xtc", "/mnt/group/filename."),
+            ("/mnt/group/", "/mnt/"),
+            ("C:\\work\\model", "C:\\work\\"),
+            ("α_beta", "α_"),
+            ("alpha beta  ", "alpha "),
+        ] {
+            let mut c = Cursor::default();
+            let mut s = value.to_owned();
+            c.handle(
+                &mut s,
+                KeyEvent::new(KeyCode::Backspace, M::CONTROL),
+                100,
+                |_| true,
+            );
+            assert_eq!(s, remaining);
+        }
+        let mut c = Cursor::default();
+        let mut s = "/root/file.ext".to_owned();
+        c.at = Some(6);
+        c.handle(
+            &mut s,
+            KeyEvent::new(KeyCode::Delete, M::CONTROL),
+            100,
+            |_| true,
+        );
+        assert_eq!(s, "/root/.ext");
+        for key in [KeyCode::Backspace, KeyCode::Delete] {
+            let mut c = Cursor::default();
+            let mut s = "α /path/value".to_owned();
+            c.at = Some(3);
+            c.handle(&mut s, KeyEvent::new(key, M::SHIFT), 100, |_| true);
+            assert!(s.is_empty());
+            assert_eq!(c.pos(&s), 0);
+        }
+    }
     #[test]
     fn unicode_middle_edit_word_and_line_deletion() {
         let mut c = Cursor::default();

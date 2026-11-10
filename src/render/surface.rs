@@ -369,6 +369,7 @@ pub fn scene_mesh_bounded(
         let lod = super::ribbon::RibbonLod::for_residue_count(protein.residue_count())
             .with_widths(options.helix_width, options.sheet_width)
             .with_radius(options.tube_radius_scale)
+            .with_nucleotides(options.nucleotide_style, options.hydrogens)
             .with_style(mode.ribbon_style())
             .with_quality(options.quality)
             .bounded(protein, budget / 2)?;
