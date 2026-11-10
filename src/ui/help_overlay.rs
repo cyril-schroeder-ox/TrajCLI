@@ -304,7 +304,7 @@ impl Guide {
                             Color::White
                         }),
                     ));
-                    if [1, 5, 7, 9, 11].contains(&i) {
+                    if [1, 5, 7, 9, 11, 13].contains(&i) {
                         lines.push(Line::raw(""));
                     }
                 }
@@ -371,6 +371,35 @@ mod tests {
         }
     }
 
+    #[test]
+    fn complete_reference_pages_remap_keys_and_stay_separate_scrollable_topics() {
+        let b = bindings(
+            crate::keybindings::KeyboardLayout::Swiss,
+            &["zoom_in=e".into()],
+        );
+        let sections = topics(&b, 48);
+        assert_eq!(sections[sections.len() - 2].0, "All keyboard shortcuts");
+        assert_eq!(sections.last().unwrap().0, "All functionalities");
+        assert!(
+            sections[sections.len() - 2]
+                .1
+                .iter()
+                .any(|l| l.to_string().starts_with("e: Zoom in"))
+        );
+        assert!(sections.last().unwrap().1.len() > 78);
+        let mut guide = Guide::default();
+        let size = Size::new(48, 8);
+        guide.handle(key(KeyCode::End), &b, size);
+        guide.handle(key(KeyCode::Enter), &b, size);
+        assert!(guide.detail);
+        guide.handle(key(KeyCode::End), &b, size);
+        assert!(guide.scroll > 0);
+        guide.handle(key(KeyCode::Left), &b, size);
+        assert_eq!(guide.topic, sections.len() - 2);
+        assert_eq!(guide.scroll, 0);
+        assert!(!guide.handle(key(KeyCode::Esc), &b, size));
+        assert!(guide.handle(key(KeyCode::Esc), &b, size));
+    }
     #[test]
     fn fuzzy_matching_prefers_contiguous_words_and_preserves_unicode_highlights() {
         let exact = match_word("Mesh Quality", "quality").unwrap();

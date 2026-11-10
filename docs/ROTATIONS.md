@@ -3,7 +3,8 @@
 [Guide index](README.md) · [Export options](EXPORTS.md)
 
 In **V recording**, choose **Capture: One full turn**, then an axis, frame
-count and frame rate. Select **Terminal view** for the current dot/block style
+count and frame rate. The turn axis uses the camera’s chosen reference frame
+(**Ctrl+B**: screen or molecule). Select **Terminal view** for the current dot/block style
 or **Smooth render** for pixels. Enter renders the turn and opens the ordinary
 GIF/MP4 naming window. Esc cancels. The live camera and trajectory are unchanged.
 

@@ -87,9 +87,18 @@ impl KeyboardLayout {
     }
 }
 
+#[derive(Clone)]
 pub struct KeyBindings {
     keys: HashMap<(KeyCode, KeyModifiers), KeyCode>,
     labels: BTreeMap<String, String>,
+}
+
+pub struct Hints {
+    pub full: String,
+    pub medium: String,
+    pub record: String,
+    pub tiny: String,
+    pub compact: String,
 }
 
 fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)> {
@@ -126,11 +135,10 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("rotate_right", "right", Right),
         ("rotate_up", "up", Up),
         ("rotate_down", "down", Down),
-        ("roll_left", "u", Char('u')),
-        ("roll_right", "i", Char('i')),
-        ("roll_forward", "j", Insert),
-        ("roll_backward", "k", Delete),
+        ("roll_left", "Shift+Left", Char('u')),
+        ("roll_right", "Shift+Right", Char('i')),
         ("axes", "Ctrl+A", Char('@')),
+        ("rotation_frame", "Ctrl+B", Char('§')),
         ("auto_rotate_x", "X", Char('X')),
         ("auto_rotate_y", "Y", Char('Y')),
         ("auto_rotate_z", "Z", Char('Z')),
@@ -188,6 +196,11 @@ fn parse_key(name: &str) -> Result<(KeyCode, KeyModifiers)> {
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case("ctrl+"))
     {
         (&name[5..], KeyModifiers::CONTROL)
+    } else if name
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("shift+"))
+    {
+        (&name[6..], KeyModifiers::SHIFT)
     } else {
         (name, KeyModifiers::NONE)
     };
@@ -197,6 +210,10 @@ fn parse_key(name: &str) -> Result<(KeyCode, KeyModifiers)> {
         }
         other => other,
     };
+    ensure!(
+        modifiers != KeyModifiers::SHIFT || !matches!(code, KeyCode::Char(_)),
+        "Use uppercase for Shift+letter; Shift+navigation keys use the Shift+ prefix"
+    );
     // Ctrl+I/M/H are indistinguishable from Tab/Enter/Backspace on SSH terminals.
     ensure!(
         !(modifiers == KeyModifiers::CONTROL
@@ -239,6 +256,7 @@ impl KeyBindings {
     pub fn default_path() -> Option<PathBuf> {
         std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
             .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")))
             .map(|p| p.join("proteinview/keys.json"))
     }
@@ -256,16 +274,30 @@ impl KeyBindings {
         let implicit = Self::default_path();
         let path = path.or_else(|| implicit.as_deref().filter(|p| p.is_file()));
         let mut config: BTreeMap<String, String> = if let Some(path) = path {
-            serde_json::from_slice(
-                &std::fs::read(path).with_context(|| format!("Read {}", path.display()))?,
-            )
-            .context("Keys file must be a JSON object of action: key")?
+            Self::read_map(path)?
         } else {
             BTreeMap::new()
         };
         for item in overrides {
             let (action, keys) = item.split_once('=').context("Use --bind action=key")?;
             config.insert(action.into(), keys.into());
+        }
+        Self::from_map(layout, config)
+    }
+    pub fn from_map(layout: KeyboardLayout, mut config: BTreeMap<String, String>) -> Result<Self> {
+        // Older files had a second pitch pair. Migrate it to the single pitch
+        // action; a complete old default map retains its existing arrow pair.
+        for (old, new, default) in [
+            ("roll_forward", "rotate_up", "j"),
+            ("roll_backward", "rotate_down", "k"),
+        ] {
+            if let Some(binding) = config.remove(old) {
+                ensure!(
+                    !config.contains_key(new) || binding == default,
+                    "Both {old} and {new} are customised; keep only {new}"
+                );
+                config.entry(new.into()).or_insert(binding);
+            }
         }
         let defaults = defaults(layout);
         for action in config.keys() {
@@ -276,8 +308,13 @@ impl KeyBindings {
         }
         let mut keys = HashMap::new();
         let mut labels = BTreeMap::new();
+        let mut owners = HashMap::new();
         for (action, default, canonical) in defaults {
             let binding = config.get(action).map(String::as_str).unwrap_or(default);
+            ensure!(
+                !Self::shared(action) || parse_key(binding).ok() == parse_key(default).ok(),
+                "{action} is a shared control and stays {default}"
+            );
             ensure!(
                 binding.split(',').filter(|s| !s.trim().is_empty()).count() <= 1,
                 "Action {action:?} accepts one key; use comma for the comma key"
@@ -290,14 +327,141 @@ impl KeyBindings {
                     "Ctrl+C is reserved for quitting"
                 );
                 ensure!(
-                    keys.insert(code, canonical).is_none(),
-                    "Key {name:?} is assigned twice; unbind its other action with an empty string"
+                    !matches!(code, (KeyCode::Char('f' | 'o'), KeyModifiers::CONTROL)),
+                    "Ctrl+F and Ctrl+O are reserved for Find/Open"
                 );
+                if let Some(previous) = owners.insert(code, action) {
+                    bail!(
+                        "Key {name:?} is already assigned to {previous}; unbind that action first"
+                    );
+                }
+                keys.insert(code, canonical);
             }
         }
         Ok(Self { keys, labels })
     }
 
+    pub fn shared(action: &str) -> bool {
+        matches!(action, "quit" | "quit_immediate" | "help" | "close_help")
+    }
+    pub fn read_map(path: &Path) -> Result<BTreeMap<String, String>> {
+        use std::io::Read;
+        let file = std::fs::File::open(path).with_context(|| format!("Read {}", path.display()))?;
+        let mut bytes = Vec::new();
+        file.take(65537).read_to_end(&mut bytes)?;
+        ensure!(bytes.len() <= 65536, "Bindings file exceeds 64 KiB");
+        serde_json::from_slice(&bytes).context("Keys file must be a JSON object of action: key")
+    }
+    pub fn overrides(&self, layout: KeyboardLayout) -> BTreeMap<String, String> {
+        defaults(layout)
+            .into_iter()
+            .filter_map(|(a, k, _)| {
+                let actual = self.label(a);
+                (actual != k).then(|| (a.to_owned(), actual.to_owned()))
+            })
+            .collect()
+    }
+    pub fn write_map(
+        &self,
+        path: &Path,
+        layout: KeyboardLayout,
+        complete: bool,
+        replace: bool,
+    ) -> Result<()> {
+        let data = if complete {
+            self.labels.clone()
+        } else {
+            self.overrides(layout)
+        };
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        std::fs::create_dir_all(parent)?;
+        let file = tempfile::NamedTempFile::new_in(parent)?;
+        std::fs::write(file.path(), serde_json::to_vec_pretty(&data)?)?;
+        file.as_file().sync_all()?;
+        if replace {
+            file.persist(path)
+        } else {
+            file.persist_noclobber(path)
+        }
+        .map_err(|e| e.error)
+        .context("Save key bindings")?;
+        Ok(())
+    }
+    pub fn hints(&self) -> Hints {
+        let control_hints = format!(
+            "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
+            self.label("auto_rotate_x"),
+            self.label("auto_rotate_y"),
+            self.label("auto_rotate_z"),
+            self.label("reverse_rotate_x"),
+            self.label("reverse_rotate_y"),
+            self.label("reverse_rotate_z"),
+            self.label("stop_rotation"),
+            self.label("appearance"),
+            self.label("silhouette"),
+            self.label("flat_colours"),
+            self.label("selection"),
+            self.label("layers"),
+            self.label("materials"),
+            self.label("views"),
+            self.label("screenshot"),
+            self.label("record"),
+            self.label("settings"),
+            self.label("box"),
+            self.label("center_fit"),
+            self.label("follow_center"),
+            self.label("play_pause"),
+            self.label("seek"),
+            self.label("set_stride"),
+            self.label("mouse"),
+            self.label("help"),
+            self.label("quit")
+        );
+        let medium_hints = format!(
+            "Ctrl+O:open {}:select {}:layers {}:materials {}:rotation {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:help {}:quit",
+            self.label("selection"),
+            self.label("layers"),
+            self.label("materials"),
+            self.label("rotation_frame"),
+            self.label("views"),
+            self.label("screenshot"),
+            self.label("record"),
+            self.label("silhouette"),
+            self.label("flat_colours"),
+            self.label("mouse"),
+            self.label("help"),
+            self.label("quit")
+        );
+        let record_hints = format!(
+            "{}: record/stop  Esc: discard/close  {}: colours  {}: help",
+            self.label("record"),
+            self.label("appearance"),
+            self.label("help")
+        );
+
+        let tiny_hints = format!(
+            "Ctrl+O:open {}:help {}:quit",
+            self.label("help"),
+            self.label("quit")
+        );
+        let compact_hints = format!(
+            "Ctrl+O:open {}:play  {}:exports  {}:help  {}:quit",
+            self.label("play_pause"),
+            self.label("settings"),
+            self.label("help"),
+            self.label("quit")
+        );
+        Hints {
+            full: control_hints,
+            medium: medium_hints,
+            record: record_hints,
+            tiny: tiny_hints,
+            compact: compact_hints,
+        }
+    }
     pub fn translate(&self, mut key: KeyEvent) -> Option<KeyEvent> {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return Some(key);
@@ -317,7 +481,12 @@ impl KeyBindings {
             }
             other => other,
         };
-        let modifiers = key.modifiers & KeyModifiers::CONTROL;
+        let modifiers = key.modifiers
+            & if matches!(code, KeyCode::Char(_)) {
+                KeyModifiers::CONTROL
+            } else {
+                KeyModifiers::CONTROL | KeyModifiers::SHIFT
+            };
         key.code = *self.keys.get(&(code, modifiers))?;
         key.modifiers = KeyModifiers::NONE;
         Some(key)
@@ -335,6 +504,75 @@ impl KeyBindings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn map_import_export_roundtrips_and_conflicts_are_rejected_without_writing() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("keys.json");
+        let mut map = BTreeMap::new();
+        map.insert("zoom_in".into(), "e".into());
+        let bindings = KeyBindings::from_map(KeyboardLayout::Swiss, map).unwrap();
+        bindings
+            .write_map(&path, KeyboardLayout::Swiss, true, false)
+            .unwrap();
+        let data = std::fs::read(&path).unwrap();
+        assert!(
+            bindings
+                .write_map(&path, KeyboardLayout::Swiss, true, false)
+                .is_err()
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), data);
+        let read = KeyBindings::read_map(&path).unwrap();
+        assert_eq!(
+            KeyBindings::from_map(KeyboardLayout::English, read)
+                .unwrap()
+                .label("zoom_in"),
+            "e"
+        );
+        for (action, key) in [
+            ("zoom_in", "x"),
+            ("help", "F1"),
+            ("zoom_in", "Ctrl+O"),
+            ("zoom_in", "Ctrl+F"),
+            ("quit", ""),
+        ] {
+            let mut map = bindings.overrides(KeyboardLayout::Swiss);
+            map.insert(action.into(), key.into());
+            assert!(KeyBindings::from_map(KeyboardLayout::Swiss, map).is_err());
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), data);
+        std::fs::write(&path, vec![b' '; 65537]).unwrap();
+        assert!(KeyBindings::read_map(&path).is_err());
+    }
+    #[test]
+    fn complete_shortcut_reference_covers_every_action_and_both_default_layouts() {
+        let entries = crate::guide_reference::catalogue()
+            .shortcuts
+            .iter()
+            .flat_map(|s| &s.entries)
+            .filter(|e| e.action.is_some())
+            .collect::<Vec<_>>();
+        for layout in [KeyboardLayout::English, KeyboardLayout::Swiss] {
+            let expected = defaults(layout)
+                .into_iter()
+                .map(|(a, k, _)| (a, k))
+                .collect::<BTreeMap<_, _>>();
+            let listed = entries
+                .iter()
+                .map(|e| {
+                    (
+                        e.action.as_deref().unwrap(),
+                        if layout == KeyboardLayout::Swiss {
+                            e.swiss.as_deref().unwrap_or(&e.key)
+                        } else {
+                            &e.key
+                        },
+                    )
+                })
+                .collect::<BTreeMap<_, _>>();
+            assert_eq!(entries.len(), listed.len());
+            assert_eq!(listed, expected);
+        }
+    }
     #[test]
     fn layouts_have_no_function_keys_or_aliases_and_keep_shared_chords() {
         let file = tempfile::NamedTempFile::new().unwrap();
@@ -377,16 +615,20 @@ mod tests {
                     KeyCode::Char(expected)
                 );
             }
-            for (physical, canonical) in [
-                (KeyCode::Char('j'), KeyCode::Insert),
-                (KeyCode::Char('k'), KeyCode::Delete),
-            ] {
+            for (physical, canonical) in [(KeyCode::Left, 'u'), (KeyCode::Right, 'i')] {
                 assert_eq!(
                     bindings
-                        .translate(KeyEvent::new(physical, KeyModifiers::NONE))
+                        .translate(KeyEvent::new(physical, KeyModifiers::SHIFT))
                         .unwrap()
                         .code,
-                    canonical
+                    KeyCode::Char(canonical)
+                );
+            }
+            for old in ['u', 'i', 'j', 'k'] {
+                assert!(
+                    bindings
+                        .translate(KeyEvent::new(KeyCode::Char(old), KeyModifiers::NONE))
+                        .is_none()
                 );
             }
             let (previous, next, modifiers) = if layout == KeyboardLayout::Swiss {

@@ -16,8 +16,10 @@ still rotate. Esc closes a menu; Ctrl+C offers Save backup / Quit / Cancel; Ctrl
 
 ## Move around
 
-Arrows rotate about model axes; u/i roll left/right; j/k roll forward/backward
-relative to the screen, regardless of the current orientation. Ctrl+A shows the
+Arrows pitch/yaw; **Shift+Left/Right** roll. **Ctrl+B** switches all rotation
+controls between fixed screen axes (the default) and moving molecule axes.
+The status bar shows the chosen frame; switching it keeps the current pose.
+Ctrl+A shows the
 red/yellow/blue XYZ triad; D places it at any edge or corner.
 w/s/a/d pan; O centres and fits. Zoom with +/− on the English
 layout or y/x on Swiss German. **Ctrl+G** opens a short topic list: choose with

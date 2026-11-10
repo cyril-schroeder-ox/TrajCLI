@@ -5,7 +5,8 @@
 In the viewer, **Ctrl+G** opens the guide from any window. **Ctrl+F** searches
 features, commands and your current shortcuts. The first page lists topic titles:
 **Up/Down** chooses, **Enter** opens details, **Esc** goes back. **Left/Right**
-moves between detailed topics.
+moves between detailed topics. The final two topics collect **All keyboard shortcuts**
+and **All functionalities** on one scrollable page each.
 
 ## Open and explore
 
@@ -13,7 +14,7 @@ moves between detailed topics.
 | --- | --- |
 | Install on my laptop or HPC | [Installation](LINUX.md) |
 | Open my first structure or trajectory | [Getting started](GETTING_STARTED.md) |
-| Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#viewport-and-playback) |
+| Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#camera-and-orientation) |
 | Play, seek, align or reconstruct periodic trajectories | [Trajectory guide](../TRAJECTORY.md) |
 | Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
 | Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
@@ -44,7 +45,8 @@ moves between detailed topics.
 
 ## Reference
 
-- [All default shortcuts, including Swiss German layout](KEYBOARD.md)
+- [All keyboard shortcuts, including Swiss German and menu controls](KEYBOARD.md)
+- [All functionalities, grouped by task](FEATURES.md)
 - [Visual comparisons and movies](GALLERY.md)
 - [Text editing and terminal key setup](TERMINAL_KEYS.md)
 - [Performance and memory](PERFORMANCE.md)

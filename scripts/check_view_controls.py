@@ -20,13 +20,31 @@ def main():
         path=Path(session.temporary.name)/'proteinview-views'/(name+'.pvstate.json.gz')
         return json.loads(gzip.decompress(path.read_bytes()))
     try:
-        session=start();session.send(LEFT*7+UP*4+'u'*6)
-        before=save('before-roll');session.send('j');forward=save('forward-roll')
+        session=start();session.send(LEFT*7+UP*4+'\x1b[1;2D'*6)
+        before=save('before-roll');session.send(UP);forward=save('forward-roll')
         x=-.1;expected=np.array([[1,0,0],[0,np.cos(x),-np.sin(x)],[0,np.sin(x),np.cos(x)]])@orientation(before['camera'])
         np.testing.assert_allclose(orientation(forward['camera']),expected,atol=1e-12)
-        session.send('k');backward=save('backward-roll');np.testing.assert_allclose(orientation(backward['camera']),orientation(before['camera']),atol=1e-12)
+        session.send(DOWN);backward=save('backward-roll');np.testing.assert_allclose(orientation(backward['camera']),orientation(before['camera']),atol=1e-12)
         for k in ('zoom','pan_x','pan_y','target'):assert before['camera'][k]==forward['camera'][k]
-        checks.append('j/k rotate about the screen horizontal axis after compound model rotations; reverse restores the exact orientation and framing')
+        checks.append('Up/Down rotate about the screen horizontal axis after compound model rotations; reverse restores the exact orientation and framing')
+        def delta(axis,angle):
+            c,s=np.cos(angle),np.sin(angle)
+            return (np.array([[1,0,0],[0,c,-s],[0,s,c]]),np.array([[c,0,s],[0,1,0],[-s,0,c]]),np.array([[c,-s,0],[s,c,0],[0,0,1]]))[axis]
+        for frame in ('Screen','Molecule'):
+            if frame=='Molecule':session.send('\x02');session.wait('rotation:molecule')
+            for label,key,reverse,axis,angle in [('yaw',LEFT,RIGHT,1,.1),('pitch',UP,DOWN,0,-.1),('roll','\x1b[1;2D','\x1b[1;2C',2,.1)]:
+                before=save(frame+'-'+label+'-before');session.send(key);after=save(frame+'-'+label+'-after')
+                old=orientation(before['camera']);change=delta(axis,angle)
+                expected=change@old if frame=='Screen' else old@change
+                np.testing.assert_allclose(orientation(after['camera']),expected,atol=1e-12)
+                assert after['camera']['rotation_frame']==frame
+                session.send(reverse);restored=save(frame+'-'+label+'-restored')
+                np.testing.assert_allclose(orientation(restored['camera']),old,atol=1e-12)
+        before=save('molecule-frame');session.send('\x02');session.wait('rotation:screen');after=save('screen-frame')
+        np.testing.assert_allclose(orientation(before['camera']),orientation(after['camera']),atol=1e-12)
+        session.send('S\x0f'+str(Path(session.temporary.name)/'proteinview-views/molecule-frame.pvstate.json.gz')+'\r');session.wait('View restored');session.send(ESC);session.wait('rotation:molecule')
+        session.send('\x02');session.wait('rotation:screen')
+        checks.append('Ctrl+B selects Screen/Molecule for the same rotation keys; independent matrix checks verify all three axes after compound turns, inverse steps, unchanged pose on toggle and saved-view restoration of the chosen frame')
         session.send('\x01');on=save('axes-on');assert on['render_options']['axes']=={'visible':True,'position':'BottomRight'}
         for label in ('X','Y','Z'):assert any(c.data==label for y in range(40,50) for c in session.screen.buffer[y].values())
         for position in ('Top left','Top','Top right','Left','Right','Bottom left','Bottom','Bottom right'):

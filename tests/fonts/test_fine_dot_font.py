@@ -1,5 +1,6 @@
 """Developer-only checks for the denser alphabet and unchanged original text."""
 import unittest
+import math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
@@ -15,9 +16,9 @@ class FineDotFontTests(unittest.TestCase):
     def test_twelve_point_face_keeps_text_shapes_and_all_pattern_bits(self):
         with TTFont(FINE) as original, TTFont(FITTED,checkChecksums=2) as fitted:
             cmap=fitted.getBestCmap()
-            self.assertEqual(fitted['hhea'].ascent,950)
-            self.assertEqual(fitted['hhea'].descent,-299)
-            self.assertEqual({w for w,_ in fitted['hmtx'].metrics.values()},{666})
+            self.assertEqual(fitted['hhea'].ascent,999)
+            self.assertEqual(fitted['hhea'].descent,-332)
+            self.assertEqual({w for w,_ in fitted['hmtx'].metrics.values()},{665})
             for cp in range(32,127):
                 name=cmap[cp]
                 self.assertEqual(original['glyf'][name].compile(original['glyf']),fitted['glyf'][name].compile(fitted['glyf']))
@@ -26,6 +27,29 @@ class FineDotFontTests(unittest.TestCase):
                 actual=[] if not mask else [c.getComponentInfo()[1][-2:] for c in glyph.components]
                 expected=[(round((bit%3+.5)*(2000/9))-100,round(1000-(bit//3+.5)*(800/3))) for bit in range(15) if mask&(1<<bit)]
                 self.assertEqual(actual,expected,mask)
+
+    def test_every_even_face_fits_its_rounded_cell_and_preserves_text(self):
+        with TTFont(FINE) as original:
+            for size in range(6, 21, 2):
+                path=FINE if size in (10,20) else ROOT/f'assets/fonts/ProteinViewGeometryFineDots{size}-Regular.ttf'
+                with TTFont(path,checkChecksums=2) as fitted:
+                    cmap=fitted.getBestCmap()
+                    width=math.ceil(size*.6);height=width*2
+                    self.assertEqual(math.ceil(fitted['hmtx'][cmap[65]][0]*size/1000),width,size)
+                    self.assertEqual(math.ceil(fitted['hhea'].ascent*size/1000)+math.ceil(-fitted['hhea'].descent*size/1000),height,size)
+                    for cp in range(32,127):
+                        name=cmap[cp]
+                        self.assertEqual(original['glyf'][name].compile(original['glyf']),fitted['glyf'][name].compile(fitted['glyf']),(size,cp))
+                    glyph=fitted['glyf'][cmap[START+0x7fff]]
+                    positions=[c.getComponentInfo()[1][-2:] for c in glyph.components]
+                    xs=sorted({x for x,y in positions});ys=sorted({y for x,y in positions})
+                    self.assertEqual((len(xs),len(ys)),(3,5),size)
+                    # Cross-cell pitch equals the internal pitch to within rounding
+                    # one font unit (0.006--0.020 pt at these sizes).
+                    x_pitch=width*1000/size/3;y_pitch=height*1000/size/5
+                    for values,pitch,cell in ((xs,x_pitch,width*1000/size),(ys,y_pitch,height*1000/size)):
+                        gaps=[b-a for a,b in zip(values,values[1:])]+[cell-(values[-1]-values[0])]
+                        self.assertTrue(all(abs(g-pitch)<=1.01 for g in gaps),(size,gaps,pitch))
 
     def test_twelve_point_dots_tile_without_a_boundary_gap_or_overhang(self):
         # Tenfold physical scale: 12 pt has 8 x 16 point cells, baseline 12.

@@ -75,7 +75,7 @@ The legacy `--fps` argument is accepted and mapped to the nearest speed level.
 | `0` | Speed 0: stop playback |
 | `A` | Toggle the configured alignment |
 
-Camera, rendering and menu controls have one [keyboard reference](docs/KEYBOARD.md#viewport-and-playback),
+Camera, rendering and menu controls have one [keyboard reference](docs/KEYBOARD.md#camera-and-orientation),
 including the English and Swiss German layouts. **Ctrl+G** opens the in-app
 guide; **Ctrl+C** offers Save backup / Quit / Cancel.
 
@@ -85,6 +85,9 @@ resets and fits the camera. Remap with `--bind auto_rotate_x=KEY`,
 `auto_rotate_y`, `auto_rotate_z`, or `stop_rotation`.
 
 Playback wraps after displaying the last frame (or the first frame in reverse).
+The header says **loop** when enabled and **once** when disabled. To resume looping
+from a stopped endpoint in once mode, press **Ctrl+L**, then **Space**. Saved views
+restore their saved loop/once setting.
 `--no-loop` stops at that endpoint instead. `--reverse` selects the initial
 direction; startup remains paused. A large stride still visits the endpoint
 before wrapping. Manual step/seek operations pause and clamp at the ends.

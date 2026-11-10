@@ -2,7 +2,9 @@
 
 [User guide](../README.md) · [Architecture](../ARCHITECTURE.md) · [Performance](../PERFORMANCE.md)
 
-These records describe earlier implementation stages. Their key bindings,
+[Current regression checks](REGRESSION.md) describe how to verify the current viewer.
+
+The historical records below describe earlier implementation stages. Their key bindings,
 measurements and proposed work may no longer match the current application.
 Use the [keyboard reference](../KEYBOARD.md) and task guides for current behaviour.
 

@@ -105,7 +105,11 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
                 app.camera.auto_rotation_label(),
                 Style::default().fg(Color::Cyan),
             ),
-            Span::raw(format!(" {:.3} rad/s", app.camera.rotation_speed)),
+            Span::raw(format!(
+                " {:.3} rad/s | rotation:{}",
+                app.camera.rotation_speed,
+                app.camera.rotation_frame.label()
+            )),
             Span::raw(" "),
         ]);
 

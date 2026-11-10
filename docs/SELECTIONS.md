@@ -117,7 +117,7 @@ heuristics; PBC-correct distances do not add angular or protonation validation.
 atom/residue number aliases and per-group styles. Highlight a group and press
 `r` to create a representation layer from it.
 
-Menu lists wrap in both directions with Up/Down (and j/k where supported).
+Menu lists wrap in both directions with Up/Down.
 
 ## Copy and edit groups
 

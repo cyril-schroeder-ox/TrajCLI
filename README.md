@@ -4,7 +4,7 @@
 View proteins, DNA/RNA, ligands and ions locally or over SSH, with simulation
 files staying on the machine that holds them.
 
-[Install](#install) · [Get started](docs/GETTING_STARTED.md) · [User guide](docs/README.md) · [Gallery](docs/GALLERY.md) · [Controls](docs/KEYBOARD.md)
+[Install](#install) · [Get started](docs/GETTING_STARTED.md) · [User guide](docs/README.md) · [Gallery](docs/GALLERY.md) · [All shortcuts](docs/KEYBOARD.md) · [All functionalities](docs/FEATURES.md)
 
 ![Haemoglobin in the live terminal viewer, with NewCartoon ribbons and chain colours](assets/showcase/terminal.png)
 

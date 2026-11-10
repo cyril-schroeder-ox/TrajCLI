@@ -1,229 +1,289 @@
-# Keyboard controls
+# All keyboard shortcuts
 
-Each action has one default shortcut. The same action keeps that shortcut across
-windows. Uppercase means Shift+letter. Ordinary letters remain available when
-entering expressions, names, colours and paths.
+[Guide](README.md) · [All functionalities](FEATURES.md)
 
-## Shared controls
+The same complete reference is in **Ctrl+G → All keyboard shortcuts**. That
+page shows your active layout and custom bindings; this page lists defaults.
+Uppercase means **Shift+letter**. Menu commands apply only in the stated context;
+ordinary letters in text fields remain text. No default needs a function key.
 
-| Key | Action / mnemonic |
+Start with camera controls, then playback and appearance. Menu-specific commands
+and text editing follow; guide navigation and quitting are at the end.
+
+## Camera and orientation
+
+| Key | Action / context |
 | --- | --- |
-| Up / Down | Previous / next list item or form field; wrap at either end |
-| Home / End in lists | First / last item |
-| Left / Right | Change the focused choice or numeric value |
-| Space | Toggle a checkbox or group/layer visibility |
-| Enter | Edit the selected item or apply/confirm the current form |
-| Ctrl+N | **N**ew group, layer, Matte material or saved version |
-| Ctrl+D | **D**uplicate a selected group, layer, material or saved version |
-| Ctrl+S | **S**ave material choices, or current view over a selected saved version |
-| Ctrl+O | **O**pen: viewport → molecule/trajectories; saved views → load a view |
-| Ctrl+R | **R**eset the focused choice/value, colour, camera or saved path mode |
-| Ctrl+Q | Mesh **Q**uality: Low → Medium → High |
-| Ctrl+U | Clear the current text field |
-| Ctrl+G | Open the **G**uide/help, retaining the current form |
-| Ctrl+F | **F**ind: current menu items/choices, or guide features from the viewport |
-| Guide overview: Up/Down, Enter | Select a topic, open details |
-| Left / Right in guide details | Previous / next task section; wraps |
-| Tab | Complete an expression in the group/layer editors |
-| Esc | Cancel an edit or close the window/help |
-| Ctrl+C | Ask Save latest backup and quit / Quit without saving / Cancel |
-| Ctrl+X | Exit immediately from any window, without a prompt |
+| O | Centre and fit the scene. |
+| P | Track the geometry centre. |
+| Ctrl+R | Reset and fit the camera. |
+| + (English); y (Swiss German) | Zoom in. |
+| - (English); x (Swiss German) | Zoom out. |
+| o | Switch orthographic/perspective projection. |
+| Ctrl+B | Toggle screen-fixed / molecule-fixed rotation axes; applies to rotation keys, mouse and continuous spin. |
+| left | Rotate left about the chosen Y axis. |
+| right | Rotate right about the chosen Y axis. |
+| up | Rotate up about the chosen X axis. |
+| down | Rotate down about the chosen X axis. |
+| Shift+Left | Roll left about the chosen Z axis. |
+| Shift+Right | Roll right about the chosen Z axis. |
+| w | Pan up. |
+| s | Pan down. |
+| a | Pan left. |
+| d | Pan right. |
+| Q | Toggle mouse capture; left-drag rotates, right/middle-drag pans, wheel zooms. |
+| Ctrl+A | Show/hide labelled X/Y/Z axes; position is set in D. |
 
-Actions apply where supported. Colour targets are fixed: Enter edits their
-colour, while c/v transfers a colour between targets. Groups and layers have
-editable expressions and support duplication. Enter on a built-in group opens an
-editable custom copy. The layer base row has no editor; Space controls visibility.
+## Continuous rotation
 
-In Materials, Up/Down selects a group/layer and Left/Right assigns its material.
-Enter opens its parameter editor; Defaults / geometry opens global targets and sizes.
-Inside that editor, Up/Down selects Target, Preset or a parameter. Arrows change choices;
-Enter on a parameter opens exact numeric entry. Ctrl+N creates a named Matte
-material; Ctrl+D copies current values. Enter confirms the name and saves the new
-material. Ctrl+S persists subsequent material changes. In saved views, Ctrl+N
-creates a new file; Ctrl+S offers to replace the selected version with the current
-view, with confirmation. Enter confirms filenames in all save forms.
-
-Ctrl+Q changes the scene unless PNG or recording setup is open; those forms own
-their quality choice. Output pixels stay separate. Text fields use Ctrl+U to clear;
-Ctrl+R resets choices and numeric values instead. Bare q never changes quality.
-
-## Editing text
-
-All text fields share one editor: expressions, names, filenames, search queries,
-hex/RGB values and frame/stride entry. The current character is **underlined**;
-long text scrolls around the caret.
-
-| Key | Text action |
+| Key | Action / context |
 | --- | --- |
-| Left / Right | Move one character |
-| Ctrl+Left / Ctrl+Right | Move by word |
-| Home / End | Start / end of the field |
-| Backspace / Delete | Delete before / after the caret |
-| Ctrl+Backspace | Delete the previous word |
-| Shift+Backspace/Delete | Clear the entire field |
-| Ctrl+U | Clear the entire field reliably in any terminal |
+| X | Toggle forward X rotation. |
+| Y | Toggle forward Y rotation. |
+| Z | Toggle forward Z rotation. |
+| 7 | Toggle reverse X rotation. |
+| 8 | Toggle reverse Y rotation. |
+| 9 | Toggle reverse Z rotation. |
+| 5 | Halve rotation speed. |
+| 6 | Double rotation speed. |
+| z | Stop all rotation, retaining the current orientation. |
 
-Option/Alt+Backspace and Ctrl+W also accept the usual terminal word-deletion
-sequences. Modifier combinations work when the terminal sends distinct key
-codes; some terminals send ordinary Backspace for Shift+Backspace/Delete. Ctrl+U remains
-available in that case. Ctrl+A / Ctrl+E also move to the start / end.
+## Playback and frames
 
-Up/Down still changes fields or search results; Tab completes the expression at
-the caret. In sliders and numeric choices, arrows adjust the value until you
-start typing; then they move through that typed value. Leave with Up/Down to
-resume slider/choice adjustment.
-
-## Open a window
-
-| Key | Window / mnemonic |
+| Key | Action / context |
 | --- | --- |
-| Ctrl+O | **O**pen molecule / append trajectories |
-| G | **G**roups / atom selections |
-| L | Representation **L**ayers |
-| M | **M**aterials, neon glow and geometry |
-| E | **E**dit entity/background colours |
-| S | **S**aved visualization versions |
-| H | **H**igh-resolution PNG |
-| V | **V**ideo recording options; stop an active recording |
-| D | **D**ownload/export settings |
+| space | Play/pause the trajectory. |
+| F | Play forward. |
+| R | Reverse playback direction. |
+| Ctrl+L | Toggle loop / once. The header shows the active mode; once stops at the endpoint. Saved views retain it. |
+| comma | Previous frame. |
+| . | Next frame. |
+| pageup | Back ten frames. |
+| pagedown | Forward ten frames. |
+| home | First frame. |
+| end | Last frame. |
+| t | Seek to a displayed frame, numbered from 1. |
+| 1 | Reduce playback speed. |
+| 2 | Increase playback speed. |
+| 0 | Set playback speed to zero. |
+| Ctrl+T | Enter playback frame stride. |
+| 3 | Halve playback stride. |
+| 4 | Double playback stride. |
+| A | Toggle alignment when configured. |
 
-Esc closes windows. Commands have one default binding; ordinary letters typed
-into an expression, name or path remain text.
+## Appearance and analysis
 
-## Window-specific actions
-
-| Window | Key | Action |
-| --- | --- | --- |
-| Groups | u | Toggle per-frame **u**pdates for the selected custom group |
-| Groups | L | Create a layer from the selected group's expression |
-| Group editor | Arrows on Operation | Replace / Add / Remove; edit/duplicate operations stay fixed |
-| Layers | Delete | Remove the selected layer |
-| Colours / Materials | c / v | Copy / paste selected values between targets |
-| Colour picker | Left/Right; Shift+arrows | RGB/hue sliders; larger steps |
-| Colour picker | Enter on 2D map | Arrows edit saturation/brightness; Enter returns, Esc undoes |
-| Named colours / Maps | Type a name | Filter swatches; Up/Down chooses, Enter applies, Esc cancels |
-| Layer editor | Enter on Representation | Manage styles; Space adds/removes, Enter edits a style, Esc undoes list changes |
-| Layers | Enter on Colour | Open the shared RGB / 2D / named-colour picker |
-| Colours | Shift+R | **R**andom colour |
-| Saved views | a | **A**pply settings to current files/frame |
-| Saved views | Shift+O | Re**o**pen the input files recorded in the state |
-| Saved views | p | Relative/absolute input **p**aths for the next save |
-| Export form | Arrows on Appearance | Terminal view / Smooth render |
-| Download settings | Enter on Download folder | Open local folder setup |
-| Replace-file prompt | Left/Right, then Enter | Choose Yes/No and confirm; No starts selected |
-
-## Viewport and playback
-
-| Key | Action |
+| Key | Action / context |
 | --- | --- |
-| Space | Play/pause |
-| R / F | Reverse / forward playback |
-| Ctrl+L | Toggle trajectory **l**ooping |
-| comma / period | Previous / next frame |
-| PageUp / PageDown | Back / forward ten frames |
-| Home / End | First / last frame |
-| t | Seek to a displayed, 1-based frame number |
-| Ctrl+T | Enter frame stride (**t**ime step) |
-| 3 / 4 | Halve / double stride |
-| 1 / 2 | Slower / faster playback |
-| 0 | Stop playback |
-| A | Toggle trajectory **a**lignment |
-| X / Y / Z | Toggle rotation about the named axis |
-| 7 / 8 / 9 | Toggle reverse X / Y / Z rotation |
-| 5 / 6 | Slower / faster rotation |
-| z | Stop rotation |
-| Left / Right | Rotate left/right |
-| Up / Down | Rotate about the model X axis |
-| j / k | Roll forward/backward about the screen horizontal axis |
-| Ctrl+A | Show/hide system axes; D changes their position |
-| u / i | Roll left/right |
-| w / s / a / d | Pan up/down/left/right |
-| + / - | Zoom in/out |
-| O | Centre and fit the scene |
-| P | Pin/track the geometry centre |
-| Ctrl+R | Reset and fit the camera |
-| o | Orthographic/perspective projection |
-| Q | Toggle mouse capture |
-| N | Choose a DNA/RNA nucleotide style with fuzzy search |
-| m | Cycle text render **m**ode: Braille → FineDots → Octant → Quadrant → shaded → ASCII |
-| v | Cycle molecular representation |
-| Ctrl+P | Toggle native **P**ixel graphics when automatically detected |
-| c / C | Cycle colour scheme / chain palette |
-| b | Toggle **b**orders / silhouettes |
-| U | Toggle **u**nlit / flat colours |
-| g | Show/hide ligands |
-| J | Show/hide hydrogens |
-| [ / ] | Previous / next chain |
-| B | Show/hide periodic **b**ox |
-| f / I | Interface analysis / **i**nteraction lines |
-| W | Switch the default recording appearance before recording |
+| v | Cycle Backbone, Tube, Cartoon, NewCartoon, Wireframe and Surface. |
+| m | Cycle Braille, FineDots, Octant, Quadrant, shaded (HD) and ASCII. |
+| Ctrl+P | Toggle native pixel graphics when the terminal supports them. |
+| c | Cycle the colour scheme. |
+| C | Cycle the native chain palette. |
+| b | Toggle borders/silhouettes. |
+| U | Toggle flat/unlit colours. |
+| J | Show/hide hydrogen atoms. |
+| g | Show/hide loaded ligands and ions. |
+| B | Show/hide the periodic cell, preserving the camera. |
+| [ (English); Ctrl+Left (Swiss German) | Select the previous chain. |
+| ] (English); Ctrl+Right (Swiss German) | Select the next chain. |
+| f | Analyse/toggle the selected chain's interface. |
+| I | Toggle classified interaction lines. |
 
-## Find and browse
+## Open windows and export
 
-**Ctrl+F** searches the current menu: groups, layers, colour targets, material
-controls/presets, saved views, settings and PNG/recording options. In a layer
-editor it finds representation or material choices. In the Open dialog it finds
-local files. The named-colour and map browsers search as you type. Enter chooses
-a result; Esc returns without applying it. Lists wrap and Ctrl+U clears search.
+| Key | Action / context |
+| --- | --- |
+| G | Open groups and atom selections. |
+| L | Open representation layers. |
+| M | Open materials by group, presets and geometry controls. |
+| E | Open colours, element palette and colormaps. |
+| N | Choose a DNA/RNA style with fuzzy search. |
+| S | Open saved visualization versions. |
+| H | Open PNG export. |
+| V | Open recording setup; stop an active recording and offer to save. |
+| W | Switch the next recording's Terminal view/Smooth render appearance. |
+| D | Open viewer settings, keyboard bindings, backups and download setup. |
 
-From the viewport Ctrl+F searches the guide; Ctrl+G opens its compact topic list.
-Camera orientation comes first. Up/Down selects a topic, Enter opens details,
-Left/Right changes detailed topics, and Esc returns one level at a time.
-Search results include feature descriptions, shell examples and active bindings.
-Matching ignores case and allows skipped letters: `mesh qlty` finds mesh quality;
-multiple words narrow results. Exact/contiguous matches rank first. Enter opens
-the relevant topic at the matching text. No search dependency is required.
+## Open inputs and shared menu commands
 
-## Keyboard layouts
+| Key | Action / context |
+| --- | --- |
+| Ctrl+O | Viewport: open a molecule or append trajectories. Review file order before loading. |
+| Up / Down | Move between list entries or form fields; most lists wrap. |
+| Home / End | First/last list entry when no text field is being edited. |
+| Left / Right | Change a focused choice or slider; in text, move the caret. |
+| Space | Toggle a checkbox, selected group's visibility or layer visibility. |
+| Enter | Edit/choose the selection, apply a form, or confirm a reviewed action. |
+| Ctrl+N | Create a group, layer, named Matte material or saved view where supported. |
+| Ctrl+D | Duplicate a group, layer, material or saved view where supported. |
+| Ctrl+S | Save material/settings choices or overwrite a selected saved view with confirmation. |
+| Ctrl+R | Reset the focused choice, parameter or colour; viewport resets the camera. |
+| Ctrl+Q | Cycle Low/Medium/High mesh quality. PNG/recording setup owns its export quality. |
+| Esc | Cancel the current edit or return one level; while recording in the viewport, discard the recording. |
 
-Choose **D → Keyboard layout → Left/Right**, or start with
-`--keyboard-layout swiss` / `--keyboard-layout english`. This preference is
-remembered in `$XDG_CONFIG_HOME/proteinview/keyboard.json` (normally
-`~/.config/proteinview/keyboard.json`). English is the initial profile for a new
-installation; the user's remembered profile takes precedence. Help and footer
-labels follow the active bindings. No default shortcut needs a function key.
+## Groups and representation layers
 
-| Action | English | Swiss German |
-| --- | --- | --- |
-| Previous / next chain | [ / ] | Ctrl+Left / Ctrl+Right |
-| Zoom in / out | + / - | y / x |
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | Find a group/layer or representation/material choice in its editor. |
+| u | G list: toggle per-frame recomputation of a custom group. |
+| L | G list: create a layer from the selected group's expression. |
+| Tab | Complete a selection expression at the caret in G or L; never changes fields. |
+| Left / Right | G editor Operation: Replace/Add/Remove. Recompute: choose off/on. |
+| Space | G editor Recompute: toggle off/on. Built-in group membership remains fixed. |
+| Delete | L list: remove the selected layer; the base row cannot be deleted. |
+| Enter | L editor Representation: open the combined-style checklist. |
+| Space | Style checklist: add/remove a style; the last remaining style stays. |
+| Enter | Style checklist: select that style's independent appearance controls. |
+| Esc | Style checklist: undo the pending style-list changes. |
+| Left / Right | L editor Appearance for/Representation: choose a combined style; other choices adjust that style. |
+| Enter | L editor Colour: open the shared colour picker; apply returns to the layer form. |
 
-Swiss chain switching uses the directional arrows with Ctrl; zoom uses adjacent
-letters. The nearby u/i and j/k roll controls are shared by both layouts.
-All other controls are shared. Custom bindings override either profile; there
-are no additional aliases for profile-specific keys.
+## Colours and element palette
 
-## Screen-relative roll and system axes
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | E: find a target, an element, or named colours from the picker. |
+| c / v | E entity targets: copy/paste their colour. |
+| Shift+R | E entity targets: choose a random colour. |
+| Ctrl+R | Reset the selected entity/element colour; on Colour map restore Native colours. |
+| Ctrl+S | Element palette: remember the current palette as the default for future sessions. |
+| Enter | Open a target/element's picker or browse named colours and colormaps. |
+| Up / Down | Picker: choose Named colours, Hex, RGB channels, Hue or the 2D map. |
+| Left / Right | Picker: adjust RGB by 1 or hue by 1 degree. |
+| Shift+Left / Shift+Right | Picker: larger RGB/hue steps of 10. |
+| Enter | On the 2D map: enter arrow-driven saturation/brightness editing; Enter finishes it. |
+| Left / Right / Up / Down | While editing the 2D map: change saturation/brightness. |
+| Esc | Undo a map edit, cancel the picker preview, or return to the parent menu. |
+| Type a name | Named-colour/map browsers: fuzzy-filter swatches; Up/Down selects, Enter applies. |
 
-**u/i** roll left/right around the viewing axis. The adjacent **j/k** keys roll
-forward/backward around the screen horizontal axis, after the current orientation.
-This remains correct after compound rotations; ordinary arrows retain the model-axis
-rotation controls. Roll changes the camera only, not the source coordinates or PBC.
+## Materials and geometry
 
-**Ctrl+A** toggles labelled system axes: X red, Y yellow, Z blue. The triad follows
-the camera orientation and defaults to the bottom-right corner. In **D**, choose
-**Axes position** with arrows, or Enter for a fuzzy list: top/bottom, left/right,
-and all four corners. Ctrl+S remembers the preference; saved views, PNGs and
-recordings preserve the widget. It is hidden in very small terminal windows.
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | Find a group/layer, material control or preset. |
+| Left / Right | M group list: assign a material, including Inherit. |
+| Enter | M group list: open material parameters; Defaults / geometry opens global controls. |
+| Up / Down | Parameter editor: select Target, Preset, a material parameter or a geometry control. |
+| Left / Right | Adjust the focused slider/choice; Shift uses larger steps. |
+| Enter | On a parameter: type an exact value, then Enter applies it. |
+| Ctrl+N | Create a named material from neutral Matte values. |
+| Ctrl+D | Duplicate the current material into a separate named preset. |
+| c / v | Copy/paste material values between targets. |
+| Ctrl+S | Save the material library/choices on the viewer host. |
+| Ctrl+R | Reset the focused material field; in the group list restore Inherit. |
 
-From the CLI: `pv structure.pdb --axes --axes-position bottom-right`.
-[Terminal text-editing encodings](TERMINAL_KEYS.md) explain modified deletion keys.
+## Saved views and backups
 
-## Cancellation
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | Find a saved version. |
+| Ctrl+N | Save the current view as a new compressed state file. |
+| Ctrl+D | Duplicate the selected saved version. |
+| Ctrl+S | Replace the selected version with the current view, with confirmation. |
+| Ctrl+O | S list: load a view in this session. In Save new: enter an explicit destination path. |
+| a | Apply the selected state's settings to the current inputs/frame. |
+| Shift+O | Reopen the topology/trajectories referenced by the selected state. |
+| p | Choose relative/absolute input paths for the next save. |
+| Ctrl+R | Restore relative input paths for the next save. |
+| Enter | Confirm a save filename or reviewed load action. |
+| Left / Right, Enter | File-replacement prompt: choose Yes/No and confirm; No is initially selected. |
 
-Esc leaves every menu and editor, including invalid text and replacement
-prompts. In a nested editor, Esc first returns to its parent. Help preserves the
-underlying editor. While recording, Esc closes an open menu first; from the
-viewport it stops and discards the recording. Esc also discards a recording
-being finalized or waiting for a filename. V stops recording and offers to save.
-PNG/video saves already requested continue in the background after Esc closes
-their window; success or failure is reported. Normal quit finishes requested
-export writes; Ctrl+X exits immediately and can abandon work in progress.
+## PNG, recording and viewer settings
+
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | Find PNG/recording options or viewer settings. |
+| Up / Down | Select an export/settings field. |
+| Left / Right | Change resolution, mesh quality, appearance, capture mode, axis, frame count/rate or other numeric choice. |
+| Ctrl+Q | In H/V setup: change that export's mesh quality independently of output pixels. |
+| Ctrl+R | Reset the focused PNG/recording/settings value where supported. |
+| Space | Toggle PNG transparency or a settings checkbox. |
+| Enter | PNG form: export. Recording setup: start capture. Filename form: save. |
+| Esc | Cancel setup, cancel a full-turn render, or discard an unsaved recording. Nested menus close first. |
+| Left / Right | D Keyboard layout: switch English/Swiss German and remember the choice. |
+| Enter | D Keyboard bindings: edit/import/export the current viewport binding map. |
+| Enter | D Download folder: request local download setup. D Back up now: write the rolling session backup. |
+| Enter | D Axes position: open the fuzzy position picker. |
+| Ctrl+S | D: save rendering choices for later sessions. |
+
+## Keyboard binding editor
+
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | Find an action by name, description or its current shortcut; in a path field browse local JSON files. |
+| Enter | Edit the selected action; type one key name, then Enter validates and remembers it. |
+| Ctrl+U, Enter | In an action's key field: clear it and disable that binding. |
+| Ctrl+R | Reset the selected action to its current layout's default. |
+| Ctrl+O | Import a JSON binding file; review all changes before Enter applies them. |
+| Ctrl+S | Export the current complete binding map to a shareable JSON file. |
+| Esc | Cancel editing/import review or return to viewer settings. Invalid/conflicting maps leave active bindings unchanged. |
+
+## Text editing in every field
+
+| Key | Action / context |
+| --- | --- |
+| Left / Right | Move the underlined caret one character. |
+| Ctrl+Left / Ctrl+Right | Move to the previous/next word or path component. |
+| Home / End | Move to the start/end of the field. |
+| Backspace / Delete | Delete one character before/after the caret. |
+| Ctrl+Backspace / Ctrl+Delete | Delete the previous/next word, stopping at punctuation or path separators. |
+| Shift+Backspace / Shift+Delete | Clear the whole field, if the terminal sends distinct modified-key codes. |
+| Ctrl+U | Clear the whole field reliably. |
+| Ctrl+A / Ctrl+E | Terminal editor compatibility: start/end of field. |
+| Ctrl+Home / Ctrl+End | Terminal editor compatibility: start/end of field. |
+| Alt+Left / Alt+Right | Terminal editor compatibility: previous/next word. |
+| Alt+Backspace / Alt+Delete | Terminal editor compatibility: delete previous/next word. |
+| Ctrl+W / Ctrl+H | Terminal word-deletion sequences: delete the previous word. Terminal encoding can limit physical delivery. |
+
+## Guide, search and quitting
+
+| Key | Action / context |
+| --- | --- |
+| Ctrl+G | Open the guide; standard Ctrl+G works from menus while viewport remaps stay out of text fields. Shared control; not rebound in the viewport editor. |
+| escape | Guide: return from details to topics, or close the topic overview. Shared control; not rebound in the viewport editor. |
+| Ctrl+C | Open Save latest backup and quit / Quit without saving / Cancel. Shared control; not rebound in the viewport editor. |
+| Ctrl+X | Exit immediately without a prompt; pending writes can be abandoned. Shared control; not rebound in the viewport editor. |
+
+## Guide and fuzzy-search navigation
+
+| Key | Action / context |
+| --- | --- |
+| Ctrl+F | From the viewport: search the guide. In a menu: search that menu. In help: edit the guide search. |
+| Type text | Fuzzy search ignores case, accepts skipped letters and favours exact/contiguous matches. |
+| Up / Down | Choose a guide topic/search result; wraps. |
+| Enter | Open the chosen topic/result or accept a finder choice. |
+| Left / Right | Guide detail page: previous/next topic; wraps. |
+| PageUp / PageDown | Scroll guide details or page supported lists/results (G and generic fuzzy finders). |
+| Home / End | Guide browsing: first/last topic or scroll position. While typing a search query: start/end of the query. |
+| Ctrl+U | Clear a search query. |
+| Esc | Leave search first, then details, then the guide; the underlying editor is preserved. |
 
 ## Custom bindings
 
-Viewport bindings can be changed in `~/.config/proteinview/keys.json`, `--keys FILE`
-or `--bind action=key`. Keys accept characters, Ctrl+letter, F1–F12 and named
-navigation keys. Each action has one binding; an empty value disables it. Conflicts
-are rejected. See [`config/keys.example.json`](../config/keys.example.json).
-Shared modal commands stay fixed so a viewport remap cannot change form controls.
+Open **D → Keyboard bindings**. **Enter** edits an action; enter a character,
+`Ctrl+letter`, `Shift+Left/Right`, a named navigation key or `F1`–`F12`. **Ctrl+U**, then Enter
+disables it. **Ctrl+R** restores that action’s layout default. Each action
+has one binding; collisions and unsupported keys are rejected before saving.
+Guide/quit/cancel controls stay fixed (Ctrl+G, Ctrl+C, Ctrl+X, Esc);
+Ctrl+F/Open Ctrl+O and mesh-quality Ctrl+Q are reserved shared commands.
+
+**Ctrl+O** imports a JSON map and previews changes before applying it.
+Unspecified actions use the current layout’s defaults. **Ctrl+S** exports the
+complete active map for sharing; replacing an existing export requires confirmation.
+
+Applied edits/imports take effect immediately and are remembered in
+`$XDG_CONFIG_HOME/proteinview/keys.json` (normally `~/.config/proteinview/keys.json`).
+Explicit `--keys FILE` or `--bind action=key` options take precedence at the next
+launch. Shared menu and text-editing controls stay fixed.
+
+Choose English/Swiss German in **D → Keyboard layout** or `--keyboard-layout`.
+The in-app guide and footer follow the active bindings. [Example file](../config/keys.example.json).
+
+## Cancellation and terminal delivery
+
+Esc returns one level at a time. Requested PNG/video writes can continue after
+their menu closes; immediate exit may abandon them. Quit normally to finish writes.
+Modified Backspace/Delete depend on the terminal sending distinct codes;
+**Ctrl+U** always clears a field. [Terminal key encodings](TERMINAL_KEYS.md).

@@ -68,11 +68,13 @@ fn turn_camera(
     let mut camera = base.clone();
     camera.stop_auto_rotate();
     let angle = std::f64::consts::TAU * f64::from(frame) / f64::from(turn.frames);
-    match turn.axis {
-        0 => camera.rot_x -= angle,
-        2 => camera.rot_z -= angle,
-        _ => camera.rot_y -= angle,
-    }
+    use crate::render::camera::RotationAxis;
+    let axis = match turn.axis {
+        0 => RotationAxis::X,
+        2 => RotationAxis::Z,
+        _ => RotationAxis::Y,
+    };
+    camera.rotate_by(axis, -angle);
     camera
 }
 
@@ -1305,7 +1307,8 @@ mod tests {
         let first = turn_camera(base, turn, 0);
         let last = turn_camera(base, turn, 11);
         assert_eq!(first.rot_y, base.rot_y);
-        assert!((last.rot_y - (base.rot_y - std::f64::consts::TAU * 11.0 / 12.0)).abs() < 1e-12);
+        let angle = -std::f64::consts::TAU * 11.0 / 12.0;
+        assert!((last.rot_y.sin() - (base.rot_y + angle).sin()).abs() < 1e-12);
         let looped = turn_camera(base, turn, 12);
         assert!((looped.rot_y.cos() - first.rot_y.cos()).abs() < 1e-12);
         for style in [

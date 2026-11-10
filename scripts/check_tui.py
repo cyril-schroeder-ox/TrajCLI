@@ -112,12 +112,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path)
     args = parser.parse_args()
+    args.binary = args.binary.resolve()
     spec = importlib.util.spec_from_file_location(
         "fixture", ROOT / "tests/trajectory/test_reader.py"
     )
     fixture = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fixture)
     fixture.ReaderTests.setUpClass()
+    launch_directory = Path.cwd()
+    os.chdir(fixture.ReaderTests.root)
     session = None
     try:
         session = Session(
@@ -166,7 +169,7 @@ def main():
         session.wait("Site | Sidechains + CA")
         session.send("\x1b[B\x04")
         session.wait("> Expression: resid 1:4")
-        session.send("\x1b[B\x1b[B\x1b[D\x1b[D\x1b[D\r")
+        session.send("\x1b[B\x1b[B\x06Surface\r\x1b[B\r")
         session.wait("Site copy | Surface")
         session.send("\x1b[A ")
         session.wait("[ ] Base viewer representation")
@@ -174,14 +177,19 @@ def main():
         session.wait("[x] Base viewer representation")
         session.send("\x1b")
         session.wait("quit")
-        before = "\n".join(session.screen.display[2:-4])
-        session.send("\x1b[<0;20;10M\x1b[<32;35;16M\x1b[<0;35;16m\x1b[<64;35;16M")
-        assert before != "\n".join(session.screen.display[2:-4]), (
-            "SGR mouse did not move the molecular view"
-        )
-        session.send("Q")
-        assert b"\x1b[?1002l" in session.raw
-        session.send("Q")
+        # A tightly framed synthetic surface can fill every glyph cell in both
+        # poses. Compare the saved camera, not a saturated character mask.
+        import gzip
+        folder=fixture.ReaderTests.root/'proteinview-views'
+        def camera_state(name):
+            session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send('\x1b')
+            return json.loads(gzip.decompress((folder/(name+'.pvstate.json.gz')).read_bytes()))['camera']
+        before=camera_state('mouse-before')
+        for gesture in ("\x1b[<0;20;10M", "\x1b[<32;35;16M", "\x1b[<0;35;16m", "\x1b[<64;35;16M"):
+            session.send(gesture)
+        after=camera_state('mouse-after')
+        assert any(before[k]!=after[k] for k in ('rot_x','rot_y','rot_z')), 'SGR drag did not rotate the camera'
+        assert after['zoom']>before['zoom'], 'SGR wheel did not zoom the camera'
         session.send("D")
         session.wait("Viewer settings")
         session.send("\r")
@@ -269,6 +277,7 @@ def main():
     finally:
         if session:
             session.close()
+        os.chdir(launch_directory)
         fixture.ReaderTests.tearDownClass()
 
 

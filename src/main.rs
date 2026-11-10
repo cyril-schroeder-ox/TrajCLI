@@ -2,6 +2,7 @@ mod analysis_worker;
 mod app;
 mod appearance;
 mod backup;
+mod binding_menu;
 mod colour_picker;
 mod colours;
 mod completion;
@@ -13,6 +14,7 @@ mod fuzzy;
 mod group_material_menu;
 mod group_materials;
 mod guide_content;
+mod guide_reference;
 mod keybindings;
 mod layer_menu;
 mod layers;
@@ -1121,6 +1123,7 @@ fn main() -> Result<()> {
     let mut appearance_menu: Option<appearance::Menu> = None;
     let mut material_menu: Option<group_material_menu::Menu> = None;
     let mut pending_group_materials: Option<layers::State> = None;
+    let mut binding_menu: Option<binding_menu::Menu> = None;
     let mut settings_open = false;
     let mut settings_row = 0;
     let mut settings_axes_picker = false;
@@ -1158,68 +1161,7 @@ fn main() -> Result<()> {
     }
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
-    let control_hints = format!(
-        "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
-        bindings.label("auto_rotate_x"),
-        bindings.label("auto_rotate_y"),
-        bindings.label("auto_rotate_z"),
-        bindings.label("reverse_rotate_x"),
-        bindings.label("reverse_rotate_y"),
-        bindings.label("reverse_rotate_z"),
-        bindings.label("stop_rotation"),
-        bindings.label("appearance"),
-        bindings.label("silhouette"),
-        bindings.label("flat_colours"),
-        bindings.label("selection"),
-        bindings.label("layers"),
-        bindings.label("materials"),
-        bindings.label("views"),
-        bindings.label("screenshot"),
-        bindings.label("record"),
-        bindings.label("settings"),
-        bindings.label("box"),
-        bindings.label("center_fit"),
-        bindings.label("follow_center"),
-        bindings.label("play_pause"),
-        bindings.label("seek"),
-        bindings.label("set_stride"),
-        bindings.label("mouse"),
-        bindings.label("help"),
-        bindings.label("quit")
-    );
-    let medium_hints = format!(
-        "Ctrl+O:open {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:help {}:quit",
-        bindings.label("selection"),
-        bindings.label("layers"),
-        bindings.label("materials"),
-        bindings.label("views"),
-        bindings.label("screenshot"),
-        bindings.label("record"),
-        bindings.label("silhouette"),
-        bindings.label("flat_colours"),
-        bindings.label("mouse"),
-        bindings.label("help"),
-        bindings.label("quit")
-    );
-    let record_hints = format!(
-        "{}: record/stop  Esc: discard/close  {}: colours  {}: help",
-        bindings.label("record"),
-        bindings.label("appearance"),
-        bindings.label("help")
-    );
-
-    let tiny_hints = format!(
-        "Ctrl+O:open {}:help {}:quit",
-        bindings.label("help"),
-        bindings.label("quit")
-    );
-    let compact_hints = format!(
-        "Ctrl+O:open {}:play  {}:exports  {}:help  {}:quit",
-        bindings.label("play_pause"),
-        bindings.label("settings"),
-        bindings.label("help"),
-        bindings.label("quit")
-    );
+    let mut hints = bindings.hints();
     let mut size_checked = Instant::now();
     loop {
         let iteration_start = Instant::now();
@@ -1602,6 +1544,16 @@ fn main() -> Result<()> {
                         guide.handle(key, &bindings, terminal.size()?);
                         continue;
                     }
+                    if let Some(menu) = &mut binding_menu {
+                        if let Some(next) = menu.handle(key, &bindings) {
+                            bindings = next;
+                            hints = bindings.hints();
+                        }
+                        if !menu.open {
+                            binding_menu = None;
+                        }
+                        continue;
+                    }
                     if settings_open {
                         if let Some(finder) = &mut settings_finder {
                             if let Some(choice) = finder.handle(key) {
@@ -1610,7 +1562,7 @@ fn main() -> Result<()> {
                                         app.render_options.axes.position =
                                             render::axes::Position::ALL[row];
                                     } else {
-                                        settings_row = row;
+                                        settings_row = settings::ROWS[row];
                                     }
                                 }
                                 settings_finder = None;
@@ -1625,6 +1577,7 @@ fn main() -> Result<()> {
                                     "Download folder",
                                     "Mouse capture",
                                     "Keyboard layout",
+                                    "Keyboard bindings",
                                     "Silhouette outlines",
                                     "Outline width",
                                     "Outline depth jump",
@@ -1653,16 +1606,13 @@ fn main() -> Result<()> {
                         };
                         match key.code {
                             KeyCode::Esc => settings_open = false,
-                            KeyCode::Up => settings_row = ui::cycle_selection(settings_row, 12, -1),
-                            KeyCode::Down => {
-                                settings_row = ui::cycle_selection(settings_row, 12, 1)
-                            }
+                            KeyCode::Up => settings_row = settings::step(settings_row, -1),
+                            KeyCode::Down => settings_row = settings::step(settings_row, 1),
                             KeyCode::Left | KeyCode::Right if settings_row == 2 => {
                                 let layout = keyboard_layout.other();
-                                let result = keybindings::KeyBindings::for_layout(
+                                let result = keybindings::KeyBindings::from_map(
                                     layout,
-                                    cli.keys.as_deref(),
-                                    &cli.bind,
+                                    bindings.overrides(keyboard_layout),
                                 )
                                 .and_then(|next| {
                                     layout.remember()?;
@@ -1672,6 +1622,7 @@ fn main() -> Result<()> {
                                     Ok(next) => {
                                         keyboard_layout = layout;
                                         bindings = next;
+                                        hints = bindings.hints();
                                         settings_notice =
                                             "Keyboard layout remembered for future sessions".into();
                                     }
@@ -1684,6 +1635,9 @@ fn main() -> Result<()> {
                                 mouse_enabled = !mouse_enabled;
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
+                            }
+                            KeyCode::Enter if settings_row == 12 => {
+                                binding_menu = Some(binding_menu::Menu::new(keyboard_layout));
                             }
                             KeyCode::Enter if settings_row == 11 => {
                                 settings_axes_picker = true;
@@ -1984,12 +1938,11 @@ fn main() -> Result<()> {
                         {
                             app.should_quit = true
                         }
-                        KeyCode::Char('h') | KeyCode::Left => app.camera.rotate_y(-1.0),
-                        KeyCode::Char('l') | KeyCode::Right => app.camera.rotate_y(1.0),
-                        KeyCode::Char('j') | KeyCode::Down => app.camera.rotate_x(1.0),
-                        KeyCode::Char('k') | KeyCode::Up => app.camera.rotate_x(-1.0),
-                        KeyCode::Insert => app.camera.roll_view_forward(-1.0),
-                        KeyCode::Delete => app.camera.roll_view_forward(1.0),
+                        KeyCode::Left => app.camera.rotate_y(-1.0),
+                        KeyCode::Right => app.camera.rotate_y(1.0),
+                        KeyCode::Down => app.camera.rotate_x(1.0),
+                        KeyCode::Up => app.camera.rotate_x(-1.0),
+                        KeyCode::Char('§') => app.camera.toggle_rotation_frame(),
                         KeyCode::Char('@') => {
                             app.render_options.axes.visible = !app.render_options.axes.visible
                         }
@@ -2459,7 +2412,7 @@ fn main() -> Result<()> {
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(format!(
                         "{} | {}",
-                        screenshot.notice, compact_hints
+                        screenshot.notice, hints.compact
                     )),
                     controls,
                 );
@@ -2468,25 +2421,25 @@ fn main() -> Result<()> {
                     ratatui::widgets::Paragraph::new(ratatui::text::Line::from(vec![
                         ratatui::text::Span::raw(recorder.notice.as_str()),
                         ratatui::text::Span::raw(" | "),
-                        ratatui::text::Span::raw(record_hints.as_str()),
+                        ratatui::text::Span::raw(hints.record.as_str()),
                     ])),
                     controls,
                 );
             } else {
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(
-                        if usize::from(controls.width) < control_hints.chars().count() {
-                            if usize::from(controls.width) < medium_hints.chars().count() {
-                                if usize::from(controls.width) < compact_hints.chars().count() {
-                                    tiny_hints.as_str()
+                        if usize::from(controls.width) < hints.full.chars().count() {
+                            if usize::from(controls.width) < hints.medium.chars().count() {
+                                if usize::from(controls.width) < hints.compact.chars().count() {
+                                    hints.tiny.as_str()
                                 } else {
-                                    compact_hints.as_str()
+                                    hints.compact.as_str()
                                 }
                             } else {
-                                medium_hints.as_str()
+                                hints.medium.as_str()
                             }
                         } else {
-                            control_hints.as_str()
+                            hints.full.as_str()
                         },
                     ),
                     controls,
@@ -2518,6 +2471,7 @@ fn main() -> Result<()> {
                     &backups,
                 );
             }
+            if let Some(menu) = &binding_menu { menu.render(frame, &bindings); }
             if let Some(finder) = &settings_finder {
                 finder.render(frame);
             }

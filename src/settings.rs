@@ -23,7 +23,7 @@ pub fn render(
     let silhouette = options.silhouette;
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(35);
+    let height = whole.height.min(39);
     if width < 20 || height < 6 {
         return;
     }
@@ -69,6 +69,11 @@ pub fn render(
             "{} Keyboard layout: {} (Left/Right: change)",
             if selected == 2 { ">" } else { " " },
             keyboard_layout.label()
+        )),
+        Line::raw(""),
+        Line::raw(format!(
+            "{} Keyboard bindings (Enter: edit / import / export)",
+            if selected == 12 { ">" } else { " " }
         )),
         Line::raw(""),
         Line::raw("Rendering"),
@@ -125,22 +130,47 @@ pub fn render(
         )),
         Line::raw("X red · Y yellow · Z blue; labels distinguish the axes too."),
         Line::raw(""),
-        Line::raw("English chains [ / ]; Swiss Ctrl+Left/Right. Roll: u/i and j/k."),
-        Line::raw(notice),
-        Line::raw(""),
-        Line::raw("Ctrl+F: find   Up/Down: field   Ctrl+S: save   Ctrl+R: reset   Esc: close"),
+        Line::raw("Arrow keys: pitch/yaw. Shift+Left/Right: roll. Ctrl+B: rotation frame."),
     ];
     let line = lines
         .iter()
         .position(|line| line.to_string().starts_with("> "))
         .unwrap_or(0);
-    let scroll = line.saturating_sub(usize::from(inner.height).saturating_sub(2));
+    let body = Rect::new(
+        inner.x,
+        inner.y,
+        inner.width,
+        inner.height.saturating_sub(3),
+    );
+    let scroll = line.saturating_sub(usize::from(body.height).saturating_sub(2));
     frame.render_widget(
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .scroll((scroll as u16, 0)),
-        inner,
+        body,
     );
+    let footer = Rect::new(
+        inner.x,
+        body.bottom(),
+        inner.width,
+        inner.height - body.height,
+    );
+    frame.render_widget(
+        Paragraph::new(vec![
+            Line::raw(notice),
+            Line::raw(""),
+            Line::raw("Ctrl+F: find  Up/Down: field  Ctrl+S: save  Ctrl+R: reset  Esc: close"),
+        ])
+        .wrap(Wrap { trim: false }),
+        footer,
+    );
+}
+
+/// Semantic row IDs remain stable while related keyboard controls stay adjacent.
+pub const ROWS: [usize; 13] = [0, 1, 2, 12, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+pub fn step(row: usize, direction: isize) -> usize {
+    let current = ROWS.iter().position(|&r| r == row).unwrap_or(0);
+    ROWS[crate::ui::cycle_selection(current, ROWS.len(), direction)]
 }
 
 /// Shared navigation policy: Space is a checkbox, arrows adjust numeric values.

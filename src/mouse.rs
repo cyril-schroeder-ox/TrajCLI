@@ -45,10 +45,15 @@ impl Drag {
                     let dy = f64::from(event.row) - f64::from(y);
                     match button {
                         MouseButton::Left => {
-                            app.camera.rot_y -=
-                                dx / f64::from(area.width.max(1)) * std::f64::consts::PI * 1.5;
-                            app.camera.rot_x +=
-                                dy / f64::from(area.height.max(1)) * std::f64::consts::PI * 1.5;
+                            use crate::render::camera::RotationAxis;
+                            app.camera.rotate_by(
+                                RotationAxis::Y,
+                                -dx / f64::from(area.width.max(1)) * std::f64::consts::PI * 1.5,
+                            );
+                            app.camera.rotate_by(
+                                RotationAxis::X,
+                                dy / f64::from(area.height.max(1)) * std::f64::consts::PI * 1.5,
+                            );
                         }
                         MouseButton::Right | MouseButton::Middle => {
                             app.camera.pan_x += dx * scale[0];

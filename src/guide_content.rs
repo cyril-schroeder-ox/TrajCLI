@@ -75,20 +75,16 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         ("zoom_in", "Zoom in"),
         ("zoom_out", "Zoom out"),
         ("projection", "Ortho/perspective"),
+        (
+            "rotation_frame",
+            "Toggle screen / molecule axes; the same rotation keys use that frame",
+        ),
         ("rotate_left", "Rotate left"),
         ("rotate_right", "Rotate right"),
-        ("rotate_up", "Rotate up around the model X axis"),
-        ("rotate_down", "Rotate down around the model X axis"),
-        ("roll_left", "Roll left (around the viewing axis)"),
-        ("roll_right", "Roll right (around the viewing axis)"),
-        (
-            "roll_forward",
-            "Roll forward around the screen horizontal axis",
-        ),
-        (
-            "roll_backward",
-            "Roll backward around the screen horizontal axis",
-        ),
+        ("rotate_up", "Rotate up about the chosen X axis"),
+        ("rotate_down", "Rotate down about the chosen X axis"),
+        ("roll_left", "Roll left about the chosen Z axis"),
+        ("roll_right", "Roll right about the chosen Z axis"),
         (
             "axes",
             "Show/hide system axes: X red, Y yellow, Z blue; D changes position",
@@ -100,6 +96,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     ] {
         c.key(a, t);
     }
+    c.text("Screen axes remain fixed relative to the display; molecule axes move with the structure. Rotation keys, mouse drag, continuous spin and full-turn exports use the chosen frame. The status bar shows rotation:screen/molecule. Switching frames does not change the current pose.");
     c.text("Adding species or showing the cell keeps the camera; fit explicitly when needed. Disable mouse capture to select terminal text.");
 
     c.heading("Continuous rotation");
@@ -337,5 +334,39 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     );
     c.key("quit", "Quit viewer from any window");
     c.text("Repository documentation: github.com/cyril-schroeder-ox/ProteinView-light — README and docs/README.md");
+    c.heading("All keyboard shortcuts");
+    c.text("Complete reference. Viewport keys below follow the active layout and custom bindings. Shared menu/text controls retain their standard meanings. Uppercase means Shift+letter. D → Keyboard bindings edits/imports the viewport map.");
+    for section in &crate::guide_reference::catalogue().shortcuts {
+        c.gap();
+        c.lines.push(Line::styled(
+            section.title.clone(),
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::UNDERLINED),
+        ));
+        c.gap();
+        for entry in &section.entries {
+            c.text(format!(
+                "{}: {}",
+                entry.binding(bindings),
+                entry.description
+            ));
+        }
+    }
+    c.heading("All functionalities");
+    c.text("Complete feature index. For step-by-step instructions choose a task topic from the guide overview; Ctrl+F searches both references and those topics.");
+    for section in &crate::guide_reference::catalogue().features {
+        c.gap();
+        c.lines.push(Line::styled(
+            section.title.clone(),
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::UNDERLINED),
+        ));
+        c.gap();
+        for entry in &section.entries {
+            c.text(format!("{}: {}", entry.name, entry.description));
+        }
+    }
     c.lines
 }

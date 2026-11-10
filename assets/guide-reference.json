@@ -1,0 +1,1311 @@
+{
+  "shortcuts": [
+    {
+      "title": "Camera and orientation",
+      "entries": [
+        {
+          "action": "center_fit",
+          "key": "O",
+          "swiss": "O",
+          "description": "Centre and fit the scene."
+        },
+        {
+          "action": "follow_center",
+          "key": "P",
+          "swiss": "P",
+          "description": "Track the geometry centre."
+        },
+        {
+          "action": "reset",
+          "key": "Ctrl+R",
+          "swiss": "Ctrl+R",
+          "description": "Reset and fit the camera."
+        },
+        {
+          "action": "zoom_in",
+          "key": "+",
+          "swiss": "y",
+          "description": "Zoom in."
+        },
+        {
+          "action": "zoom_out",
+          "key": "-",
+          "swiss": "x",
+          "description": "Zoom out."
+        },
+        {
+          "action": "projection",
+          "key": "o",
+          "swiss": "o",
+          "description": "Switch orthographic/perspective projection."
+        },
+        {
+          "action": "rotation_frame",
+          "key": "Ctrl+B",
+          "swiss": "Ctrl+B",
+          "description": "Toggle screen-fixed / molecule-fixed rotation axes; applies to rotation keys, mouse and continuous spin."
+        },
+        {
+          "action": "rotate_left",
+          "key": "left",
+          "swiss": "left",
+          "description": "Rotate left about the chosen Y axis."
+        },
+        {
+          "action": "rotate_right",
+          "key": "right",
+          "swiss": "right",
+          "description": "Rotate right about the chosen Y axis."
+        },
+        {
+          "action": "rotate_up",
+          "key": "up",
+          "swiss": "up",
+          "description": "Rotate up about the chosen X axis."
+        },
+        {
+          "action": "rotate_down",
+          "key": "down",
+          "swiss": "down",
+          "description": "Rotate down about the chosen X axis."
+        },
+        {
+          "action": "roll_left",
+          "key": "Shift+Left",
+          "swiss": "Shift+Left",
+          "description": "Roll left about the chosen Z axis."
+        },
+        {
+          "action": "roll_right",
+          "key": "Shift+Right",
+          "swiss": "Shift+Right",
+          "description": "Roll right about the chosen Z axis."
+        },
+        {
+          "action": "pan_up",
+          "key": "w",
+          "swiss": "w",
+          "description": "Pan up."
+        },
+        {
+          "action": "pan_down",
+          "key": "s",
+          "swiss": "s",
+          "description": "Pan down."
+        },
+        {
+          "action": "pan_left",
+          "key": "a",
+          "swiss": "a",
+          "description": "Pan left."
+        },
+        {
+          "action": "pan_right",
+          "key": "d",
+          "swiss": "d",
+          "description": "Pan right."
+        },
+        {
+          "action": "mouse",
+          "key": "Q",
+          "swiss": "Q",
+          "description": "Toggle mouse capture; left-drag rotates, right/middle-drag pans, wheel zooms."
+        },
+        {
+          "action": "axes",
+          "key": "Ctrl+A",
+          "swiss": "Ctrl+A",
+          "description": "Show/hide labelled X/Y/Z axes; position is set in D."
+        }
+      ]
+    },
+    {
+      "title": "Continuous rotation",
+      "entries": [
+        {
+          "action": "auto_rotate_x",
+          "key": "X",
+          "swiss": "X",
+          "description": "Toggle forward X rotation."
+        },
+        {
+          "action": "auto_rotate_y",
+          "key": "Y",
+          "swiss": "Y",
+          "description": "Toggle forward Y rotation."
+        },
+        {
+          "action": "auto_rotate_z",
+          "key": "Z",
+          "swiss": "Z",
+          "description": "Toggle forward Z rotation."
+        },
+        {
+          "action": "reverse_rotate_x",
+          "key": "7",
+          "swiss": "7",
+          "description": "Toggle reverse X rotation."
+        },
+        {
+          "action": "reverse_rotate_y",
+          "key": "8",
+          "swiss": "8",
+          "description": "Toggle reverse Y rotation."
+        },
+        {
+          "action": "reverse_rotate_z",
+          "key": "9",
+          "swiss": "9",
+          "description": "Toggle reverse Z rotation."
+        },
+        {
+          "action": "rotation_slower",
+          "key": "5",
+          "swiss": "5",
+          "description": "Halve rotation speed."
+        },
+        {
+          "action": "rotation_faster",
+          "key": "6",
+          "swiss": "6",
+          "description": "Double rotation speed."
+        },
+        {
+          "action": "stop_rotation",
+          "key": "z",
+          "swiss": "z",
+          "description": "Stop all rotation, retaining the current orientation."
+        }
+      ]
+    },
+    {
+      "title": "Playback and frames",
+      "entries": [
+        {
+          "action": "play_pause",
+          "key": "space",
+          "swiss": "space",
+          "description": "Play/pause the trajectory."
+        },
+        {
+          "action": "play_forward",
+          "key": "F",
+          "swiss": "F",
+          "description": "Play forward."
+        },
+        {
+          "action": "reverse",
+          "key": "R",
+          "swiss": "R",
+          "description": "Reverse playback direction."
+        },
+        {
+          "action": "loop",
+          "key": "Ctrl+L",
+          "swiss": "Ctrl+L",
+          "description": "Toggle loop / once. The header shows the active mode; once stops at the endpoint. Saved views retain it."
+        },
+        {
+          "action": "previous_frame",
+          "key": "comma",
+          "swiss": "comma",
+          "description": "Previous frame."
+        },
+        {
+          "action": "next_frame",
+          "key": ".",
+          "swiss": ".",
+          "description": "Next frame."
+        },
+        {
+          "action": "back_ten",
+          "key": "pageup",
+          "swiss": "pageup",
+          "description": "Back ten frames."
+        },
+        {
+          "action": "forward_ten",
+          "key": "pagedown",
+          "swiss": "pagedown",
+          "description": "Forward ten frames."
+        },
+        {
+          "action": "first_frame",
+          "key": "home",
+          "swiss": "home",
+          "description": "First frame."
+        },
+        {
+          "action": "last_frame",
+          "key": "end",
+          "swiss": "end",
+          "description": "Last frame."
+        },
+        {
+          "action": "seek",
+          "key": "t",
+          "swiss": "t",
+          "description": "Seek to a displayed frame, numbered from 1."
+        },
+        {
+          "action": "slower",
+          "key": "1",
+          "swiss": "1",
+          "description": "Reduce playback speed."
+        },
+        {
+          "action": "faster",
+          "key": "2",
+          "swiss": "2",
+          "description": "Increase playback speed."
+        },
+        {
+          "action": "stop_playback",
+          "key": "0",
+          "swiss": "0",
+          "description": "Set playback speed to zero."
+        },
+        {
+          "action": "set_stride",
+          "key": "Ctrl+T",
+          "swiss": "Ctrl+T",
+          "description": "Enter playback frame stride."
+        },
+        {
+          "action": "stride_down",
+          "key": "3",
+          "swiss": "3",
+          "description": "Halve playback stride."
+        },
+        {
+          "action": "stride_up",
+          "key": "4",
+          "swiss": "4",
+          "description": "Double playback stride."
+        },
+        {
+          "action": "alignment",
+          "key": "A",
+          "swiss": "A",
+          "description": "Toggle alignment when configured."
+        }
+      ]
+    },
+    {
+      "title": "Appearance and analysis",
+      "entries": [
+        {
+          "action": "representation",
+          "key": "v",
+          "swiss": "v",
+          "description": "Cycle Backbone, Tube, Cartoon, NewCartoon, Wireframe and Surface."
+        },
+        {
+          "action": "render",
+          "key": "m",
+          "swiss": "m",
+          "description": "Cycle Braille, FineDots, Octant, Quadrant, shaded (HD) and ASCII."
+        },
+        {
+          "action": "fullhd",
+          "key": "Ctrl+P",
+          "swiss": "Ctrl+P",
+          "description": "Toggle native pixel graphics when the terminal supports them."
+        },
+        {
+          "action": "colour",
+          "key": "c",
+          "swiss": "c",
+          "description": "Cycle the colour scheme."
+        },
+        {
+          "action": "palette",
+          "key": "C",
+          "swiss": "C",
+          "description": "Cycle the native chain palette."
+        },
+        {
+          "action": "silhouette",
+          "key": "b",
+          "swiss": "b",
+          "description": "Toggle borders/silhouettes."
+        },
+        {
+          "action": "flat_colours",
+          "key": "U",
+          "swiss": "U",
+          "description": "Toggle flat/unlit colours."
+        },
+        {
+          "action": "hydrogens",
+          "key": "J",
+          "swiss": "J",
+          "description": "Show/hide hydrogen atoms."
+        },
+        {
+          "action": "ligands",
+          "key": "g",
+          "swiss": "g",
+          "description": "Show/hide loaded ligands and ions."
+        },
+        {
+          "action": "box",
+          "key": "B",
+          "swiss": "B",
+          "description": "Show/hide the periodic cell, preserving the camera."
+        },
+        {
+          "action": "previous_chain",
+          "key": "[",
+          "swiss": "Ctrl+Left",
+          "description": "Select the previous chain."
+        },
+        {
+          "action": "next_chain",
+          "key": "]",
+          "swiss": "Ctrl+Right",
+          "description": "Select the next chain."
+        },
+        {
+          "action": "interface",
+          "key": "f",
+          "swiss": "f",
+          "description": "Analyse/toggle the selected chain's interface."
+        },
+        {
+          "action": "interactions",
+          "key": "I",
+          "swiss": "I",
+          "description": "Toggle classified interaction lines."
+        }
+      ]
+    },
+    {
+      "title": "Open windows and export",
+      "entries": [
+        {
+          "action": "selection",
+          "key": "G",
+          "swiss": "G",
+          "description": "Open groups and atom selections."
+        },
+        {
+          "action": "layers",
+          "key": "L",
+          "swiss": "L",
+          "description": "Open representation layers."
+        },
+        {
+          "action": "materials",
+          "key": "M",
+          "swiss": "M",
+          "description": "Open materials by group, presets and geometry controls."
+        },
+        {
+          "action": "appearance",
+          "key": "E",
+          "swiss": "E",
+          "description": "Open colours, element palette and colormaps."
+        },
+        {
+          "action": "nucleotides",
+          "key": "N",
+          "swiss": "N",
+          "description": "Choose a DNA/RNA style with fuzzy search."
+        },
+        {
+          "action": "views",
+          "key": "S",
+          "swiss": "S",
+          "description": "Open saved visualization versions."
+        },
+        {
+          "action": "screenshot",
+          "key": "H",
+          "swiss": "H",
+          "description": "Open PNG export."
+        },
+        {
+          "action": "record",
+          "key": "V",
+          "swiss": "V",
+          "description": "Open recording setup; stop an active recording and offer to save."
+        },
+        {
+          "action": "record_style",
+          "key": "W",
+          "swiss": "W",
+          "description": "Switch the next recording's Terminal view/Smooth render appearance."
+        },
+        {
+          "action": "settings",
+          "key": "D",
+          "swiss": "D",
+          "description": "Open viewer settings, keyboard bindings, backups and download setup."
+        }
+      ]
+    },
+    {
+      "title": "Open inputs and shared menu commands",
+      "entries": [
+        {
+          "key": "Ctrl+O",
+          "description": "Viewport: open a molecule or append trajectories. Review file order before loading."
+        },
+        {
+          "key": "Up / Down",
+          "description": "Move between list entries or form fields; most lists wrap."
+        },
+        {
+          "key": "Home / End",
+          "description": "First/last list entry when no text field is being edited."
+        },
+        {
+          "key": "Left / Right",
+          "description": "Change a focused choice or slider; in text, move the caret."
+        },
+        {
+          "key": "Space",
+          "description": "Toggle a checkbox, selected group's visibility or layer visibility."
+        },
+        {
+          "key": "Enter",
+          "description": "Edit/choose the selection, apply a form, or confirm a reviewed action."
+        },
+        {
+          "key": "Ctrl+N",
+          "description": "Create a group, layer, named Matte material or saved view where supported."
+        },
+        {
+          "key": "Ctrl+D",
+          "description": "Duplicate a group, layer, material or saved view where supported."
+        },
+        {
+          "key": "Ctrl+S",
+          "description": "Save material/settings choices or overwrite a selected saved view with confirmation."
+        },
+        {
+          "key": "Ctrl+R",
+          "description": "Reset the focused choice, parameter or colour; viewport resets the camera."
+        },
+        {
+          "key": "Ctrl+Q",
+          "description": "Cycle Low/Medium/High mesh quality. PNG/recording setup owns its export quality."
+        },
+        {
+          "key": "Esc",
+          "description": "Cancel the current edit or return one level; while recording in the viewport, discard the recording."
+        }
+      ]
+    },
+    {
+      "title": "Groups and representation layers",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "Find a group/layer or representation/material choice in its editor."
+        },
+        {
+          "key": "u",
+          "description": "G list: toggle per-frame recomputation of a custom group."
+        },
+        {
+          "key": "L",
+          "description": "G list: create a layer from the selected group's expression."
+        },
+        {
+          "key": "Tab",
+          "description": "Complete a selection expression at the caret in G or L; never changes fields."
+        },
+        {
+          "key": "Left / Right",
+          "description": "G editor Operation: Replace/Add/Remove. Recompute: choose off/on."
+        },
+        {
+          "key": "Space",
+          "description": "G editor Recompute: toggle off/on. Built-in group membership remains fixed."
+        },
+        {
+          "key": "Delete",
+          "description": "L list: remove the selected layer; the base row cannot be deleted."
+        },
+        {
+          "key": "Enter",
+          "description": "L editor Representation: open the combined-style checklist."
+        },
+        {
+          "key": "Space",
+          "description": "Style checklist: add/remove a style; the last remaining style stays."
+        },
+        {
+          "key": "Enter",
+          "description": "Style checklist: select that style's independent appearance controls."
+        },
+        {
+          "key": "Esc",
+          "description": "Style checklist: undo the pending style-list changes."
+        },
+        {
+          "key": "Left / Right",
+          "description": "L editor Appearance for/Representation: choose a combined style; other choices adjust that style."
+        },
+        {
+          "key": "Enter",
+          "description": "L editor Colour: open the shared colour picker; apply returns to the layer form."
+        }
+      ]
+    },
+    {
+      "title": "Colours and element palette",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "E: find a target, an element, or named colours from the picker."
+        },
+        {
+          "key": "c / v",
+          "description": "E entity targets: copy/paste their colour."
+        },
+        {
+          "key": "Shift+R",
+          "description": "E entity targets: choose a random colour."
+        },
+        {
+          "key": "Ctrl+R",
+          "description": "Reset the selected entity/element colour; on Colour map restore Native colours."
+        },
+        {
+          "key": "Ctrl+S",
+          "description": "Element palette: remember the current palette as the default for future sessions."
+        },
+        {
+          "key": "Enter",
+          "description": "Open a target/element's picker or browse named colours and colormaps."
+        },
+        {
+          "key": "Up / Down",
+          "description": "Picker: choose Named colours, Hex, RGB channels, Hue or the 2D map."
+        },
+        {
+          "key": "Left / Right",
+          "description": "Picker: adjust RGB by 1 or hue by 1 degree."
+        },
+        {
+          "key": "Shift+Left / Shift+Right",
+          "description": "Picker: larger RGB/hue steps of 10."
+        },
+        {
+          "key": "Enter",
+          "description": "On the 2D map: enter arrow-driven saturation/brightness editing; Enter finishes it."
+        },
+        {
+          "key": "Left / Right / Up / Down",
+          "description": "While editing the 2D map: change saturation/brightness."
+        },
+        {
+          "key": "Esc",
+          "description": "Undo a map edit, cancel the picker preview, or return to the parent menu."
+        },
+        {
+          "key": "Type a name",
+          "description": "Named-colour/map browsers: fuzzy-filter swatches; Up/Down selects, Enter applies."
+        }
+      ]
+    },
+    {
+      "title": "Materials and geometry",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "Find a group/layer, material control or preset."
+        },
+        {
+          "key": "Left / Right",
+          "description": "M group list: assign a material, including Inherit."
+        },
+        {
+          "key": "Enter",
+          "description": "M group list: open material parameters; Defaults / geometry opens global controls."
+        },
+        {
+          "key": "Up / Down",
+          "description": "Parameter editor: select Target, Preset, a material parameter or a geometry control."
+        },
+        {
+          "key": "Left / Right",
+          "description": "Adjust the focused slider/choice; Shift uses larger steps."
+        },
+        {
+          "key": "Enter",
+          "description": "On a parameter: type an exact value, then Enter applies it."
+        },
+        {
+          "key": "Ctrl+N",
+          "description": "Create a named material from neutral Matte values."
+        },
+        {
+          "key": "Ctrl+D",
+          "description": "Duplicate the current material into a separate named preset."
+        },
+        {
+          "key": "c / v",
+          "description": "Copy/paste material values between targets."
+        },
+        {
+          "key": "Ctrl+S",
+          "description": "Save the material library/choices on the viewer host."
+        },
+        {
+          "key": "Ctrl+R",
+          "description": "Reset the focused material field; in the group list restore Inherit."
+        }
+      ]
+    },
+    {
+      "title": "Saved views and backups",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "Find a saved version."
+        },
+        {
+          "key": "Ctrl+N",
+          "description": "Save the current view as a new compressed state file."
+        },
+        {
+          "key": "Ctrl+D",
+          "description": "Duplicate the selected saved version."
+        },
+        {
+          "key": "Ctrl+S",
+          "description": "Replace the selected version with the current view, with confirmation."
+        },
+        {
+          "key": "Ctrl+O",
+          "description": "S list: load a view in this session. In Save new: enter an explicit destination path."
+        },
+        {
+          "key": "a",
+          "description": "Apply the selected state's settings to the current inputs/frame."
+        },
+        {
+          "key": "Shift+O",
+          "description": "Reopen the topology/trajectories referenced by the selected state."
+        },
+        {
+          "key": "p",
+          "description": "Choose relative/absolute input paths for the next save."
+        },
+        {
+          "key": "Ctrl+R",
+          "description": "Restore relative input paths for the next save."
+        },
+        {
+          "key": "Enter",
+          "description": "Confirm a save filename or reviewed load action."
+        },
+        {
+          "key": "Left / Right, Enter",
+          "description": "File-replacement prompt: choose Yes/No and confirm; No is initially selected."
+        }
+      ]
+    },
+    {
+      "title": "PNG, recording and viewer settings",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "Find PNG/recording options or viewer settings."
+        },
+        {
+          "key": "Up / Down",
+          "description": "Select an export/settings field."
+        },
+        {
+          "key": "Left / Right",
+          "description": "Change resolution, mesh quality, appearance, capture mode, axis, frame count/rate or other numeric choice."
+        },
+        {
+          "key": "Ctrl+Q",
+          "description": "In H/V setup: change that export's mesh quality independently of output pixels."
+        },
+        {
+          "key": "Ctrl+R",
+          "description": "Reset the focused PNG/recording/settings value where supported."
+        },
+        {
+          "key": "Space",
+          "description": "Toggle PNG transparency or a settings checkbox."
+        },
+        {
+          "key": "Enter",
+          "description": "PNG form: export. Recording setup: start capture. Filename form: save."
+        },
+        {
+          "key": "Esc",
+          "description": "Cancel setup, cancel a full-turn render, or discard an unsaved recording. Nested menus close first."
+        },
+        {
+          "key": "Left / Right",
+          "description": "D Keyboard layout: switch English/Swiss German and remember the choice."
+        },
+        {
+          "key": "Enter",
+          "description": "D Keyboard bindings: edit/import/export the current viewport binding map."
+        },
+        {
+          "key": "Enter",
+          "description": "D Download folder: request local download setup. D Back up now: write the rolling session backup."
+        },
+        {
+          "key": "Enter",
+          "description": "D Axes position: open the fuzzy position picker."
+        },
+        {
+          "key": "Ctrl+S",
+          "description": "D: save rendering choices for later sessions."
+        }
+      ]
+    },
+    {
+      "title": "Keyboard binding editor",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "Find an action by name, description or its current shortcut; in a path field browse local JSON files."
+        },
+        {
+          "key": "Enter",
+          "description": "Edit the selected action; type one key name, then Enter validates and remembers it."
+        },
+        {
+          "key": "Ctrl+U, Enter",
+          "description": "In an action's key field: clear it and disable that binding."
+        },
+        {
+          "key": "Ctrl+R",
+          "description": "Reset the selected action to its current layout's default."
+        },
+        {
+          "key": "Ctrl+O",
+          "description": "Import a JSON binding file; review all changes before Enter applies them."
+        },
+        {
+          "key": "Ctrl+S",
+          "description": "Export the current complete binding map to a shareable JSON file."
+        },
+        {
+          "key": "Esc",
+          "description": "Cancel editing/import review or return to viewer settings. Invalid/conflicting maps leave active bindings unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Text editing in every field",
+      "entries": [
+        {
+          "key": "Left / Right",
+          "description": "Move the underlined caret one character."
+        },
+        {
+          "key": "Ctrl+Left / Ctrl+Right",
+          "description": "Move to the previous/next word or path component."
+        },
+        {
+          "key": "Home / End",
+          "description": "Move to the start/end of the field."
+        },
+        {
+          "key": "Backspace / Delete",
+          "description": "Delete one character before/after the caret."
+        },
+        {
+          "key": "Ctrl+Backspace / Ctrl+Delete",
+          "description": "Delete the previous/next word, stopping at punctuation or path separators."
+        },
+        {
+          "key": "Shift+Backspace / Shift+Delete",
+          "description": "Clear the whole field, if the terminal sends distinct modified-key codes."
+        },
+        {
+          "key": "Ctrl+U",
+          "description": "Clear the whole field reliably."
+        },
+        {
+          "key": "Ctrl+A / Ctrl+E",
+          "description": "Terminal editor compatibility: start/end of field."
+        },
+        {
+          "key": "Ctrl+Home / Ctrl+End",
+          "description": "Terminal editor compatibility: start/end of field."
+        },
+        {
+          "key": "Alt+Left / Alt+Right",
+          "description": "Terminal editor compatibility: previous/next word."
+        },
+        {
+          "key": "Alt+Backspace / Alt+Delete",
+          "description": "Terminal editor compatibility: delete previous/next word."
+        },
+        {
+          "key": "Ctrl+W / Ctrl+H",
+          "description": "Terminal word-deletion sequences: delete the previous word. Terminal encoding can limit physical delivery."
+        }
+      ]
+    },
+    {
+      "title": "Guide, search and quitting",
+      "entries": [
+        {
+          "action": "help",
+          "key": "Ctrl+G",
+          "swiss": "Ctrl+G",
+          "description": "Open the guide; standard Ctrl+G works from menus while viewport remaps stay out of text fields. Shared control; not rebound in the viewport editor."
+        },
+        {
+          "action": "close_help",
+          "key": "escape",
+          "swiss": "escape",
+          "description": "Guide: return from details to topics, or close the topic overview. Shared control; not rebound in the viewport editor."
+        },
+        {
+          "action": "quit",
+          "key": "Ctrl+C",
+          "swiss": "Ctrl+C",
+          "description": "Open Save latest backup and quit / Quit without saving / Cancel. Shared control; not rebound in the viewport editor."
+        },
+        {
+          "action": "quit_immediate",
+          "key": "Ctrl+X",
+          "swiss": "Ctrl+X",
+          "description": "Exit immediately without a prompt; pending writes can be abandoned. Shared control; not rebound in the viewport editor."
+        }
+      ]
+    },
+    {
+      "title": "Guide and fuzzy-search navigation",
+      "entries": [
+        {
+          "key": "Ctrl+F",
+          "description": "From the viewport: search the guide. In a menu: search that menu. In help: edit the guide search."
+        },
+        {
+          "key": "Type text",
+          "description": "Fuzzy search ignores case, accepts skipped letters and favours exact/contiguous matches."
+        },
+        {
+          "key": "Up / Down",
+          "description": "Choose a guide topic/search result; wraps."
+        },
+        {
+          "key": "Enter",
+          "description": "Open the chosen topic/result or accept a finder choice."
+        },
+        {
+          "key": "Left / Right",
+          "description": "Guide detail page: previous/next topic; wraps."
+        },
+        {
+          "key": "PageUp / PageDown",
+          "description": "Scroll guide details or page supported lists/results (G and generic fuzzy finders)."
+        },
+        {
+          "key": "Home / End",
+          "description": "Guide browsing: first/last topic or scroll position. While typing a search query: start/end of the query."
+        },
+        {
+          "key": "Ctrl+U",
+          "description": "Clear a search query."
+        },
+        {
+          "key": "Esc",
+          "description": "Leave search first, then details, then the guide; the underlying editor is preserved."
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "title": "Open and manage inputs",
+      "guide": "INPUTS.md",
+      "entries": [
+        {
+          "name": "Empty startup",
+          "description": "Start without data and load inputs inside the viewer."
+        },
+        {
+          "name": "Topology-only views",
+          "description": "Inspect a static structure without a trajectory."
+        },
+        {
+          "name": "Local molecular inputs",
+          "description": "PDB/mmCIF/XYZ structures and topology/coordinate formats supported by the trajectory reader, including TPR/XTC."
+        },
+        {
+          "name": "Public structures",
+          "description": "Retrieve RCSB PDB IDs and available AlphaFold DB models using UniProt accessions, isoforms or explicit model IDs; cache downloads on the viewer host."
+        },
+        {
+          "name": "Replace a system",
+          "description": "Open a different topology with optional trajectories; Save backup/Discard/Cancel protects the previous session."
+        },
+        {
+          "name": "Append trajectories",
+          "description": "Load additional trajectories against the current topology with atom-count/order checks and source-file/frame labels."
+        },
+        {
+          "name": "Wildcards and ordering",
+          "description": "Accept ?, * and recursive ** patterns; show the resolved file list/order and require confirmation before loading."
+        },
+        {
+          "name": "Sample during loading",
+          "description": "Load every Nth source frame through the CLI or Open dialog; appends can use a separate interval."
+        },
+        {
+          "name": "Background preparation",
+          "description": "Show frame-loading progress and commit a successfully prepared replacement/append as one transaction."
+        }
+      ]
+    },
+    {
+      "title": "Orient and navigate",
+      "guide": "KEYBOARD.md#camera-and-orientation",
+      "entries": [
+        {
+          "name": "Rotation reference frame",
+          "description": "Switch between fixed screen axes (default) and moving molecular axes; rotation keys, mouse and spin use that frame. Saved views retain it."
+        },
+        {
+          "name": "Frame the molecule",
+          "description": "Centre, fit, reset, pan and zoom without modifying source coordinates."
+        },
+        {
+          "name": "Model and screen rotations",
+          "description": "Arrows pitch/yaw; Shift+Left/Right roll. Switch the whole set between screen-fixed and moving molecule axes."
+        },
+        {
+          "name": "Continuous rotation",
+          "description": "Combine forward/reverse X/Y/Z rotation with adjustable speed, independent of trajectory playback."
+        },
+        {
+          "name": "Projection and following",
+          "description": "Switch orthographic/perspective projection and optionally follow the geometry centre."
+        },
+        {
+          "name": "Mouse navigation",
+          "description": "Capture mouse input for rotation, panning and zoom; disable capture to select terminal text."
+        },
+        {
+          "name": "System axes",
+          "description": "Show labelled red/yellow/blue X/Y/Z vectors at corners or edge centres."
+        }
+      ]
+    },
+    {
+      "title": "Play and analyse trajectories",
+      "guide": "../TRAJECTORY.md",
+      "entries": [
+        {
+          "name": "Playback",
+          "description": "Pause/play, reverse, loop/once, step by one/ten frames and seek using displayed 1-based frame numbers."
+        },
+        {
+          "name": "Speed and stride",
+          "description": "Adjust playback speed separately from frame stride and loading-time sampling."
+        },
+        {
+          "name": "Periodic reconstruction",
+          "description": "Use continuous/whole/no reconstruction; continuous sampling can process intermediate source frames when needed."
+        },
+        {
+          "name": "Alignment",
+          "description": "Align to a configured atom selection and toggle it during playback."
+        },
+        {
+          "name": "Periodic cell",
+          "description": "Show a valid cell automatically, toggle its complete outline and preserve camera framing."
+        },
+        {
+          "name": "Frame provenance",
+          "description": "Display trajectory filename, local source frame and simulation time for each loaded segment."
+        }
+      ]
+    },
+    {
+      "title": "Represent molecules",
+      "guide": "RENDERING_STYLES.md",
+      "entries": [
+        {
+          "name": "Protein styles",
+          "description": "Backbone, Tube, Cartoon, NewCartoon, Wireframe and standalone Surface."
+        },
+        {
+          "name": "Atomic detail",
+          "description": "Ball and stick and Spheres for ligands, ions, polymers or arbitrary atom selections."
+        },
+        {
+          "name": "DNA/RNA styles",
+          "description": "Plain, Filled, Slab, Tube/Slab, Tube/Ellipsoid, Tube/Muffler, Ladder and Stubs; choose globally or per layer."
+        },
+        {
+          "name": "Terminal renderers",
+          "description": "Braille, denser FineDots, Octant, Quadrant, shaded half-blocks and ASCII."
+        },
+        {
+          "name": "Native pixels",
+          "description": "Automatically detect Kitty/Sixel/iTerm2 graphics and cell size; select pixel graphics without supplying a manual resolution flag."
+        },
+        {
+          "name": "Mesh quality",
+          "description": "Low/Medium/High geometric detail, independent of output pixel dimensions."
+        },
+        {
+          "name": "Borders and flat colours",
+          "description": "Live silhouettes with width/depth controls; flat/unlit colours avoid lighting and depth shading."
+        },
+        {
+          "name": "Size controls",
+          "description": "Per-style atom radii, bond widths and tube/cartoon dimensions; global ligand/ion controls."
+        },
+        {
+          "name": "Visibility",
+          "description": "Toggle hydrogens, loaded ligands/ions and the base representation independently."
+        }
+      ]
+    },
+    {
+      "title": "Select groups and combine styles",
+      "guide": "LAYERS.md",
+      "entries": [
+        {
+          "name": "Selection expressions",
+          "description": "Select atom/index, residue, chain, segment, molecule type and species; combine Boolean and distance expressions with explicit Å/nm units."
+        },
+        {
+          "name": "Expression completion",
+          "description": "Complete selections at the caret with Tab."
+        },
+        {
+          "name": "Frozen/live groups",
+          "description": "Choose fixed atom membership by default or recompute custom selections each frame; see the update checkbox in the list."
+        },
+        {
+          "name": "Edit and duplicate",
+          "description": "Copy groups or layers and change their expressions/names independently."
+        },
+        {
+          "name": "Combined representations",
+          "description": "Attach several styles to one selection, add/remove styles without duplicating that selection."
+        },
+        {
+          "name": "Independent appearances",
+          "description": "Each combined style keeps its own colour scheme, exact colour, material, opacity and size controls."
+        },
+        {
+          "name": "Shared scene",
+          "description": "Layers share camera and depth buffers in the live view and exports; the base view can be hidden."
+        },
+        {
+          "name": "Periodic selections",
+          "description": "Distance-based trajectory selections use the current periodic cell; missing cells are reported."
+        }
+      ]
+    },
+    {
+      "title": "Choose colours",
+      "guide": "COLOURS.md",
+      "entries": [
+        {
+          "name": "Colour schemes",
+          "description": "Structure, element, chain, B-factor, sequence/rainbow, pLDDT, nucleotide, hydrophobicity, residue charge and electrostatic potential."
+        },
+        {
+          "name": "Colour picker",
+          "description": "Named swatches, hex input, RGB sliders, hue and a 2D saturation/brightness map with live preview and cancellation."
+        },
+        {
+          "name": "Named colours",
+          "description": "Fuzzy-find standard CSS/Tableau colour names."
+        },
+        {
+          "name": "Element palette",
+          "description": "Edit all 118 elements, reset defaults, save for later sessions and embed choices in saved views/backups."
+        },
+        {
+          "name": "Colormaps",
+          "description": "Search 182 bundled Matplotlib maps, including reversed variants; no Matplotlib runtime dependency."
+        },
+        {
+          "name": "Independent property colouring",
+          "description": "Assign separate schemes to different groups/styles, such as hydrophobicity Surface and potential NewCartoon."
+        },
+        {
+          "name": "Exact overrides",
+          "description": "Choose background/entity/residue/style colours; copy/paste entity colours or randomise an entity colour."
+        },
+        {
+          "name": "Property definitions",
+          "description": "Hydrophobicity uses Kyte–Doolittle teal–white–ochre; charge/potential use red–white–blue. Potential labels whether complete topology partial charges or a formal-charge approximation is used."
+        },
+        {
+          "name": "Confidence colouring",
+          "description": "Use AlphaFold pLDDT bands; predicted confidence is not an experimental B-factor or binding measurement."
+        }
+      ]
+    },
+    {
+      "title": "Create and assign materials",
+      "guide": "RENDERING.md",
+      "entries": [
+        {
+          "name": "Presets and creation",
+          "description": "Matte, Translucent matte, Soft matte, Satin, Glossy, Neon and Unlit; create fresh presets or duplicate/edit existing ones."
+        },
+        {
+          "name": "Parameter editing",
+          "description": "Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow."
+        },
+        {
+          "name": "Group assignments",
+          "description": "Apply materials to existing geometry by selection; later stored group assignments win overlaps."
+        },
+        {
+          "name": "Per-style overrides",
+          "description": "An explicit style material overrides group assignments; Inherit falls back to a matching group or category default."
+        },
+        {
+          "name": "Neon glow",
+          "description": "Soft bloom in pixel renders and an approximation in text views; glow strength is independently adjustable."
+        },
+        {
+          "name": "Persistent library",
+          "description": "Save custom materials on the viewer host, use a shared library path, and embed used materials in saved views."
+        }
+      ]
+    },
+    {
+      "title": "Inspect contacts and properties",
+      "guide": "PROPERTIES.md",
+      "entries": [
+        {
+          "name": "Interface analysis",
+          "description": "Analyse contacts for the selected chain; use the current periodic cell when available."
+        },
+        {
+          "name": "Interaction lines",
+          "description": "Show distance/element-based interaction classifications; these are heuristics, not measured affinity."
+        },
+        {
+          "name": "Electrostatic potential",
+          "description": "Compute a Coulombic potential using the documented charge/dielectric assumptions; it is not a Poisson–Boltzmann calculation."
+        },
+        {
+          "name": "Nucleotide pairing",
+          "description": "Ladder depiction matches compatible bases by heavy-atom geometry; it is not a hydrogen-bond analysis."
+        }
+      ]
+    },
+    {
+      "title": "Save, reuse and recover",
+      "guide": "VIEWS.md",
+      "entries": [
+        {
+          "name": "Complete saved views",
+          "description": "Preserve orientation, camera/framing, exact frame, representations, colours, groups, materials and referenced input files."
+        },
+        {
+          "name": "Reuse on another system",
+          "description": "Apply saved settings to currently loaded data or reopen the recorded topology/trajectories."
+        },
+        {
+          "name": "Versions and paths",
+          "description": "Duplicate/overwrite named versions; choose relative or absolute input paths."
+        },
+        {
+          "name": "Compressed states",
+          "description": "Compress/decompress state files transparently; trajectories are referenced, not embedded."
+        },
+        {
+          "name": "Rolling backup",
+          "description": "Optional periodic full-session backup, initially every five minutes and off for new users; overwrite one latest file and restore with --backup or inside S."
+        },
+        {
+          "name": "Safe quitting",
+          "description": "Offer save/discard/cancel on normal quit, with a separate immediate-exit shortcut."
+        }
+      ]
+    },
+    {
+      "title": "Export and share",
+      "guide": "EXPORTS.md",
+      "entries": [
+        {
+          "name": "PNG images",
+          "description": "Save the actual terminal viewport or a smooth pixel render, with resolution, mesh-quality and transparency controls."
+        },
+        {
+          "name": "GIF and MP4",
+          "description": "Record playback/rotation; GIF is built in and MP4 uses optional FFmpeg."
+        },
+        {
+          "name": "Seamless rotations",
+          "description": "Render one full turn with configurable axis/frame count/rate and no duplicate endpoint; retain the live camera."
+        },
+        {
+          "name": "Background writing",
+          "description": "Requested image/video writes finish in the background and report success/failure; replace-file prompts default to No."
+        },
+        {
+          "name": "Local downloads",
+          "description": "Optional client companion transfers completed exports to a chosen local folder while computation/data remain on the remote host."
+        },
+        {
+          "name": "Headless PNG and panel server",
+          "description": "Render snapshots without terminal setup; an NDJSON panel server supports persistent programmatic render sessions."
+        }
+      ]
+    },
+    {
+      "title": "Find, customise and install",
+      "guide": "KEYBOARD.md#custom-bindings",
+      "entries": [
+        {
+          "name": "Task guide",
+          "description": "Compact topic overview ordered from orientation to saving, with a complete shortcut page and functionality index."
+        },
+        {
+          "name": "Fuzzy search",
+          "description": "Find help text, menu entries, groups, styles, presets, colours, files, views and settings; query editing shares the standard text editor."
+        },
+        {
+          "name": "Text editing",
+          "description": "Underlined caret, character/word navigation, punctuation-aware deletion, whole-field clearing and UTF-8-safe edits."
+        },
+        {
+          "name": "Keyboard layouts",
+          "description": "English and Swiss German profiles, with the user's remembered preference taking priority."
+        },
+        {
+          "name": "Custom bindings",
+          "description": "Edit keys in D; import/review/share JSON maps; apply live with collision checks and persist across sessions. CLI --keys/--bind remain available."
+        },
+        {
+          "name": "Portable installation",
+          "description": "Prebuilt macOS/Linux bundles and a private Python environment; optional source toolchain, fonts and video support."
+        },
+        {
+          "name": "Terminal fonts",
+          "description": "Optional local font companion restores the original shell font; macOS Terminal has fitted even sizes from 6–20 pt. GNOME Console has an optional app-wide font helper."
+        },
+        {
+          "name": "Remote execution",
+          "description": "Read trajectories beside their storage, use Slurm CPU allocation where appropriate, or explicitly choose permitted local execution."
+        },
+        {
+          "name": "Documentation gallery",
+          "description": "Browse curated rendered/terminal comparisons and movies on one page, with reproducible input/settings provenance."
+        }
+      ]
+    }
+  ]
+}

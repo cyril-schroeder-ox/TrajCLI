@@ -91,7 +91,7 @@ def main():
         def row_of(text):return next(i for i,line in enumerate(lines) if text in line)
         assert 'Name (optional):' in lines[row_of('> Expression: protein')+1]
         assert lines[row_of('> Expression: protein')+2][-107:-1].strip()==''
-        assert lines[row_of('Tab: complete expression')+1][-107:-1].strip()==''
+        assert row_of('Tab: complete expression') > row_of('Bond width multiplier:')
         # Start on Expression, then move down through Name to Representation.
         session.send('\x1b[BLayer name\x1b[B');session.wait('> Representation:')
         session.send('\x1b[A');session.wait('> Name (optional): Layer name')
@@ -106,7 +106,7 @@ def main():
             cells=session.screen.buffer[y]
             return any(cells[x].bg=='12ab34' and cells[x+1].bg=='12ab34' for x in range(session.screen.columns-1))
         assert swatch(), [(line, sorted({session.screen.buffer[y][x].bg for x in range(session.screen.columns)})) for y,line in enumerate(session.screen.display) if '> Colour: hex' in line]
-        session.send(DOWN+'\x1b[A\x1b[C');session.wait('> Colour: element')
+        session.send(DOWN+'\x1b[A\x1b[C');session.wait('> Colour: structure')
         session.send('\x1b[D');session.wait('> Colour: hex #12aB34');assert swatch()
         session.send('\x1b[D');session.wait('> Colour: inherit')
         session.send('\x1b[D');session.wait('> Colour: element')

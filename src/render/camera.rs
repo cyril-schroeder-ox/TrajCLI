@@ -13,6 +13,22 @@ pub enum RotationAxis {
     Z,
 }
 
+/// Reference frame used by manual, mouse and continuous rotation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum RotationFrame {
+    #[default]
+    Screen,
+    Molecule,
+}
+impl RotationFrame {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Screen => "screen",
+            Self::Molecule => "molecule",
+        }
+    }
+}
+
 impl Projection {
     pub fn from_name(name: &str) -> Self {
         if name == "perspective" {
@@ -26,6 +42,8 @@ impl Projection {
 /// 3D camera for viewing protein structures
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Camera {
+    #[serde(default)]
+    pub rotation_frame: RotationFrame,
     pub rot_x: f64,
     pub rot_y: f64,
     pub rot_z: f64,
@@ -48,6 +66,7 @@ pub struct Camera {
 impl Default for Camera {
     fn default() -> Self {
         Self {
+            rotation_frame: RotationFrame::Screen,
             rot_x: 0.0,
             rot_y: 0.0,
             rot_z: 0.0,
@@ -176,18 +195,54 @@ impl Camera {
     const ZOOM_STEP: f64 = 0.1;
     const PAN_STEP: f64 = 2.0;
 
-    pub fn rotate_x(&mut self, dir: f64) {
-        self.rot_x += dir * Self::ROT_STEP;
+    pub fn toggle_rotation_frame(&mut self) {
+        self.rotation_frame = match self.rotation_frame {
+            RotationFrame::Screen => RotationFrame::Molecule,
+            RotationFrame::Molecule => RotationFrame::Screen,
+        };
+        self.reset_tick_timer();
     }
-    /// Pre-multiply the current orientation by a camera-space X rotation.
-    /// Euler storage remains compatible with existing saved views and renderers.
-    pub fn roll_view_forward(&mut self, dir: f64) {
+
+    /// Screen rotations pre-multiply; molecule rotations post-multiply the
+    /// current orientation. Euler angles are only the storage format, never
+    /// interpreted as independent axes after a compound rotation.
+    pub fn rotate_by(&mut self, axis: RotationAxis, angle: f64) {
+        if angle == 0.0 {
+            return;
+        }
+        let angular = match axis {
+            RotationAxis::X => [angle, 0., 0.],
+            RotationAxis::Y => [0., angle, 0.],
+            RotationAxis::Z => [0., 0., angle],
+        };
+        self.rotate_vector(angular);
+    }
+    /// Exact constant-angular-velocity step, independent of tick subdivision.
+    fn rotate_vector(&mut self, angular: [f64; 3]) {
+        let angle = angular.iter().map(|v| v * v).sum::<f64>().sqrt();
+        if angle == 0. {
+            return;
+        }
+        let axis = angular.map(|v| v / angle);
+        let (sin, cos) = angle.sin_cos();
+        let rotate = |v: [f64; 3]| {
+            let dot = axis.into_iter().zip(v).map(|(a, b)| a * b).sum::<f64>();
+            let cross = [
+                axis[1] * v[2] - axis[2] * v[1],
+                axis[2] * v[0] - axis[0] * v[2],
+                axis[0] * v[1] - axis[1] * v[0],
+            ];
+            std::array::from_fn(|i| cos * v[i] + sin * cross[i] + (1. - cos) * dot * axis[i])
+        };
         let cache = self.projection_cache();
-        let (sin, cos) = (dir * Self::ROT_STEP).sin_cos();
-        let columns = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]].map(|[x, y, z]| {
-            let [x, y, z] = cache.rotate_normal(x, y, z);
-            [x, cos * y - sin * z, sin * y + cos * z]
-        });
+        let columns =
+            [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]].map(|v| match self.rotation_frame {
+                RotationFrame::Screen => rotate(cache.rotate_normal(v[0], v[1], v[2])),
+                RotationFrame::Molecule => {
+                    let [x, y, z] = rotate(v);
+                    cache.rotate_normal(x, y, z)
+                }
+            });
         self.rot_y = (-columns[0][2]).clamp(-1., 1.).asin();
         if self.rot_y.cos().abs() > 1e-10 {
             self.rot_x = columns[1][2].atan2(columns[2][2]);
@@ -197,11 +252,14 @@ impl Camera {
             self.rot_z = (-columns[1][0]).atan2(columns[1][1]);
         }
     }
+    pub fn rotate_x(&mut self, dir: f64) {
+        self.rotate_by(RotationAxis::X, dir * Self::ROT_STEP);
+    }
     pub fn rotate_y(&mut self, dir: f64) {
-        self.rot_y -= dir * Self::ROT_STEP;
+        self.rotate_by(RotationAxis::Y, -dir * Self::ROT_STEP);
     }
     pub fn rotate_z(&mut self, dir: f64) {
-        self.rot_z -= dir * Self::ROT_STEP;
+        self.rotate_by(RotationAxis::Z, -dir * Self::ROT_STEP);
     }
     pub fn zoom_in(&mut self) {
         self.zoom *= 1.0 + Self::ZOOM_STEP;
@@ -214,7 +272,9 @@ impl Camera {
         self.pan_y += dy * Self::PAN_STEP;
     }
     pub fn reset(&mut self) {
+        let rotation_frame = self.rotation_frame;
         *self = Self::default();
+        self.rotation_frame = rotation_frame;
     }
 
     /// Auto-rotate speed in radians per second (~0.6 rad/s = one full turn in ~10s).
@@ -292,15 +352,24 @@ impl Camera {
         // Clamp dt so that a long gap (frame skip, slow draw, debugger pause)
         // never produces a visible jump in auto-rotation.
         let dt = raw_dt.min(Self::MAX_DT);
-        if self.auto_rotate_x {
-            self.rot_x += self.rotation_speed * self.rotation_directions[0] * dt;
-        }
-        if self.auto_rotate {
-            self.rot_y -= self.rotation_speed * self.rotation_directions[1] * dt;
-        }
-        if self.auto_rotate_z {
-            self.rot_z -= self.rotation_speed * self.rotation_directions[2] * dt;
-        }
+        let step = self.rotation_speed * dt;
+        self.rotate_vector([
+            if self.auto_rotate_x {
+                step * self.rotation_directions[0]
+            } else {
+                0.
+            },
+            if self.auto_rotate {
+                -step * self.rotation_directions[1]
+            } else {
+                0.
+            },
+            if self.auto_rotate_z {
+                -step * self.rotation_directions[2]
+            } else {
+                0.
+            },
+        ]);
     }
 
     /// Reset the internal tick timer without applying any rotation.
@@ -353,6 +422,105 @@ mod tests {
     use super::*;
 
     #[test]
+    fn chosen_frame_composes_all_axes_without_changing_framing() {
+        let basis = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+        for frame in [RotationFrame::Screen, RotationFrame::Molecule] {
+            for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
+                for y in [
+                    1.1,
+                    std::f64::consts::FRAC_PI_2,
+                    -std::f64::consts::FRAC_PI_2,
+                ] {
+                    let mut camera = Camera {
+                        rot_x: 0.4,
+                        rot_y: y,
+                        rot_z: -0.8,
+                        rotation_frame: frame,
+                        zoom: 2.,
+                        pan_x: 3.,
+                        pan_y: 4.,
+                        target: [1., 2., 3.],
+                        ..Default::default()
+                    };
+                    let before = camera.clone();
+                    let matrix =
+                        basis.map(|[x, y, z]| before.projection_cache().rotate_normal(x, y, z));
+                    let (sin, cos) = 0.1f64.sin_cos();
+                    let delta = match axis {
+                        RotationAxis::X => [[1., 0., 0.], [0., cos, sin], [0., -sin, cos]],
+                        RotationAxis::Y => [[cos, 0., -sin], [0., 1., 0.], [sin, 0., cos]],
+                        RotationAxis::Z => [[cos, sin, 0.], [-sin, cos, 0.], [0., 0., 1.]],
+                    };
+                    let (left, right) = if frame == RotationFrame::Screen {
+                        (delta, matrix)
+                    } else {
+                        (matrix, delta)
+                    };
+                    camera.rotate_by(axis, 0.1);
+                    let result =
+                        basis.map(|[x, y, z]| camera.projection_cache().rotate_normal(x, y, z));
+                    for col in 0..3 {
+                        for row in 0..3 {
+                            let expected =
+                                (0..3).map(|k| left[k][row] * right[col][k]).sum::<f64>();
+                            assert!(
+                                (result[col][row] - expected).abs() < 1e-10,
+                                "{frame:?} {axis:?} {y}: {} != {}",
+                                result[col][row],
+                                expected
+                            );
+                        }
+                    }
+                    camera.rotate_by(axis, -0.1);
+                    for (actual, expected) in basis
+                        .map(|[x, y, z]| camera.projection_cache().rotate_normal(x, y, z))
+                        .into_iter()
+                        .zip(matrix)
+                    {
+                        for (a, b) in actual.into_iter().zip(expected) {
+                            assert!((a - b).abs() < 1e-10);
+                        }
+                    }
+                    assert_eq!(
+                        (camera.zoom, camera.pan_x, camera.pan_y, camera.target),
+                        (before.zoom, before.pan_x, before.pan_y, before.target)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn frame_toggle_preserves_pose_and_legacy_views_default_to_screen() {
+        let mut camera = Camera {
+            rot_x: 0.4,
+            rot_y: 1.1,
+            rot_z: -0.8,
+            ..Default::default()
+        };
+        let angles = [camera.rot_x, camera.rot_y, camera.rot_z];
+        camera.toggle_rotation_frame();
+        assert_eq!(camera.rotation_frame, RotationFrame::Molecule);
+        assert_eq!([camera.rot_x, camera.rot_y, camera.rot_z], angles);
+        let mut saved = serde_json::to_value(&camera).unwrap();
+        assert_eq!(
+            serde_json::from_value::<Camera>(saved.clone())
+                .unwrap()
+                .rotation_frame,
+            RotationFrame::Molecule
+        );
+        saved.as_object_mut().unwrap().remove("rotation_frame");
+        assert_eq!(
+            serde_json::from_value::<Camera>(saved)
+                .unwrap()
+                .rotation_frame,
+            RotationFrame::Screen
+        );
+        camera.reset();
+        assert_eq!(camera.rotation_frame, RotationFrame::Molecule);
+    }
+
+    #[test]
     fn view_relative_roll_composes_after_orientation_including_gimbal_lock() {
         let basis = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
         for angles in [
@@ -374,7 +542,7 @@ mod tests {
             let before = camera.clone();
             let directions =
                 basis.map(|[x, y, z]| camera.projection_cache().rotate_normal(x, y, z));
-            camera.roll_view_forward(-1.);
+            camera.rotate_x(-1.);
             let (s, c) = (-Camera::ROT_STEP).sin_cos();
             for ([x, y, z], [a, b, d]) in directions
                 .into_iter()
@@ -390,7 +558,7 @@ mod tests {
                 (camera.zoom, camera.pan_x, camera.target),
                 (before.zoom, before.pan_x, before.target)
             );
-            camera.roll_view_forward(1.);
+            camera.rotate_x(1.);
             for ([x, y, z], expected) in basis.into_iter().zip(directions) {
                 let actual = camera.projection_cache().rotate_normal(x, y, z);
                 for (a, b) in actual.into_iter().zip(expected) {
@@ -402,7 +570,7 @@ mod tests {
             rot_y: std::f64::consts::FRAC_PI_2,
             ..Default::default()
         };
-        locked.roll_view_forward(0.);
+        locked.rotate_x(0.);
         let normal = locked.projection_cache().rotate_normal(0., 1., 0.);
         assert!((normal[1] - 1.).abs() < 1e-10);
     }
@@ -440,13 +608,11 @@ mod tests {
         assert_eq!(camera.auto_rotation_label(), "XYZ");
         camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
         let x = camera.rot_x;
-        let y = camera.rot_y;
         let z = camera.rot_z;
         camera.toggle_auto_rotate(RotationAxis::Y);
         assert_eq!(camera.auto_rotation_label(), "X-Z");
         camera.tick_at(camera.last_tick + std::time::Duration::from_millis(20));
         assert!(camera.rot_x > x);
-        assert_eq!(camera.rot_y, y);
         assert!(camera.rot_z < z);
         camera.reset();
         assert!(!camera.is_auto_rotating());
@@ -455,20 +621,28 @@ mod tests {
 
     #[test]
     fn auto_rotation_speed_is_independent_of_tick_frequency() {
-        let mut slow = Camera::default();
-        for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
-            slow.toggle_auto_rotate(axis);
-        }
-        let mut fast = slow.clone();
-        slow.tick_at(slow.last_tick + std::time::Duration::from_millis(60));
-        for _ in 0..3 {
-            fast.tick_at(fast.last_tick + std::time::Duration::from_millis(20));
-        }
-        for (slow, fast) in [slow.rot_x, slow.rot_y, slow.rot_z]
-            .into_iter()
-            .zip([fast.rot_x, fast.rot_y, fast.rot_z])
-        {
-            assert!((slow - fast).abs() < 1e-12);
+        for rotation_frame in [RotationFrame::Screen, RotationFrame::Molecule] {
+            let mut slow = Camera {
+                rot_x: 0.3,
+                rot_y: -0.5,
+                rot_z: 0.9,
+                rotation_frame,
+                ..Default::default()
+            };
+            for axis in [RotationAxis::X, RotationAxis::Y, RotationAxis::Z] {
+                slow.toggle_auto_rotate(axis);
+            }
+            let mut fast = slow.clone();
+            slow.tick_at(slow.last_tick + std::time::Duration::from_millis(60));
+            for _ in 0..3 {
+                fast.tick_at(fast.last_tick + std::time::Duration::from_millis(20));
+            }
+            for (a, b) in [slow.rot_x, slow.rot_y, slow.rot_z]
+                .into_iter()
+                .zip([fast.rot_x, fast.rot_y, fast.rot_z])
+            {
+                assert!((a - b).abs() < 1e-12, "{rotation_frame:?}: {a} != {b}");
+            }
         }
     }
 

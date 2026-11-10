@@ -30,5 +30,8 @@
   "views": "S",
   "fullhd": "Ctrl+P",
   "help": "Ctrl+G",
-  "reset": "Ctrl+R"
+  "reset": "Ctrl+R",
+  "rotation_frame": "Ctrl+B",
+  "roll_left": "Shift+Left",
+  "roll_right": "Shift+Right"
 }
