@@ -98,6 +98,89 @@ struct Editor {
     hex_colour: String,
     replace_colour: bool,
 }
+impl Editor {
+    fn select_style(&mut self, style: Representation) -> anyhow::Result<()> {
+        self.layer = self.edited_layer(false)?;
+        self.layer.add_representation(style);
+        let index = self
+            .layer
+            .representations()
+            .position(|r| r.style == style)
+            .unwrap();
+        self.layer.activate_representation(index);
+        self.sync_controls();
+        Ok(())
+    }
+    fn cycle_style(&mut self, direction: isize) -> anyhow::Result<()> {
+        self.layer = self.edited_layer(false)?;
+        let mut styles = self.layer.representations().collect::<Vec<_>>();
+        if direction < 0 {
+            styles.rotate_right(1);
+        } else {
+            styles.rotate_left(1);
+        }
+        self.layer.set_representation(0, styles.remove(0));
+        self.layer.additional_representations = styles;
+        self.sync_controls();
+        Ok(())
+    }
+
+    fn edited_layer(&self, selection: bool) -> anyhow::Result<Layer> {
+        let mut layer = self.layer.clone();
+        if selection {
+            anyhow::ensure!(
+                !layer.expression.trim().is_empty(),
+                "Enter a selection expression"
+            );
+            anyhow::ensure!(
+                layer.name.len() <= 256 && layer.expression.len() <= 65536,
+                "Name or expression is too long"
+            );
+            layer.expression = layer.expression.trim().into();
+            if layer.name.trim().is_empty() {
+                layer.name = layer.expression.clone();
+            }
+        }
+        layer.material.opacity = self.opacity.parse()?;
+        layer.material.validate()?;
+        layer.radius_scale = self.radius.parse()?;
+        layer.bond_scale = Some(self.bond.parse()?);
+        layer.validate_geometry()?;
+        let colour = self.colour.trim();
+        layer.element_colours = colour == "element";
+        layer.colour_scheme = property(colour);
+        layer.colour = if colour.is_empty() || COLOUR_MODES.contains(&colour) {
+            None
+        } else {
+            let hex = colour.trim_start_matches('#');
+            anyhow::ensure!(
+                hex.len() == 6 && hex.bytes().all(|c| c.is_ascii_hexdigit()),
+                "Colour: inherit, element, or six hex digits"
+            );
+            Some(std::array::from_fn(|i| {
+                u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()
+            }))
+        };
+        Ok(layer)
+    }
+    fn sync_controls(&mut self) {
+        self.colour = colour_text(&self.layer);
+        self.opacity = self.layer.material.opacity.to_string();
+        self.radius = self.layer.radius_scale.to_string();
+        self.bond = self.layer.bond_scale.unwrap_or(1.).to_string();
+        self.hex_colour = self
+            .layer
+            .colour
+            .map(crate::appearance::hex)
+            .unwrap_or_else(|| "FFFFFF".into());
+        self.replace_colour = false;
+        self.cursors = Default::default();
+    }
+}
+struct StylePicker {
+    selected: usize,
+    original: Layer,
+}
 pub struct Menu {
     pub open: bool,
     pub loading: bool,
@@ -110,6 +193,7 @@ pub struct Menu {
     edit: Option<Editor>,
     choices: Vec<(String, Material)>,
     picker: Option<crate::colour_picker::Picker>,
+    styles: Option<StylePicker>,
 }
 impl Menu {
     pub fn new(state: State, library: &Library, expression: Option<String>) -> Self {
@@ -125,6 +209,7 @@ impl Menu {
             edit: None,
             choices: library.choices(),
             picker: None,
+            styles: None,
         };
         if let Some(expression) = expression {
             result.new_layer(expression);
@@ -145,6 +230,7 @@ impl Menu {
                 name: String::new(),
                 expression,
                 style: Representation::Sidechains,
+                additional_representations: Vec::new(),
                 material: Material::MATTE,
                 colour: None,
                 element_colours: true,
@@ -168,15 +254,26 @@ impl Menu {
         if let Some(finder) = &mut self.finder {
             if let Some(choice) = finder.handle(key) {
                 if let Some(i) = choice {
-                    if let Some(edit) = &mut self.edit {
+                    if let Some(styles) = &mut self.styles {
+                        styles.selected = i;
+                    } else if let Some(edit) = &mut self.edit {
                         if edit.row == Field::Representation {
-                            edit.layer.style = Representation::ALL[i];
-                            edit.layer.material_only = false;
-                            if edit.layer.style == Representation::Surface {
-                                edit.colour = "inherit".into();
-                                edit.layer.element_colours = false;
-                                edit.layer.material.opacity = 0.35;
-                                edit.opacity = "0.35".into();
+                            if !edit.layer.additional_representations.is_empty() {
+                                if let Err(error) = edit.select_style(Representation::ALL[i]) {
+                                    self.error = error.to_string();
+                                }
+                            } else {
+                                edit.layer.style = Representation::ALL[i];
+                                edit.layer
+                                    .additional_representations
+                                    .retain(|r| r.style != edit.layer.style);
+                                edit.layer.material_only = false;
+                                if edit.layer.style == Representation::Surface {
+                                    edit.colour = "inherit".into();
+                                    edit.layer.element_colours = false;
+                                    edit.layer.material.opacity = 1.0;
+                                    edit.opacity = "1".into();
+                                }
                             }
                         } else if edit.row == Field::Material {
                             edit.layer.inherit_material = i == 0;
@@ -200,39 +297,101 @@ impl Menu {
             }
             return None;
         }
-        if !self.loading && self.picker.is_none() && crate::shortcuts::ctrl(key, 'f') {
-            let choices =
-                if let Some(edit) = &self.edit {
-                    match edit.row {
-                        Field::Representation => Some((
-                            "representations",
-                            Representation::ALL
-                                .iter()
-                                .map(|s| s.label().to_owned())
-                                .collect(),
-                        )),
-                        Field::Material => Some((
-                            "materials",
-                            std::iter::once("Inherit".into())
-                                .chain(self.choices.iter().map(|(name, _)| name.clone()))
-                                .collect(),
-                        )),
-                        Field::Colour => Some((
-                            "colour properties",
-                            COLOUR_MODES.iter().map(|n| n.to_string()).collect(),
-                        )),
-                        _ => None,
+        if self.styles.is_some() {
+            if crate::shortcuts::ctrl(key, 'f') {
+                self.finder = Some(crate::fuzzy::Finder::new(
+                    "representations",
+                    Representation::ALL
+                        .iter()
+                        .map(|s| s.label().to_owned())
+                        .collect(),
+                ));
+                return None;
+            }
+            let styles = self.styles.as_mut().unwrap();
+            let edit = self.edit.as_mut().unwrap();
+            match key.code {
+                KeyCode::Up => {
+                    styles.selected =
+                        crate::ui::cycle_selection(styles.selected, Representation::ALL.len(), -1)
+                }
+                KeyCode::Down => {
+                    styles.selected =
+                        crate::ui::cycle_selection(styles.selected, Representation::ALL.len(), 1)
+                }
+                KeyCode::Home => styles.selected = 0,
+                KeyCode::End => styles.selected = Representation::ALL.len() - 1,
+                KeyCode::Char(' ') => {
+                    let style = Representation::ALL[styles.selected];
+                    if edit.layer.representations().any(|r| r.style == style) {
+                        if !edit.layer.remove_representation(style) {
+                            self.error =
+                                "Keep at least one representation; hide the group to show none."
+                                    .into();
+                        } else {
+                            self.error.clear();
+                        }
+                    } else {
+                        edit.layer.add_representation(style);
+                        self.error.clear();
                     }
-                } else {
-                    Some((
-                        "layers",
-                        std::iter::once("Base viewer representation".into())
-                            .chain(self.state.items.iter().map(|l| {
-                                format!("{}  {}  {}", l.name, l.expression, l.style.label())
-                            }))
+                }
+                KeyCode::Enter => {
+                    let style = Representation::ALL[styles.selected];
+                    edit.layer.add_representation(style);
+                    let index = edit
+                        .layer
+                        .representations()
+                        .position(|r| r.style == style)
+                        .unwrap();
+                    edit.layer.activate_representation(index);
+                    edit.sync_controls();
+                    edit.row = Field::Material;
+                    self.styles = None;
+                    self.error.clear();
+                }
+                KeyCode::Esc => {
+                    edit.layer = styles.original.clone();
+                    edit.sync_controls();
+                    self.styles = None;
+                    self.error.clear();
+                }
+                _ => {}
+            }
+            return None;
+        }
+        if !self.loading && self.picker.is_none() && crate::shortcuts::ctrl(key, 'f') {
+            let choices = if let Some(edit) = &self.edit {
+                match edit.row {
+                    Field::Representation => Some((
+                        "representations",
+                        Representation::ALL
+                            .iter()
+                            .map(|s| s.label().to_owned())
                             .collect(),
-                    ))
-                };
+                    )),
+                    Field::Material => Some((
+                        "materials",
+                        std::iter::once("Inherit".into())
+                            .chain(self.choices.iter().map(|(name, _)| name.clone()))
+                            .collect(),
+                    )),
+                    Field::Colour => Some((
+                        "colour properties",
+                        COLOUR_MODES.iter().map(|n| n.to_string()).collect(),
+                    )),
+                    _ => None,
+                }
+            } else {
+                Some((
+                    "layers",
+                    std::iter::once("Base viewer representation".into())
+                        .chain(self.state.items.iter().map(|l| {
+                            format!("{}  {}  {}", l.name, l.expression, l.representation_label())
+                        }))
+                        .collect(),
+                ))
+            };
             if let Some((title, labels)) = choices {
                 self.finder = Some(crate::fuzzy::Finder::new(title, labels));
             }
@@ -333,6 +492,12 @@ impl Menu {
                 }
                 KeyCode::Down => edit.row = edit.row.cycle(1),
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Representation => {
+                    if !edit.layer.additional_representations.is_empty() {
+                        if let Err(error) = edit.cycle_style(direction) {
+                            self.error = error.to_string();
+                        }
+                        return None;
+                    }
                     let i = Representation::ALL
                         .iter()
                         .position(|s| *s == edit.layer.style)
@@ -341,13 +506,16 @@ impl Menu {
                     edit.layer.style = Representation::ALL[(i as isize + direction)
                         .rem_euclid(Representation::ALL.len() as isize)
                         as usize];
+                    edit.layer
+                        .additional_representations
+                        .retain(|r| r.style != edit.layer.style);
                     if edit.layer.style == Representation::Surface {
                         if edit.colour == "element" {
                             edit.colour = "inherit".into();
                             edit.layer.element_colours = false;
                         }
-                        edit.layer.material.opacity = 0.35;
-                        edit.opacity = "0.35".into();
+                        edit.layer.material.opacity = 1.0;
+                        edit.opacity = "1".into();
                     }
                 }
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Material => {
@@ -399,48 +567,30 @@ impl Menu {
                     };
                     edit.replace_colour = next == 2;
                 }
+                KeyCode::Enter if edit.row == Field::Representation => {
+                    match edit.edited_layer(false) {
+                        Ok(layer) => {
+                            edit.layer = layer;
+                            edit.layer.material_only = false;
+                            self.styles = Some(StylePicker {
+                                selected: Representation::ALL
+                                    .iter()
+                                    .position(|s| *s == edit.layer.style)
+                                    .unwrap(),
+                                original: edit.layer.clone(),
+                            });
+                            self.error.clear();
+                        }
+                        Err(e) => self.error = e.to_string(),
+                    }
+                }
                 KeyCode::Enter if edit.row == Field::Colour => {
                     self.picker = Some(crate::colour_picker::Picker::new(
                         crate::appearance::parse_hex(&edit.colour).unwrap_or([255, 255, 255]),
                     ));
                 }
                 KeyCode::Enter => {
-                    let result = (|| -> anyhow::Result<Layer> {
-                        let mut layer = edit.layer.clone();
-                        anyhow::ensure!(
-                            !layer.expression.trim().is_empty(),
-                            "Enter a selection expression"
-                        );
-                        anyhow::ensure!(
-                            layer.name.len() <= 256 && layer.expression.len() <= 65536,
-                            "Name or expression is too long"
-                        );
-                        layer.expression = layer.expression.trim().into();
-                        if layer.name.trim().is_empty() {
-                            layer.name = layer.expression.clone();
-                        }
-                        layer.material.opacity = edit.opacity.parse()?;
-                        layer.material.validate()?;
-                        layer.radius_scale = edit.radius.parse()?;
-                        layer.bond_scale = Some(edit.bond.parse()?);
-                        layer.validate_geometry()?;
-                        let colour = edit.colour.trim();
-                        layer.element_colours = colour == "element";
-                        layer.colour_scheme = property(colour);
-                        layer.colour = if colour.is_empty() || COLOUR_MODES.contains(&colour) {
-                            None
-                        } else {
-                            let hex = colour.trim_start_matches('#');
-                            anyhow::ensure!(
-                                hex.len() == 6 && hex.bytes().all(|c| c.is_ascii_hexdigit()),
-                                "Colour: inherit, element, or six hex digits"
-                            );
-                            Some(std::array::from_fn(|i| {
-                                u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()
-                            }))
-                        };
-                        Ok(layer)
-                    })();
+                    let result = edit.edited_layer(true);
                     match result {
                         Ok(layer) => {
                             let mut state = self.state.clone();
@@ -458,7 +608,10 @@ impl Menu {
                 }
                 KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => match edit.row {
                     Field::Name | Field::Expression => {}
-                    Field::Representation => edit.layer.style = Representation::Sidechains,
+                    Field::Representation => {
+                        edit.layer.style = Representation::Sidechains;
+                        edit.layer.additional_representations.clear();
+                    }
                     Field::Material => {
                         edit.layer.material = Material::MATTE;
                         edit.opacity = "1".into();
@@ -632,6 +785,56 @@ impl Menu {
             picker.render(frame);
             return;
         }
+        if let Some(styles) = &self.styles {
+            let whole = frame.area();
+            let width = whole.width.min(90);
+            let height = whole.height.min(27);
+            let area = Rect::new(whole.right() - width, whole.y, width, height);
+            let layer = &self.edit.as_ref().unwrap().layer;
+            let mut lines = vec![
+                Line::raw("One group selection; each style has its own appearance."),
+                Line::raw(""),
+            ];
+            let rows = usize::from(height.saturating_sub(9)).max(1);
+            let start = styles.selected.saturating_sub(rows.saturating_sub(1));
+            for (i, style) in Representation::ALL
+                .iter()
+                .enumerate()
+                .skip(start)
+                .take(rows)
+            {
+                let checked = layer.representations().any(|r| r.style == *style);
+                lines.push(Line::styled(
+                    format!(
+                        "{} [{}] {}",
+                        if i == styles.selected { ">" } else { " " },
+                        if checked { "x" } else { " " },
+                        style.label()
+                    ),
+                    Style::default().fg(if i == styles.selected {
+                        Color::Cyan
+                    } else {
+                        Color::White
+                    }),
+                ));
+            }
+            lines.extend([
+                Line::raw(""),
+                Line::raw("Space: add/remove   Enter: edit this style   Ctrl+F: find"),
+                Line::raw("Esc: undo style-list changes and return"),
+                Line::raw(&self.error),
+            ]);
+            frame.render_widget(Clear, area);
+            frame.render_widget(
+                Paragraph::new(lines).block(
+                    Block::default()
+                        .title(" Representations ")
+                        .borders(Borders::ALL),
+                ),
+                area,
+            );
+            return;
+        }
         let whole = frame.area();
         let width = whole.width.min(108);
         let height = whole.height.saturating_sub(2).min(39);
@@ -661,9 +864,9 @@ impl Menu {
                 format!(
                     "Representation: {}",
                     if edit.layer.material_only {
-                        "Material assignment (base geometry)"
+                        "Material assignment (base geometry)".into()
                     } else {
-                        edit.layer.style.label()
+                        edit.layer.representation_label()
                     }
                 ),
                 format!("Material preset: {material}"),
@@ -694,6 +897,12 @@ impl Menu {
             for (i, field) in fields.into_iter().enumerate() {
                 if matches!(i, 2 | 3 | 5 | 6) {
                     lines.push(Line::raw(""));
+                }
+                if i == 3 && !edit.layer.additional_representations.is_empty() {
+                    lines.push(Line::raw(format!(
+                        "Appearance for: {}",
+                        edit.layer.style.label()
+                    )));
                 }
                 let mut spans = vec![Span::raw(format!(
                     "{} {field}",
@@ -741,7 +950,8 @@ impl Menu {
             lines.extend([
                 Line::raw(""),
                 Line::raw("Up/Down: field   Left/Right: change   Ctrl+U: clear"),
-                Line::raw("Tab: complete expression   Enter: apply   Esc: cancel"),
+                Line::raw("Tab: complete expression   Enter: apply / edit styles   Esc: cancel"),
+                Line::raw("Representation: Enter adds/removes; arrows choose which combined style to edit."),
                 Line::raw(""),
                 Line::raw("Colour: arrows choose element / inherit / hex; Enter: picker (RGB / map / names)."),
                 Line::raw("Sizes affect atom/bond styles; 1 keeps the existing size."),
@@ -785,9 +995,9 @@ impl Menu {
                         if layer.visible { "x" } else { " " },
                         layer.name,
                         if layer.material_only {
-                            "Material assignment"
+                            "Material assignment".into()
                         } else {
-                            layer.style.label()
+                            layer.representation_label()
                         },
                         if layer.inherit_material {
                             "Inherit".into()
@@ -854,5 +1064,99 @@ impl Menu {
                 ),
             area,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent::new(code, KeyModifiers::NONE)
+    }
+    #[test]
+    fn cycling_combined_styles_preserves_every_appearance() {
+        let mut menu = Menu::new(
+            State::default(),
+            &Library::default(),
+            Some("protein".into()),
+        );
+        let edit = menu.edit.as_mut().unwrap();
+        edit.layer.style = Representation::Cartoon;
+        edit.layer.add_representation(Representation::Surface);
+        edit.layer.add_representation(Representation::Tube);
+        edit.row = Field::Representation;
+        edit.colour = "hydrophobicity".into();
+        edit.opacity = "0.73".into();
+        for style in [
+            Representation::Surface,
+            Representation::Tube,
+            Representation::Cartoon,
+        ] {
+            menu.handle(key(KeyCode::Right));
+            let edit = menu.edit.as_ref().unwrap();
+            assert_eq!(edit.layer.style, style);
+            assert_eq!(edit.layer.additional_representations.len(), 2);
+        }
+        let edit = menu.edit.as_ref().unwrap();
+        assert_eq!(edit.opacity, "0.73");
+        assert_eq!(edit.colour, "hydrophobicity");
+    }
+    #[test]
+    fn styles_can_be_combined_edited_and_cancelled_without_copying_selection() {
+        let mut menu = Menu::new(
+            State::default(),
+            &Library::default(),
+            Some("protein".into()),
+        );
+        let edit = menu.edit.as_mut().unwrap();
+        edit.layer.style = Representation::Cartoon;
+        edit.colour = "hydrophobicity".into();
+        edit.row = Field::Representation;
+        menu.handle(key(KeyCode::Enter));
+        menu.styles.as_mut().unwrap().selected = 3; // Surface
+        menu.handle(key(KeyCode::Char(' ')));
+        assert_eq!(
+            menu.edit
+                .as_ref()
+                .unwrap()
+                .layer
+                .additional_representations
+                .len(),
+            1
+        );
+        menu.handle(key(KeyCode::Enter));
+        let edit = menu.edit.as_mut().unwrap();
+        edit.opacity = "0.23".into();
+        edit.colour = "electrostatic".into();
+        let state = menu.handle(key(KeyCode::Enter)).unwrap();
+        assert_eq!(state.items.len(), 1);
+        let layer = &state.items[0];
+        assert_eq!(layer.style, Representation::Surface);
+        assert_eq!(layer.material.opacity, 0.23);
+        assert_eq!(layer.colour_scheme, property("electrostatic"));
+        assert_eq!(
+            layer.additional_representations[0].style,
+            Representation::Cartoon
+        );
+        assert_eq!(
+            layer.additional_representations[0].colour_scheme,
+            property("hydrophobicity")
+        );
+        menu.state = state;
+        menu.selected = 1;
+        menu.handle(key(KeyCode::Enter));
+        menu.edit.as_mut().unwrap().row = Field::Representation;
+        menu.handle(key(KeyCode::Enter));
+        menu.handle(key(KeyCode::Char(' '))); // remove primary Surface
+        menu.handle(key(KeyCode::Esc)); // undo style-list edits
+        assert_eq!(
+            menu.edit.as_ref().unwrap().layer.style,
+            Representation::Surface
+        );
+        assert_eq!(menu.edit.as_ref().unwrap().opacity, "0.23");
+        menu.handle(key(KeyCode::Esc)); // discard editor
+        assert!(menu.edit.is_none());
+        menu.handle(key(KeyCode::Esc));
+        assert!(!menu.open);
     }
 }

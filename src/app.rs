@@ -665,11 +665,9 @@ impl App {
             .layers
             .items
             .iter()
-            .filter(|l| {
-                !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
-            })
-            .count();
-        let slots = active + 2;
+            .map(crate::layers::Layer::active_count)
+            .sum::<usize>();
+        let slots = active + 1;
         let share = self.render_options.quality.triangle_budget() / slots;
         let layer_key = [
             self.layers.revision,
@@ -684,7 +682,7 @@ impl App {
                     .layers
                     .items
                     .iter()
-                    .any(|l| l.visible && l.style.uses_spline())
+                    .any(|l| l.visible && l.representations().any(|r| r.style.uses_spline()))
             {
                 0
             } else {
@@ -749,15 +747,17 @@ impl App {
                     self.surface_cache = Vec::new();
                 }
                 if self.layers.base_visible && self.viz_mode.uses_mesh() {
-                    let bounded = lod
-                        .with_style(self.viz_mode.ribbon_style())
-                        .bounded(&self.protein, share)?;
-                    crate::render::ribbon::generate_ribbon_mesh_with_lod(
-                        &self.protein,
-                        &self.color_scheme,
-                        bounded,
-                        &mut self.mesh_cache,
-                    );
+                    if self.viz_mode != VizMode::Surface {
+                        let bounded = lod
+                            .with_style(self.viz_mode.ribbon_style())
+                            .bounded(&self.protein, share)?;
+                        crate::render::ribbon::generate_ribbon_mesh_with_lod(
+                            &self.protein,
+                            &self.color_scheme,
+                            bounded,
+                            &mut self.mesh_cache,
+                        );
+                    }
                     if self.viz_mode == VizMode::Surface && surface_changed {
                         self.surface_cache = crate::render::surface::generate_bounded(
                             &self.protein,
@@ -1064,6 +1064,10 @@ mod camera_preservation_tests {
         );
         app.ribbon_mesh();
         assert!(!app.surface_cache.is_empty());
+        assert!(
+            app.mesh_cache.is_empty(),
+            "Surface must not implicitly add ribbons"
+        );
         let allocation = app.surface_cache.as_ptr();
         let count = app.surface_cache.len();
         app.camera.rot_y += 0.5;
@@ -1083,6 +1087,7 @@ mod camera_preservation_tests {
             name: "Envelope".into(),
             expression: "protein".into(),
             style: crate::layers::Style::Surface,
+            additional_representations: Vec::new(),
             material: crate::materials::Material {
                 opacity: 0.3,
                 ..Default::default()

@@ -1,7 +1,8 @@
 # Selection completion and representation layers
 
-**G loads atoms; L styles them.** A layer is a visual selection with its own
-representation, colour and material. Several layers can cover the same atoms.
+**G loads atoms; L styles them.** A layer defines one visual selection
+and one or more representations. Each style has independent colour,
+material, opacity and size controls; several layers can still cover the same atoms.
 They share the base camera, coordinates, periodic cell and depth buffer in the
 live view, screenshots and recordings.
 
@@ -65,6 +66,24 @@ want all visible representations to come from explicit layers. Layers remain
 independent when you change the base style. Up to 16 layers are available per
 session; saved views retain them across runs.
 
+In the editor, select **Representation** and press **Enter** to manage styles:
+
+- **Space** adds or removes the highlighted style; at least one must remain.
+- **Ctrl+F** finds a style by name. Up/Down wraps through the list.
+- **Enter** selects a style and returns to its appearance controls. The editor
+  labels these **Appearance for: …** when the group has multiple styles.
+- **Esc** undoes changes made in the style list and returns to the editor.
+
+For example, add **Surface + NewCartoon** once to a `protein` selection. Set
+Surface opacity to 0.25 and NewCartoon opacity to 1; each can have a different
+colour/property and material. Enter on Representation lets you switch which
+style you are editing; Left/Right on that field also switches between combined
+styles without replacing them. Apply the whole layer with Enter from another field.
+The list shows the combined styles on one row. M also lists each style separately
+for material assignment. Duplication and saved views preserve every style.
+
+Surface itself draws only a surface, without an implicit cartoon underneath.
+
 In the editor, Up/Down selects a field. Left/Right changes representation,
 material preset or opacity. Text fields accept typing and Backspace; **Ctrl+U**
 clears the current field. Tab completes expressions; Enter applies the layer.
@@ -78,22 +97,21 @@ retaining CA as an anchor. The global `J` hydrogen toggle also applies to layers
 
 Colour choices are **inherit**, **element**, or a **single RRGGBB hex colour**.
 The `g` ligand toggle affects the base representation; explicit layers use their
-own visibility. Each layer has an independent material preset, opacity, atom-radius multiplier and bond-width multiplier. Radius uses 0.1–5; bond width uses 0.1–5, with 1 retaining the previous size. Presets include named
+own visibility. Each style has an independent material preset, opacity, atom-radius multiplier and bond-width multiplier. Radius uses 0.1–5; bond width uses 0.1–5, with 1 retaining the previous size. Presets include named
 copies made in M; subsequent edits in M do not alter an existing layer's copy.
 
 A typical scene uses:
 
 | Layer | Selection | Style | Opacity |
 | --- | --- | --- | --- |
-| Base | Atoms loaded through G | Cartoon | 1 |
-| Envelope | `protein` | Surface | 0.25 |
+| Protein styles | `protein` | NewCartoon + Surface | 1 / 0.25 |
 | Residue detail | `resid 40:45` | Sidechains + CA | 1 |
 | Highlight | `chainID A and resid 50` | Ball and stick, single colour | 1 |
 
-Duplicate Envelope to reuse its selection with another style, or duplicate
-Residue detail to make a second material/colour variant.
+Add or remove styles inside Protein styles to reuse that selection. Duplicate
+a group when you want a separate selection or a second version of the same style.
 
-![The layer editor, with selection and name above appearance controls](../assets/showcase/layer-editor.png)
+![One protein selection with NewCartoon and Surface; NewCartoon appearance controls selected](../assets/showcase/layer-editor.png)
 
 The `resid 40:45` detail is an illustrative selection, not an assigned binding
 site. For a mixed protein/DNA scene, see the [nucleosome example](GALLERY.md#mixed-molecules-and-atomic-detail).

@@ -172,10 +172,7 @@ impl Default for Materials {
             protein: Material::MATTE,
             ligands: Material::MATTE,
             ions: Material::MATTE,
-            surface: Material {
-                opacity: 0.35,
-                ..Material::MATTE
-            },
+            surface: Material::MATTE,
         }
     }
 }
@@ -287,7 +284,7 @@ impl Default for Library {
                 "Matte".into(),
                 "Matte".into(),
                 "Matte".into(),
-                "Translucent matte".into(),
+                "Matte".into(),
             ],
             helix_width: 1.0,
             sheet_width: 1.0,

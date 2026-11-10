@@ -195,7 +195,7 @@ pub fn render_hd_framebuffer_into<'a>(
     render_cartoon_tiled(fb, mesh, &cache, &ctx);
     fb.drawing_glow = 0;
 
-    if show_ligands && options.base_visible {
+    if show_ligands && options.base_visible && viz_mode != VizMode::Surface {
         render_ligands_fb(
             fb,
             protein,
@@ -251,7 +251,7 @@ pub fn render_hd_framebuffer_into<'a>(
                 },
             );
         }
-        if show_ligands && options.base_visible {
+        if show_ligands && options.base_visible && viz_mode != VizMode::Surface {
             render_ligands_fb(
                 fb,
                 protein,

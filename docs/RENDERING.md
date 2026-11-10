@@ -108,15 +108,17 @@ pv structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
 
 See the envelope in the [representation comparison](GALLERY.md#protein-representations).
 
-Press **v** to cycle NewCartoon, wireframe, surface, backbone, Tube and Cartoon. Surface mode adds
-a translucent molecular envelope around the cartoon. For independent per-group
+Press **v** to cycle NewCartoon, wireframe, surface, backbone, Tube and Cartoon. Surface mode draws
+only the molecular surface. To include ribbons too, explicitly combine Surface
+and NewCartoon in L. For independent per-group
 styles, use [L: representation layers](LAYERS.md). It uses Gaussian atom
 densities and an isosurface, inspired by
 [VMD QuickSurf](https://www.ks.uiuc.edu/Research/vmd/vmd-1.9.3/ug/node73.html).
 This is an approximate visual envelope, not a solvent-excluded surface or a
 surface-area measurement. It does not reproduce VMD's implementation or settings.
 
-The default spacing is 2 Å and opacity is 0.35. Smaller spacing gives a finer,
+The default spacing is 2 Å and opacity is 1 (opaque). Existing saved views and
+material preferences retain their chosen opacity. Smaller spacing gives a finer,
 more expensive mesh. Low uses the existing detail policy: 80 samples per axis
 for text and 128 for smooth exports. Medium and High refine the grid.
 Gradient normals and interpolated vertex shading preserve smooth lighting.

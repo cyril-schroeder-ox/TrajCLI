@@ -46,7 +46,7 @@ experimental temperature factor or proof of accuracy.
 | 50 to <70 | Yellow | Low |
 | <50 | Orange | Very low |
 
-[See a confidence-coloured model](GALLERY.md#colour-by-molecular-property).
+[See a confidence-coloured model](GALLERY.md#retrieve-public-structures).
 
 ## Cache and saved views
 

@@ -1,6 +1,6 @@
 {
-  "version": "proteinview 0.8.17",
-  "binary_sha256": "4bbd00677a071436fa6633b641fe8eeaacabf35193a27217ab7d76b9ade79ea1",
+  "version": "proteinview 0.8.18",
+  "binary_sha256": "2481aad1b3cbeba808e1e91d0e8b26c6e76b115938a5f57a76dd1d7810d5bce7",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
     "1BNA.pdb": "df42f1506792f191b957227b061360652adcf6f813eb69d9ec553067ea584670",
@@ -520,7 +520,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -575,7 +575,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -630,7 +630,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -685,7 +685,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -740,7 +740,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -795,7 +795,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -850,7 +850,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -905,7 +905,7 @@
         140,
         54
       ],
-      "viewport_crop": false,
+      "viewport_crop": true,
       "panel_crop": null
     },
     {
@@ -1202,8 +1202,8 @@
         },
         {
           "expression": "chainID B",
-          "name": "B electrostatics",
-          "style": "Surface",
+          "name": "Electrostatic cartoon",
+          "style": "NewCartoon",
           "colour": "electrostatic"
         }
       ],
@@ -1215,14 +1215,14 @@
         "\u001b[B\u001b[B\u0006hydrophobicity\r",
         "\u001b[B\r",
         "\u001b",
-        "L\u000echainID B\u001b[BB electrostatics\u001b[B\u0006Surface\r",
+        "L\u000echainID B\u001b[BElectrostatic cartoon\u001b[B\u0006NewCartoon\r",
         "\u001b[B\u0006Matte\r",
         "\u001b[B\u001b[B\u0006electrostatic\r",
         "\u001b[B\r",
         "\u001b",
         "L\u001b[H ",
         "\u001b",
-        "O",
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
         "<repository>/assets/showcase/independent-properties.png\r"
       ]
@@ -1768,7 +1768,9 @@
         "G",
         "\u001b",
         "L",
-        "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
+        "\u001b[H ",
+        "\u000eprotein\u001b[BProtein styles\u001b[B\u001b[D\u001b[D\u001b[D\u001b[B\u001b[B\u00150.35\u001b[A\u001b[A\r",
+        "\u0006NewCartoon\r \r\r",
         "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r"
       ],
       "cells": [
@@ -1806,9 +1808,11 @@
         "G",
         "\u001b",
         "L",
-        "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
+        "\u001b[H ",
+        "\u000eprotein\u001b[BProtein styles\u001b[B\u001b[D\u001b[D\u001b[D\u001b[B\u001b[B\u00150.35\u001b[A\u001b[A\r",
+        "\u0006NewCartoon\r \r\r",
         "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r",
-        "\u001b[B\u001b[B\r"
+        "\u001b[H\u001b[B\r"
       ],
       "cells": [
         180,
@@ -1830,9 +1834,11 @@
         "G",
         "\u001b",
         "L",
-        "\u000eprotein\u001b[BEnvelope\u001b[B\u001b[D\u001b[D\u001b[D\r",
+        "\u001b[H ",
+        "\u000eprotein\u001b[BProtein styles\u001b[B\u001b[D\u001b[D\u001b[D\u001b[B\u001b[B\u00150.35\u001b[A\u001b[A\r",
+        "\u0006NewCartoon\r \r\r",
         "\u000eresid 40:45\u001b[BResidues 40-45\u001b[B\u001b[B\u001b[B\u001b[B\u001b[C\u001b[CFF6B35\u001b[B\r",
-        "\u001b[B\u001b[B\r",
+        "\u001b[H\u001b[B\r",
         "\u001b",
         "\u001b",
         "H",
@@ -1841,8 +1847,14 @@
       "layers": [
         {
           "expression": "protein",
-          "style": "Surface",
-          "opacity": 0.35
+          "styles": [
+            "NewCartoon",
+            "Surface"
+          ],
+          "opacities": [
+            1,
+            0.35
+          ]
         },
         {
           "expression": "resid 40:45",
@@ -2077,8 +2089,8 @@
   ],
   "images": {
     "ascii.png": {
-      "sha256": "c7926c4e0edce1ada346cf0f92c2575b9283a7f9eba82653806e1ddfe6948e93",
-      "bytes": 59412,
+      "sha256": "2db1fba3eb94d13cdbabca5e8afb6830f633ad2b3f1e5ffdde7992e501103c92",
+      "bytes": 58676,
       "size": [
         1896,
         1080
@@ -2095,8 +2107,8 @@
       "frames": 1
     },
     "axes-settings.png": {
-      "sha256": "4313b661b6d9d62dc2467397e78bf32840d585ddb31d112431b9af38b19b17a2",
-      "bytes": 26206,
+      "sha256": "77b6df19a41e648caac4f2eaf7b9e586ace436e730633096ae1e2d02bf75483a",
+      "bytes": 26198,
       "size": [
         1920,
         1104
@@ -2167,11 +2179,11 @@
       "frames": 1
     },
     "dna-filled-terminal.png": {
-      "sha256": "5a3fb9f1b1107a6f7ddca0ed161516a9ff1fdeafda4723858dab642b08825bdc",
-      "bytes": 204400,
+      "sha256": "32457a7e3ebfe0098b367a4a7a5a9bb953eafda8c89adce8c9090abee42bd9a1",
+      "bytes": 199778,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2185,11 +2197,11 @@
       "frames": 1
     },
     "dna-ladder-terminal.png": {
-      "sha256": "dc641fd5aeef2df86582a3c15eb37679ffbe7ec801d8c06c593acfb9cbc3b921",
-      "bytes": 199225,
+      "sha256": "41446ecfd17b1b0116eb3803ff936f4764a37bd10a0d648053d2a6c2f58a745a",
+      "bytes": 194516,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2203,11 +2215,11 @@
       "frames": 1
     },
     "dna-plain-terminal.png": {
-      "sha256": "1789fb2849626ea3d98d7eec86edc214836273c3ff64db9fa71ae9c4c6568686",
-      "bytes": 163793,
+      "sha256": "35ff0aab47e3ab45dded40f48cb095a36b22348dbc327ab92dd8fd7f2dac27b2",
+      "bytes": 159401,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2221,11 +2233,11 @@
       "frames": 1
     },
     "dna-slab-terminal.png": {
-      "sha256": "37ad596352d1a5599df9b0313d61cc0e3f0a460283e9cab8c8dc80b41f7de3cd",
-      "bytes": 218158,
+      "sha256": "f3972b9db38a3400d4dc79a5e74c11e3c9890576f1f5a66485b583663df54980",
+      "bytes": 213810,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2239,11 +2251,11 @@
       "frames": 1
     },
     "dna-stubs-terminal.png": {
-      "sha256": "78e51d5fd31bf8940b6eba215b62078d5bb48cdc5d6efcb2da34fad8da963b51",
-      "bytes": 187917,
+      "sha256": "b288b2618a25aa99b9ba25f0ee08b3a53975df00d4e5ff2296c68f622c4b1226",
+      "bytes": 183230,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2257,11 +2269,11 @@
       "frames": 1
     },
     "dna-tube-ellipsoid-terminal.png": {
-      "sha256": "45555e2ff8f18769af78709845d5ecff1676dbcd4dbe8490fe3a3f2a91d392d7",
-      "bytes": 193161,
+      "sha256": "d7610cbd90d93e7fe6327103c6a5ee1bac65df81036537973ae0567f74453d5b",
+      "bytes": 188536,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2275,11 +2287,11 @@
       "frames": 1
     },
     "dna-tube-muffler-terminal.png": {
-      "sha256": "3a01ffb44f4d202aa9a51250c629e635999a4fecb443352c0f4381fdafbabe44",
-      "bytes": 223331,
+      "sha256": "8a9ead1d7c2329c743565e99671d8f054256244bffbd421000091698922efc55",
+      "bytes": 218698,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2293,11 +2305,11 @@
       "frames": 1
     },
     "dna-tube-slab-terminal.png": {
-      "sha256": "5f1d3a7eb753d2aa6d16046208fb3b59ae4ecdcbbb6aa6847bd6b9010572c027",
-      "bytes": 209827,
+      "sha256": "b482a33b48d386d66645c1ab4fa23189fc11c458dff133db2f63167d151b868c",
+      "bytes": 205823,
       "size": [
-        1680,
-        1296
+        1656,
+        1176
       ],
       "frames": 1
     },
@@ -2401,8 +2413,8 @@
       "frames": 1
     },
     "independent-properties.png": {
-      "sha256": "152c75b924aeee9512a3653c8faf8fba69ed1267962b215253f1ff9576edd1a4",
-      "bytes": 426364,
+      "sha256": "b5ce7533bda2ea1458e987e6009227067169fb3b8f874b6f3ae3ba43eb8ad5b4",
+      "bytes": 385655,
       "size": [
         1920,
         1080
@@ -2410,8 +2422,8 @@
       "frames": 1
     },
     "layer-editor.png": {
-      "sha256": "f6c9e428c90479037ea94baac3ed5d4ed435d3ab23b9d0b29e5ff68c2347bb9b",
-      "bytes": 17101,
+      "sha256": "36cb29797a864941c5ec546840e90b3500985247885a7b388c55dd030f458f3a",
+      "bytes": 18231,
       "size": [
         1296,
         936
@@ -2419,8 +2431,8 @@
       "frames": 1
     },
     "layered.png": {
-      "sha256": "6f7589435674b82c137686c38242912be4fe7b0654fd7817fb7b39a8c5542101",
-      "bytes": 276345,
+      "sha256": "909234a8159c1f056dbd2ff80e9936b6437078c374415a702a217bdce73b0df2",
+      "bytes": 276140,
       "size": [
         1920,
         1080
@@ -2428,8 +2440,8 @@
       "frames": 1
     },
     "layers.png": {
-      "sha256": "0c99aa7512e6d9bab1844fa70edb63dfab66ef1d31d6189b5fa050e551f1d99b",
-      "bytes": 67533,
+      "sha256": "c399b5251f6310e4e8b185b3860ebf4369c8e135defb65c64c96784e7bf6e78b",
+      "bytes": 67667,
       "size": [
         2160,
         1296
@@ -2482,8 +2494,8 @@
       "frames": 1
     },
     "nucleotides-terminal.png": {
-      "sha256": "c9753881473d0835af43d1b07fc2732894785b4c8441bdebf7ae90073ff90f12",
-      "bytes": 270905,
+      "sha256": "fecca1f6c744ba65a684289b042c67db41d03d03f2dfe2a4e15e6ec7ca71b6cf",
+      "bytes": 539194,
       "size": [
         2560,
         880
@@ -2626,8 +2638,8 @@
       "frames": 1
     },
     "renderers.png": {
-      "sha256": "cbcbb884de61f0e51e0b0f88eda726922a4fb47c3530d0eacb9dbd09af0625bd",
-      "bytes": 901015,
+      "sha256": "650739afde530261f27c4b2f16b58b92c3bafdb993eea52cc081209b9ac88951",
+      "bytes": 891087,
       "size": [
         1920,
         880
@@ -2635,8 +2647,8 @@
       "frames": 1
     },
     "representations.png": {
-      "sha256": "019b637da8448f940563931de33098ebdabd52846b986e9dac4df7f82399e40a",
-      "bytes": 473221,
+      "sha256": "61cf002dc697cd82a395ecefcb6c494b53ed9be20f3929d9324e0d166fc06253",
+      "bytes": 455185,
       "size": [
         1920,
         880
@@ -2680,8 +2692,8 @@
       "frames": 1
     },
     "surface-text.png": {
-      "sha256": "2223f6c00d59a644a71a2036a97edd7c92382b060ec7b8f241c62149a82db9e3",
-      "bytes": 346955,
+      "sha256": "181c5b6ca8e6557377b314d4394b0bda4fa32c1fd8c67f841eef3d25960805cb",
+      "bytes": 418419,
       "size": [
         1896,
         1080
@@ -2689,8 +2701,8 @@
       "frames": 1
     },
     "surface.png": {
-      "sha256": "3384069be3686d3c987ca50ff93d51c6e99d01297b39ce1d0e4391830521841d",
-      "bytes": 235141,
+      "sha256": "841c4565be8fef2962ade8ecaba27c48b659a8691feadabc8a01b99d821eee53",
+      "bytes": 206939,
       "size": [
         1280,
         900

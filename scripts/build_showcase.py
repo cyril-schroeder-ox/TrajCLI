@@ -413,12 +413,12 @@ def main():
             session = TerminalCapture(args.binary,'1BNA.pdb','fine-dots',color='nucleotide',python=args.python,columns=140,rows=54,extra=('--quality','high','--no-box','--nucleotide-style',style))
             try:
                 session.send(LEFT*4+UP*2)
-                capture(name+'-terminal',session)
+                capture(name+'-terminal',session,viewport=True)
                 nucleotide_terminal_images.append((label,args.output/(name+'-terminal.png')))
             finally:
                 session.close()
         contact_sheet(nucleotide_images, args.output / 'nucleotides.png', columns=4, tight=True)
-        contact_sheet(nucleotide_terminal_images, args.output / 'nucleotides-terminal.png', columns=4)
+        contact_sheet(nucleotide_terminal_images, args.output / 'nucleotides-terminal.png', columns=4, tight=True)
         for scheme in ('hydrophobicity','charge','electrostatic'):
             render('property-'+scheme,'1UBQ.pdb','--mode','surface','--surface-opacity','1','--color',scheme,'--silhouette')
         contact_sheet([('Hydrophobicity',args.output/'property-hydrophobicity.png'),('Residue charge',args.output/'property-charge.png'),('Potential · formal approximation',args.output/'property-electrostatic.png')],args.output/'properties.png',tight=True)
@@ -463,7 +463,7 @@ def main():
             capture('nucleotide-menu', session)
         finally:
             session.close()
-        layered('independent-properties', '4HHB.pdb', [('chainID A', 'A hydrophobicity', 'Surface', 'hydrophobicity'), ('chainID B', 'B electrostatics', 'Surface', 'electrostatic')])
+        layered('independent-properties', '4HHB.pdb', [('chainID A', 'A hydrophobicity', 'Surface', 'hydrophobicity'), ('chainID B', 'Electrostatic cartoon', 'NewCartoon', 'electrostatic')], LEFT*6+UP*2)
         session = start('4HHB.pdb', columns=180, rows=54)
         try:
             session.send('E'); session.wait('Colours - live preview')
@@ -510,19 +510,22 @@ def main():
             session.send('G'); session.wait('[x] Protein'); session.send(ESC)
             session.send('L'); session.wait('Representation layers')
             # The editor starts on Expression, then Name, Representation, Material.
-            session.send('\x0eprotein' + DOWN + 'Envelope' + DOWN + LEFT * 3 + '\r')
-            session.wait('Envelope | Surface')
+            session.send(HOME + ' ')
+            session.send('\x0eprotein' + DOWN + 'Protein styles' + DOWN + LEFT * 3 + DOWN * 2 + '\x15' + '0.35' + UP * 2 + '\r')
+            session.wait('One group selection; each style has its own appearance.')
+            session.send('\x06NewCartoon\r' + ' ' + '\r\r')
+            session.wait('Protein styles | NewCartoon + Surface')
             session.send('\x0eresid 40:45' + DOWN + 'Residues 40-45' + DOWN * 4 + RIGHT * 2 + 'FF6B35' + DOWN + '\r')
             session.wait('Residues 40-45 | Sidechains + CA')
             capture('layers', session)
-            session.send(DOWN * 2 + '\r'); session.wait('Expression: resid 40:45')
+            session.send(HOME + DOWN + '\r'); session.wait('Appearance for: NewCartoon')
             capture('layer-editor', session)
             session.send(ESC); session.send(ESC)
             target = args.output / 'layered.png'; target.unlink(missing_ok=True)
             session.send('H'); session.wait('High-resolution screenshot')
             session.send(str(target) + '\r'); session.wait('Saved ', timeout=90)
             captures[target.name] = dict(file=target.name, structure='1UBQ.pdb', capture='H smooth render from layered PTY scene', keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history],
-                layers=[dict(expression='protein', style='Surface', opacity=.35), dict(expression='resid 40:45', style='Sidechains + CA', colour='FF6B35')])
+                layers=[dict(expression='protein', styles=['NewCartoon', 'Surface'], opacities=[1,.35]), dict(expression='resid 40:45', style='Sidechains + CA', colour='FF6B35')])
         finally:
             session.close()
 

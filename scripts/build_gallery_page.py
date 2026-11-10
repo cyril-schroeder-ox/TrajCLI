@@ -17,29 +17,31 @@ SECTIONS = [
      'Ubiquitin with the same camera and secondary-structure colours. '
      '**v** changes the base representation; **L** combines styles for selections. '
      '[Representations and silhouettes](RENDERING_STYLES.md).',
-     [('representations.png', 'Ribbons, tubes, atomic traces and a Gaussian envelope')]),
+     [('representations.png', 'Ribbons, tubes, atomic traces and a Gaussian surface')]),
     ('Mixed molecules and atomic detail',
      'Use different representations for different parts of a system. '
      '[Layer controls](LAYERS.md) · [Nucleotides and atoms](NUCLEOTIDES.md).',
-     [('nucleosome.png', 'Nucleosome: histones in NewCartoon, DNA as Stubs'),
+     [('independent-properties.png', 'Different representations for different groups'),
+      ('nucleosome.png', 'Nucleosome: histones in NewCartoon, DNA as Stubs'),
       ('atomic-ligand.png', 'Haemoglobin heme: ball and stick with element colours')]),
     ('DNA and RNA styles',
      '**N** chooses a nucleotide style; **E → Nucleotide** colours the bases. '
-     'The two comparisons show the same eight styles as smooth renders and in '
-     'the live terminal viewer. Click either sheet for full resolution. '
+     'Compare the same eight styles with smooth pixels or dots. '
+     'Click either sheet for full resolution. '
      '[Style definitions and selection examples](NUCLEOTIDES.md).',
      [('nucleotides.png', 'Smooth renders'),
-      ('nucleotides-terminal.png', 'Live terminal views')]),
+      ('nucleotides-terminal.png', 'Dot rendering')]),
     ('Colour by molecular property',
      '**E → Colour scheme** selects a property; **L** can assign different '
      'properties to individual selections. Hydrophobicity is residue hydropathy; '
      'the potential shown here uses a formal-charge approximation. '
-     '[Definitions, units and limitations](PROPERTIES.md). '
-     'For AlphaFold models, pLDDT measures prediction confidence; '
-     '[open a public model](DOWNLOADS.md).',
-     [('properties.png', 'Hydrophobicity, residue charge and approximate potential'),
-      ('independent-properties.png', 'Chain A: hydrophobicity; chain B: approximate potential'),
-      ('plddt.png', 'AlphaFold TNFAIP8L3 model coloured by pLDDT confidence')]),
+     '[Definitions, units and limitations](PROPERTIES.md).',
+     [('properties.png', 'Hydrophobicity, residue charge and approximate potential')]),
+    ('Retrieve public structures',
+     '**Ctrl+O** accepts an AlphaFold/UniProt accession or RCSB PDB ID. '
+     'AlphaFold models open in pLDDT confidence colours; RCSB models open in chain colours. '
+     '[Download models and interpret confidence](DOWNLOADS.md).',
+     [('plddt.png', 'Retrieve an AlphaFold model and colour by confidence')]),
     ('Materials and glow',
      'The same ubiquitin, camera and cyan colour with Matte and Neon materials. '
      '**M** changes materials. Smooth output shows a soft halo; text modes '

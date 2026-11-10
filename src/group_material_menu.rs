@@ -14,13 +14,13 @@ use ratatui::{
     widgets::{Block, Borders, Clear, Paragraph},
 };
 use std::path::PathBuf;
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 enum Target {
     Group {
         expression: String,
         group: Option<String>,
     },
-    Layer(u64),
+    Layer(u64, usize),
     Defaults,
 }
 #[derive(Clone)]
@@ -107,17 +107,19 @@ impl Menu {
                 material: None,
             });
         }
-        rows.extend(
-            state
-                .items
-                .iter()
-                .filter(|l| !l.material_only)
-                .map(|l| Row {
-                    name: format!("Layer: {}", l.name),
-                    target: Target::Layer(l.id),
-                    material: (!l.inherit_material).then_some(l.material),
-                }),
-        );
+        for layer in state.items.iter().filter(|l| !l.material_only) {
+            for (index, r) in layer.representations().enumerate() {
+                rows.push(Row {
+                    name: if layer.additional_representations.is_empty() {
+                        format!("Layer: {}", layer.name)
+                    } else {
+                        format!("Layer: {} / {}", layer.name, r.style.label())
+                    },
+                    target: Target::Layer(layer.id, index),
+                    material: (!r.inherit_material).then_some(r.material),
+                });
+            }
+        }
         rows.push(Row {
             name: "Defaults / geometry".into(),
             target: Target::Defaults,
@@ -133,12 +135,14 @@ impl Menu {
     fn assign(&mut self, target: &Target, material: Option<Material>, app: &App) {
         let mut state = self.working.clone().unwrap_or_else(|| app.layers.clone());
         match target {
-            Target::Layer(id) => {
+            Target::Layer(id, index) => {
                 if let Some(l) = state.items.iter_mut().find(|l| l.id == *id) {
-                    l.inherit_material = material.is_none();
+                    let mut r = l.representation(*index);
+                    r.inherit_material = material.is_none();
                     if let Some(material) = material {
-                        l.material = material;
+                        r.material = material;
                     }
+                    l.set_representation(*index, r);
                 }
             }
             Target::Group { expression, group } => {
@@ -169,6 +173,7 @@ impl Menu {
                         name: format!("Material: {}", self.rows[self.selected].name),
                         expression: expression.clone(),
                         style: Representation::Cartoon,
+                        additional_representations: Vec::new(),
                         material,
                         colour: None,
                         element_colours: false,
@@ -181,6 +186,11 @@ impl Menu {
                 }
             }
             Target::Defaults => return,
+        }
+        // Input bursts can contain several arrows before the next refresh.
+        // Keep the local row current so every toggle starts from the last value.
+        for row in self.rows.iter_mut().filter(|row| row.target == *target) {
+            row.material = material;
         }
         self.working = Some(state.clone());
         self.pending = Some(state);

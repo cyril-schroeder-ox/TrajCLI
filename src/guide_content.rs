@@ -213,7 +213,8 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         "Open layers; Space toggles the base view or a selected layer",
     );
     c.text("Ctrl+F: fuzzy-find a layer, or a representation/material in its editor. Ctrl+N: new layer. Enter: edit. Ctrl+D: duplicate and modify its expression. Delete: remove a layer.");
-    c.text("A layer has its own representation, material, opacity, element/inherited/hex colour, atom radius and bond width.");
+    c.text("One layer selection can combine several styles. On Representation press Enter: Space adds/removes a style; Enter selects its independent appearance controls. Esc undoes style-list changes.");
+    c.text("Surface draws only the surface; add NewCartoon explicitly to combine them. Each style retains its own colour, material, opacity and sizes.");
     c.text("Enter on Colour opens the shared picker; apply returns to the size field, then Enter applies the layer.");
     c.text("Layer expressions select atoms already loaded. Use G first to load more species. Layers share the camera and depth buffer in the viewer and exports.");
 

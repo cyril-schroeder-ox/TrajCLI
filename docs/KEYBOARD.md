@@ -102,6 +102,7 @@ into an expression, name or path remain text.
 | Colour picker | Left/Right; Shift+arrows | RGB/hue sliders; larger steps |
 | Colour picker | Enter on 2D map | Arrows edit saturation/brightness; Enter returns, Esc undoes |
 | Named colours / Maps | Type a name | Filter swatches; Up/Down chooses, Enter applies, Esc cancels |
+| Layer editor | Enter on Representation | Manage styles; Space adds/removes, Enter edits a style, Esc undoes list changes |
 | Layers | Enter on Colour | Open the shared RGB / 2D / named-colour picker |
 | Colours | Shift+R | **R**andom colour |
 | Saved views | a | **A**pply settings to current files/frame |

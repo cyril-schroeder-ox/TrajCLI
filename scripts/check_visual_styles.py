@@ -82,7 +82,7 @@ def main():
         session.send('\x13');see('Saved rendering choices');session.send(ESC)
         session.send('D'+DOWN*6+' '+ '\x13');see('Flat colours: [x]');session.send(ESC)
         state=save('outlines');assert state['render_options']['flat_colours'];assert state['render_options']['silhouette']['enabled'];assert state['render_options']['silhouette']['width']==2
-        session.send('L\x0eprotein'+DOWN+'Tube copy'+DOWN+LEFT*4+'\r');see('Tube copy | Tube');session.send(ESC)
+        session.send('L\x0eprotein'+DOWN+'Tube copy'+DOWN+LEFT*4+DOWN+'\r');see('Tube copy | Tube');session.send(ESC)
         session.send('t8\r');see('8/16')
         backup_now();data=json.loads(gzip.decompress(backup.read_bytes()));assert data['reader']['frame']==7
         assert data['layers'][0]['style']=='Tube'

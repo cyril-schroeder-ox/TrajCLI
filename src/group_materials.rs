@@ -115,6 +115,7 @@ mod tests {
             name: "first".into(),
             expression: "all".into(),
             style: crate::layers::Style::Cartoon,
+            additional_representations: Vec::new(),
             material,
             colour: None,
             element_colours: false,

@@ -70,12 +70,27 @@ impl Style {
         }
     }
 }
+/// One style's appearance. A layer selection can own several independent styles.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Representation {
+    pub style: Style,
+    pub material: Material,
+    pub inherit_material: bool,
+    pub colour_scheme: Option<crate::render::color::ColorSchemeType>,
+    pub colour: Option<[u8; 3]>,
+    pub element_colours: bool,
+    pub radius_scale: f64,
+    pub bond_scale: Option<f64>,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Layer {
     pub id: u64,
     pub name: String,
     pub expression: String,
     pub style: Style,
+    /// The first style retains its legacy fields for saved-view compatibility.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub additional_representations: Vec<Representation>,
     pub material: Material,
     #[serde(default)]
     pub inherit_material: bool,
@@ -96,12 +111,107 @@ pub struct Layer {
     pub bond_scale: Option<f64>,
 }
 impl Layer {
+    pub fn representation(&self, index: usize) -> Representation {
+        if index > 0 {
+            return self.additional_representations[index - 1];
+        }
+        Representation {
+            style: self.style,
+            material: self.material,
+            inherit_material: self.inherit_material,
+            colour_scheme: self.colour_scheme,
+            colour: self.colour,
+            element_colours: self.element_colours,
+            radius_scale: self.radius_scale,
+            bond_scale: self.bond_scale,
+        }
+    }
+    pub fn set_representation(&mut self, index: usize, r: Representation) {
+        if index > 0 {
+            self.additional_representations[index - 1] = r;
+            return;
+        }
+        self.style = r.style;
+        self.material = r.material;
+        self.inherit_material = r.inherit_material;
+        self.colour_scheme = r.colour_scheme;
+        self.colour = r.colour;
+        self.element_colours = r.element_colours;
+        self.radius_scale = r.radius_scale;
+        self.bond_scale = r.bond_scale;
+    }
+    pub fn representations(&self) -> impl Iterator<Item = Representation> + '_ {
+        std::iter::once(self.representation(0))
+            .chain(self.additional_representations.iter().copied())
+    }
+    pub fn representation_label(&self) -> String {
+        Style::ALL
+            .iter()
+            .filter(|style| self.representations().any(|r| r.style == **style))
+            .map(|style| style.label())
+            .collect::<Vec<_>>()
+            .join(" + ")
+    }
+    pub fn activate_representation(&mut self, index: usize) {
+        if index > 0 {
+            let old = self.representation(0);
+            let next = self.additional_representations[index - 1];
+            self.set_representation(0, next);
+            self.additional_representations[index - 1] = old;
+        }
+    }
+    pub fn add_representation(&mut self, style: Style) {
+        if self.representations().any(|r| r.style == style) {
+            return;
+        }
+        let mut r = self.representation(0);
+        r.style = style;
+        r.material.opacity = 1.0;
+        self.additional_representations.push(r);
+    }
+    pub fn remove_representation(&mut self, style: Style) -> bool {
+        if self.style == style {
+            if self.additional_representations.is_empty() {
+                return false;
+            }
+            let next = self.additional_representations.remove(0);
+            self.set_representation(0, next);
+        } else {
+            self.additional_representations.retain(|r| r.style != style);
+        }
+        true
+    }
+    pub fn active_count(&self) -> usize {
+        if self.material_only || !self.visible {
+            return 0;
+        }
+        self.representations()
+            .filter(|r| r.inherit_material || r.material.opacity > 0.)
+            .count()
+    }
     pub fn validate_geometry(&self) -> anyhow::Result<()> {
         anyhow::ensure!(
-            (0.1..=5.0).contains(&self.radius_scale)
-                && self.bond_scale.is_none_or(|v| (0.1..=5.0).contains(&v)),
-            "Layer radius and bond width must be 0.1..5"
+            self.additional_representations.len() < Style::ALL.len(),
+            "Too many representations for one group"
         );
+        anyhow::ensure!(
+            !self.material_only || self.additional_representations.is_empty(),
+            "Material assignments cannot contain representations"
+        );
+        let mut styles = Vec::new();
+        for r in self.representations() {
+            anyhow::ensure!(
+                !styles.contains(&r.style),
+                "Duplicate representation in group"
+            );
+            styles.push(r.style);
+            r.material.validate()?;
+            anyhow::ensure!(
+                (0.1..=5.0).contains(&r.radius_scale)
+                    && r.bond_scale.is_none_or(|v| (0.1..=5.0).contains(&v)),
+                "Layer radius and bond width must be 0.1..5"
+            );
+        }
         Ok(())
     }
 }
@@ -216,17 +326,9 @@ impl State {
         }
         let mut selected = vec![false; protein.atom_count()];
         let mut schemes: Vec<ColorScheme> = Vec::new();
-        let active = self
-            .items
-            .iter()
-            .filter(|l| {
-                !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
-            })
-            .count();
+        let active = self.items.iter().map(Layer::active_count).sum::<usize>();
         let share = budget / active.max(1);
-        for layer in self.items.iter().filter(|l| {
-            !l.material_only && l.visible && (l.inherit_material || l.material.opacity > 0.0)
-        }) {
+        for layer in self.items.iter().filter(|l| l.active_count() > 0) {
             selected.fill(false);
             if let Some(mask) = self.masks.iter().find(|m| m.id == layer.id) {
                 for &i in &mask.indices {
@@ -242,109 +344,123 @@ impl State {
                 continue;
             }
             layer.validate_geometry()?;
-            let start = out.len();
-            let element_scheme = ColorScheme::new(
-                crate::render::color::ColorSchemeType::Element,
-                protein.residue_count(),
-            );
-            let colours = if let Some(kind) = layer.colour_scheme {
-                let index = schemes
-                    .iter()
-                    .position(|c| c.scheme_type == kind)
-                    .unwrap_or_else(|| {
-                        let mut local = colours.clone();
-                        local.scheme_type = kind;
-                        local.prepare(protein);
-                        schemes.push(local);
-                        schemes.len() - 1
-                    });
-                &schemes[index]
-            } else if layer.element_colours {
-                &element_scheme
-            } else {
-                colours
-            };
-            match layer.style {
-                Style::Nucleotides(style) => {
-                    let mut subset = subset(protein, &selected, true);
-                    subset.chains.retain(|c| {
-                        matches!(c.molecule_type, MoleculeType::DNA | MoleculeType::RNA)
-                    });
-                    subset.ligands.clear();
-                    let lod = text_lod
+            for representation in layer
+                .representations()
+                .filter(|r| r.inherit_material || r.material.opacity > 0.)
+            {
+                let start = out.len();
+                let element_scheme = ColorScheme::new(
+                    crate::render::color::ColorSchemeType::Element,
+                    protein.residue_count(),
+                );
+                let colours = if let Some(kind) = representation.colour_scheme {
+                    let index = schemes
+                        .iter()
+                        .position(|c| c.scheme_type == kind)
                         .unwrap_or_else(|| {
-                            crate::render::ribbon::RibbonLod::for_residue_count(
-                                subset.residue_count(),
-                            )
-                            .with_quality(options.quality)
-                        })
-                        .with_nucleotides(style, options.hydrogens)
-                        .with_radius(options.tube_radius_scale * layer.radius_scale)
-                        .bounded(&subset, share)?;
-                    crate::render::ribbon::append_ribbon_mesh_with_lod(&subset, colours, lod, out);
-                }
-                Style::Cartoon | Style::Tube | Style::VmdCartoon | Style::Surface => {
-                    let subset = subset(protein, &selected, layer.style.uses_spline());
-                    if layer.style == Style::Surface {
-                        out.extend(crate::render::surface::generate_bounded(
-                            &subset, colours, options, true, share,
-                        ));
-                    } else {
-                        crate::render::ribbon::append_ribbon_mesh_with_lod(
-                            &subset,
-                            colours,
-                            text_lod
-                                .unwrap_or_else(|| {
-                                    crate::render::ribbon::RibbonLod::for_residue_count(
-                                        subset.residue_count(),
-                                    )
-                                    .with_quality(options.quality)
-                                })
-                                .with_widths(
-                                    options.helix_width * layer.radius_scale,
-                                    options.sheet_width * layer.radius_scale,
+                            let mut local = colours.clone();
+                            local.scheme_type = kind;
+                            local.prepare(protein);
+                            schemes.push(local);
+                            schemes.len() - 1
+                        });
+                    &schemes[index]
+                } else if representation.element_colours {
+                    &element_scheme
+                } else {
+                    colours
+                };
+                match representation.style {
+                    Style::Nucleotides(style) => {
+                        let mut subset = subset(protein, &selected, true);
+                        subset.chains.retain(|c| {
+                            matches!(c.molecule_type, MoleculeType::DNA | MoleculeType::RNA)
+                        });
+                        subset.ligands.clear();
+                        let lod = text_lod
+                            .unwrap_or_else(|| {
+                                crate::render::ribbon::RibbonLod::for_residue_count(
+                                    subset.residue_count(),
                                 )
-                                .with_radius(options.tube_radius_scale * layer.radius_scale)
-                                .with_nucleotides(options.nucleotide_style, options.hydrogens)
-                                .with_style(match layer.style {
-                                    Style::Tube => crate::render::ribbon::BackboneStyle::Tube,
-                                    Style::VmdCartoon => {
-                                        crate::render::ribbon::BackboneStyle::Cartoon
-                                    }
-                                    _ => crate::render::ribbon::BackboneStyle::NewCartoon,
-                                })
-                                .bounded(&subset, share)?,
-                            out,
+                                .with_quality(options.quality)
+                            })
+                            .with_nucleotides(style, options.hydrogens)
+                            .with_radius(options.tube_radius_scale * representation.radius_scale)
+                            .bounded(&subset, share)?;
+                        crate::render::ribbon::append_ribbon_mesh_with_lod(
+                            &subset, colours, lod, out,
                         );
                     }
+                    Style::Cartoon | Style::Tube | Style::VmdCartoon | Style::Surface => {
+                        let subset = subset(protein, &selected, representation.style.uses_spline());
+                        if representation.style == Style::Surface {
+                            out.extend(crate::render::surface::generate_bounded(
+                                &subset, colours, options, true, share,
+                            ));
+                        } else {
+                            crate::render::ribbon::append_ribbon_mesh_with_lod(
+                                &subset,
+                                colours,
+                                text_lod
+                                    .unwrap_or_else(|| {
+                                        crate::render::ribbon::RibbonLod::for_residue_count(
+                                            subset.residue_count(),
+                                        )
+                                        .with_quality(options.quality)
+                                    })
+                                    .with_widths(
+                                        options.helix_width * representation.radius_scale,
+                                        options.sheet_width * representation.radius_scale,
+                                    )
+                                    .with_radius(
+                                        options.tube_radius_scale * representation.radius_scale,
+                                    )
+                                    .with_nucleotides(options.nucleotide_style, options.hydrogens)
+                                    .with_style(match representation.style {
+                                        Style::Tube => crate::render::ribbon::BackboneStyle::Tube,
+                                        Style::VmdCartoon => {
+                                            crate::render::ribbon::BackboneStyle::Cartoon
+                                        }
+                                        _ => crate::render::ribbon::BackboneStyle::NewCartoon,
+                                    })
+                                    .bounded(&subset, share)?,
+                                out,
+                            );
+                        }
+                    }
+                    _ => atoms_and_bonds(
+                        out,
+                        protein,
+                        colours,
+                        &selected,
+                        &self.bonds,
+                        representation.style,
+                        RenderOptions {
+                            bond_scale: 0.8
+                                * representation
+                                    .bond_scale
+                                    .unwrap_or(options.bond_scale / 0.8),
+                            ..options
+                        },
+                        representation.radius_scale,
+                        cell,
+                        share,
+                    )?,
                 }
-                _ => atoms_and_bonds(
-                    out,
-                    protein,
-                    colours,
-                    &selected,
-                    &self.bonds,
-                    layer.style,
-                    RenderOptions {
-                        bond_scale: 0.8 * layer.bond_scale.unwrap_or(options.bond_scale / 0.8),
-                        ..options
-                    },
-                    layer.radius_scale,
-                    cell,
-                    share,
-                )?,
-            }
-            let material = (!layer.inherit_material).then(|| std::sync::Arc::new(layer.material));
-            for triangle in &mut out[start..] {
-                triangle.material = material.clone().or_else(|| {
-                    let centre = std::array::from_fn(|i| {
-                        (triangle.verts[0][i] + triangle.verts[1][i] + triangle.verts[2][i]) / 3.
+                let material = (!representation.inherit_material)
+                    .then(|| std::sync::Arc::new(representation.material));
+                for triangle in &mut out[start..] {
+                    triangle.material = material.clone().or_else(|| {
+                        let centre = std::array::from_fn(|i| {
+                            (triangle.verts[0][i] + triangle.verts[1][i] + triangle.verts[2][i])
+                                / 3.
+                        });
+                        colours.group_material(centre)
                     });
-                    colours.group_material(centre)
-                });
-                if let Some(rgb) = layer.colour {
-                    triangle.color = rgb;
-                    triangle.colour_override = true;
+                    if let Some(rgb) = representation.colour {
+                        triangle.color = rgb;
+                        triangle.colour_override = true;
+                    }
                 }
             }
         }
@@ -699,6 +815,88 @@ pub(crate) fn atoms_and_bonds(
 mod tests {
     use super::*;
     #[test]
+    fn combined_styles_share_one_selection_and_keep_independent_appearance() {
+        use crate::render::color::ColorSchemeType as C;
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut layer = Layer {
+            id: 1,
+            name: "Atoms".into(),
+            expression: "index 0 1".into(),
+            style: Style::Spheres,
+            additional_representations: Vec::new(),
+            material: Material::MATTE,
+            inherit_material: false,
+            colour_scheme: Some(C::Hydrophobicity),
+            colour: Some([10, 20, 30]),
+            element_colours: false,
+            visible: true,
+            material_only: false,
+            selection_group: None,
+            radius_scale: 1.,
+            bond_scale: Some(1.),
+        };
+        layer.add_representation(Style::Sticks);
+        layer.add_representation(Style::Sticks);
+        assert_eq!(layer.additional_representations.len(), 1);
+        let mut sticks = layer.representation(1);
+        sticks.colour = Some([210, 120, 40]);
+        sticks.material.opacity = 0.4;
+        sticks.radius_scale = 0.5;
+        layer.set_representation(1, sticks);
+        let wire = serde_json::to_string(&layer).unwrap();
+        let restored: Layer = serde_json::from_str(&wire).unwrap();
+        restored.validate_geometry().unwrap();
+        let mut state = State {
+            items: vec![restored],
+            masks: vec![Mask {
+                id: 1,
+                indices: vec![0, 1],
+            }],
+            bonds: vec![[0, 1]],
+            ..Default::default()
+        };
+        assert_eq!(state.specs().len(), 1);
+        assert_eq!(state.items[0].active_count(), 2);
+        let mesh = state
+            .mesh_bounded(
+                &protein,
+                &ColorScheme::new(C::Chain, protein.residue_count()),
+                RenderOptions::default(),
+                None,
+                10_000,
+                None,
+            )
+            .unwrap();
+        assert!(
+            mesh.iter()
+                .any(|t| t.color == [10, 20, 30] && t.material.as_ref().unwrap().opacity == 1.)
+        );
+        assert!(
+            mesh.iter()
+                .any(|t| t.color == [210, 120, 40] && t.material.as_ref().unwrap().opacity == 0.4)
+        );
+        let layer = &mut state.items[0];
+        layer.activate_representation(1);
+        assert_eq!(layer.colour, Some([210, 120, 40]));
+        assert!(layer.remove_representation(Style::Spheres));
+        assert_eq!(layer.style, Style::Sticks);
+        assert_eq!(layer.material.opacity, 0.4);
+        assert!(!layer.remove_representation(Style::Sticks));
+        assert!(layer.additional_representations.is_empty());
+        let mut legacy = serde_json::to_value(layer).unwrap();
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("additional_representations");
+        assert!(
+            serde_json::from_value::<Layer>(legacy)
+                .unwrap()
+                .additional_representations
+                .is_empty()
+        );
+    }
+
+    #[test]
     fn independent_property_layers_share_sources_and_inherit_materials() {
         use crate::render::color::{ColorSchemeType as C, color_to_rgb};
         let p = crate::parser::pdb::load_structure("examples/4HHB.pdb").unwrap();
@@ -715,6 +913,7 @@ mod tests {
                 name: format!("Property {id}"),
                 expression: "protein".into(),
                 style: Style::Sticks,
+                additional_representations: Vec::new(),
                 material: Material {
                     opacity: 0.,
                     ..Material::MATTE
@@ -841,6 +1040,7 @@ mod tests {
                 name: "sticks".into(),
                 expression: "protein".into(),
                 style: Style::Sticks,
+                additional_representations: Vec::new(),
                 material: Material::MATTE,
                 colour: None,
                 element_colours: true,
@@ -891,6 +1091,7 @@ mod tests {
                 name: format!("{id}"),
                 expression: "protein".into(),
                 style: Style::Surface,
+                additional_representations: Vec::new(),
                 material: Material::MATTE,
                 colour: None,
                 element_colours: false,
@@ -947,6 +1148,7 @@ mod tests {
             selection_group: None,
             expression: "all".into(),
             style,
+            additional_representations: Vec::new(),
             material: Material::MATTE,
             colour: None,
             element_colours: false,
@@ -1022,6 +1224,7 @@ mod tests {
             name: "Site".into(),
             expression: "resid 1".into(),
             style: Style::Sidechains,
+            additional_representations: Vec::new(),
             material: Material::MATTE,
             colour: Some([210, 40, 70]),
             element_colours: false,

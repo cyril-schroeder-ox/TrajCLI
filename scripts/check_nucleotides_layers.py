@@ -40,17 +40,47 @@ def main():
         session.send(RIGHT);session.wait('Matte')
         session.send(LEFT);session.wait('Inherit')
         session.send(LEFT);session.wait('Unlit')
-        session.send(RIGHT);session.wait('Inherit');session.send(ESC)
+        session.send(RIGHT);session.wait('Inherit');session.pump(1.0);session.send(ESC)
         state,_=save('independent-properties')
         assert state['layers'][0]['colour_scheme']=='Hydrophobicity'
         assert state['layers'][1]['colour_scheme']=='Electrostatic'
         assert all(l['inherit_material'] for l in state['layers'])
         session.send('L\x06Alpha\r\x04'+DOWN*5);session.wait('Colour: hydrophobicity');session.send(ESC);session.send(ESC)
         session.send('M\x06Chain A\r'+LEFT);session.wait('Unlit')
-        session.send(RIGHT);session.wait('Inherit');session.send(ESC)
+        session.send(RIGHT);session.wait('Inherit');session.pump(1.0);session.send(ESC)
         state,_=save('returned-inherit');assert not any(l['material_only'] for l in state['layers'])
         assert state['layers'][0]['colour_scheme']=='Hydrophobicity'
         checks.append('chain-specific properties survive saved views and duplication; group and layer material cycles return to Inherit in both directions')
+        # One selection with two independently styled representations.
+        session.send('L\x06Alpha\r\r'+DOWN*2+'\r')
+        session.wait('One group selection; each style has its own appearance.')
+        session.send('\x06NewCartoon\r'+' '+'\r')
+        session.wait('Appearance for: NewCartoon')
+        session.send(DOWN*2+'\x06electrostatic\r');session.wait('Colour: electrostatic')
+        session.send(DOWN+'\r');session.wait('Alpha | NewCartoon + Surface');session.send(ESC)
+        combined,path=save('combined-styles')
+        alpha=combined['layers'][0]
+        assert len(combined['layers'])==2 and alpha['style']=='Cartoon'
+        assert alpha['colour_scheme']=='Electrostatic'
+        assert len(alpha['additional_representations'])==1
+        surface=alpha['additional_representations'][0]
+        assert surface['style']=='Surface' and surface['colour_scheme']=='Hydrophobicity'
+        session.send('M\x06Layer: Alpha / Surface\r'+RIGHT);session.wait('Matte');session.pump(0.5);session.send(ESC)
+        material_state,_=save('combined-materials')
+        assert material_state['layers'][0]['inherit_material']
+        assert not material_state['layers'][0]['additional_representations'][0]['inherit_material']
+        session.send('S\x0f'+str(path)+'\r');session.wait('restored');session.send(ESC)
+        restored,_=save('combined-restored')
+        assert restored['layers']==combined['layers'] and restored['camera']==combined['camera']
+        session.send('L\x06Alpha\r\r'+DOWN*2+'\r')
+        session.send('\x06Surface\r'+' ');session.wait('[ ] Surface')
+        session.send(ESC);session.wait('Representation: NewCartoon + Surface')
+        session.send('\r\x06Surface\r'+' '+'\x06NewCartoon\r\r')
+        session.wait('Material preset: Inherit')
+        session.send('\r');session.wait('Alpha | NewCartoon');session.send(ESC)
+        single,_=save('removed-surface')
+        assert 'additional_representations' not in single['layers'][0]
+        checks.append('one selection combines NewCartoon and Surface with independent properties/materials; exact state restoration, removal and nested cancellation work')
         print(json.dumps({'status':'passed','checks':checks}))
     finally:
         if session:session.close()
