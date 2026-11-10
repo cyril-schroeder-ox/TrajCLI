@@ -349,7 +349,7 @@ impl State {
                 .filter(|r| r.inherit_material || r.material.opacity > 0.)
             {
                 let start = out.len();
-                let element_scheme = colours.element_scheme();
+                let element_scheme;
                 let colours = if let Some(kind) = representation.colour_scheme {
                     let index = schemes
                         .iter()
@@ -363,6 +363,7 @@ impl State {
                         });
                     &schemes[index]
                 } else if representation.element_colours {
+                    element_scheme = colours.element_scheme();
                     &element_scheme
                 } else {
                     colours
