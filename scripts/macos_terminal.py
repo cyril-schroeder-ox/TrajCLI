@@ -114,6 +114,43 @@ def font_available(font_name=FONT_NAME):
     return buffer.value.decode() == font_name
 
 
+def register_fonts(paths):
+    """Register owned files persistently for this user, without Font Book UI.
+
+    CoreText's persistent scope is documented in the macOS SDK. Registration
+    applies only to the caller's account; it does not edit terminal profiles.
+    """
+    if sys.platform != "darwin":
+        raise RuntimeError("Native font registration requires macOS")
+    cf = C.CDLL(ctypes.util.find_library("CoreFoundation"))
+    ct = C.CDLL(ctypes.util.find_library("CoreText"))
+    cf.CFURLCreateFromFileSystemRepresentation.argtypes = [C.c_void_p, C.c_char_p, C.c_long, C.c_bool]
+    cf.CFURLCreateFromFileSystemRepresentation.restype = C.c_void_p
+    cf.CFErrorGetCode.argtypes = [C.c_void_p]
+    cf.CFErrorGetCode.restype = C.c_long
+    cf.CFRelease.argtypes = [C.c_void_p]
+    ct.CTFontManagerRegisterFontsForURL.argtypes = [C.c_void_p, C.c_uint32, C.POINTER(C.c_void_p)]
+    ct.CTFontManagerRegisterFontsForURL.restype = C.c_bool
+    for path in paths:
+        if font_available(path.stem):
+            continue
+        encoded = str(path.resolve()).encode("utf8")
+        url = cf.CFURLCreateFromFileSystemRepresentation(None, encoded, len(encoded), False)
+        if not url:
+            raise RuntimeError("Cannot create font file URL: " + str(path))
+        error = C.c_void_p()
+        try:
+            if not ct.CTFontManagerRegisterFontsForURL(url, 2, C.byref(error)):
+                code = cf.CFErrorGetCode(error) if error else "unknown"
+                raise RuntimeError(f"Cannot register {path.name}: CoreText error {code}")
+        finally:
+            if error:
+                cf.CFRelease(error)
+            cf.CFRelease(url)
+        if not font_available(path.stem):
+            raise RuntimeError("CoreText did not resolve the installed font: " + path.name)
+
+
 def terminal(*args):
     result = subprocess.run(
         ["/usr/bin/osascript", "-e", SCRIPT, "--", *args],

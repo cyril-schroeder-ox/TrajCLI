@@ -50,7 +50,12 @@ def install_terminal_fonts(source, directory=None):
     for filename in FONT_FILES:
         if not (source / "assets/fonts" / filename).is_file():
             raise RuntimeError("Bundled ProteinView font is missing: " + filename)
-    return [install_terminal_font(source / "assets/fonts" / name, directory, filename=name) for name in FONT_FILES]
+    installed = [install_terminal_font(source / "assets/fonts" / name, directory, filename=name) for name in FONT_FILES]
+    # Isolated test destinations must never enter the user's font catalogue.
+    if sys.platform == "darwin" and installed[0].parent == user_font_directory():
+        from macos_terminal import register_fonts
+        register_fonts(installed)
+    return installed
 
 
 def install_terminal_font(source, directory=None, filename=FONT_FILE):

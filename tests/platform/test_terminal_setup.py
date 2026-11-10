@@ -20,6 +20,16 @@ import terminal_font
 
 
 class TerminalSetupTests(unittest.TestCase):
+    def test_mac_fonts_are_registered_only_at_the_real_user_destination(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(sys, "platform", "darwin"):
+            folder=Path(temp)/"fonts"
+            with patch("macos_terminal.register_fonts") as register:
+                terminal_font.install_terminal_fonts(ROOT,folder)
+                register.assert_not_called()
+            with patch.object(terminal_font,"user_font_directory",return_value=folder), patch("macos_terminal.register_fonts") as register:
+                installed=terminal_font.install_terminal_fonts(ROOT,folder)
+                register.assert_called_once_with(installed)
+
     def test_fitted_faces_cover_every_even_size_and_restore_lists_share_one_inventory(self):
         import macos_terminal
         self.assertEqual(set(name.removesuffix(".ttf") for name in terminal_font.FONT_FILES),set(macos_terminal.MANAGED_FONT_NAMES))
