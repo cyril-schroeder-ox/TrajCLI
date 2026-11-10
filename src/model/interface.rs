@@ -847,6 +847,7 @@ mod tests {
             seq_num: 1,
             atoms: protein.chains[0].residues[0].atoms.clone(),
             ligand_type: crate::model::protein::LigandType::Ligand,
+            bonds: None,
         }];
         let vectors = [[20.0, 2.0, 1.0], [8.0, 18.0, 0.0], [3.0, 4.0, 17.0]];
         let corners = std::array::from_fn(|k| {
@@ -925,6 +926,7 @@ mod tests {
             seq_num: 1,
             atoms: make_residue("LIG", 1, 9.3, 0.0, 0.0).atoms,
             ligand_type: crate::model::protein::LigandType::Ligand,
+            bonds: None,
         }];
         let corners = std::array::from_fn(|k| {
             [
@@ -1180,6 +1182,7 @@ mod tests {
                 is_hetero: true,
             }],
             ligand_type: LigandType::Ligand,
+            bonds: None,
         });
 
         let bp = analyze_binding_pockets(&protein, 4.5);
@@ -1221,6 +1224,7 @@ mod tests {
                 is_hetero: true,
             }],
             ligand_type: LigandType::Ion,
+            bonds: None,
         });
 
         let bp = analyze_binding_pockets(&protein, 4.5);

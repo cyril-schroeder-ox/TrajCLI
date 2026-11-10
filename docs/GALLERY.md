@@ -6,7 +6,7 @@ Every current screenshot and animation, on one page. Click an image to open its 
 
 Captured with **proteinview 0.8.16** from bundled public structures. [Inputs, settings and provenance](../assets/showcase/SOURCES.md).
 
-[Animations](#animations) · [Molecules and periodic cells](#molecules-and-periodic-cells) · [Terminal renderers and pixels](#terminal-renderers-and-pixels) · [Representations](#representations) · [Orientation and exit](#orientation-and-exit) · [DNA, RNA and atoms](#dna-rna-and-atoms) · [Colours and glow](#colours-and-glow) · [Groups, layers and materials](#groups-layers-and-materials) · [Guide and loading](#guide-and-loading) · [Exports](#exports)
+[Animations](#animations) · [Molecules and periodic cells](#molecules-and-periodic-cells) · [Terminal renderers and pixels](#terminal-renderers-and-pixels) · [Representations](#representations) · [Orientation and exit](#orientation-and-exit) · [DNA, RNA and atoms](#dna-rna-and-atoms) · [Nucleotides in the live viewer](#nucleotides-in-the-live-viewer) · [Colours and glow](#colours-and-glow) · [Groups, layers and materials](#groups-layers-and-materials) · [Guide and loading](#guide-and-loading) · [Exports](#exports)
 
 ## Animations
 
@@ -24,17 +24,17 @@ Captured with **proteinview 0.8.16** from bundled public structures. [Inputs, se
 
 [![Haemoglobin · live terminal view](../assets/showcase/terminal.png)](../assets/showcase/terminal.png)
 
-### Nucleosome · protein and DNA
+### Nucleosome · histones in NewCartoon, DNA as Stubs
 
-[![Nucleosome · protein and DNA](../assets/showcase/nucleosome.png)](../assets/showcase/nucleosome.png)
+[![Nucleosome · histones in NewCartoon, DNA as Stubs](../assets/showcase/nucleosome.png)](../assets/showcase/nucleosome.png)
 
 ### AlphaFold model · pLDDT confidence
 
 [![AlphaFold model · pLDDT confidence](../assets/showcase/plddt.png)](../assets/showcase/plddt.png)
 
-### Periodic simulation cell
+### Periodic cell · crystallographic PDB example
 
-[![Periodic simulation cell](../assets/showcase/periodic-box.png)](../assets/showcase/periodic-box.png)
+[![Periodic cell · crystallographic PDB example](../assets/showcase/periodic-box.png)](../assets/showcase/periodic-box.png)
 
 ## Terminal renderers and pixels
 
@@ -114,10 +114,6 @@ Captured with **proteinview 0.8.16** from bundled public structures. [Inputs, se
 
 [![System axes and screen-relative roll in the live view](../assets/showcase/axes-terminal.png)](../assets/showcase/axes-terminal.png)
 
-### Red/yellow/blue XYZ triad in a PNG
-
-[![Red/yellow/blue XYZ triad in a PNG](../assets/showcase/axis-triad.png)](../assets/showcase/axis-triad.png)
-
 ### Axis-widget placement
 
 [![Axis-widget placement](../assets/showcase/axes-settings.png)](../assets/showcase/axes-settings.png)
@@ -171,6 +167,44 @@ Captured with **proteinview 0.8.16** from bundled public structures. [Inputs, se
 ### Nucleotide style chooser
 
 [![Nucleotide style chooser](../assets/showcase/nucleotide-menu.png)](../assets/showcase/nucleotide-menu.png)
+
+## Nucleotides in the live viewer
+
+### Eight nucleotide styles · terminal view
+
+[![Eight nucleotide styles · terminal view](../assets/showcase/nucleotides-terminal.png)](../assets/showcase/nucleotides-terminal.png)
+
+### Plain · live viewer
+
+[![Plain · live viewer](../assets/showcase/dna-plain-terminal.png)](../assets/showcase/dna-plain-terminal.png)
+
+### Filled · live viewer
+
+[![Filled · live viewer](../assets/showcase/dna-filled-terminal.png)](../assets/showcase/dna-filled-terminal.png)
+
+### Slab · live viewer
+
+[![Slab · live viewer](../assets/showcase/dna-slab-terminal.png)](../assets/showcase/dna-slab-terminal.png)
+
+### Tube/Slab · live viewer
+
+[![Tube/Slab · live viewer](../assets/showcase/dna-tube-slab-terminal.png)](../assets/showcase/dna-tube-slab-terminal.png)
+
+### Tube/Ellipsoid · live viewer
+
+[![Tube/Ellipsoid · live viewer](../assets/showcase/dna-tube-ellipsoid-terminal.png)](../assets/showcase/dna-tube-ellipsoid-terminal.png)
+
+### Tube/Muffler · live viewer
+
+[![Tube/Muffler · live viewer](../assets/showcase/dna-tube-muffler-terminal.png)](../assets/showcase/dna-tube-muffler-terminal.png)
+
+### Ladder · live viewer
+
+[![Ladder · live viewer](../assets/showcase/dna-ladder-terminal.png)](../assets/showcase/dna-ladder-terminal.png)
+
+### Stubs · live viewer
+
+[![Stubs · live viewer](../assets/showcase/dna-stubs-terminal.png)](../assets/showcase/dna-stubs-terminal.png)
 
 ## Colours and glow
 

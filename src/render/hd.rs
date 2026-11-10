@@ -842,18 +842,19 @@ fn render_ligands_fb(
                 let projected: Vec<_> = ligand
                     .atoms
                     .iter()
-                    .filter(|a| visible(&a.element, options))
-                    .map(|a| {
+                    .enumerate()
+                    .filter(|(_, a)| visible(&a.element, options))
+                    .map(|(index, a)| {
                         let p = camera.project(a.x, a.y, a.z);
                         let px = to_pixel(p.x, p.y, p.z, half_w, half_h);
                         let color = color_to_rgb(color_scheme.ligand_atom_color(a, ligand));
-                        (a, px, color)
+                        (index, a, px, color)
                     })
                     .collect();
 
                 // Visual radii in angstroms, so zoom and export resolution agree.
                 // These are display radii, not a change to molecular coordinates.
-                for (atom, _, color) in &projected {
+                for (_, atom, _, color) in &projected {
                     let material = color_scheme
                         .group_material([atom.x, atom.y, atom.z])
                         .as_deref()
@@ -883,22 +884,28 @@ fn render_ligands_fb(
                     continue;
                 }
                 fb.drawing_glow = (options.materials.ligands.glow * 255.).round() as u8;
-                // Draw bonds between nearby atoms
-                for i in 0..projected.len() {
-                    for j in (i + 1)..projected.len() {
-                        let (a1, p1, c1) = &projected[i];
-                        let (a2, p2, _) = &projected[j];
-                        if atoms_bonded(
-                            &a1.element,
-                            a1.x,
-                            a1.y,
-                            a1.z,
-                            &a2.element,
-                            a2.x,
-                            a2.y,
-                            a2.z,
-                        ) {
-                            fb.draw_thick_line_3d(*p1, *p2, *c1, 1.5 * ts * options.bond_scale);
+                let mut draw_bond = |i: usize, j: usize| {
+                    let (_, _, p1, c1) = &projected[i];
+                    let (_, _, p2, _) = &projected[j];
+                    fb.draw_thick_line_3d(*p1, *p2, *c1, 1.5 * ts * options.bond_scale);
+                };
+                if let Some(bonds) = &ligand.bonds {
+                    // O(atoms + bonds), including after hiding hydrogen atoms.
+                    let mut visible = vec![None; ligand.atoms.len()];
+                    for (i, &(index, _, _, _)) in projected.iter().enumerate() {
+                        visible[index] = Some(i);
+                    }
+                    for &[a, b] in bonds {
+                        if let (Some(i), Some(j)) = (visible[a], visible[b]) {
+                            draw_bond(i, j);
+                        }
+                    }
+                } else {
+                    for i in 0..projected.len() {
+                        for j in i + 1..projected.len() {
+                            if ligand.bonded(projected[i].0, projected[j].0) {
+                                draw_bond(i, j);
+                            }
                         }
                     }
                 }
@@ -1096,6 +1103,7 @@ mod occlusion_tests {
                 chain_id: "Z".into(),
                 seq_num: 1,
                 ligand_type: LigandType::Ion,
+                bonds: None,
                 atoms: vec![Atom {
                     name: "ZN".into(),
                     element: "Zn".into(),
@@ -1275,6 +1283,7 @@ mod occlusion_tests {
                     chain_id: "Z".into(),
                     seq_num: 1,
                     ligand_type: kind,
+                    bonds: None,
                     atoms: vec![Atom {
                         name: "ZN".into(),
                         element: "Zn".into(),

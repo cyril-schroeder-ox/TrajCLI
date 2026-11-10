@@ -26,6 +26,23 @@ def copy_atomic(source, destination, executable=False):
         staging.unlink(missing_ok=True)
 
 
+def copy_python_command(source, destination, python):
+    """Retain the interpreter even when python3 is absent from the user's PATH."""
+    destination = Path(destination)
+    program = destination.with_name(destination.name + ".py")
+    copy_atomic(source, program)
+    interpreter = shutil.which(str(python)) or str(Path(python).resolve())
+    script = "#!/bin/sh\nexec " + shlex.quote(interpreter) + " " + shlex.quote(str(program)) + ' "$@"\n'
+    with tempfile.NamedTemporaryFile(mode="w", dir=destination.parent, delete=False) as output:
+        staging = Path(output.name)
+        output.write(script)
+    try:
+        staging.chmod(0o755)
+        staging.replace(destination)
+    finally:
+        staging.unlink(missing_ok=True)
+
+
 def validate_terminal_setup(environ=None):
     environ = os.environ if environ is None else environ
     if sys.platform not in ("darwin", "linux"):
@@ -148,7 +165,7 @@ def setup_shell_path(directory, home=None, environ=None):
     return files
 
 
-def setup_sync(source, prefix=None, update_path=True, home=None, environ=None):
+def setup_sync(source, prefix=None, update_path=True, home=None, environ=None, python=None):
     """Install the optional download client without building a local viewer."""
     home = Path(home) if home else Path.home()
     prefix = Path(prefix) if prefix else home / ".local"
@@ -159,7 +176,10 @@ def setup_sync(source, prefix=None, update_path=True, home=None, environ=None):
     ):
         raise RuntimeError(str(link) + " belongs to another command")
     for name in ("pv-sync", "pv_sync.py", "download_setup.py"):
-        copy_atomic(Path(source) / "scripts" / name, root / name, name == "pv-sync")
+        if name == "pv-sync" and python:
+            copy_python_command(Path(source) / "scripts" / name, root / name, python)
+        else:
+            copy_atomic(Path(source) / "scripts" / name, root / name, name == "pv-sync")
     link.parent.mkdir(parents=True, exist_ok=True)
     if not link.is_symlink():
         link.symlink_to(root / "pv-sync")
@@ -242,7 +262,7 @@ def main(argv=None):
             or args.terminal_only
         ):
             parser.error("--sync-only cannot be combined with other installation modes")
-        setup_sync(source, args.prefix, not args.no_path_update)
+        setup_sync(source, args.prefix, not args.no_path_update, python=args.python)
         return
     if args.terminal_only:
         if args.with_trajectories or args.with_video or args.binary:
@@ -253,7 +273,7 @@ def main(argv=None):
             setup_terminal(source)
         else:
             setup_terminal(source, terminal_app=args.terminal_app)
-        setup_sync(source, args.prefix, not args.no_path_update)
+        setup_sync(source, args.prefix, not args.no_path_update, python=args.python)
         return
     prefix = args.prefix.expanduser().resolve()
     install = prefix / "lib/proteinview"
@@ -295,8 +315,8 @@ def main(argv=None):
         )
         binary = Path(metadata["target_directory"]) / "release/proteinview"
     copy_atomic(binary, install / "bin/proteinview", True)
-    copy_atomic(source / "scripts/proteinview-md", install / "bin/proteinview-md", True)
-    copy_atomic(source / "scripts/pv-terminal", install / "bin/pv-terminal", True)
+    copy_python_command(source / "scripts/proteinview-md", install / "bin/proteinview-md", args.python)
+    copy_python_command(source / "scripts/pv-terminal", install / "bin/pv-terminal", args.python)
     for module in (
         "proteinview_inputs.py",
         "terminal_font.py",
@@ -352,7 +372,7 @@ def main(argv=None):
         link = prefix / "bin" / name
         if not link.is_symlink():
             link.symlink_to(target)
-    setup_sync(source, prefix, False)
+    setup_sync(source, prefix, False, python=args.python)
     if not args.no_path_update:
         files = setup_shell_path(prefix / "bin")
         print("Command path configured in " + ", ".join(map(str, files)))

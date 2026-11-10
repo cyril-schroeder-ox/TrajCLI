@@ -1,0 +1,66 @@
+"""Exercise the bootstrap with no Python/Cargo commands on PATH or network."""
+import hashlib
+import importlib.util
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT=Path(__file__).resolve().parents[2]
+
+class BootstrapTests(unittest.TestCase):
+    def run_bootstrap(self, corrupt=False):
+        with tempfile.TemporaryDirectory(prefix='pv bootstrap ') as folder:
+            root=Path(folder);checkout=root/'checkout';checkout.mkdir();(checkout/'scripts').mkdir()
+            shutil.copyfile(ROOT/'install.sh',checkout/'install.sh')
+            (checkout/'Cargo.toml').write_text('[package]\nversion="0.8.16"\n')
+            (checkout/'scripts/install.py').write_text('import json, pathlib, sys; pathlib.Path(sys.argv[sys.argv.index("--prefix")+1],"arguments.json").write_text(json.dumps(sys.argv[1:]))')
+            prefix=root/'prefix with spaces';uv=prefix/'lib/proteinview-runtime/uv';uv.mkdir(parents=True)
+            interpreter=shlex.quote(sys.executable)
+            fake=uv/'uv';fake.write_text('#!/bin/sh\nif [ "$2" = find ]; then printf "%s\\n" '+interpreter+'; fi\n');fake.chmod(0o755)
+            tools=root/'tools';tools.mkdir()
+            for name in ('sh','mktemp','rm','mkdir','dirname'):
+                (tools/name).symlink_to(shutil.which(name))
+            uname=tools/'uname';uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n');uname.chmod(0o755)
+            digest='0'*64 if corrupt else hashlib.sha256(b'fixture binary').hexdigest()
+            curl=tools/'curl';curl.write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\ncase "$2" in *SHA256SUMS) printf "%s  %s\\n" '+shlex.quote(digest)+' proteinview-x86_64-unknown-linux-gnu > "$2" ;; *) printf "fixture binary" > "$2" ;; esac\n');curl.chmod(0o755)
+            env=dict(os.environ,PATH=str(tools),HOME=str(root))
+            self.assertIsNone(shutil.which('python3',path=str(tools)))
+            self.assertIsNone(shutil.which('cargo',path=str(tools)))
+            result=subprocess.run(['/bin/sh',str(checkout/'install.sh'),'--prefix',str(prefix),'--minimal','--no-path-update','--no-short-name'],env=env,capture_output=True,text=True,errors="replace")
+            if corrupt:
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn('checksum verification failed',result.stderr)
+                self.assertFalse((prefix/'arguments.json').exists())
+            else:
+                self.assertEqual(result.returncode,0,result.stderr)
+                import json
+                args=json.loads((prefix/'arguments.json').read_text())
+                self.assertIn('--binary',args)
+                self.assertIn('--no-path-update',args)
+                self.assertIn('--no-short-name',args)
+                self.assertNotIn('--with-trajectories',args)
+                self.assertEqual(args[args.index('--python')+1],sys.executable)
+
+    def test_private_python_and_prebuilt_without_system_python_or_rust(self):
+        self.run_bootstrap()
+
+    def test_corrupt_release_is_rejected_before_installation(self):
+        self.run_bootstrap(corrupt=True)
+
+    def test_installed_launcher_keeps_interpreter_and_quotes_spaces(self):
+        sys.path.insert(0,str(ROOT/'scripts'))
+        spec=importlib.util.spec_from_file_location('bootstrap_installer',ROOT/'scripts/install.py')
+        install=importlib.util.module_from_spec(spec);spec.loader.exec_module(install)
+        with tempfile.TemporaryDirectory(prefix='pv launcher ') as folder:
+            root=Path(folder);source=root/'source.py';source.write_text('import sys; print(sys.argv[1])')
+            command=root/'command with spaces';install.copy_python_command(source,command,sys.executable)
+            value='literal $() and `quotes` ; / path'
+            result=subprocess.run([str(command),value],env=dict(os.environ,PATH='/nonexistent'),capture_output=True,text=True,check=True)
+            self.assertEqual(result.stdout.strip(),value)
+
+if __name__=='__main__':unittest.main()

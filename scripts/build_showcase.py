@@ -303,6 +303,9 @@ def main():
     previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     captures = {c['file']: c for c in previous.get('captures', [])} if previous.get('version') == version else {}
 
+    captures.pop('axis-triad.png', None)
+    (args.output / 'axis-triad.png').unlink(missing_ok=True)
+
     def capture(name, session, viewport=False, **metadata):
         session.pump(.3)
         frame = session.image(atlas)
@@ -349,6 +352,26 @@ def main():
             options=command[4:command.index('--materials')] + list(options), capture='headless molecular pixel renderer')
         print('Rendered ' + name, flush=True)
 
+    def layered(name, structure, specs, camera_keys=''):
+        session = start(structure, columns=180, rows=54)
+        try:
+            session.send('G'); session.wait('[x] Protein'); session.send(ESC)
+            for expression, label, style, colour in specs:
+                session.send('L\x0e'+expression+DOWN+label+DOWN+'\x06'+style+'\r')
+                session.wait('Representation: '+style)
+                session.send(DOWN+'\x06Matte\r'); session.wait('Material preset: Matte')
+                session.send(DOWN*2+'\x06'+colour+'\r'); session.wait('Colour: '+colour)
+                session.send(DOWN+'\r'); session.wait(label+' | '+style); session.send(ESC)
+            session.send('L'+HOME+' '); session.pump(.5); session.send(ESC)
+            session.send(camera_keys+'O')
+            target = args.output / (name+'.png'); target.unlink(missing_ok=True)
+            session.send('H'); session.wait('High-resolution screenshot')
+            session.send(str(target)+'\r'); session.wait('Saved ',timeout=120)
+            captures[target.name] = dict(file=target.name, structure=structure, capture='H smooth render from actual layered PTY scene', layers=[dict(expression=e,name=l,style=t,colour=c) for e,l,t,c in specs], keys=[key.replace(str(ROOT),'<repository>').replace(session.temporary.name,'<temporary>') for key in session.history])
+            print('Captured '+name,flush=True)
+        finally:
+            session.close()
+
     if args.section in ('all', 'scenes'):
         render_images = []
         for renderer in ('fine-dots', 'braille', 'octant', 'quadrant', 'ascii'):
@@ -375,19 +398,27 @@ def main():
             session.close()
         contact_sheet([('NewCartoon' if m == 'newcartoon' else m.title(), args.output / (m + '.png')) for m in styles], args.output / 'representations.png', tight=True)
         for name, structure, options in (
-            ('nucleosome', '1AOI.pdb', ('--color', 'chain', '--mode', 'tube')),
             ('plddt', 'AF3_TNFa.pdb', ('--color', 'plddt', '--silhouette')),
             ('transparent', '1UBQ.pdb', ('--snapshot-transparent', '--silhouette')),
             ('surface-pixels', '1UBQ.pdb', ('--mode', 'surface', '--surface-spacing', '1.25', '--surface-opacity', '.25', '--snapshot-transparent')),
         ):
             render(name, structure, *options)
-        render('axis-triad', '1UBQ.pdb', '--color', 'chain', '--axes', '--axes-position', 'bottom-right', '--silhouette')
+        layered('nucleosome', '1AOI.pdb', [('protein', 'Histones', 'NewCartoon', 'chain'), ('nucleic', 'DNA', 'Nucleotides: Stubs', 'nucleotide')], LEFT*4+UP*2)
         nucleotide_images = []
+        nucleotide_terminal_images = []
         for style, label in (('plain','Plain'),('filled','Filled'),('slab','Slab'),('tube-slab','Tube/Slab'),('tube-ellipsoid','Tube/Ellipsoid'),('tube-muffler','Tube/Muffler'),('ladder','Ladder'),('stubs','Stubs')):
             name = 'dna-' + style
             render(name, '1BNA.pdb', '--nucleotide-style', style, '--color', 'nucleotide', '--silhouette')
             nucleotide_images.append((label, args.output / (name + '.png')))
+            session = TerminalCapture(args.binary,'1BNA.pdb','fine-dots',color='nucleotide',python=args.python,columns=140,rows=54,extra=('--quality','high','--no-box','--nucleotide-style',style))
+            try:
+                session.send(LEFT*4+UP*2)
+                capture(name+'-terminal',session)
+                nucleotide_terminal_images.append((label,args.output/(name+'-terminal.png')))
+            finally:
+                session.close()
         contact_sheet(nucleotide_images, args.output / 'nucleotides.png', columns=4, tight=True)
+        contact_sheet(nucleotide_terminal_images, args.output / 'nucleotides-terminal.png', columns=4)
         for scheme in ('hydrophobicity','charge','electrostatic'):
             render('property-'+scheme,'1UBQ.pdb','--mode','surface','--surface-opacity','1','--color',scheme,'--silhouette')
         contact_sheet([('Hydrophobicity',args.output/'property-hydrophobicity.png'),('Residue charge',args.output/'property-charge.png'),('Potential · formal approximation',args.output/'property-electrostatic.png')],args.output/'properties.png',tight=True)
@@ -395,6 +426,7 @@ def main():
                                   extra=('--quality', 'high'))
         try:
             session.wait('box:on')
+            session.send(LEFT*4+UP*2+'O')
             capture('periodic-box', session)
         finally:
             session.close()
@@ -432,27 +464,7 @@ def main():
             capture('nucleotide-menu', session)
         finally:
             session.close()
-        for name, structure, specs in (
-            ('independent-properties', '4HHB.pdb', [('chainID A', 'A hydrophobicity', 'Surface', 'hydrophobicity'), ('chainID B', 'B electrostatics', 'Surface', 'electrostatic')]),
-        ):
-            session = start(structure, columns=180, rows=54)
-            try:
-                session.send('G'); session.wait('[x] Protein'); session.send(ESC)
-                for expression, label, style, colour in specs:
-                    session.send('L\x0e'+expression+DOWN+label+DOWN+'\x06'+style+'\r')
-                    session.wait('Representation: '+style)
-                    session.send(DOWN+'\x06Matte\r'); session.wait('Material preset: Matte')
-                    session.send(DOWN*2+'\x06'+colour+'\r'); session.wait('Colour: '+colour)
-                    session.send(DOWN+'\r'); session.wait(label+' | '+style); session.send(ESC)
-                session.send('L'+HOME+' '); session.pump(.5); session.send(ESC)
-                session.send('O')
-                target = args.output / (name+'.png'); target.unlink(missing_ok=True)
-                session.send('H'); session.wait('High-resolution screenshot')
-                session.send(str(target)+'\r'); session.wait('Saved ',timeout=90)
-                captures[target.name] = dict(file=target.name, structure=structure, capture='H smooth render from actual layered PTY scene', layers=[dict(expression=e,name=l,style=t,colour=c) for e,l,t,c in specs], keys=[key.replace(str(ROOT),'<repository>').replace(session.temporary.name,'<temporary>') for key in session.history])
-                print('Captured '+name,flush=True)
-            finally:
-                session.close()
+        layered('independent-properties', '4HHB.pdb', [('chainID A', 'A hydrophobicity', 'Surface', 'hydrophobicity'), ('chainID B', 'B electrostatics', 'Surface', 'electrostatic')])
         session = start('4HHB.pdb', columns=180, rows=54)
         try:
             session.send('E'); session.wait('Colours - live preview')

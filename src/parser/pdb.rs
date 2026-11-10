@@ -56,6 +56,7 @@ pub fn load_structure_with_cell(
         .or(header_cell);
     let mut chains = Vec::new();
     let mut ligands: Vec<Ligand> = Vec::new();
+    let mut ligand_serials = Vec::new();
 
     for chain in pdb.chains() {
         let mut residues = Vec::new();
@@ -95,12 +96,19 @@ pub fn load_structure_with_cell(
                 } else {
                     LigandType::Ligand
                 };
+                ligand_serials.push(
+                    pdbtbx_atoms
+                        .iter()
+                        .map(|a| a.serial_number())
+                        .collect::<Vec<_>>(),
+                );
                 ligands.push(Ligand {
                     name: res_name,
                     chain_id: chain.id().to_string(),
                     seq_num: residue.serial_number() as i32,
                     atoms,
                     ligand_type,
+                    bonds: None,
                 });
             } else {
                 residues.push(Residue {
@@ -120,6 +128,9 @@ pub fn load_structure_with_cell(
         });
     }
 
+    if !lower.ends_with(".cif") && !lower.ends_with(".mmcif") {
+        attach_pdb_ligand_bonds(path, &mut ligands, &ligand_serials)?;
+    }
     let name = pdb.identifier.as_deref().unwrap_or("Unknown").to_string();
 
     let mut protein = Protein {
@@ -150,6 +161,67 @@ pub fn load_structure_with_cell(
     infer_secondary_structure(&mut protein.chains);
 
     Ok((protein, cell))
+}
+
+/// Preserve PDB CONECT records instead of guessing extra bonds from proximity.
+fn attach_pdb_ligand_bonds(
+    path: &str,
+    ligands: &mut [Ligand],
+    serials: &[Vec<usize>],
+) -> Result<()> {
+    use std::{
+        collections::{HashMap, HashSet},
+        io::BufRead,
+    };
+    let lookup: HashMap<_, _> = serials
+        .iter()
+        .enumerate()
+        .flat_map(|(l, atoms)| {
+            atoms
+                .iter()
+                .enumerate()
+                .map(move |(i, &serial)| (serial, (l, i)))
+        })
+        .collect();
+    let mut bonds = vec![HashSet::new(); ligands.len()];
+    let mut supplied = vec![false; ligands.len()];
+    for line in std::io::BufReader::new(std::fs::File::open(path)?).lines() {
+        let line = line?;
+        if !line.starts_with("CONECT") {
+            continue;
+        }
+        let Some(a) = line.get(6..11).and_then(|s| s.trim().parse::<usize>().ok()) else {
+            continue;
+        };
+        let Some(&(l, i)) = lookup.get(&a) else {
+            continue;
+        };
+        supplied[l] = true;
+        // Only columns 12..31 are covalent partners; legacy fields after these
+        // may describe hydrogen bonds or salt bridges.
+        for start in (11..31).step_by(5) {
+            let Some(b) = line
+                .get(start..start + 5)
+                .and_then(|s| s.trim().parse::<usize>().ok())
+            else {
+                continue;
+            };
+            if let Some(&(other, j)) = lookup.get(&b)
+                && l == other
+                && i != j
+            {
+                bonds[l].insert([i.min(j), i.max(j)]);
+            }
+        }
+    }
+    for (l, ligand) in ligands.iter_mut().enumerate() {
+        if supplied[l] {
+            let mut edges: Vec<_> = bonds[l].drain().collect();
+            edges.sort_unstable();
+            ligand.bonds = Some(edges);
+        }
+    }
+    Ok(())
 }
 
 /// Classify a chain's molecule type from its residue names.
@@ -184,6 +256,43 @@ fn classify_chain_type(residues: &[Residue]) -> MoleculeType {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn haem_uses_explicit_connectivity_even_when_oxygens_are_unusually_close() {
+        let protein = load_structure("examples/4HHB.pdb").unwrap();
+        let ligand = protein
+            .ligands
+            .iter()
+            .find(|l| l.name == "HEM" && l.chain_id == "A")
+            .unwrap();
+        let atom = |name: &str| ligand.atoms.iter().position(|a| a.name == name).unwrap();
+        let (a, b, c) = (atom("O1A"), atom("O2A"), atom("CGA"));
+        let p = &ligand.atoms[a];
+        let q = &ligand.atoms[b];
+        assert!(crate::render::bond::atoms_bonded(
+            &p.element, p.x, p.y, p.z, &q.element, q.x, q.y, q.z
+        ));
+        assert!(!ligand.bonded(a, b));
+        assert!(ligand.bonded(a, c) && ligand.bonded(b, c));
+        assert!(
+            ligand.bonded(atom("CBD"), atom("CGD")),
+            "long bond must survive"
+        );
+        let mut copy = ligand.clone();
+        let keep: Vec<_> = (0..copy.atoms.len())
+            .map(|i| [a, b, c].contains(&i))
+            .collect();
+        copy.retain_atoms(&keep);
+        assert_eq!(copy.atoms.len(), 3);
+        assert_eq!(copy.bonds.as_ref().unwrap().len(), 2);
+        let oxygen: Vec<_> = copy
+            .atoms
+            .iter()
+            .enumerate()
+            .filter_map(|(i, a)| (a.element == "O").then_some(i))
+            .collect();
+        assert!(!copy.bonded(oxygen[0], oxygen[1]));
+    }
 
     #[test]
     fn native_readers_retain_pdb_and_mmcif_cells() {

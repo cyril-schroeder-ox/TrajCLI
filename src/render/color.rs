@@ -755,6 +755,7 @@ mod tests {
             seq_num: 1,
             atoms: vec![],
             ligand_type: LigandType::Ligand,
+            bonds: None,
         };
         assert_eq!(scheme.ligand_color(&ligand), Color::Rgb(255, 0, 255));
     }
@@ -768,6 +769,7 @@ mod tests {
             seq_num: 1,
             atoms: vec![],
             ligand_type: LigandType::Ion,
+            bonds: None,
         };
         assert_eq!(scheme.ligand_color(&ligand), Color::Rgb(0, 255, 255));
     }
@@ -792,6 +794,7 @@ mod tests {
             seq_num: 1,
             atoms: vec![],
             ligand_type: LigandType::Ligand,
+            bonds: None,
         };
         // In Element mode, should use element-based CPK color for Fe
         assert_eq!(
@@ -914,6 +917,7 @@ mod tests {
             seq_num: 1,
             atoms: vec![],
             ligand_type: LigandType::Ligand,
+            bonds: None,
         };
         assert_eq!(scheme.ligand_color(&ligand), Color::Rgb(255, 0, 255));
 
@@ -924,6 +928,7 @@ mod tests {
             seq_num: 1,
             atoms: vec![],
             ligand_type: LigandType::Ion,
+            bonds: None,
         };
         assert_eq!(scheme.ligand_color(&ion), Color::Rgb(0, 255, 255));
 

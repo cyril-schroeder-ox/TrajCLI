@@ -9,8 +9,8 @@ render settings, key sequences, image hashes and GIF frame counts.
 | --- | --- | --- |
 | [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours/group menus, heme atoms and independent property layers |
 | [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations, materials/layers, periodic box, PNG/GIF exports and glow |
-| [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles and style chooser |
-| [1AOI](https://www.rcsb.org/structure/1AOI) | Nucleosome core particle with DNA and histones | Protein–DNA geometry |
+| [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles in smooth renders and live terminal views; style chooser |
+| [1AOI](https://www.rcsb.org/structure/1AOI) | Nucleosome core particle with DNA and histones | Histones as NewCartoon; DNA as Stubs with nucleotide colours |
 | [Bundled AlphaFold file](../../examples/AF3_TNFa.pdb) | Human TNFAIP8L3, accession A0A494C051 | pLDDT colouring |
 
 The last input's legacy filename is misleading. Its PDB header identifies an

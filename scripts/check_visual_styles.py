@@ -23,7 +23,7 @@ def main():
         session.send('S\x0e'+name+'\r');see('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
         return json.loads(gzip.decompress((folder/('proteinview-views/'+name+'.pvstate.json.gz')).read_bytes()))
     def backup_now():
-        session.send('D'+UP+'\r');see('Latest session backup saved');session.send(ESC)
+        session.send('D\x06Back up now\r\r');see('Latest session backup saved');session.send(ESC)
     checks=[]
     try:
         session=start();see('NewCartoon');assert not backup.exists()

@@ -36,6 +36,8 @@ pub struct Framebuffer {
     pub depth: Vec<f32>,
     /// Reused only when silhouette outlines are enabled.
     pub outline: Vec<bool>,
+    context: Vec<bool>,
+    pub(crate) drawing_context: bool,
     /// Undithered fragment depths for silhouettes of translucent geometry.
     pub(super) geometry_depth: Vec<f32>,
     pub(super) transparency: Option<Transparency>,
@@ -76,6 +78,8 @@ impl Framebuffer {
             color: vec![[0, 0, 0]; n],
             depth: vec![f32::INFINITY; n],
             outline: Vec::new(),
+            context: Vec::new(),
+            drawing_context: false,
             geometry_depth: Vec::new(),
             transparency: None,
             accumulating: false,
@@ -95,6 +99,8 @@ impl Framebuffer {
         self.color.fill([0, 0, 0]);
         self.depth.fill(f32::INFINITY);
         self.outline.clear();
+        self.context.clear();
+        self.drawing_context = false;
         self.geometry_depth.fill(f32::INFINITY);
         self.glow.fill(0);
         self.drawing_glow = 0;
@@ -135,6 +141,13 @@ impl Framebuffer {
             depth
         }
     }
+    pub fn is_context(&self, index: usize) -> bool {
+        self.context.get(index).copied().unwrap_or(false)
+    }
+    pub(crate) fn begin_context(&mut self) {
+        self.context.resize(self.depth.len(), false);
+        self.drawing_context = true;
+    }
     pub fn is_outline(&self, index: usize) -> bool {
         self.outline.get(index).copied().unwrap_or(false)
     }
@@ -149,6 +162,9 @@ impl Framebuffer {
         if z < self.depth[idx] {
             self.depth[idx] = z;
             self.color[idx] = color;
+            if let Some(context) = self.context.get_mut(idx) {
+                *context = self.drawing_context;
+            }
             if let Some(glow) = self.glow.get_mut(idx) {
                 *glow = self.drawing_glow;
             }
@@ -1061,7 +1077,7 @@ impl Widget for TextWidget<'_> {
                     for dx in 0..cols {
                         let depth = fb.sample_depth(start + dx);
                         nearest = nearest.min(depth);
-                        if !fb.is_outline(start + dx) {
+                        if !fb.is_outline(start + dx) && !fb.is_context(start + dx) {
                             nearest_body = nearest_body.min(depth);
                         }
                     }
@@ -1080,7 +1096,9 @@ impl Widget for TextWidget<'_> {
                     for (dx, &bit) in row_bits.iter().enumerate().take(cols) {
                         let i = start + dx;
                         let rgb = fb.color[i];
-                        if fb.sample_depth(i).is_finite() && (!body || !fb.is_outline(i)) {
+                        if fb.sample_depth(i).is_finite()
+                            && (!body || (!fb.is_outline(i) && !fb.is_context(i)))
+                        {
                             // A mixed text cell has one foreground colour:
                             // reserve background gaps for the black silhouette.
                             // Pixel occlusion is already resolved. Restrict
@@ -1391,6 +1409,54 @@ mod tests {
                 start.elapsed().as_secs_f64() * 1e6 / 500.0
             );
         }
+    }
+
+    #[test]
+    fn foreground_cell_edges_never_recolour_molecular_geometry() {
+        let mut fb = Framebuffer::new(6, 12);
+        fb.depth.fill(10.0);
+        fb.color.fill([240, 150, 20]);
+        fb.begin_context();
+        for y in 0..fb.height {
+            fb.set_pixel(0, y, 1.0, [150, 170, 190]);
+        }
+        fb.drawing_context = false;
+        let area = Rect::new(0, 0, 2, 2);
+        for mut widget in [
+            framebuffer_to_braille_widget(&fb, 0.1),
+            framebuffer_to_ascii_widget(&fb, 0.1),
+            framebuffer_to_blocks_widget(&fb, 0.1),
+            framebuffer_to_octant_widget(&fb, 0.1),
+        ] {
+            let mut buffer = Buffer::empty(area);
+            widget.truecolor = true;
+            widget.render(area, &mut buffer);
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .all(|c| c.fg == Color::Rgb(240, 150, 20))
+            );
+        }
+        let mut buffer = Buffer::empty(area);
+        crate::render::fine_dots::FineDots {
+            framebuffer: &fb,
+            depth_window: 0.1,
+            truecolor: true,
+        }
+        .render(area, &mut buffer);
+        assert!(
+            buffer
+                .content
+                .iter()
+                .all(|c| c.fg == Color::Rgb(240, 150, 20))
+        );
+        fb.clear();
+        fb.begin_context();
+        fb.set_pixel(0, 0, 1.0, [150, 170, 190]);
+        fb.drawing_context = false;
+        framebuffer_to_braille_widget(&fb, 0.1).render(area, &mut buffer);
+        assert_eq!(buffer[(0, 0)].fg, Color::Rgb(150, 170, 190));
     }
 
     #[test]

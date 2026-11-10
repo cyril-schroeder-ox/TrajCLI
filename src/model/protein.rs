@@ -67,6 +67,50 @@ pub struct Ligand {
     pub seq_num: i32,
     pub atoms: Vec<Atom>,
     pub ligand_type: LigandType,
+    /// Explicit intra-ligand connectivity; None permits a distance fallback.
+    pub bonds: Option<Vec<[usize; 2]>>,
+}
+
+impl Ligand {
+    pub fn retain_atoms(&mut self, flags: &[bool]) {
+        let mut remap = vec![None; self.atoms.len()];
+        let mut next = 0;
+        self.atoms = std::mem::take(&mut self.atoms)
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, a)| {
+                if flags[i] {
+                    remap[i] = Some(next);
+                    next += 1;
+                    Some(a)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        if let Some(bonds) = &mut self.bonds {
+            *bonds = bonds
+                .iter()
+                .filter_map(|&[a, b]| Some([remap[a]?, remap[b]?]))
+                .collect();
+        }
+    }
+    pub fn bonded(&self, a: usize, b: usize) -> bool {
+        self.bonds.as_ref().map_or_else(
+            || {
+                let p = &self.atoms[a];
+                let q = &self.atoms[b];
+                crate::render::bond::atoms_bonded(
+                    &p.element, p.x, p.y, p.z, &q.element, q.x, q.y, q.z,
+                )
+            },
+            |bonds| {
+                bonds
+                    .iter()
+                    .any(|&[i, j]| (a == i && b == j) || (a == j && b == i))
+            },
+        )
+    }
 }
 
 /// An amino acid residue

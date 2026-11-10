@@ -46,7 +46,7 @@ impl Widget for FineDots<'_> {
                         if px + dx < fb.width && py + dy < fb.height {
                             let i = (py + dy) * fb.width + px + dx;
                             nearest = nearest.min(fb.sample_depth(i));
-                            if !fb.is_outline(i) {
+                            if !fb.is_outline(i) && !fb.is_context(i) {
                                 nearest_body = nearest_body.min(fb.sample_depth(i));
                             }
                         }
@@ -71,7 +71,7 @@ impl Widget for FineDots<'_> {
                             if px + dx < fb.width && py + sy < fb.height {
                                 let i = (py + sy) * fb.width + px + dx;
                                 if fb.sample_depth(i).is_finite()
-                                    && (!body || !fb.is_outline(i))
+                                    && (!body || (!fb.is_outline(i) && !fb.is_context(i)))
                                     && sample
                                         .is_none_or(|j| fb.sample_depth(i) < fb.sample_depth(j))
                                 {

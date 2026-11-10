@@ -114,6 +114,7 @@ pub fn draw(fb: &mut Framebuffer, camera: &Camera, corners: &BoxCorners, color: 
         let p = cache.project(p[0], p[1], p[2]);
         [p.x + half_w, half_h - p.y, p.z]
     });
+    fb.begin_context();
     for (i, &point) in points.iter().enumerate() {
         for bit in [1, 2, 4] {
             let j = i ^ bit;
@@ -122,6 +123,7 @@ pub fn draw(fb: &mut Framebuffer, camera: &Camera, corners: &BoxCorners, color: 
             }
         }
     }
+    fb.drawing_context = false;
 }
 pub fn geometry_center(protein: &Protein, show_ligands: bool) -> [f64; 3] {
     let mut sum = [0.0; 3];

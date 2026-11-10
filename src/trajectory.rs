@@ -239,6 +239,7 @@ impl Topology {
                         seq_num: a.resid,
                         atoms: vec![],
                         ligand_type: LigandType::Ligand,
+                        bonds: None,
                     });
                     ligand_mapping.push(vec![]);
                     i
@@ -278,6 +279,26 @@ impl Topology {
                 });
                 protein.chains[c].residues[r].atoms.push(atom);
                 chain_mapping[c][r].push(position);
+            }
+        }
+        if !self.bonds.is_empty() {
+            let mut lookup = vec![None; self.atoms.len()];
+            for (l, indices) in ligand_mapping.iter().enumerate() {
+                protein.ligands[l].bonds = Some(Vec::new());
+                for (i, &wire) in indices.iter().enumerate() {
+                    lookup[wire] = Some((l, i));
+                }
+            }
+            for &[a, b] in &self.bonds {
+                ensure!(
+                    a < lookup.len() && b < lookup.len() && a != b,
+                    "Invalid topology bond"
+                );
+                if let (Some((l, i)), Some((other, j))) = (lookup[a], lookup[b])
+                    && l == other
+                {
+                    protein.ligands[l].bonds.as_mut().unwrap().push([i, j]);
+                }
             }
         }
         for ligand in &mut protein.ligands {
@@ -397,6 +418,7 @@ pub fn apply_coordinates(protein: &mut Protein, mapping: &[usize], frame: &Frame
         chain_id: format!("ion#{}", ion.index + 1),
         seq_num: ion.resid,
         ligand_type: LigandType::NearbyIon,
+        bonds: None,
         atoms: vec![Atom {
             name: ion.name.clone(),
             element: ion.element.clone(),

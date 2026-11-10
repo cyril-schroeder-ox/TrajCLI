@@ -410,12 +410,7 @@ fn subset(protein: &Protein, selected: &[bool], residues: bool) -> Protein {
         let flags = &selected[index..index + ligand.atoms.len()];
         index += ligand.atoms.len();
         let mut l = ligand.clone();
-        l.atoms = l
-            .atoms
-            .into_iter()
-            .zip(flags)
-            .filter_map(|(a, &v)| v.then_some(a))
-            .collect();
+        l.retain_atoms(flags);
         if !l.atoms.is_empty() {
             result.ligands.push(l);
         }

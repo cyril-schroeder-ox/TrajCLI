@@ -50,15 +50,19 @@ Choose a topic with **Up/Down**, then **Enter** for details. **Esc** goes back;
 
 ## Install
 
-Requires [Rust/Cargo](https://rust-lang.org/tools/install/) 1.88+ and Python 3.
-Trajectory support uses MDAnalysis; Python 3.12 is the tested installation
-configuration. TPR input also requires GROMACS.
+Download the installer, then run it. No preinstalled Rust, Python or Git is needed
+on Apple Silicon macOS or Linux x86-64:
 
 ```sh
-git clone https://github.com/cyril-schroeder-ox/ProteinView-light.git
-cd ProteinView-light
-python3 scripts/install.py --with-trajectories
+curl -fsSL https://raw.githubusercontent.com/cyril-schroeder-ox/ProteinView-light/main/install.sh -o /tmp/proteinview-install.sh
+sh /tmp/proteinview-install.sh
 ```
+
+It installs a checksum-verified executable, a private Python 3.12 when needed,
+trajectory support and the optional MP4 encoder for your account, without sudo.
+`--minimal` omits trajectory/video packages; `--terminal-only` sets up a local
+terminal for use with a remote viewer. `--source` builds locally and installs
+Rust if missing (a C linker is still required for source builds).
 
 Open a new terminal after installation. The installer creates `pv` and preserves
 existing commands; use `--no-short-name` if that name is already taken.

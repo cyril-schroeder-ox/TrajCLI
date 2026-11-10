@@ -4,6 +4,11 @@
 
 ![Eight DNA/RNA styles](../assets/showcase/nucleotides.png)
 
+![Eight DNA/RNA styles in the live terminal viewer](../assets/showcase/nucleotides-terminal.png)
+
+The first comparison shows smooth renders; the second shows actual live-view
+terminal output. [Open each live-view image at full resolution](GALLERY.md#nucleotides-in-the-live-viewer).
+
 Press **N**, type a style name or use Up/Down, and press Enter. Esc cancels.
 The status bar shows the selected DNA/RNA style. **E → Nucleotide** selects
 base colours: A red, T/U blue, G green and C yellow. Protein chains retain
@@ -45,8 +50,9 @@ Atomic detail comes from the atoms present in the input, without inventing
 missing atoms or bond orders.
 
 Native nucleotide depictions infer intra-residue covalent bonds by distance and
-connect adjacent O3′–P atoms only when close enough. Atomic layers use supplied
-topology bonds when available. Ladder pairing uses compatible base identities,
+connect adjacent O3′–P atoms only when close enough. Native PDB ligands use explicit CONECT bonds when present; atomic layers and
+trajectory ligands use supplied topology bonds when available. Distance-based
+fallbacks are used only without supplied connectivity. Ladder pairing uses compatible base identities,
 ring-plane geometry and canonical heavy-atom contact distances. This geometric
 approximation does not run ChimeraX's hydrogen-bond calculation or report a
 hydrogen-bond analysis.

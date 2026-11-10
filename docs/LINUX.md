@@ -11,24 +11,51 @@ Graphics protocols are optional. Optional font automation supports macOS Termina
 
 ## Install for your account
 
-Use current stable [Rust/Cargo](https://www.rust-lang.org/tools/install)
-(Rust 1.88 or newer), Python 3, and a C linker/toolchain. For trajectories,
-Python 3.12 with the pinned MDAnalysis requirements is the tested configuration.
-On Ubuntu/Debian the system prerequisites are `build-essential`, `python3`,
-`python3-venv`; optional `ffmpeg` enables MP4 export. Install GROMACS if you use TPR
-input (PDB with XTC is also supported when the topology and PBC settings allow it).
+The standard installation needs **curl or wget**, a POSIX shell and tar. It does
+not need Python, Rust, Git, administrator access, Homebrew or a distro package
+manager. Prebuilt executables are provided for **Apple Silicon macOS** and
+**Linux x86-64**; Linux builds target glibc (not Alpine/musl).
 
 ```sh
-git clone https://github.com/cyril-schroeder-ox/ProteinView-light.git
-cd ProteinView-light
-python3 scripts/install.py --with-trajectories --with-video
+curl -fsSL https://raw.githubusercontent.com/cyril-schroeder-ox/ProteinView-light/main/install.sh -o /tmp/proteinview-install.sh
+sh /tmp/proteinview-install.sh
 # Open a new terminal after installation.
 pv structure.pdb
 pv topology.tpr trajectory.xtc --render braille
 ```
 
+The bootstrap downloads the versioned release and verifies the executable's
+SHA-256 before installing it. It reuses a working Python 3.12, or installs
+[uv](https://docs.astral.sh/uv/reference/installer/) and a
+[managed Python 3.12](https://docs.astral.sh/uv/guides/install-python/) under
+`~/.local/lib/proteinview-runtime`. System Python and global packages are left
+alone. Installed launchers remember the interpreter, even when `python3` is
+absent from PATH. Network access to GitHub, Astral and PyPI is required.
+
+Trajectories (pinned MDAnalysis) and MP4 support are included by default.
+`--minimal` omits those packages; GIF works without an encoder.
+`--prefix PATH`, `--no-path-update` and `--no-short-name` are supported.
+For a local terminal used with a remote HPC installation, use
+`sh /tmp/proteinview-install.sh --terminal-only` instead.
+
+## Build from source or install an existing binary
+
+```sh
+sh install.sh --source
+# Advanced / offline installation from an existing checkout and Python:
+python3 scripts/install.py --binary /path/to/proteinview --with-trajectories --with-video
+```
+
+The source route installs a private stable Rust toolchain using rustup if Cargo
+is missing. It needs a C linker/toolchain (`cc`) already available; macOS Intel
+and Linux ARM currently use this route and are not runtime-validated release
+binary targets. Existing source builds need Rust 1.88 or newer. A managed HPC
+may restrict downloads or compilation; install on a permitted node or use the
+prebuilt route. GROMACS is needed for topology-only TPR conversion; ordinary
+TPR trajectories use MDAnalysis.
+
 The installer creates `~/.local/lib/proteinview` and command links under
-`~/.local/bin`. `--prefix PATH` changes the destination. Omit
+`~/.local/bin`. `--prefix PATH` changes the destination. With the advanced Python installer, omit
 `--with-trajectories` for static structures. GIF recording is built in;
 `--with-video` installs an optional pinned FFmpeg package in the dedicated
 virtual environment. An existing FFmpeg on PATH works without that option.
