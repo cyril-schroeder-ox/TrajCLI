@@ -41,6 +41,7 @@ impl Field {
     }
 }
 struct Editor {
+    cursors: [crate::text_input::Cursor; 8],
     layer: Layer,
     row: Field,
     colour: String,
@@ -89,6 +90,7 @@ impl Menu {
             return;
         }
         self.edit = Some(Editor {
+            cursors: Default::default(),
             layer: Layer {
                 id: self.state.next_id(),
                 name: String::new(),
@@ -99,6 +101,8 @@ impl Menu {
                 element_colours: true,
                 radius_scale: 1.0,
                 bond_scale: Some(1.0),
+                material_only: false,
+                selection_group: None,
                 visible: true,
             },
             row: Field::Expression,
@@ -118,6 +122,7 @@ impl Menu {
                     if let Some(edit) = &mut self.edit {
                         if edit.row == Field::Representation {
                             edit.layer.style = Representation::ALL[i];
+                            edit.layer.material_only = false;
                             if edit.layer.style == Representation::Surface {
                                 edit.colour = "inherit".into();
                                 edit.layer.element_colours = false;
@@ -203,12 +208,60 @@ impl Menu {
             key
         };
         if let Some(edit) = &mut self.edit {
+            let i = edit.row as usize;
+            if matches!(key.code, KeyCode::Up | KeyCode::Down) {
+                edit.cursors[i].finish();
+            }
+            let arrows =
+                matches!(key.code, KeyCode::Left | KeyCode::Right) && crate::shortcuts::plain(key);
+            let plain_text = matches!(edit.row, Field::Expression | Field::Name);
+            if edit.row == Field::Colour
+                && matches!(key.code,KeyCode::Char(c) if crate::shortcuts::plain(key)&&(c.is_ascii_hexdigit()||c=='#'))
+                && (edit.replace_colour || matches!(edit.colour.as_str(), "element" | "inherit"))
+            {
+                edit.colour.clear();
+                edit.replace_colour = false;
+                edit.cursors[i].reset();
+            }
+            let text = match edit.row {
+                Field::Expression => Some(&mut edit.layer.expression),
+                Field::Name => Some(&mut edit.layer.name),
+                Field::Opacity => Some(&mut edit.opacity),
+                Field::Radius => Some(&mut edit.radius),
+                Field::BondWidth => Some(&mut edit.bond),
+                Field::Colour => Some(&mut edit.colour),
+                _ => None,
+            };
+            if let Some(text) = text
+                && (!arrows || plain_text || edit.cursors[i].editing())
+            {
+                let colour = edit.row == Field::Colour;
+                let input = key;
+                if let Some(changed) =
+                    edit.cursors[i].handle(text, input, if colour { 7 } else { 65536 }, |c| {
+                        plain_text
+                            || (colour && (c.is_ascii_hexdigit() || c == '#'))
+                            || (!colour && (c.is_ascii_digit() || ".-+eE".contains(c)))
+                    })
+                {
+                    if changed && edit.row == Field::Expression {
+                        edit.layer.selection_group = None;
+                    }
+                    return None;
+                }
+                if matches!(key.code, KeyCode::Char(_))
+                    && crate::shortcuts::plain(key)
+                    && !plain_text
+                {
+                    return None;
+                }
+            }
             let direction = if key.code == KeyCode::Left { -1 } else { 1 };
             match key.code {
                 KeyCode::Esc => self.edit = None,
                 KeyCode::Up => edit.row = edit.row.cycle(-1),
                 KeyCode::Tab if edit.row == Field::Expression => {
-                    completion::complete(&mut edit.layer.expression, &self.values)
+                    edit.cursors[0].complete(&mut edit.layer.expression, &self.values)
                 }
                 KeyCode::Down => edit.row = edit.row.cycle(1),
                 KeyCode::Left | KeyCode::Right if edit.row == Field::Representation => {
@@ -216,6 +269,7 @@ impl Menu {
                         .iter()
                         .position(|s| *s == edit.layer.style)
                         .unwrap();
+                    edit.layer.material_only = false;
                     edit.layer.style = Representation::ALL[(i as isize + direction)
                         .rem_euclid(Representation::ALL.len() as isize)
                         as usize];
@@ -452,6 +506,7 @@ impl Menu {
                         self.state.items.iter().any(|l| l.name == name)
                     });
                     self.edit = Some(Editor {
+                        cursors: Default::default(),
                         colour: layer
                             .colour
                             .map(|c| format!("{:02X}{:02X}{:02X}", c[0], c[1], c[2]))
@@ -481,6 +536,7 @@ impl Menu {
             KeyCode::Enter if self.selected > 0 => {
                 let layer = self.state.items[self.selected - 1].clone();
                 self.edit = Some(Editor {
+                    cursors: Default::default(),
                     colour: layer
                         .colour
                         .map(|c| format!("{:02X}{:02X}{:02X}", c[0], c[1], c[2]))
@@ -545,7 +601,14 @@ impl Menu {
             let fields = [
                 format!("Expression: {}", edit.layer.expression),
                 format!("Name (optional): {}", edit.layer.name),
-                format!("Representation: {}", edit.layer.style.label()),
+                format!(
+                    "Representation: {}",
+                    if edit.layer.material_only {
+                        "Material assignment (base geometry)"
+                    } else {
+                        edit.layer.style.label()
+                    }
+                ),
                 format!("Material preset: {material}"),
                 format!("Opacity: {}", edit.opacity),
                 if matches!(edit.colour.as_str(), "element" | "inherit") {
@@ -572,6 +635,29 @@ impl Menu {
                     "{} {field}",
                     if i == edit.row as usize { ">" } else { " " }
                 ))];
+                if i == edit.row as usize {
+                    let value = match i {
+                        0 => Some(edit.layer.expression.as_str()),
+                        1 => Some(edit.layer.name.as_str()),
+                        4 => Some(edit.opacity.as_str()),
+                        5 => Some(edit.colour.as_str()),
+                        6 => Some(edit.radius.as_str()),
+                        7 => Some(edit.bond.as_str()),
+                        _ => None,
+                    };
+                    if let Some(value) = value
+                        && let Some(start) = field.rfind(value)
+                    {
+                        spans = edit.cursors[i]
+                            .line(
+                                &format!("> {}", &field[..start]),
+                                value,
+                                "",
+                                width.saturating_sub(2),
+                            )
+                            .spans;
+                    }
+                }
                 if i == 5 && !matches!(edit.colour.as_str(), "element" | "inherit") {
                     spans.push(Span::raw("  "));
                     if let Some([r, g, b]) = crate::appearance::parse_hex(&edit.colour) {
@@ -634,7 +720,11 @@ impl Menu {
                         if self.selected == i + 1 { ">" } else { " " },
                         if layer.visible { "x" } else { " " },
                         layer.name,
-                        layer.style.label(),
+                        if layer.material_only {
+                            "Material assignment"
+                        } else {
+                            layer.style.label()
+                        },
                         layer.material.opacity * 100.0
                     ),
                     Style::default().fg(if self.selected == i + 1 {

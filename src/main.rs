@@ -9,6 +9,8 @@ mod data_menu;
 mod event;
 mod exports;
 mod fuzzy;
+mod group_material_menu;
+mod group_materials;
 mod guide_content;
 mod keybindings;
 mod layer_menu;
@@ -31,6 +33,7 @@ mod settings;
 mod shortcuts;
 mod terminal_graphics;
 mod terminal_title;
+mod text_input;
 mod trajectory;
 mod ui;
 mod visualization_state;
@@ -214,7 +217,7 @@ struct Cli {
     #[arg(long)]
     truecolor: bool,
 
-    /// Color scheme: structure, element, chain, plddt, bfactor, rainbow
+    /// Color scheme: structure, element, chain, plddt, bfactor, rainbow, hydrophobicity, charge, electrostatic
     #[arg(long, default_value = "structure")]
     color: String,
 
@@ -779,6 +782,9 @@ fn main() -> Result<()> {
         "bfactor" | "b-factor" => Some(render::color::ColorSchemeType::BFactor),
         "rainbow" => Some(render::color::ColorSchemeType::Rainbow),
         "plddt" => Some(render::color::ColorSchemeType::Plddt),
+        "hydrophobicity" => Some(render::color::ColorSchemeType::Hydrophobicity),
+        "charge" => Some(render::color::ColorSchemeType::ResidueCharge),
+        "electrostatic" => Some(render::color::ColorSchemeType::Electrostatic),
         _ => {
             eprintln!(
                 "Warning: unknown color scheme '{}', using structure",
@@ -1055,7 +1061,8 @@ fn main() -> Result<()> {
         app.set_colormap(Some(map));
     }
     let mut appearance_menu: Option<appearance::Menu> = None;
-    let mut material_menu: Option<material_menu::Menu> = None;
+    let mut material_menu: Option<group_material_menu::Menu> = None;
+    let mut pending_group_materials: Option<layers::State> = None;
     let mut settings_open = false;
     let mut settings_row = 0;
     let mut settings_notice = String::new();
@@ -1066,6 +1073,7 @@ fn main() -> Result<()> {
     let mut selections =
         scene_selection::Controller::new(cli.python.clone(), file_path.clone(), native_origin);
     let mut seek_input: Option<String> = None;
+    let mut seek_cursor = text_input::Cursor::default();
     let mut stride_input = false;
     let mut resume_after_stride = false;
     let mut previous_render_mode = render_mode;
@@ -1566,7 +1574,11 @@ fn main() -> Result<()> {
                         continue;
                     }
                     if let Some(menu) = material_menu.as_mut() {
+                        menu.refresh(trajectory.as_ref(), &app);
                         menu.handle(key, &mut material_library, &mut app);
+                        if let Some(state) = menu.pending.take() {
+                            pending_group_materials = Some(state);
+                        }
                         if !menu.open {
                             material_menu = None;
                         }
@@ -1590,6 +1602,12 @@ fn main() -> Result<()> {
                     if let Some(reader) = trajectory.as_mut() {
                         if let Some(value) = seek_input.as_mut() {
                             let key = shortcuts::form_key(key);
+                            if seek_cursor
+                                .handle(value, key, 20, |c| c.is_ascii_digit())
+                                .is_some()
+                            {
+                                continue;
+                            }
                             match key.code {
                                 KeyCode::Char('u') if shortcuts::ctrl(key, 'u') => value.clear(),
                                 KeyCode::Char('c')
@@ -1682,6 +1700,7 @@ fn main() -> Result<()> {
                                 resume_after_stride = reader.playing;
                                 stride_input = true;
                                 reader.playing = false;
+                                seek_cursor.reset();
                                 seek_input = Some(String::new());
                                 true
                             }
@@ -1713,6 +1732,7 @@ fn main() -> Result<()> {
                             KeyCode::Char(':') | KeyCode::Char('t') => {
                                 stride_input = false;
                                 reader.playing = false;
+                                seek_cursor.reset();
                                 seek_input = Some(String::new());
                                 true
                             }
@@ -1819,7 +1839,12 @@ fn main() -> Result<()> {
                             mouse_drag.reset();
                         }
                         KeyCode::Char('K') => {
-                            material_menu = Some(material_menu::Menu::new(material_path.clone()));
+                            selections.ensure_backend(&mut trajectory);
+                            material_menu = Some(group_material_menu::Menu::new(
+                                material_path.clone(),
+                                &app,
+                                &material_library,
+                            ));
                             app.show_help = false;
                         }
                         KeyCode::Char('E') => {
@@ -2067,6 +2092,15 @@ fn main() -> Result<()> {
             backups.started(Instant::now(), result.map(|_| ()));
         }
 
+        if trajectory.as_ref().is_some_and(|r| !r.selecting)
+            && let Some(state) = pending_group_materials.take()
+            && let Err(e) = selections.apply_material_layers(state, &mut trajectory, &mut app)
+        {
+            app.analysis_error = Some(e.to_string());
+        }
+        if let Some(menu) = &mut material_menu {
+            menu.refresh(trajectory.as_ref(), &app);
+        }
         let viewing_quality = app.render_options.quality;
         if recorder.active() && recorder.style == exports::Style::Pixels {
             app.render_options.quality = recorder.quality;
@@ -2182,8 +2216,11 @@ fn main() -> Result<()> {
                     )
                 };
                 frame.render_widget(
-                    ratatui::widgets::Paragraph::new(format!(
-                        "{prompt}: {value}_   Enter: apply   Esc: cancel"
+                    ratatui::widgets::Paragraph::new(seek_cursor.line(
+                        &format!("{prompt}: "),
+                        value,
+                        "   Enter: apply   Esc: cancel",
+                        controls.width,
                     )),
                     controls,
                 );

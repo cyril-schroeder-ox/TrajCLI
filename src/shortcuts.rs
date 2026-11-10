@@ -55,7 +55,13 @@ pub fn list_key(key: KeyEvent) -> Option<KeyEvent> {
 
 pub fn form_key(key: KeyEvent) -> KeyEvent {
     let mut key = normalize(key);
-    if !plain(key) && !ctrl(key, 'u') && !ctrl(key, 'r') && !ctrl(key, 'q') && !complete(key) {
+    if !plain(key)
+        && !ctrl(key, 'u')
+        && !ctrl(key, 'r')
+        && !ctrl(key, 'q')
+        && !complete(key)
+        && !crate::text_input::editing_key(key)
+    {
         key.code = KeyCode::Null;
     }
     if complete(key) {

@@ -24,6 +24,8 @@ pub struct TopAtom {
     #[serde(default)]
     b_factor: f64,
     #[serde(default)]
+    charge: Option<f64>,
+    #[serde(default)]
     insertion_code: Option<String>,
 }
 
@@ -224,6 +226,7 @@ impl Topology {
                 y: 0.0,
                 z: 0.0,
                 b_factor: a.b_factor,
+                charge: a.charge,
                 is_backbone: a.name == "CA" || a.name == "C4'",
                 is_hetero: a.kind == "ligand",
             };
@@ -401,6 +404,7 @@ pub fn apply_coordinates(protein: &mut Protein, mapping: &[usize], frame: &Frame
             y: ion.position[1],
             z: ion.position[2],
             b_factor: 0.0,
+            charge: None,
             is_backbone: false,
             is_hetero: true,
         }],

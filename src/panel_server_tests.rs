@@ -21,6 +21,7 @@ fn fixture_protein() -> Protein {
             y,
             z: 0.0,
             b_factor: 20.0,
+            charge: None,
             is_backbone: true,
             is_hetero: false,
         }],

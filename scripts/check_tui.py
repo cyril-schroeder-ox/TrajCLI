@@ -189,14 +189,13 @@ def main():
         session.send("\x1b")
         session.wait("quit")
         assert "preparing selection cache" not in "\n".join(session.screen.display)
-        session.send("M")
+        session.send("M\x1b[F\r")
         session.wait("Rendering: materials and geometry")
-        session.wait("Ion spheres")
+        session.wait("Protein representations")
         session.send("\x04\x15Test matte\r")
         session.wait("Saved material: Test matte")
         saved = Path(fixture.ReaderTests.top).parent / "materials.json"
         assert json.loads(saved.read_text())["custom"]["Test matte"]["specular"] == 0
-        session.send("\x1b[D\x1b[D")
         session.wait("Helix width multiplier")
         session.send("\x1b")
         session.send("vv")

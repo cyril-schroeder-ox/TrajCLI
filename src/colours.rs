@@ -103,6 +103,7 @@ pub enum Choice {
 }
 pub struct Browser {
     kind: Kind,
+    cursor: crate::text_input::Cursor,
     query: String,
     selected: usize,
     matches: Vec<usize>,
@@ -111,6 +112,7 @@ impl Browser {
     pub fn new(kind: Kind, current: Option<Map>) -> Self {
         let mut this = Self {
             kind,
+            cursor: Default::default(),
             query: String::new(),
             selected: 0,
             matches: Vec::new(),
@@ -172,9 +174,10 @@ impl Browser {
         })
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Choice> {
-        if crate::shortcuts::ctrl(key, 'u') {
-            self.query.clear();
-            self.filter();
+        if let Some(changed) = self.cursor.handle(&mut self.query, key, 128, |_| true) {
+            if changed {
+                self.filter();
+            }
             return None;
         }
         if !crate::shortcuts::plain(key) {
@@ -261,7 +264,8 @@ impl Browser {
             area,
         );
         let mut lines = vec![
-            Line::raw(format!("Find by name: {}_ (fuzzy)", self.query)),
+            self.cursor
+                .line("Find by name: ", &self.query, " (fuzzy)", inner.width),
             Line::raw(""),
         ];
         let start = self.selected.saturating_sub(rows.saturating_sub(1));

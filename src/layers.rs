@@ -58,6 +58,11 @@ pub struct Layer {
     pub colour: Option<[u8; 3]>,
     pub element_colours: bool,
     pub visible: bool,
+    /// Assign a material to base geometry without adding an overlay.
+    #[serde(default)]
+    pub material_only: bool,
+    #[serde(default)]
+    pub selection_group: Option<String>,
     #[serde(default = "crate::materials::default_scale")]
     pub radius_scale: f64,
     // Missing in legacy states: inherit their saved base width until restored.
@@ -76,6 +81,8 @@ impl Layer {
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct Spec {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
     pub id: u64,
     pub expression: String,
     pub visible: bool,
@@ -109,6 +116,7 @@ impl State {
         self.items
             .iter()
             .map(|l| Spec {
+                group: l.selection_group.clone(),
                 id: l.id,
                 expression: l.expression.clone(),
                 visible: l.visible,
@@ -184,13 +192,13 @@ impl State {
         let active = self
             .items
             .iter()
-            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
             .count();
         let share = budget / active.max(1);
         for layer in self
             .items
             .iter()
-            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
         {
             selected.fill(false);
             if let Some(mask) = self.masks.iter().find(|m| m.id == layer.id) {
@@ -201,6 +209,9 @@ impl State {
                 }
             }
             if !selected.iter().any(|&v| v) {
+                continue;
+            }
+            if layer.material_only {
                 continue;
             }
             layer.validate_geometry()?;
@@ -703,6 +714,8 @@ mod tests {
                 material: Material::MATTE,
                 colour: None,
                 element_colours: true,
+                material_only: false,
+                selection_group: None,
                 visible: true,
                 radius_scale: 0.1,
                 bond_scale: Some(1.0),
@@ -751,6 +764,8 @@ mod tests {
                 element_colours: false,
                 radius_scale: 1.0,
                 bond_scale: Some(1.0),
+                material_only: false,
+                selection_group: None,
                 visible: true,
             });
             state.masks.push(Mask {
@@ -794,6 +809,8 @@ mod tests {
         let layer = |id, style| Layer {
             id,
             name: format!("Layer {id}"),
+            material_only: false,
+            selection_group: None,
             expression: "all".into(),
             style,
             material: Material::MATTE,
@@ -874,6 +891,8 @@ mod tests {
             element_colours: false,
             radius_scale: 1.0,
             bond_scale: Some(1.0),
+            material_only: false,
+            selection_group: None,
             visible: true,
         });
         let mapping: Vec<_> = (0..protein.atom_count()).rev().collect();

@@ -110,6 +110,8 @@ impl Scene {
             width > 0 && height > 0 && u64::from(width) * u64::from(height) <= 8_388_608,
             "Render dimensions exceed the 8 Mi-pixel budget"
         );
+        self.colours.prepare(&self.protein);
+        self.colours.prepare_groups(&self.protein, &self.layers);
         self.render_options.high_quality = true;
         let scale = (f64::from(width) / self.source[0].max(1.0))
             .min(f64::from(height) / self.source[1].max(1.0));
@@ -120,7 +122,7 @@ impl Scene {
             .layers
             .items
             .iter()
-            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
             .count()
             + 2;
         let share = self.render_options.quality.triangle_budget() / slots;
@@ -231,6 +233,7 @@ impl PreparedScene {
 struct Menu {
     row: usize,
     path: String,
+    cursor: crate::text_input::Cursor,
     transparent: bool,
     preset: usize,
     style: crate::exports::Style,
@@ -269,6 +272,7 @@ impl Capture {
                 self.notice.clear();
             }
             self.menu = Some(Menu {
+                cursor: Default::default(),
                 row: 0,
                 path: String::new(),
                 transparent: false,
@@ -366,6 +370,15 @@ impl Capture {
             }
         } else if key.code == KeyCode::Esc {
             self.menu = None;
+            return true;
+        }
+        if menu.row == 0
+            && menu.confirm.is_none()
+            && menu
+                .cursor
+                .handle(&mut menu.path, key, 4096, |_| true)
+                .is_some()
+        {
             return true;
         }
         match key.code {
@@ -538,6 +551,12 @@ impl Capture {
                 .map(|c| c.text())
                 .unwrap_or(&menu.message)
         );
+        let text = if menu.row == 0 && menu.confirm.is_none() {
+            menu.cursor
+                .decorate(&text, "PNG path: ", &menu.path, w.saturating_sub(2))
+        } else {
+            ratatui::text::Text::raw(text)
+        };
         frame.render_widget(
             Paragraph::new(text)
                 .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))

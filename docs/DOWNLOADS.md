@@ -32,7 +32,9 @@ pv --fetch AF-P69905-F1 --color plddt --local
 
 Four-character IDs use RCSB PDB. UniProt accessions use AlphaFold DB's API to
 resolve its current model URL; model-version numbers are not hardcoded.
-If several fragments exist, specify the exact AF entry. AlphaFold downloads
+A bare accession selects its canonical sequence even if isoform models are also
+returned. Isoforms work as `P78369-2` or `AF-P78369-2-F1`. If several fragments
+exist for the same sequence, specify the exact AF entry. AlphaFold downloads
 start with pLDDT colours; RCSB downloads start with chain colours. An explicit
 `--color` overrides this choice. pLDDT is prediction confidence, not an
 experimental temperature factor or proof of accuracy.

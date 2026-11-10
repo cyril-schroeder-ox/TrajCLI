@@ -126,7 +126,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         ),
         (
             "colour",
-            "Colour scheme: structure / element / chain / B-factor / sequence / pLDDT",
+            "Colour scheme: structure / element / chain / B-factor / sequence / pLDDT / hydrophobicity / residue charge / potential",
         ),
         ("palette", "Cycle the native chain palette"),
         ("materials", "Materials / atom radius / bond width / glow"),
@@ -150,7 +150,14 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("E → Colour map → Enter: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
 
+    c.text("E → Colour scheme: hydrophobicity uses Kyte–Doolittle values, green (hydrophilic) through white to yellow (hydrophobic).");
+    c.text("Residue charge uses red (negative), white (neutral), blue (positive). Potential calculates a Coulombic field, with the same colours at -10/0/+10 kcal/(mol e).");
+    c.text("Potential uses topology partial charges when complete; otherwise the status explicitly says formal approximation. See docs/PROPERTIES.md for charge assumptions and limits.");
+
     c.heading("Materials, sizes and neon glow");
+    c.text("M opens Materials by group, focused on Protein. Up/Down selects a group or layer; Left/Right assigns a preset; Enter edits its material. Ctrl+R restores inheritance.");
+    c.text("Group assignments shade existing geometry; they do not add duplicate representations. Saved views retain them. Later assignments take precedence on overlaps; explicit layer materials remain independent.");
+    c.text("M → Defaults / geometry opens global Protein/Ligand/Ion/Surface defaults and size controls. Custom presets are shared with L.");
     c.key(
         "materials",
         "Open Rendering; choose Protein, Ligand spheres, Ion spheres or Gaussian surface",
@@ -276,6 +283,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.heading("Download AlphaFold / RCSB structures");
     c.text("AlphaFold DB — UniProt accession: pv --fetch P69905 --local");
     c.text("AlphaFold DB — exact fragment/model ID: pv --fetch AF-P69905-F1 --local");
+    c.text("Bare UniProt accessions select the canonical sequence; isoforms: P78369-2 or AF-P78369-2-F1. Available AlphaFold DB models only.");
     c.text("RCSB PDB — four-character PDB ID: pv --fetch 1UBQ --local");
     c.gap();
     c.text("In the viewer: Ctrl+O → Topology / ID → enter 1UBQ or P69905 → Enter → review → Enter to load. Keep Operation on Replace system.");
@@ -289,8 +297,9 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text(crate::shortcuts::FORM_HINT);
     c.text("Lists: Ctrl+F fuzzy find; Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");
     c.text("Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset");
-    c.text("Ctrl+Q mesh Quality everywhere; independent of output pixel resolution");
-    c.text("Tab completes selection expressions; Ctrl+U clears a text field. Arrows navigate fields; lists wrap.");
+    c.text("Ctrl+Q mesh Quality everywhere; Low/Medium/High appears in the status bar, independently of pixel resolution");
+    c.text("Text: Left/Right caret; Ctrl+arrows words; Home/End start/end; Backspace/Delete erase; Ctrl+Backspace word; Shift+Backspace or Ctrl+U clear.");
+    c.text("Tab completes expressions at the underlined caret. Up/Down changes fields; lists wrap. Numeric arrows adjust values until typing starts.");
     c.gap();
     c.text("Esc cancels the current edit or closes its window; Ctrl+C quits from every window.");
     c.text("Ctrl+G opens this guide without losing the current editor. In the guide, Ctrl+F searches all sections.");

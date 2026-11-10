@@ -1,0 +1,379 @@
+//! VMD-style group material assignments, sharing the library with layer controls.
+use crate::{
+    app::App,
+    layers::{Layer, State, Style as Representation},
+    materials::{Library, Material},
+    trajectory::Trajectory,
+};
+use crossterm::event::{KeyCode, KeyEvent};
+use ratatui::{
+    Frame,
+    layout::Rect,
+    style::{Color, Style},
+    text::Line,
+    widgets::{Block, Borders, Clear, Paragraph},
+};
+use std::path::PathBuf;
+#[derive(Clone)]
+enum Target {
+    Group(String),
+    Layer(u64),
+    Defaults,
+}
+#[derive(Clone)]
+struct Row {
+    name: String,
+    target: Target,
+    material: Option<Material>,
+}
+struct Edit {
+    menu: crate::material_menu::Menu,
+    library: Library,
+    target: Target,
+}
+pub struct Menu {
+    pub open: bool,
+    pub pending: Option<State>,
+    working: Option<State>,
+    revision: u64,
+    rows: Vec<Row>,
+    selected: usize,
+    path: PathBuf,
+    edit: Option<Edit>,
+    finder: Option<crate::fuzzy::Finder>,
+    message: String,
+}
+impl Menu {
+    pub fn new(path: PathBuf, app: &App, library: &Library) -> Self {
+        let mut m = Self {
+            open: true,
+            pending: None,
+            working: None,
+            revision: app.layers.revision,
+            rows: vec![],
+            selected: 0,
+            path,
+            edit: None,
+            finder: None,
+            message: String::new(),
+        };
+        m.refresh(None, app);
+        let _ = library;
+        m
+    }
+    pub fn refresh(&mut self, trajectory: Option<&Trajectory>, app: &App) {
+        if app.layers.revision != self.revision {
+            self.working = None;
+            self.revision = app.layers.revision;
+        }
+        let selected_name = self
+            .rows
+            .get(self.selected)
+            .map(|r| r.name.clone())
+            .unwrap_or_else(|| "Protein".into());
+        let mut rows = Vec::new();
+        if let Some(reader) = trajectory {
+            for group in &reader.topology.catalog {
+                let material = app
+                    .layers
+                    .items
+                    .iter()
+                    .find(|l| l.material_only && l.expression == group.expression && l.visible)
+                    .map(|l| l.material);
+                rows.push(Row {
+                    name: group.label.clone(),
+                    target: Target::Group(group.expression.clone()),
+                    material,
+                });
+            }
+        } else {
+            rows.push(Row {
+                name: "Protein".into(),
+                target: Target::Group("protein".into()),
+                material: None,
+            });
+        }
+        rows.extend(
+            app.layers
+                .items
+                .iter()
+                .filter(|l| !l.material_only)
+                .map(|l| Row {
+                    name: format!("Layer: {}", l.name),
+                    target: Target::Layer(l.id),
+                    material: Some(l.material),
+                }),
+        );
+        rows.push(Row {
+            name: "Defaults / geometry".into(),
+            target: Target::Defaults,
+            material: None,
+        });
+        self.selected = rows
+            .iter()
+            .position(|r| r.name == selected_name)
+            .or_else(|| rows.iter().position(|r| r.name == "Protein"))
+            .unwrap_or(0);
+        self.rows = rows;
+    }
+    fn assign(&mut self, target: &Target, material: Option<Material>, app: &App) {
+        let mut state = self.working.clone().unwrap_or_else(|| app.layers.clone());
+        match target {
+            Target::Layer(id) => {
+                if let Some(l) = state.items.iter_mut().find(|l| l.id == *id) {
+                    l.material = material.unwrap_or(Material::MATTE);
+                }
+            }
+            Target::Group(expression) => {
+                if let Some(l) = state
+                    .items
+                    .iter_mut()
+                    .find(|l| l.material_only && l.expression == *expression)
+                {
+                    if let Some(m) = material {
+                        l.material = m;
+                        l.visible = true;
+                    } else {
+                        state
+                            .items
+                            .retain(|l| !l.material_only || l.expression != *expression);
+                    }
+                } else if let Some(material) = material {
+                    if state.items.len() >= 16 {
+                        self.message =
+                            "At most 16 layers and group assignments; reset an assignment first."
+                                .into();
+                        return;
+                    }
+                    state.items.push(Layer {
+                        id: state.next_id(),
+                        name: format!("Material: {}", self.rows[self.selected].name),
+                        expression: expression.clone(),
+                        style: Representation::Cartoon,
+                        material,
+                        colour: None,
+                        element_colours: false,
+                        visible: true,
+                        material_only: true,
+                        selection_group: self.rows[self.selected]
+                            .name
+                            .strip_prefix("Custom: ")
+                            .map(str::to_owned),
+                        radius_scale: 1.,
+                        bond_scale: None,
+                    });
+                }
+            }
+            Target::Defaults => return,
+        }
+        self.working = Some(state.clone());
+        self.pending = Some(state);
+    }
+    pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
+        if let Some(edit) = &mut self.edit {
+            if matches!(edit.target, Target::Defaults) {
+                edit.menu.handle(key, library, app);
+                if !edit.menu.open {
+                    self.edit = None;
+                    self.open = false;
+                }
+                return;
+            }
+            let previous = edit.library.active.protein;
+            let options = app.render_options;
+            edit.menu.handle(key, &mut edit.library, app);
+            let quality = app.render_options.quality;
+            app.render_options = options;
+            app.render_options.quality = quality;
+            // Custom materials are global; group assignments live in the saved view.
+            let custom_changed = library.custom != edit.library.custom;
+            library.custom.clone_from(&edit.library.custom);
+            if (custom_changed || crate::shortcuts::ctrl(key, 's'))
+                && let Err(e) = library.save(&self.path)
+            {
+                self.message = e.to_string();
+            }
+            let changed = previous != edit.library.active.protein;
+            let target = edit.target.clone();
+            let material = edit.library.active.protein;
+            let closed = !edit.menu.open;
+            if changed {
+                self.assign(&target, Some(material), app);
+            }
+            if closed {
+                self.edit = None;
+            }
+            return;
+        }
+        if let Some(finder) = &mut self.finder {
+            if let Some(choice) = finder.handle(key) {
+                if let Some(i) = choice {
+                    self.selected = i;
+                }
+                self.finder = None;
+            }
+            return;
+        }
+        if crate::shortcuts::ctrl(key, 'f') {
+            self.finder = Some(crate::fuzzy::Finder::new(
+                "material groups",
+                self.rows.iter().map(|r| r.name.clone()).collect(),
+            ));
+            return;
+        }
+        if crate::shortcuts::ctrl(key, 'q') {
+            app.render_options.quality = app.render_options.quality.next();
+            return;
+        }
+        if crate::shortcuts::ctrl(key, 'c') {
+            app.should_quit = true;
+            self.open = false;
+            return;
+        }
+        let Some(key) = crate::shortcuts::list_key(key) else {
+            return;
+        };
+        match key.code {
+            KeyCode::Esc => self.open = false,
+            KeyCode::Up | KeyCode::Down => {
+                self.selected = crate::ui::cycle_selection(
+                    self.selected,
+                    self.rows.len(),
+                    if key.code == KeyCode::Down { 1 } else { -1 },
+                )
+            }
+            KeyCode::Home => self.selected = 0,
+            KeyCode::End => self.selected = self.rows.len() - 1,
+            KeyCode::Char('r') => {
+                let target = self.rows[self.selected].target.clone();
+                self.assign(&target, None, app);
+            }
+            KeyCode::Left | KeyCode::Right => {
+                let row = self.rows[self.selected].clone();
+                if matches!(row.target, Target::Defaults) {
+                    return;
+                }
+                let choices = library.choices();
+                let current = row.material.unwrap_or(library.active.protein);
+                let i = choices.iter().position(|(_, m)| *m == current).unwrap_or(0);
+                let next = crate::ui::cycle_selection(
+                    i,
+                    choices.len(),
+                    if key.code == KeyCode::Right { 1 } else { -1 },
+                );
+                self.assign(&row.target, Some(choices[next].1), app);
+            }
+            KeyCode::Enter => {
+                let row = self.rows[self.selected].clone();
+                let mut temporary = library.clone();
+                let menu = if matches!(row.target, Target::Defaults) {
+                    crate::material_menu::Menu::new(self.path.clone())
+                } else {
+                    let material = row.material.unwrap_or(library.active.protein);
+                    temporary.active.protein = material;
+                    temporary.selected[0] = library
+                        .choices()
+                        .into_iter()
+                        .find(|(_, m)| *m == material)
+                        .map_or("Custom".into(), |(n, _)| n);
+                    crate::material_menu::Menu::group(self.path.clone(), row.name)
+                };
+                self.edit = Some(Edit {
+                    menu,
+                    library: temporary,
+                    target: row.target,
+                });
+            }
+            _ => {}
+        }
+    }
+    pub fn render(
+        &self,
+        frame: &mut Frame,
+        library: &Library,
+        quality: crate::render::quality::Quality,
+    ) {
+        if let Some(edit) = &self.edit {
+            edit.menu.render(
+                frame,
+                if matches!(edit.target, Target::Defaults) {
+                    library
+                } else {
+                    &edit.library
+                },
+                quality,
+            );
+            return;
+        }
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
+        let whole = frame.area();
+        let width = whole.width.min(100);
+        let height = whole.height.saturating_sub(4).min(45);
+        if width < 25 || height < 10 {
+            return;
+        }
+        let area = Rect::new(
+            whole.x + (whole.width - width) / 2,
+            whole.y + (whole.height - height) / 2,
+            width,
+            height,
+        );
+        frame.render_widget(Clear, area);
+        let block = Block::default()
+            .title(" Materials by group ")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
+        let inner = block.inner(area);
+        frame.render_widget(block, area);
+        let count = inner.height.saturating_sub(8) as usize;
+        let start = self.selected.saturating_sub(count.saturating_sub(1));
+        let mut lines = vec![
+            Line::raw("Group / representation                         Material"),
+            Line::raw(""),
+        ];
+        for (i, row) in self.rows.iter().enumerate().skip(start).take(count) {
+            let name = row
+                .material
+                .map(|m| {
+                    library
+                        .choices()
+                        .into_iter()
+                        .find(|(_, p)| *p == m)
+                        .map_or("Custom".into(), |(n, _)| n)
+                })
+                .unwrap_or_else(|| {
+                    if matches!(row.target, Target::Defaults) {
+                        "".into()
+                    } else {
+                        "Inherit".into()
+                    }
+                });
+            lines.push(Line::styled(
+                format!(
+                    "{} {:<44.44} {}",
+                    if i == self.selected { ">" } else { " " },
+                    row.name,
+                    name
+                ),
+                Style::default().fg(if i == self.selected {
+                    Color::Cyan
+                } else {
+                    Color::White
+                }),
+            ));
+        }
+        lines.extend([
+            Line::raw(""),
+            Line::raw("Up/Down: group   Left/Right: material   Enter: edit material"),
+            Line::raw("Ctrl+F: find   Ctrl+R: inherit (groups) / Matte (layers)   Esc: close"),
+            Line::raw(""),
+            Line::raw("Overlapping group assignments: later assignments take precedence."),
+            Line::raw("Saved views include these assignments; material presets are shared with L."),
+            Line::raw(self.message.clone()),
+        ]);
+        frame.render_widget(Paragraph::new(lines), inner);
+    }
+}

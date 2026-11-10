@@ -36,6 +36,8 @@ pub struct Framebuffer {
     pub depth: Vec<f32>,
     /// Reused only when silhouette outlines are enabled.
     pub outline: Vec<bool>,
+    /// Undithered fragment depths for silhouettes of translucent geometry.
+    pub(super) geometry_depth: Vec<f32>,
     pub(super) transparency: Option<Transparency>,
     pub(super) accumulating: bool,
     resolved: bool,
@@ -74,6 +76,7 @@ impl Framebuffer {
             color: vec![[0, 0, 0]; n],
             depth: vec![f32::INFINITY; n],
             outline: Vec::new(),
+            geometry_depth: Vec::new(),
             transparency: None,
             accumulating: false,
             resolved: false,
@@ -92,6 +95,7 @@ impl Framebuffer {
         self.color.fill([0, 0, 0]);
         self.depth.fill(f32::INFINITY);
         self.outline.clear();
+        self.geometry_depth.fill(f32::INFINITY);
         self.glow.fill(0);
         self.drawing_glow = 0;
         self.glow_resolved = false;
@@ -106,6 +110,14 @@ impl Framebuffer {
         self.clear();
     }
 
+    pub(super) fn enable_geometry_depth(&mut self, enabled: bool) {
+        if enabled {
+            self.geometry_depth
+                .resize(self.width * self.height, f32::INFINITY);
+        } else {
+            self.geometry_depth.clear();
+        }
+    }
     pub(super) fn enable_glow(&mut self, enabled: bool) {
         if enabled {
             self.glow.resize(self.width * self.height, 0);
@@ -131,6 +143,9 @@ impl Framebuffer {
     #[inline]
     pub(super) fn set_pixel(&mut self, x: usize, y: usize, z: f32, color: [u8; 3]) {
         let idx = y * self.width + x;
+        if let Some(d) = self.geometry_depth.get_mut(idx) {
+            *d = d.min(z);
+        }
         if z < self.depth[idx] {
             self.depth[idx] = z;
             self.color[idx] = color;
@@ -173,6 +188,9 @@ impl Framebuffer {
             return;
         }
         let index = y * self.width + x;
+        if let Some(d) = self.geometry_depth.get_mut(index) {
+            *d = d.min(z);
+        }
         if z >= self.depth[index] {
             return;
         }

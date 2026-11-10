@@ -78,11 +78,12 @@ pub fn render_statusbar(frame: &mut Frame, area: Rect, app: &App) {
         spans.extend_from_slice(&[
             Span::styled("\u{2502} ", Style::default().fg(Color::DarkGray)),
             Span::styled(viz_label, Style::default().fg(Color::Green)),
-            Span::styled(" \u{2502} ", Style::default().fg(Color::DarkGray)),
             Span::styled(
-                app.color_scheme.scheme_type.name(),
-                Style::default().fg(Color::Yellow),
+                format!(" | Mesh: {}", app.render_options.quality.label()),
+                Style::default().fg(Color::Cyan),
             ),
+            Span::styled(" \u{2502} ", Style::default().fg(Color::DarkGray)),
+            Span::styled(app.color_scheme.label(), Style::default().fg(Color::Yellow)),
             Span::styled(" \u{2502} ", Style::default().fg(Color::DarkGray)),
             Span::styled(render_mode_name, Style::default().fg(Color::Magenta)),
             Span::raw(" | spin: "),

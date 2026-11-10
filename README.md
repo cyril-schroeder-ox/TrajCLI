@@ -16,7 +16,9 @@ stay on the machine that holds them.
 - **Choose the detail:** SSH-safe Braille, denser FineDots, octants, blocks,
   ASCII, or native pixels when your terminal supports them.
 - **Style it:** RGB sliders, 2D colour picking, 158 named colours, 182 Matplotlib
-  maps, materials, adjustable atom radii, silhouettes, flat shading and neon glow.
+  maps, group materials, adjustable atom radii, silhouettes, flat shading and neon glow.
+- **Map molecular properties:** hydrophobicity, residue charge and Coulombic potential
+  with explicit charge provenance. [Property colours](docs/PROPERTIES.md).
 - **Keep your work:** compressed saved views, reusable settings, custom material
   libraries and an optional rolling session backup.
 - **Share it:** PNG, GIF and optional MP4, including seamless full-turn rotations
@@ -79,7 +81,8 @@ molecular representation. [Styles and silhouettes](docs/RENDERING_STYLES.md).
 | **Ctrl+O** — Open | Replace the molecule from local files / archive IDs, or append trajectories after reviewing their order |
 | **G** — Groups | Load species; create, edit and duplicate selections; freeze membership or recompute each frame |
 | **L** — Layers | Combine representations with independent colours, materials, opacity and sizes |
-| **E** — Colours | RGB sliders, hex, live swatches, 2D HSV picker, named colours and Matplotlib maps |
+| **M** — Materials | Assign materials per selection group or layer; edit shared presets |
+| **E** — Colours | Property schemes, RGB sliders, hex, live swatches, 2D HSV picker, named colours and Matplotlib maps |
 | **M** — Materials | Shading, neon glow, atom/ion radii, bond widths, cartoon geometry and mesh quality |
 | **S** — Saved views | Save/load the exact view, apply settings to other data, or reopen referenced files |
 | **H / V** — Exports | PNG images, live recordings or seamless full-turn GIF/MP4 |

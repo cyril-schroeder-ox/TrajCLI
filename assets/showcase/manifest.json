@@ -1,6 +1,6 @@
 {
-  "version": "proteinview 0.8.12",
-  "binary_sha256": "d5d4d30919a42513d2ffa5013c04a1407579ab1a7f28fbfdf45ceb66501e1a12",
+  "version": "proteinview 0.8.13",
+  "binary_sha256": "b88286cfca2578204bf3fe789f92015ac56c9b05e5f527dcf6ce1f8cd10fbad8",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
     "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
@@ -448,6 +448,69 @@
       "capture": "headless molecular pixel renderer"
     },
     {
+      "file": "property-hydrophobicity.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "surface",
+        "--surface-opacity",
+        "1",
+        "--color",
+        "hydrophobicity",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "property-charge.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "surface",
+        "--surface-opacity",
+        "1",
+        "--color",
+        "charge",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
+      "file": "property-electrostatic.png",
+      "structure": "1UBQ.pdb",
+      "options": [
+        "--snapshot-width",
+        "1280",
+        "--snapshot-height",
+        "900",
+        "--quality",
+        "high",
+        "--no-box",
+        "--mode",
+        "surface",
+        "--surface-opacity",
+        "1",
+        "--color",
+        "electrostatic",
+        "--silhouette"
+      ],
+      "capture": "headless molecular pixel renderer"
+    },
+    {
       "file": "periodic-box.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "1UBQ.pdb",
@@ -736,6 +799,54 @@
       "panel_crop": null
     },
     {
+      "file": "group-materials.png",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "structure": "4HHB.pdb",
+      "options": [
+        "--render",
+        "fine-dots",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "high",
+        "--no-box"
+      ],
+      "keys": [
+        "E",
+        "\u001b[B\r",
+        "\u001b[B03EDF9",
+        "\u001b[A\r",
+        "\u001b",
+        "\u001b",
+        "\u001b[F\r",
+        "viridis\r",
+        "\u001b",
+        "G",
+        "\u000eprotein\u001b[BProtein copy\r",
+        "\u000eprotein and name CA\u001b[BAlpha carbons",
+        "\u001b",
+        "\u001b",
+        "M"
+      ],
+      "cells": [
+        180,
+        54
+      ],
+      "viewport_crop": false,
+      "panel_crop": null
+    },
+    {
       "file": "materials.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "structure": "4HHB.pdb",
@@ -775,7 +886,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C"
+        "\u001b[F\r",
+        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C"
       ],
       "cells": [
         180,
@@ -829,7 +941,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u001b[F\r",
+        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
         "\u001b",
         "\u0007"
       ],
@@ -880,7 +993,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u001b[F\r",
+        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
         "\u001b",
         "\u0007",
         "\r"
@@ -932,7 +1046,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[D\u001b[D\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u001b[F\r",
+        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
         "\u001b",
         "\u0007",
         "\r",
@@ -1321,8 +1436,8 @@
       "frames": 1
     },
     "colour-maps.png": {
-      "sha256": "6c45daf73a7288074dd948527201c66fd8d68d6c7c903f9422356ec515277e85",
-      "bytes": 10334,
+      "sha256": "e334f707d96b475b0fd3c2084986720b79d7d9f864b25a7c7583badeb72716bb",
+      "bytes": 10342,
       "size": [
         912,
         624
@@ -1330,8 +1445,8 @@
       "frames": 1
     },
     "colour-picker.png": {
-      "sha256": "94987f954c722def33a714678beea384562ef981e3986c0ec03a5e91de5c597c",
-      "bytes": 10320,
+      "sha256": "44fecb6c5f2afd2047fc891a79ede6d67f0308572550ab0ae313ab8dd7fee282",
+      "bytes": 10331,
       "size": [
         912,
         696
@@ -1339,8 +1454,8 @@
       "frames": 1
     },
     "colours.png": {
-      "sha256": "c97e02b587814a05cd9c197766ffac4cfaad164678e8a1a75b8dfd060c770c4e",
-      "bytes": 699431,
+      "sha256": "0fdeafc0152d6ab4959a5c51e2e17b981edc4dbcf538a08888a80e9427f6cda6",
+      "bytes": 699309,
       "size": [
         2160,
         1296
@@ -1392,6 +1507,15 @@
       ],
       "frames": 1
     },
+    "group-materials.png": {
+      "sha256": "e79f0b6f525bc135d5e7aba8822653157269a35d76375aa78deffd6f5dd6cd32",
+      "bytes": 23509,
+      "size": [
+        2160,
+        1296
+      ],
+      "frames": 1
+    },
     "guide-camera.png": {
       "sha256": "458039b463d2081d76cd6fa03ed63dc5cc1922434f1b043afd8ac94236d9beb7",
       "bytes": 9853,
@@ -1402,8 +1526,8 @@
       "frames": 1
     },
     "guide-search.png": {
-      "sha256": "5cf9c77e24cced002262cae75bc69fca5a3407ba32661d8e6b3ac257b2aa95d7",
-      "bytes": 14776,
+      "sha256": "44edb037a9ce7399c6113b532944f95778c794699db6dbf5b08862b7208ea465",
+      "bytes": 14542,
       "size": [
         1344,
         672
@@ -1420,8 +1544,8 @@
       "frames": 1
     },
     "layer-editor.png": {
-      "sha256": "f45389d1cd462bd13952e7243b0c8f01a80afe609c87f485d2fa0c6f01a8b927",
-      "bytes": 17090,
+      "sha256": "f6c9e428c90479037ea94baac3ed5d4ed435d3ab23b9d0b29e5ff68c2347bb9b",
+      "bytes": 17101,
       "size": [
         1296,
         936
@@ -1438,8 +1562,8 @@
       "frames": 1
     },
     "layers.png": {
-      "sha256": "0c38fac664ad06d4756e704d5ebdf64c361eae6ea57c44cd22601b9c45856d51",
-      "bytes": 67379,
+      "sha256": "0c99aa7512e6d9bab1844fa70edb63dfab66ef1d31d6189b5fa050e551f1d99b",
+      "bytes": 67533,
       "size": [
         2160,
         1296
@@ -1456,8 +1580,8 @@
       "frames": 1
     },
     "named-colours.png": {
-      "sha256": "24bc70cd41d0d90f5feeecb4d6cf19c41c6112db41e39f7aa4b0603d2f16c187",
-      "bytes": 9995,
+      "sha256": "bc6c2fbb597a2475c51fe52fa2159bb309ebe65eee3c5aef5f3417f084ccd144",
+      "bytes": 10003,
       "size": [
         912,
         624
@@ -1492,8 +1616,8 @@
       "frames": 1
     },
     "open-inputs.png": {
-      "sha256": "2c259e594e194e8ac96c92ebc6c22b5eba6a5caffdb9c9290aa174d1a544f68e",
-      "bytes": 17489,
+      "sha256": "5bf514844f7a9ea61b0cea2edd1deac58d0d4fa2b09c89017dcda9158adb569f",
+      "bytes": 17738,
       "size": [
         1920,
         1104
@@ -1501,8 +1625,8 @@
       "frames": 1
     },
     "periodic-box.png": {
-      "sha256": "99003a36c98b9049d23199bcc45b517b73fa9735314e3ab5a90c9739909897d4",
-      "bytes": 216162,
+      "sha256": "fcab0832914e5b1ab4f775a5d5683addf372cf6522ba0229cdcb0d28cffbafc7",
+      "bytes": 216321,
       "size": [
         1920,
         1200
@@ -1537,17 +1661,53 @@
       "frames": 1
     },
     "png-options.png": {
-      "sha256": "206f004560ba0de00fc8d65b5363e7ed8ddecc1adfd90ba48a9e5f8ce66fbd10",
-      "bytes": 12789,
+      "sha256": "43f11417a60faa07fceb2bf50dcc0821aa2d015292a509277c02455a802e6d8c",
+      "bytes": 12939,
       "size": [
         1200,
         864
       ],
       "frames": 1
     },
+    "properties.png": {
+      "sha256": "965c01e4f52ff8f012446c5876491470ec56785af46eb39c72e3e398450958e7",
+      "bytes": 280099,
+      "size": [
+        1920,
+        440
+      ],
+      "frames": 1
+    },
+    "property-charge.png": {
+      "sha256": "86fb5f762c7a95c810eb98afd4da384259780bc5357dda272be7d4b6bfd4ae66",
+      "bytes": 236173,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "property-electrostatic.png": {
+      "sha256": "6a469d13ea7dd1e2b3f967cfcadea6157b37b13487105dceb64ff52ef3024673",
+      "bytes": 241149,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "property-hydrophobicity.png": {
+      "sha256": "1ec6b874c99048ceb4804ce9cabe2bd95519acfe0aa19f49991e0d4dc4a57e8b",
+      "bytes": 228437,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
     "recording-options.png": {
-      "sha256": "81d39f91efa58120372f15e5d669cb2c205bbcc6efea531bf6c9f36f2e8bed01",
-      "bytes": 13612,
+      "sha256": "1eeb32e102388c49f61384cd0f93a9205ffb8f21b3b9722647fb78355385b330",
+      "bytes": 13760,
       "size": [
         1200,
         864
@@ -1582,8 +1742,8 @@
       "frames": 36
     },
     "selection-editor.png": {
-      "sha256": "083f836f03984cb8952691afc27ad8027b94624ffed6b1691f23f397491f676f",
-      "bytes": 164767,
+      "sha256": "5269d238731385a1b60869521ff701daeff53a10abfa2d69b2e3d214ada0c95d",
+      "bytes": 164832,
       "size": [
         2160,
         1296
@@ -1591,8 +1751,8 @@
       "frames": 1
     },
     "selections.png": {
-      "sha256": "93b161cfebee55f3311dff2053a380dc2bb87d944ad0ac4f56fca3231200a32b",
-      "bytes": 160584,
+      "sha256": "bb895abc608ee7291a0f343602213938bdad1debbf8f664c9768b7a7d9912be3",
+      "bytes": 160643,
       "size": [
         2160,
         1296
@@ -1627,8 +1787,8 @@
       "frames": 1
     },
     "terminal.png": {
-      "sha256": "2e1597a82965f6053907d9b3f037e630da3753f23519afece6d49e3a209fb3d8",
-      "bytes": 612205,
+      "sha256": "e3cdabdfbdfb1c89e5822cd61390d9493a207d6407ba46fca0708a8634981f20",
+      "bytes": 612365,
       "size": [
         1920,
         1200

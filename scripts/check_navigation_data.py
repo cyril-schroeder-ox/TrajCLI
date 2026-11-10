@@ -35,7 +35,7 @@ def main():
         session.send('L\x0eprotein'+DOWN+'Trace'+DOWN+'\x06tub');see('Find representations');session.send('\r');see('Representation: Tube')
         session.send(DOWN+'\x06neon');see('Find materials');session.send('\r');see('Material preset: Neon');session.send('\r');see('Trace | Tube')
         session.send('\x06trc');see('Find layers');session.send('\r');see('Trace | Tube');session.send(ESC)
-        session.send('M\x06neon');see('Find material controls');session.send('\r');see('Preset: Neon');session.send(ESC)
+        session.send('M\x1b[F\r\x06neon');see('Find material controls');session.send('\r');see('Preset: Neon');session.send(ESC)
         session.send('D\x06bckp intrvl');see('Find settings');session.send('\r');see('> Backup interval');session.send(ESC)
         session.send('H\x06trnsprnt');see('Find PNG options');session.send('\r');see('> Transparent');session.send(ESC)
         session.send('V\x06frms pr trn');see('Find recording options');session.send('\r');see('> Frames per turn');session.send(ESC)

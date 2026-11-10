@@ -532,6 +532,23 @@ class ReaderTests(unittest.TestCase):
         r.frame(0)
         self.assertEqual(len(r.frame(15)["layer_masks"]), 2)
 
+    def test_partial_charge_metadata_is_optional_and_preserves_topology_values(self):
+        r = self.open(selection="all")
+        self.assertTrue(all(a["charge"] is None for a in r._atom_metadata(r.original_u.atoms, original=True)))
+        charges = np.linspace(-0.8, 0.8, len(r.original_u.atoms))
+        r.original_u.add_TopologyAttr("charges", charges)
+        np.testing.assert_allclose([a["charge"] for a in r._atom_metadata(r.original_u.atoms, original=True)], charges)
+
+    def test_material_assignments_follow_frozen_custom_group_membership(self):
+        r = self.open(selection="all")
+        r, _ = r.reselect("around 4 (segid A)", "add", 0, name="shell", recompute=False)
+        frozen = r.custom_groups["shell"]["indices"].copy()
+        spec = {"id": 1, "expression": "around 4 (segid A)", "group": "shell", "visible": True}
+        r, _ = r.set_layers([spec], 0)
+        frame = r.frame(15)
+        original = r.original_indices[r.selected.indices][frame["layer_masks"][0]["indices"]]
+        np.testing.assert_array_equal(original, frozen)
+
     def test_selection_number_aliases_have_explicit_index_bases(self):
         r = self.open(selection="all")
         self.assertEqual(reader.selection_expression("atomnr 1:3"), "bynum 1:3")

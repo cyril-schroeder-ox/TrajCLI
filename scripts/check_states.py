@@ -68,7 +68,7 @@ def main():
         session.send('L');session.wait('Representation layers')
         session.send('\x0esegid A\r');session.wait('segid A | Sidechains + CA')
         session.send('\x1b')
-        session.send('M');session.wait('Rendering: materials and geometry')
+        session.send('M\x1b[F\r');session.wait('Rendering: materials and geometry')
         session.send('\x04\x15State matte\r');session.wait('Saved material: State matte')
         session.send('\x1b')
         session.send('\x1b[D\x1b[D\x1b[B+')

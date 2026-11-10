@@ -15,6 +15,9 @@ pub enum ColorSchemeType {
     Rainbow,
     Interface,
     Plddt,
+    Hydrophobicity,
+    ResidueCharge,
+    Electrostatic,
 }
 
 impl ColorSchemeType {
@@ -28,10 +31,13 @@ impl ColorSchemeType {
                 if has_plddt {
                     Self::Plddt
                 } else {
-                    Self::Structure
+                    Self::Hydrophobicity
                 }
             }
-            Self::Plddt => Self::Structure,
+            Self::Plddt => Self::Hydrophobicity,
+            Self::Hydrophobicity => Self::ResidueCharge,
+            Self::ResidueCharge => Self::Electrostatic,
+            Self::Electrostatic => Self::Structure,
             // Interface is toggled separately via 'f' key
             Self::Interface => Self::Structure,
         }
@@ -46,6 +52,9 @@ impl ColorSchemeType {
             Self::Rainbow => "Rainbow",
             Self::Interface => "Interface",
             Self::Plddt => "pLDDT",
+            Self::Hydrophobicity => "Hydrophobicity",
+            Self::ResidueCharge => "Residue charge",
+            Self::Electrostatic => "Potential",
         }
     }
 }
@@ -54,6 +63,10 @@ impl ColorSchemeType {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ColorScheme {
     pub scheme_type: ColorSchemeType,
+    #[serde(skip)]
+    field: Option<std::sync::Arc<super::properties::Field>>,
+    #[serde(skip)]
+    groups: Option<std::sync::Arc<crate::group_materials::Index>>,
     total_residues: usize,
     chain_palette: usize,
     #[serde(default)]
@@ -71,6 +84,8 @@ impl ColorScheme {
     pub fn new(scheme_type: ColorSchemeType, total_residues: usize) -> Self {
         Self {
             scheme_type,
+            field: None,
+            groups: None,
             total_residues,
             chain_palette: 0,
             colormap: None,
@@ -94,6 +109,8 @@ impl ColorScheme {
             .unwrap_or_default();
         Self {
             scheme_type: ColorSchemeType::Interface,
+            field: None,
+            groups: None,
             total_residues,
             chain_palette: 0,
             colormap: None,
@@ -148,6 +165,42 @@ impl ColorScheme {
         self
     }
 
+    pub fn prepare(&mut self, protein: &crate::model::protein::Protein) {
+        self.field = (self.scheme_type == ColorSchemeType::Electrostatic)
+            .then(|| std::sync::Arc::new(super::properties::Field::new(protein)));
+    }
+    pub fn prepare_groups(
+        &mut self,
+        protein: &crate::model::protein::Protein,
+        layers: &crate::layers::State,
+    ) {
+        self.groups = crate::group_materials::Index::new(protein, layers).map(std::sync::Arc::new);
+    }
+    pub fn group_material(
+        &self,
+        p: [f64; 3],
+    ) -> Option<std::sync::Arc<crate::materials::Material>> {
+        self.groups.as_ref().and_then(|g| g.material(p))
+    }
+    pub fn group_glow(&self) -> bool {
+        self.groups.as_ref().is_some_and(|g| g.glow)
+    }
+    pub fn label(&self) -> &str {
+        if self.scheme_type == ColorSchemeType::Electrostatic {
+            if self.field.as_ref().is_some_and(|f| f.partial) {
+                "Potential (partial charges)"
+            } else {
+                "Potential (formal approximation)"
+            }
+        } else {
+            self.scheme_type.name()
+        }
+    }
+    pub fn potential_color(&self, p: [f64; 3]) -> Option<[u8; 3]> {
+        self.field
+            .as_ref()
+            .map(|f| super::properties::charge_rgb(f.value(p) / 10.0))
+    }
     /// Get color for a residue based on current scheme
     pub fn residue_color(&self, residue: &Residue, chain: &Chain) -> Color {
         if let Some([red, green, blue]) = self.residue_colors.color_for(residue, chain) {
@@ -164,6 +217,26 @@ impl ColorScheme {
             ColorSchemeType::Rainbow => self.rainbow_color(residue),
             ColorSchemeType::Interface => self.interface_color(residue, chain),
             ColorSchemeType::Plddt => self.plddt_residue_color(residue),
+            ColorSchemeType::Hydrophobicity => super::properties::hydrophobicity(&residue.name)
+                .map(super::properties::hydrophobic_rgb)
+                .map(|[r, g, b]| Color::Rgb(r, g, b))
+                .unwrap_or(Color::Rgb(160, 160, 160)),
+            ColorSchemeType::ResidueCharge => {
+                let [r, g, b] =
+                    super::properties::charge_rgb(super::properties::residue_charge(&residue.name));
+                Color::Rgb(r, g, b)
+            }
+            ColorSchemeType::Electrostatic => {
+                let p = residue
+                    .atoms
+                    .iter()
+                    .find(|a| a.is_backbone)
+                    .or_else(|| residue.atoms.first());
+                let [r, g, b] = p
+                    .and_then(|a| self.potential_color([a.x, a.y, a.z]))
+                    .unwrap_or([160; 3]);
+                Color::Rgb(r, g, b)
+            }
         }
     }
 
@@ -176,6 +249,12 @@ impl ColorScheme {
             return Color::Rgb(red, green, blue);
         }
         match self.scheme_type {
+            ColorSchemeType::Electrostatic => {
+                let [r, g, b] = self
+                    .potential_color([atom.x, atom.y, atom.z])
+                    .unwrap_or([160; 3]);
+                Color::Rgb(r, g, b)
+            }
             ColorSchemeType::Element => Self::element_color(atom),
             _ => self.residue_color(residue, chain),
         }
@@ -267,6 +346,9 @@ impl ColorScheme {
             } else {
                 ligand.chain_id.clone()
             }),
+            ColorSchemeType::Hydrophobicity
+            | ColorSchemeType::ResidueCharge
+            | ColorSchemeType::Electrostatic => Color::Rgb(160, 160, 160),
             ColorSchemeType::Rainbow => Color::Rgb(255, 0, 255),
             ColorSchemeType::Interface => Color::Rgb(255, 255, 255), // bright white to stand out
             // pLDDT mode: fall back to Structure-mode colors for ligands
@@ -283,6 +365,12 @@ impl ColorScheme {
             return Color::Rgb(r, g, b);
         }
         match self.scheme_type {
+            ColorSchemeType::Electrostatic => {
+                let [r, g, b] = self
+                    .potential_color([atom.x, atom.y, atom.z])
+                    .unwrap_or([160; 3]);
+                Color::Rgb(r, g, b)
+            }
             ColorSchemeType::Element => Self::element_color(atom),
             // pLDDT mode: fall back to Element-mode (CPK) colors for ligand atoms
             ColorSchemeType::Plddt => Self::element_color(atom),
@@ -688,6 +776,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: 0.0,
+            charge: None,
             is_backbone: false,
             is_hetero: true,
         };
@@ -714,6 +803,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: 0.0,
+            charge: None,
             is_backbone: false,
             is_hetero: true,
         };
@@ -729,6 +819,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: 0.0,
+            charge: None,
             is_backbone: false,
             is_hetero: true,
         };
@@ -776,7 +867,7 @@ mod tests {
         assert_eq!(ColorSchemeType::Rainbow.next(true), ColorSchemeType::Plddt);
         assert_eq!(
             ColorSchemeType::Plddt.next(true),
-            ColorSchemeType::Structure
+            ColorSchemeType::Hydrophobicity
         );
 
         // Without pLDDT: Structure -> Element -> Chain -> BFactor -> Rainbow -> Structure
@@ -792,7 +883,7 @@ mod tests {
         );
         assert_eq!(
             ColorSchemeType::Rainbow.next(false),
-            ColorSchemeType::Structure
+            ColorSchemeType::Hydrophobicity
         );
 
         // Interface always cycles to Structure regardless of pLDDT flag
@@ -838,6 +929,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: 0.0,
+            charge: None,
             is_backbone: false,
             is_hetero: true,
         };
@@ -876,6 +968,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: 80.0,
+            charge: None,
             is_backbone: true,
             is_hetero: false,
         };

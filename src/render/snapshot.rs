@@ -113,7 +113,7 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
     {
         color_override = ColorSchemeType::Chain;
     }
-    let color_scheme =
+    let mut color_scheme =
         if let (Some(focus_chain), Some(analysis)) = (focus_chain, interface_analysis.as_ref()) {
             ColorScheme::new_interface(total_residues, focus_chain, analysis, &protein)
         } else {
@@ -121,6 +121,7 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
         }
         .with_residue_colors(options.residue_colors)
         .with_colormap(options.colormap);
+    color_scheme.prepare(&protein);
     let mesh = super::surface::scene_mesh(
         &protein,
         &color_scheme,

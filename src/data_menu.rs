@@ -40,6 +40,7 @@ pub struct Menu {
     append: bool,
     row: usize,
     source: String,
+    cursors: [crate::text_input::Cursor; 2],
     trajectories: String,
     resolving: Option<Receiver<Result<Plan>>>,
     loaded: Option<Receiver<Result<Loaded>>>,
@@ -60,6 +61,7 @@ impl Menu {
         self.row = 0;
         self.source = topology.to_string_lossy().into_owned();
         self.trajectories.clear();
+        self.cursors = Default::default();
         self.review = None;
         self.finder = None;
         self.notice.clear();
@@ -281,12 +283,16 @@ impl Menu {
             self.finder = Some(Finder::new("files", self.file_choices.clone()));
             return None;
         }
-        if shortcuts::ctrl(key, 'u') {
-            if self.row == 1 && !self.append {
-                self.source.clear();
-            } else if self.row == 2 {
-                self.trajectories.clear();
-            }
+        let text = if self.row == 1 && !self.append {
+            Some((&mut self.source, 0))
+        } else if self.row == 2 {
+            Some((&mut self.trajectories, 1))
+        } else {
+            None
+        };
+        if let Some((text, i)) = text
+            && self.cursors[i].handle(text, key, 4096, |_| true).is_some()
+        {
             return None;
         }
         if !shortcuts::plain(key) {
@@ -426,7 +432,7 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let lines = if let Some(plan) = &self.review {
+        let mut lines = if let Some(plan) = &self.review {
             let mut lines = vec![
                 Line::raw(if plan.append {
                     "Append to the current topology; keep the current view."
@@ -490,7 +496,7 @@ impl Menu {
                 )),
                 Line::raw(""),
                 Line::raw(format!(
-                    "{} Topology / RCSB or AlphaFold ID: {}{}",
+                    "{} Topology / RCSB / AlphaFold / UniProt ID: {}{}",
                     if self.row == 1 { ">" } else { " " },
                     self.source,
                     if self.row == 1 { "_" } else { "" }
@@ -525,6 +531,23 @@ impl Menu {
                 ),
                 Rect::new(inner.x, inner.bottom().saturating_sub(2), inner.width, 2),
             );
+        }
+        if !self.loading && self.review.is_none() {
+            if self.row == 1 && !self.append {
+                lines[2] = self.cursors[0].line(
+                    "> Topology / RCSB / AlphaFold / UniProt ID: ",
+                    &self.source,
+                    "",
+                    inner.width,
+                );
+            } else if self.row == 2 {
+                lines[4] = self.cursors[1].line(
+                    "> Trajectory / pattern (optional): ",
+                    &self.trajectories,
+                    "",
+                    inner.width,
+                );
+            }
         }
         frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), content);
     }

@@ -88,6 +88,7 @@ use ratatui::{
 };
 pub struct Finder {
     title: String,
+    cursor: crate::text_input::Cursor,
     labels: Vec<String>,
     query: String,
     selected: usize,
@@ -98,6 +99,7 @@ impl Finder {
         let matches = (0..labels.len()).collect();
         Self {
             title: title.into(),
+            cursor: Default::default(),
             labels,
             query: String::new(),
             selected: 0,
@@ -117,9 +119,10 @@ impl Finder {
     }
     /// None means keep editing; Some(None) cancels; Some(Some(i)) selects.
     pub fn handle(&mut self, key: KeyEvent) -> Option<Option<usize>> {
-        if crate::shortcuts::ctrl(key, 'u') {
-            self.query.clear();
-            self.filter();
+        if let Some(changed) = self.cursor.handle(&mut self.query, key, 128, |_| true) {
+            if changed {
+                self.filter();
+            }
             return None;
         }
         if !crate::shortcuts::plain(key) {
@@ -176,11 +179,12 @@ impl Finder {
         let rows = usize::from(inner.height.saturating_sub(4));
         let top = self.selected.saturating_sub(rows.saturating_sub(1));
         let mut lines = vec![
-            Line::raw(format!(
-                "Find: {}_  ({} matches; fuzzy)",
-                self.query,
-                self.matches.len()
-            )),
+            self.cursor.line(
+                "Find: ",
+                &self.query,
+                &format!("  ({} matches; fuzzy)", self.matches.len()),
+                inner.width,
+            ),
             Line::raw(""),
         ];
         for (row, &i) in self.matches.iter().enumerate().skip(top).take(rows) {

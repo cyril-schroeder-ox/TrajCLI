@@ -17,6 +17,7 @@ pub struct Guide {
 }
 #[derive(Default)]
 struct Find {
+    cursor: crate::text_input::Cursor,
     query: String,
     editing: bool,
     selected: usize,
@@ -131,29 +132,11 @@ impl Guide {
                 }
                 return false;
             }
-            let changed = if find.editing {
-                match key.code {
-                    KeyCode::Char('u') if shortcuts::ctrl(key, 'u') => {
-                        find.query.clear();
-                        true
-                    }
-                    KeyCode::Backspace if shortcuts::plain(key) => {
-                        find.query.pop();
-                        true
-                    }
-                    KeyCode::Char(c)
-                        if shortcuts::plain(key)
-                            && !c.is_control()
-                            && find.query.chars().count() < 128 =>
-                    {
-                        find.query.push(c);
-                        true
-                    }
-                    _ => false,
-                }
-            } else {
-                false
-            };
+            let changed = find.editing
+                && find
+                    .cursor
+                    .handle(&mut find.query, key, 128, |_| true)
+                    .unwrap_or(false);
             if changed {
                 find.selected = 0;
                 return false;
@@ -242,10 +225,11 @@ impl Guide {
                 "type to search".into()
             };
             frame.render_widget(
-                Paragraph::new(format!(
-                    "Find: {}{} | {count} (fuzzy)",
-                    find.query,
-                    if find.editing { "_" } else { "" }
+                Paragraph::new(find.cursor.line(
+                    "Find: ",
+                    &find.query,
+                    &format!(" | {count} (fuzzy)"),
+                    whole.width,
                 ))
                 .style(Style::default().fg(Color::Yellow)),
                 Rect::new(whole.x, whole.y + 1, whole.width, 1),

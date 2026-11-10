@@ -81,6 +81,7 @@ pub fn load_structure_with_cell(
                     y: atom.y(),
                     z: atom.z(),
                     b_factor: atom.b_factor(),
+                    charge: None,
                     is_backbone: atom.name() == "CA" || atom.name() == "C4'",
                     is_hetero: atom.hetero(),
                 })
@@ -339,6 +340,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: 0.0,
+            charge: None,
             is_backbone: true,
             is_hetero: false,
         };

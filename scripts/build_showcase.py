@@ -224,6 +224,8 @@ class TerminalCapture:
                     fg, bg = bg, fg
                 tile = Image.new('RGB', (CELL_WIDTH, CELL_HEIGHT), bg)
                 tile.paste(fg, (0, 0, CELL_WIDTH, CELL_HEIGHT), atlas[cell.data])
+                if cell.underscore:
+                    ImageDraw.Draw(tile).line((0,20,CELL_WIDTH-1,20),fill=fg)
                 image.paste(tile, (x * CELL_WIDTH, y * CELL_HEIGHT))
         return image
 
@@ -374,6 +376,9 @@ def main():
             ('surface-pixels', '1UBQ.pdb', ('--mode', 'surface', '--surface-spacing', '1.25', '--surface-opacity', '.25', '--snapshot-transparent')),
         ):
             render(name, structure, *options)
+        for scheme in ('hydrophobicity','charge','electrostatic'):
+            render('property-'+scheme,'1UBQ.pdb','--mode','surface','--surface-opacity','1','--color',scheme,'--silhouette')
+        contact_sheet([('Hydrophobicity',args.output/'property-hydrophobicity.png'),('Residue charge',args.output/'property-charge.png'),('Potential · formal approximation',args.output/'property-electrostatic.png')],args.output/'properties.png',tight=True)
         session = TerminalCapture(args.binary, '1UBQ.pdb', 'fine-dots', python=args.python,
                                   extra=('--quality', 'high'))
         try:
@@ -408,8 +413,10 @@ def main():
             session.wait('Name (optional): Alpha carbons')
             capture('selection-editor', session)
             session.send(ESC); session.send(ESC)
-            session.send('M'); session.wait('Rendering: materials and geometry')
-            session.send(LEFT * 2 + DOWN + RIGHT * 5)
+            session.send('M'); session.wait('Materials by group')
+            capture('group-materials', session)
+            session.send(END+'\r'); session.wait('Rendering: materials and geometry')
+            session.send(DOWN + RIGHT * 5)
             session.wait('Preset: Neon')
             capture('materials', session)
             session.send(ESC)
@@ -446,7 +453,7 @@ def main():
         session = start(columns=160, rows=46)
         try:
             session.send('\x0f' + DOWN + '\x15' + 'P69905')
-            session.wait('Topology / RCSB or AlphaFold ID: P69905')
+            session.wait('Topology / RCSB / AlphaFold / UniProt ID: P69905')
             capture('open-inputs', session, note='AlphaFold identifier entered, before review/download; no private input data')
         finally:
             session.close()

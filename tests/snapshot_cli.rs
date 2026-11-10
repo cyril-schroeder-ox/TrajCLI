@@ -195,3 +195,50 @@ fn matplotlib_map_changes_pixels_and_unknown_maps_fail_before_creating_files() {
     assert!(!path.exists());
     assert!(String::from_utf8_lossy(&output.stderr).contains("Unknown Matplotlib colour map"));
 }
+
+#[test]
+fn molecular_property_snapshots_are_coloured_and_distinct() {
+    let directory = tempdir().unwrap();
+    let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
+    let mut outputs = Vec::new();
+    for scheme in ["hydrophobicity", "charge", "electrostatic"] {
+        let path = directory.path().join(format!("{scheme}.png"));
+        let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+            .args([
+                &fixture,
+                "--snapshot",
+                path.to_str().unwrap(),
+                "--snapshot-width",
+                "320",
+                "--snapshot-height",
+                "240",
+                "--mode",
+                "surface",
+                "--surface-opacity",
+                "1",
+                "--color",
+                scheme,
+            ])
+            .env("XDG_CONFIG_HOME", directory.path())
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let image = image::open(&path).unwrap().to_rgb8();
+        let coloured = image
+            .pixels()
+            .filter(|p| p.0.iter().max().unwrap() - p.0.iter().min().unwrap() > 60)
+            .count();
+        assert!(
+            coloured > 100,
+            "{scheme} has only {coloured} coloured pixels"
+        );
+        outputs.push(image.into_raw());
+    }
+    assert_ne!(outputs[0], outputs[1]);
+    assert_ne!(outputs[1], outputs[2]);
+}

@@ -1481,6 +1481,7 @@ mod tests {
             y,
             z,
             b_factor: 0.0,
+            charge: None,
             is_backbone: name == "CA",
             is_hetero: false,
         }

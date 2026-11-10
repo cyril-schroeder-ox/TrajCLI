@@ -113,7 +113,30 @@ pub fn generate_bounded(
     loop {
         let dimensions =
             std::array::from_fn(|i| ((high[i] - low[i]) / spacing).ceil() as usize + 1);
-        if let Some(mesh) = grid(&atoms, low, dimensions, spacing, max_triangles) {
+        if let Some(mut mesh) = grid(&atoms, low, dimensions, spacing, max_triangles) {
+            if colours.scheme_type == super::color::ColorSchemeType::Electrostatic {
+                let mut shading = Vec::with_capacity(mesh.len() * 3);
+                for tri in &mut mesh {
+                    let old = tri.smooth.as_ref().unwrap().vertices();
+                    let mut average = [0u32; 3];
+                    for (i, (normal, _)) in old.iter().enumerate() {
+                        let p = std::array::from_fn(|k| tri.verts[i][k] + normal[k] * 1.4);
+                        let rgb = colours.potential_color(p).unwrap_or([160; 3]);
+                        for k in 0..3 {
+                            average[k] += u32::from(rgb[k]);
+                        }
+                        shading.push((*normal, rgb));
+                    }
+                    tri.color = average.map(|v| (v / 3) as u8);
+                }
+                let values = std::sync::Arc::new(shading);
+                for (i, tri) in mesh.iter_mut().enumerate() {
+                    tri.smooth = Some(super::ribbon::SmoothTriangle {
+                        values: values.clone(),
+                        offset: i * 3,
+                    });
+                }
+            }
             return mesh;
         }
         spacing *= 1.35;
@@ -359,6 +382,10 @@ pub fn scene_mesh_bounded(
                 budget / 2,
             ));
         }
+    }
+    for tri in &mut mesh {
+        let p = std::array::from_fn(|i| (tri.verts[0][i] + tri.verts[1][i] + tri.verts[2][i]) / 3.);
+        tri.material = colours.group_material(p);
     }
     Ok(mesh)
 }

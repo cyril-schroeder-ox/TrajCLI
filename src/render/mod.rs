@@ -17,3 +17,5 @@ pub mod fine_dots;
 pub mod silhouette;
 
 pub mod glow;
+
+pub mod properties;

@@ -36,6 +36,7 @@ impl Field {
     }
 }
 struct Editor {
+    cursors: [crate::text_input::Cursor; 2],
     source: Option<String>,
     expression: String,
     name: String,
@@ -98,6 +99,7 @@ impl Menu {
     fn create(&mut self) {
         self.notice.clear();
         self.edit = Some(Editor {
+            cursors: Default::default(),
             source: None,
             expression: String::new(),
             name: String::new(),
@@ -131,6 +133,7 @@ impl Menu {
             original
         };
         self.edit = Some(Editor {
+            cursors: Default::default(),
             source,
             expression: group.expression,
             name,
@@ -178,10 +181,19 @@ impl Menu {
             } else {
                 &mut edit.expression
             };
+            if matches!(edit.field, Field::Expression | Field::Name) {
+                let i = usize::from(edit.field == Field::Name);
+                if edit.cursors[i]
+                    .handle(text, key, if i == 1 { 256 } else { 65536 }, |_| true)
+                    .is_some()
+                {
+                    return None;
+                }
+            }
             match key.code {
                 KeyCode::Esc => self.edit = None,
                 KeyCode::Tab if edit.field == Field::Expression => {
-                    crate::completion::complete(text, &self.completion_values)
+                    edit.cursors[0].complete(text, &self.completion_values)
                 }
                 KeyCode::Down => edit.field = edit.field.cycle(1),
                 KeyCode::Up => edit.field = edit.field.cycle(-1),
@@ -455,49 +467,30 @@ impl Menu {
         frame.render_widget(Paragraph::new(lines), parts[1]);
         let mut footer = Vec::new();
         if let Some(edit) = &self.edit {
-            let tail = |s: &str| -> String {
-                let n = usize::from(inner.width).saturating_sub(20);
-                s.chars()
-                    .rev()
-                    .take(n)
-                    .collect::<String>()
-                    .chars()
-                    .rev()
-                    .collect()
-            };
             footer.push(Line::raw(format!(
                 "{} expression",
                 ["REPLACE", "ADD", "REMOVE", "DUPLICATE GROUP", "EDIT GROUP"][self.mode]
             )));
             footer.push(Line::raw(""));
-            footer.push(Line::styled(
-                format!(
-                    "Expression: {}{}",
-                    tail(&edit.expression),
-                    if edit.field == Field::Expression {
-                        "_"
-                    } else {
-                        ""
-                    }
+            for (i, (prefix, value, active)) in [
+                (
+                    "Expression: ",
+                    &edit.expression,
+                    edit.field == Field::Expression,
                 ),
-                Style::default().fg(if edit.field == Field::Expression {
-                    Color::Cyan
+                ("Name (optional): ", &edit.name, edit.field == Field::Name),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                footer.push(if active {
+                    edit.cursors[i]
+                        .line(prefix, value, "", inner.width)
+                        .style(Style::default().fg(Color::Cyan))
                 } else {
-                    Color::White
-                }),
-            ));
-            footer.push(Line::styled(
-                format!(
-                    "Name (optional): {}{}",
-                    tail(&edit.name),
-                    if edit.field == Field::Name { "_" } else { "" }
-                ),
-                Style::default().fg(if edit.field == Field::Name {
-                    Color::Cyan
-                } else {
-                    Color::White
-                }),
-            ));
+                    Line::raw(format!("{prefix}{value}"))
+                });
+            }
             footer.push(Line::raw(""));
             footer.push(Line::styled(
                 format!(

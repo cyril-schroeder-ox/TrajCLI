@@ -614,13 +614,26 @@ impl App {
     pub fn scene_mesh(&self) -> crate::render::mesh::MeshView<'_> {
         crate::render::mesh::MeshView {
             batches: [
-                &self.mesh_cache,
-                &self.surface_cache,
+                if self.layers.base_visible {
+                    &self.mesh_cache
+                } else {
+                    &[]
+                },
+                if self.layers.base_visible {
+                    &self.surface_cache
+                } else {
+                    &[]
+                },
                 &self.layer_mesh_cache,
             ],
         }
     }
     pub fn ribbon_mesh(&mut self) -> crate::render::mesh::MeshView<'_> {
+        if self.mesh_dirty {
+            self.color_scheme.prepare(&self.protein);
+            self.color_scheme
+                .prepare_groups(&self.protein, &self.layers);
+        }
         let detailed = self.full_detail
             || self.render_mode == RenderMode::FullHD
             || self.render_options.high_quality;
@@ -642,7 +655,7 @@ impl App {
             .layers
             .items
             .iter()
-            .filter(|l| l.visible && l.material.opacity > 0.0)
+            .filter(|l| !l.material_only && l.visible && l.material.opacity > 0.0)
             .count();
         let slots = active + 2;
         let share = self.render_options.quality.triangle_budget() / slots;
@@ -756,6 +769,11 @@ impl App {
         self.layer_mesh_key = Some(layer_key);
         self.surface_key = Some(surface_key);
         self.mesh_lod = Some(lod);
+        for tri in self.mesh_cache.iter_mut().chain(&mut self.surface_cache) {
+            let centre =
+                std::array::from_fn(|i| (tri.verts[0][i] + tri.verts[1][i] + tri.verts[2][i]) / 3.);
+            tri.material = self.color_scheme.group_material(centre);
+        }
         self.mesh_dirty = false;
         debug_assert!(self.scene_mesh().len() <= self.render_options.quality.triangle_budget());
         self.scene_mesh()
@@ -1043,6 +1061,8 @@ mod camera_preservation_tests {
             element_colours: false,
             radius_scale: 1.0,
             bond_scale: Some(1.0),
+            material_only: false,
+            selection_group: None,
             visible: true,
         });
         app.layers.masks = vec![crate::layers::Mask {

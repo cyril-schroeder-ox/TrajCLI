@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Real-terminal property colours, group materials and translucent silhouettes."""
+import argparse
+import gzip
+import importlib.util
+import json
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ESC = '\x1b'
+UP, DOWN, LEFT, RIGHT, END = [ESC + key for key in ('[A', '[B', '[D', '[C', '[F')]
+
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--binary', required=True, type=Path)
+    binary = parser.parse_args().binary.resolve()
+    fixture = module('fixture', ROOT / 'tests/trajectory/test_reader.py')
+    tui = module('tui', ROOT / 'scripts/check_tui.py')
+    fixture.ReaderTests.setUpClass()
+    previous = Path.cwd()
+    no_color = os.environ.pop('NO_COLOR', None)
+    os.chdir(fixture.ReaderTests.root)
+    session = None
+    checks = []
+    try:
+        session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
+        session.resize(207, 54)
+        session.pump(.4)
+        see = session.wait
+
+        def save(name):
+            session.send('S\x0e' + name + '\r')
+            see('Saved proteinview-views/' + name + '.pvstate.json.gz')
+            session.send(ESC)
+            return json.loads(gzip.decompress(Path('proteinview-views', name + '.pvstate.json.gz').read_bytes()))
+
+        # CLI fixtures have no partial charges; the potential must say so explicitly.
+        session.send('ccc')
+        see('Hydrophobicity')
+        state = save('hydrophobic')
+        assert state['colors']['scheme_type'] == 'Hydrophobicity'
+        session.send('c')
+        see('Residue charge')
+        session.send('c')
+        see('Potential (formal approximation)')
+        state = save('potential')
+        assert state['colors']['scheme_type'] == 'Electrostatic'
+        assert 'field' not in state['colors']
+        session.send('t2\r')
+        see('2/16')
+        session.send('S\x0f' + str(Path('proteinview-views/potential.pvstate.json.gz').resolve()) + '\r')
+        see('Exact view restored')
+        session.send(ESC)
+        see('Potential (formal approximation)')
+        checks.append('hydrophobicity, residue charge and accurately labelled potential cycle in live view, update with frames and survive saved-view restoration')
+
+        session.send('G\x0esegid A' + DOWN + 'My group\r')
+        see('Custom: My group')
+        session.send(ESC)
+        session.send('M')
+        see('Materials by group')
+        see('Custom: My group')
+        # The first row is Protein. Assign translucent matte without adding geometry.
+        session.send(RIGHT)
+        see('Translucent matte')
+        session.pump(.4)
+        session.send(ESC)
+        state = save('group-material')
+        assignments = [layer for layer in state['layers'] if layer['material_only']]
+        assert len(assignments) == 1 and assignments[0]['expression'] == 'protein'
+        assert assignments[0]['material']['opacity'] == .35
+        assert state['render_options']['materials']['protein']['opacity'] == 1
+        session.send('b')
+        session.pump(.4)
+        body = [cell for y, row in session.screen.buffer.items() if 1 < y < 49 for cell in row.values() if cell.data.strip()]
+        assert body and any(cell.fg not in ('000000', 'black', 'default') for cell in body)
+        checks.append('group assignments use independent saved materials; translucent matte with borders retains coloured live-view interiors')
+
+        session.send('M\x06My group\r\r')
+        see('Target: Custom: My group')
+        session.send(RIGHT * 5)
+        see('Preset: Neon')
+        session.pump(.4)
+        session.send(ESC)
+        see('Materials by group')
+        session.send(ESC)
+        state = save('custom-material')
+        custom = next(layer for layer in state['layers'] if layer['name'] == 'Material: Custom: My group')
+        assert custom['material']['glow'] == .7
+        specs = state['reader']['layer_specs']
+        assert any(spec.get('group') == 'My group' for spec in specs)
+        session.send('M\x06My group\r\x12')
+        session.pump(.4)
+        session.send(ESC)
+        state = save('reset-material')
+        assert not any(layer['name'] == 'Material: Custom: My group' for layer in state['layers'])
+        checks.append('fuzzy group selection, detailed material editing, shared Neon preset, named-group identity and reset-to-inherit work without changing global defaults')
+        session.send('M')
+        session.resize(50, 12)
+        session.pump(.3)
+        session.send(ESC)
+        session.send('D')
+        see('Viewer settings')
+        session.send(ESC)
+        checks.append('group material menu remains escapable after a narrow-terminal resize')
+        print(json.dumps({'status': 'passed', 'checks': checks}))
+    finally:
+        if session is not None:
+            session.close()
+        os.chdir(previous)
+        fixture.ReaderTests.tearDownClass()
+        if no_color is not None:
+            os.environ['NO_COLOR'] = no_color
+
+
+if __name__ == '__main__':
+    main()

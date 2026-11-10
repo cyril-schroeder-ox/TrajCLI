@@ -41,6 +41,19 @@ class Downloads(unittest.TestCase):
             models.append(dict(entryId="AF-P69905-F2",cifUrl="https://alphafold.ebi.ac.uk/files/AF-P69905-F2-model_v99.cif"))
             with self.assertRaises(ValueError):fetcher.fetch("P69905",root,open_url)
             self.assertTrue(fetcher.fetch("AF-P69905-F2",root,open_url)["url"].endswith("F2-model_v99.cif"))
+    def test_canonical_accession_and_explicit_isoforms(self):
+        self.assertEqual(fetcher.identifier('AF-P78369-2-F1'),('alphafold','P78369-2','AF-P78369-2-F1'))
+        self.assertEqual(fetcher.identifier('P78369-2'),('alphafold','P78369-2',None))
+        models=[dict(entryId='AF-P78369-F1',uniprotAccession='P78369',cifUrl='https://alphafold.ebi.ac.uk/files/AF-P78369-F1-model_v6.cif'),dict(entryId='AF-P78369-2-F1',uniprotAccession='P78369-2',cifUrl='https://alphafold.ebi.ac.uk/files/AF-P78369-2-F1-model_v6.cif')]
+        def open_url(request,**kw):return Response(json.dumps(models).encode() if '/api/' in request.full_url else CIF)
+        with tempfile.TemporaryDirectory() as root:
+            canonical=fetcher.fetch('P78369',root,open_url)
+            self.assertEqual(canonical['metadata']['uniprotAccession'],'P78369')
+            isoform=fetcher.fetch('AF-P78369-2-F1',root,open_url)
+            self.assertEqual(isoform['metadata']['uniprotAccession'],'P78369-2')
+            with self.assertRaisesRegex(ValueError,'No AlphaFold DB prediction'):
+                fetcher.fetch('AF-P78369-9-F1',root,open_url)
+
     def test_sizes_and_non_service_urls_are_rejected(self):
         with self.assertRaises(ValueError):fetcher.read_bounded(Response(b"abc"),2)
         with self.assertRaises(ValueError):fetcher.read_bounded(Response(b"",{"Content-Length":"999"}),2)

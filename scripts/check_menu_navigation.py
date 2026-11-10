@@ -106,7 +106,7 @@ def main():
             cells=session.screen.buffer[y]
             return any(cells[x].bg=='12ab34' and cells[x+1].bg=='12ab34' for x in range(session.screen.columns-1))
         assert swatch(), [(line, sorted({session.screen.buffer[y][x].bg for x in range(session.screen.columns)})) for y,line in enumerate(session.screen.display) if '> Colour: hex' in line]
-        session.send('\x1b[C');session.wait('> Colour: element')
+        session.send(DOWN+'\x1b[A\x1b[C');session.wait('> Colour: element')
         session.send('\x1b[D');session.wait('> Colour: hex #12aB34');assert swatch()
         session.send('\x1b[D');session.wait('> Colour: inherit')
         session.send('\x1b[D');session.wait('> Colour: element')
@@ -117,7 +117,7 @@ def main():
         session.send('\x1b[B\x15Layer copy edited\r');session.wait('Layer copy edited | Sidechains + CA')
         session.send(ESC);session.send('E');session.wait('Colours - live preview')
         counts['colours']=wraps();assert counts['colours']>2
-        session.send(ESC);session.send('M');session.wait('Rendering: materials and geometry')
+        session.send(ESC);session.send('M\x1b[F\r');session.wait('Rendering: materials and geometry')
         for _ in range(4):
             assert wraps(form=True)>=7
             session.send('\x1b[C')
@@ -127,7 +127,7 @@ def main():
         session.send('\x1b[B\x1b[B\x1b[C\x13');session.wait('Saved rendering choices and custom material')
         material=json.loads((folder/'materials.json').read_text())
         assert 'Reusable material' in material['custom']
-        assert material['custom']['Reusable material']==material['active']['ions']
+        assert material['custom']['Reusable material']==material['active']['protein']
         session.send('\x11');session.wait('Mesh quality: Medium')
         session.send(ESC);session.send('S');session.wait('Saved visualization versions')
         assert wraps()==1

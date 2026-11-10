@@ -117,10 +117,12 @@ enum Edit {
 }
 pub struct Menu {
     pub open: bool,
+    group_label: Option<String>,
     target: usize,
     finder: Option<crate::fuzzy::Finder>,
     row: usize,
     edit: Option<Edit>,
+    cursor: crate::text_input::Cursor,
     message: String,
     path: PathBuf,
     clipboard: Option<materials::Material>,
@@ -130,21 +132,36 @@ impl Menu {
     pub fn new(path: PathBuf) -> Self {
         Self {
             open: true,
-            target: 2,
+            group_label: None,
+            target: 0,
             finder: None,
             row: 0,
             edit: None,
+            cursor: Default::default(),
             message: String::new(),
             path,
             clipboard: None,
             new_material: false,
         }
     }
+    fn parameters(&self) -> Vec<Parameter> {
+        if self.group_label.is_some() {
+            (0..6).map(Parameter::Material).collect()
+        } else {
+            parameters(self.target)
+        }
+    }
+    pub fn group(path: PathBuf, label: String) -> Self {
+        let mut m = Self::new(path);
+        m.group_label = Some(label);
+        m.row = 1;
+        m
+    }
     pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
         if let Some(finder) = &mut self.finder {
             if let Some(choice) = finder.handle(key) {
                 if let Some(i) = choice {
-                    let fields = parameters(self.target).len() + 2;
+                    let fields = self.parameters().len() + 2;
                     if i < fields {
                         self.row = i;
                     } else {
@@ -163,7 +180,7 @@ impl Menu {
         if self.edit.is_none() && crate::shortcuts::ctrl(key, 'f') {
             let labels = ["Target".to_string(), "Preset".into()]
                 .into_iter()
-                .chain(parameters(self.target).iter().map(|p| p.label().to_owned()))
+                .chain(self.parameters().iter().map(|p| p.label().to_owned()))
                 .chain(
                     library
                         .choices()
@@ -193,9 +210,16 @@ impl Menu {
         {
             self.row = crate::ui::cycle_selection(
                 self.row,
-                parameters(self.target).len() + 2,
+                self.parameters().len() + 2,
                 if key.code == KeyCode::Down { 1 } else { -1 },
             );
+            if self.group_label.is_some() && self.row == 0 {
+                self.row = if key.code == KeyCode::Down {
+                    1
+                } else {
+                    self.parameters().len() + 1
+                };
+            }
             return;
         }
         let key = if self.edit.is_some() {
@@ -206,12 +230,26 @@ impl Menu {
             };
             key
         };
+        let edit_params = self.parameters();
         if let Some(edit) = &mut self.edit {
+            let (text, numeric) = match edit {
+                Edit::Value(s) => (s, true),
+                Edit::Name(s) => (s, false),
+            };
+            if self
+                .cursor
+                .handle(text, key, if numeric { 32 } else { 128 }, |c| {
+                    !numeric || c.is_ascii_digit() || ".-+eE".contains(c)
+                })
+                .is_some()
+            {
+                return;
+            }
             match key.code {
                 KeyCode::Esc => self.edit = None,
                 KeyCode::Char('r') if crate::shortcuts::ctrl(key, 'r') => {
                     if let Edit::Value(s) = edit {
-                        *s = parameters(self.target)[self.row - 2]
+                        *s = edit_params[self.row - 2]
                             .value(&Library::default(), self.target)
                             .to_string();
                     }
@@ -243,7 +281,7 @@ impl Menu {
                 KeyCode::Enter => {
                     let result = (|| -> anyhow::Result<()> {
                         match self.edit.as_ref().unwrap() {
-                            Edit::Value(text) => parameters(self.target)[self.row - 2].set(
+                            Edit::Value(text) => self.parameters()[self.row - 2].set(
                                 library,
                                 self.target,
                                 text.trim().parse::<f64>()?,
@@ -274,14 +312,14 @@ impl Menu {
                 _ => {}
             }
         } else {
-            let params = parameters(self.target);
+            let params = self.parameters();
             match key.code {
-                KeyCode::Home => self.row = 0,
+                KeyCode::Home => self.row = usize::from(self.group_label.is_some()),
                 KeyCode::End => self.row = params.len() + 1,
                 KeyCode::Esc => self.open = false,
                 KeyCode::Left | KeyCode::Right => {
                     let direction = if key.code == KeyCode::Left { -1.0 } else { 1.0 };
-                    if self.row == 0 {
+                    if self.row == 0 && self.group_label.is_none() {
                         self.target =
                             crate::ui::cycle_selection(self.target, 4, direction as isize);
                         self.message.clear();
@@ -305,11 +343,13 @@ impl Menu {
                     }
                 }
                 KeyCode::Enter if self.row >= 2 => {
+                    self.cursor.reset();
                     self.edit = Some(Edit::Value(String::new()));
                     self.message = "Type a value; Enter applies, Esc cancels.".into();
                 }
                 KeyCode::Char('n') => {
                     self.new_material = true;
+                    self.cursor.reset();
                     self.edit = Some(Edit::Name(String::new()));
                     self.message = "Name the new Matte material; Enter saves it.".into();
                 }
@@ -319,6 +359,7 @@ impl Menu {
                         crate::ui::copy_name_limit(&library.selected[self.target], 128, |name| {
                             library.choices().iter().any(|(n, _)| n == name)
                         });
+                    self.cursor.reset();
                     self.edit = Some(Edit::Name(name));
                     self.message =
                         "Edit the copy name, then Enter saves it. Parameters remain editable."
@@ -361,7 +402,7 @@ impl Menu {
                             parameter.value(&defaults, self.target),
                         );
                     } else if self.row == 0 {
-                        self.target = 2;
+                        self.target = 0;
                     } else {
                         library.active.set(self.target, materials::Material::MATTE);
                         library.selected[self.target] = "Matte".into();
@@ -408,18 +449,20 @@ impl Menu {
             Line::raw(format!(
                 "{} Target: {}  (Left/Right changes)",
                 if self.row == 0 { ">" } else { " " },
-                [
-                    "Protein representations",
-                    "Ligand spheres",
-                    "Ion spheres",
-                    "Gaussian surface"
-                ][self.target]
+                self.group_label.as_deref().unwrap_or(
+                    [
+                        "Protein representations",
+                        "Ligand spheres",
+                        "Ion spheres",
+                        "Gaussian surface"
+                    ][self.target]
+                )
             )),
             Line::raw(""),
         ];
         let mut rows = vec![format!("Preset: {}", library.selected[self.target])];
         rows.extend(
-            parameters(self.target)
+            self.parameters()
                 .iter()
                 .map(|p| format!("{}: {:.2}", p.label(), p.value(library, self.target))),
         );
@@ -458,13 +501,15 @@ impl Menu {
         ]);
         if let Some(edit) = &self.edit {
             lines.push(Line::raw(""));
-            lines.push(Line::styled(
-                match edit {
-                    Edit::Value(s) => format!("Value: {s}_"),
-                    Edit::Name(s) => format!("Copy name: {s}_"),
-                },
-                Style::default().fg(Color::Yellow),
-            ));
+            let (prefix, text) = match edit {
+                Edit::Value(s) => ("Value: ", s),
+                Edit::Name(s) => ("Copy name: ", s),
+            };
+            lines.push(
+                self.cursor
+                    .line(prefix, text, "", width.saturating_sub(2))
+                    .style(Style::default().fg(Color::Yellow)),
+            );
         }
         lines.push(Line::raw(self.message.clone()));
         frame.render_widget(

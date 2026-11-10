@@ -113,6 +113,7 @@ enum State {
     Saving(Receiver<(Clip, PathBuf, Result<()>)>),
 }
 pub struct Recorder {
+    cursor: crate::text_input::Cursor,
     finder: Option<crate::fuzzy::Finder>,
     setup_row: usize,
     full_turn: bool,
@@ -130,6 +131,7 @@ pub struct Recorder {
 impl Default for Recorder {
     fn default() -> Self {
         Self {
+            cursor: Default::default(),
             setup_row: 0,
             finder: None,
             full_turn: false,
@@ -484,6 +486,9 @@ impl Recorder {
         std::mem::take(&mut self.completed)
     }
     pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
+        if !matches!(self.state, State::Naming { .. }) {
+            self.cursor.reset();
+        }
         if let Some(finder) = &mut self.finder {
             if let Some(choice) = finder.handle(key) {
                 if let Some(row) = choice {
@@ -616,6 +621,9 @@ impl Recorder {
                     key.code = KeyCode::Enter;
                 }
             }
+        }
+        if confirm.is_none() && self.cursor.handle(text, key, 4096, |_| true).is_some() {
+            return true;
         }
         match key.code {
             KeyCode::Esc => {
@@ -783,6 +791,12 @@ impl Recorder {
             let lines = format!(
                 "Save recording on this machine\nAppearance: {}\n\nPath (.gif or .mp4): {text}_\n\nEnter: save   Esc: discard\n{error}",
                 self.style.label()
+            );
+            let lines = self.cursor.decorate(
+                &lines,
+                "Path (.gif or .mp4): ",
+                text,
+                width.saturating_sub(2),
             );
             frame.render_widget(
                 Paragraph::new(lines)

@@ -33,7 +33,9 @@ colour, while c/v transfers a colour between targets. Groups and layers have
 editable expressions and support duplication. Enter on a built-in group opens an
 editable custom copy. The layer base row has no editor; Space controls visibility.
 
-In Materials, Up/Down selects Target, Preset or a parameter. Arrows change choices;
+In Materials, Up/Down selects a group/layer and Left/Right assigns its material.
+Enter opens its parameter editor; Defaults / geometry opens global targets and sizes.
+Inside that editor, Up/Down selects Target, Preset or a parameter. Arrows change choices;
 Enter on a parameter opens exact numeric entry. Ctrl+N creates a named Matte
 material; Ctrl+D copies current values. Enter confirms the name and saves the new
 material. Ctrl+S persists subsequent material changes. In saved views, Ctrl+N
@@ -43,6 +45,32 @@ view, with confirmation. Enter confirms filenames in all save forms.
 Ctrl+Q changes the scene unless PNG or recording setup is open; those forms own
 their quality choice. Output pixels stay separate. Text fields use Ctrl+U to clear;
 Ctrl+R resets choices and numeric values instead. Bare q never changes quality.
+
+## Editing text
+
+All text fields share one editor: expressions, names, filenames, search queries,
+hex/RGB values and frame/stride entry. The current character is **underlined**;
+long text scrolls around the caret.
+
+| Key | Text action |
+| --- | --- |
+| Left / Right | Move one character |
+| Ctrl+Left / Ctrl+Right | Move by word |
+| Home / End | Start / end of the field |
+| Backspace / Delete | Delete before / after the caret |
+| Ctrl+Backspace | Delete the previous word |
+| Shift+Backspace | Clear the entire field |
+| Ctrl+U | Clear the entire field reliably in any terminal |
+
+Option/Alt+Backspace and Ctrl+W also accept the usual terminal word-deletion
+sequences. Modifier combinations work when the terminal sends distinct key
+codes; some terminals send ordinary Backspace for Shift+Backspace. Ctrl+U remains
+available in that case. Ctrl+A / Ctrl+E also move to the start / end.
+
+Up/Down still changes fields or search results; Tab completes the expression at
+the caret. In sliders and numeric choices, arrows adjust the value until you
+start typing; then they move through that typed value. Leave with Up/Down to
+resume slider/choice adjustment.
 
 ## Open a window
 

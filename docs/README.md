@@ -18,6 +18,7 @@ moves between detailed topics.
 | Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
 | Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#viewport-and-playback) |
 | Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
+| Colour by charge, potential or hydrophobicity | [Molecular properties](PROPERTIES.md) |
 | Understand pLDDT colouring | [Public structures](DOWNLOADS.md#confidence-colours) |
 | Play, seek, align or reconstruct periodic trajectories | [Trajectory guide](../TRAJECTORY.md) |
 | Use dense dots or native pixel graphics | [Terminal font and graphics](TERMINAL_FONT.md) |

@@ -89,6 +89,8 @@ pub struct Atom {
     pub y: f64,
     pub z: f64,
     pub b_factor: f64,
+    /// Atomic partial charge in e, when supplied by a topology.
+    pub charge: Option<f64>,
     pub is_backbone: bool,
     #[allow(dead_code)]
     pub is_hetero: bool,
@@ -249,6 +251,7 @@ mod tests {
             y: 0.0,
             z: 0.0,
             b_factor: b,
+            charge: None,
             is_backbone: true,
             is_hetero: false,
         }

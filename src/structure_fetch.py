@@ -14,8 +14,9 @@ import urllib.request
 
 MAX_MODEL = 64 * 1024 * 1024
 MAX_META = 1024 * 1024
-ACCESSION = r"(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})"
+BASE_ACCESSION = r"(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})"
 
+ACCESSION = BASE_ACCESSION + r"(?:-[1-9][0-9]*)?"
 
 def identifier(raw):
     value = raw.strip().upper()
@@ -52,7 +53,7 @@ def opener():
 
 
 def response(url, open_url):
-    request = urllib.request.Request(trusted_url(url), headers={"User-Agent": "ProteinView/0.8.9"})
+    request = urllib.request.Request(trusted_url(url), headers={"User-Agent": "ProteinView/0.8.13"})
     return open_url(request, timeout=30)
 
 
@@ -73,6 +74,14 @@ def model_metadata(accession, entry, open_url):
         raise ValueError("No AlphaFold DB prediction was found")
     if entry:
         data = [m for m in data if (m.get("entryId") or m.get("modelEntityId")) == entry]
+        if not data:
+            raise ValueError("No AlphaFold DB prediction was found for " + entry)
+    else:
+        # The API includes alternative isoforms: a bare accession selects its
+        # own canonical sequence, while genuine multi-fragment entries remain explicit.
+        matching = [m for m in data if m.get("uniprotAccession") == accession]
+        if matching:
+            data = matching
     if len(data) != 1:
         names = ", ".join(str(m.get("entryId") or m.get("modelEntityId")) for m in data[:8])
         raise ValueError("Select an exact AlphaFold entry with --fetch; available entries: " + names)

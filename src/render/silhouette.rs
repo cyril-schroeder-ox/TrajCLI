@@ -35,9 +35,14 @@ pub fn apply(fb: &mut Framebuffer, options: Silhouette) {
     if !options.enabled {
         return;
     }
+    let depth = if fb.geometry_depth.is_empty() {
+        &fb.depth
+    } else {
+        &fb.geometry_depth
+    };
     let mut near = f32::INFINITY;
     let mut far = f32::NEG_INFINITY;
-    for &d in &fb.depth {
+    for &d in depth {
         if d.is_finite() {
             near = near.min(d);
             far = far.max(d);
@@ -52,7 +57,7 @@ pub fn apply(fb: &mut Framebuffer, options: Silhouette) {
     for y in 0..fb.height {
         for x in 0..fb.width {
             let i = y * fb.width + x;
-            let z = fb.depth[i];
+            let z = depth[i];
             if !z.is_finite() {
                 continue;
             }
@@ -64,7 +69,7 @@ pub fn apply(fb: &mut Framebuffer, options: Silhouette) {
                     if nx < 0 || ny < 0 || nx >= fb.width as i32 || ny >= fb.height as i32 {
                         continue;
                     }
-                    let other = fb.depth[ny as usize * fb.width + nx as usize];
+                    let other = depth[ny as usize * fb.width + nx as usize];
                     if !other.is_finite() {
                         edge = true;
                         break;
@@ -77,7 +82,7 @@ pub fn apply(fb: &mut Framebuffer, options: Silhouette) {
                             && px < fb.width as i32
                             && py < fb.height as i32
                         {
-                            fb.depth[py as usize * fb.width + px as usize]
+                            depth[py as usize * fb.width + px as usize]
                         } else {
                             z
                         };
@@ -92,7 +97,7 @@ pub fn apply(fb: &mut Framebuffer, options: Silhouette) {
                     break;
                 }
             }
-            fb.outline[i] = edge;
+            fb.outline[i] = edge && fb.depth[i].is_finite();
         }
     }
     for (i, &edge) in fb.outline.iter().enumerate() {

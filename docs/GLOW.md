@@ -14,7 +14,7 @@ Same structure, camera and colour; the right panel adds the Neon material.
 
 ## Turn it on
 
-1. Open **M** and choose the target: protein, ligands, ions or surface.
+1. Open **M**; it starts on **Protein representations**. Change the target for ligands, ions or surface.
 2. Select the **Neon** preset, or adjust **Glow strength** on any material.
 3. Use **E** to choose the emitted colour. Saturated cyan, magenta and pink work
    particularly well against a dark background.

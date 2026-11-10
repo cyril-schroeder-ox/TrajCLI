@@ -269,7 +269,7 @@ impl Menu {
                     if app.show_interface {
                         app.toggle_interface();
                     }
-                    let count = if app.has_plddt { 6 } else { 5 };
+                    let count = if app.has_plddt { 9 } else { 8 };
                     for _ in 0..if key.code == KeyCode::Left {
                         count - 1
                     } else {
@@ -376,7 +376,7 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let rows = inner.height.saturating_sub(9) as usize;
+        let rows = inner.height.saturating_sub(10) as usize;
         let start = self
             .selected
             .min(self.targets.len().saturating_sub(1))
@@ -409,10 +409,7 @@ impl Menu {
         }
         lines.push(Line::raw(""));
         for (row, label) in [
-            format!(
-                "Colour scheme: {} (Left/Right)",
-                app.color_scheme.scheme_type.name()
-            ),
+            format!("Colour scheme: {} (Left/Right)", app.color_scheme.label()),
             format!(
                 "Colour map: {} (Enter)",
                 app.color_scheme
@@ -430,6 +427,18 @@ impl Menu {
             ));
         }
         lines.push(Line::raw(""));
+        lines.push(Line::raw(match app.color_scheme.scheme_type {
+            crate::render::color::ColorSchemeType::Hydrophobicity => {
+                "Kyte–Doolittle: green -4.5 (hydrophilic) · white 0 · yellow +4.5 (hydrophobic)"
+            }
+            crate::render::color::ColorSchemeType::ResidueCharge => {
+                "Formal side-chain charge: red -1 · white 0 · blue +1; His neutral unless HIP/HSP."
+            }
+            crate::render::color::ColorSchemeType::Electrostatic => {
+                "Coulombic potential: red -10 · white 0 · blue +10 kcal/(mol e), dielectric 4r."
+            }
+            _ => "",
+        }));
         lines.push(Line::raw(
             "Maps colour Chain, Rainbow (sequence), B-Factor (5–80), pLDDT (0–100).",
         ));

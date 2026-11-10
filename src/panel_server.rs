@@ -119,8 +119,9 @@ impl PanelSession {
 
         let mut camera = Camera::default();
         camera.zoom = fit_zoom(&protein, options.width, options.height);
-        let color_scheme = ColorScheme::new(base_color, total_residues)
+        let mut color_scheme = ColorScheme::new(base_color, total_residues)
             .with_residue_colors(options.residue_colors.clone());
+        color_scheme.prepare(&protein);
         let (mesh_cache, mesh_dirty) = if viz_mode.uses_mesh() {
             (
                 crate::render::surface::scene_mesh(
@@ -212,6 +213,7 @@ impl PanelSession {
                 ColorScheme::new(self.settings.base_color, self.protein.residue_count())
             }
             .with_residue_colors(self.settings.residue_colors.clone());
+            self.color_scheme.prepare(&self.protein);
             self.color_dirty = false;
             self.mesh_dirty = true;
         }
@@ -479,6 +481,9 @@ enum WireColor {
     Bfactor,
     Rainbow,
     Plddt,
+    Hydrophobicity,
+    Charge,
+    Electrostatic,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -510,6 +515,9 @@ impl From<WireColor> for ColorSchemeType {
             WireColor::Bfactor => Self::BFactor,
             WireColor::Rainbow => Self::Rainbow,
             WireColor::Plddt => Self::Plddt,
+            WireColor::Hydrophobicity => Self::Hydrophobicity,
+            WireColor::Charge => Self::ResidueCharge,
+            WireColor::Electrostatic => Self::Electrostatic,
         }
     }
 }
@@ -839,6 +847,9 @@ fn color_name(color: ColorSchemeType) -> &'static str {
         ColorSchemeType::Rainbow => "rainbow",
         ColorSchemeType::Interface => "interface",
         ColorSchemeType::Plddt => "plddt",
+        ColorSchemeType::Hydrophobicity => "hydrophobicity",
+        ColorSchemeType::ResidueCharge => "charge",
+        ColorSchemeType::Electrostatic => "electrostatic",
     }
 }
 

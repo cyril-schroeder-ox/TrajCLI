@@ -789,6 +789,7 @@ pub struct Manager {
     finder: Option<crate::fuzzy::Finder>,
     selected: usize,
     edit: Option<String>,
+    cursor: crate::text_input::Cursor,
     edit_action: u8,
     copy_source: Option<PathBuf>,
     relative_paths: bool,
@@ -808,6 +809,7 @@ impl Default for Manager {
             finder: None,
             selected: 0,
             edit: None,
+            cursor: Default::default(),
             edit_action: 0,
             copy_source: None,
             relative_paths: true,
@@ -853,6 +855,9 @@ impl Manager {
         self.pending_save.is_some() || self.pending_load.is_some() || self.write_rx.is_some()
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Action> {
+        if self.edit.is_none() {
+            self.cursor.reset();
+        }
         if let Some(finder) = &mut self.finder {
             if let Some(choice) = finder.handle(key) {
                 if let Some(i) = choice {
@@ -893,6 +898,12 @@ impl Manager {
             crate::shortcuts::list_key(key)?
         };
         if let Some(text) = self.edit.as_mut() {
+            if let Some(changed) = self.cursor.handle(text, key, 4096, |_| true) {
+                if changed {
+                    self.overwrite = false;
+                }
+                return None;
+            }
             match key.code {
                 KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     text.clear();
@@ -1303,10 +1314,11 @@ impl Manager {
         }
         lines.push(Line::raw(""));
         if let Some(text) = &self.edit {
-            lines.push(Line::styled(
-                format!("Name / path: {text}_"),
-                Style::default().fg(Color::Cyan),
-            ));
+            lines.push(
+                self.cursor
+                    .line("Name / path: ", text, "", width.saturating_sub(2))
+                    .style(Style::default().fg(Color::Cyan)),
+            );
             lines.push(Line::raw(""));
         }
         lines.extend([

@@ -94,6 +94,27 @@ impl Controller {
         }
         self.layer_menu = Some(menu);
     }
+    pub fn apply_material_layers(
+        &mut self,
+        mut state: crate::layers::State,
+        trajectory: &mut Option<Trajectory>,
+        app: &mut App,
+    ) -> Result<()> {
+        if state.specs() == app.layers.specs() {
+            state.masks = app.layers.masks.clone();
+            state.bonds = app.layers.bonds.clone();
+            state.revision = app.layers.revision.wrapping_add(1);
+            app.layers = state;
+            app.invalidate_trajectory_caches();
+        } else {
+            trajectory
+                .as_mut()
+                .ok_or_else(|| anyhow!("Selection engine is still loading"))?
+                .set_layers(state.specs())?;
+            self.pending_layers = Some(state);
+        }
+        Ok(())
+    }
     pub fn ensure_backend(&mut self, trajectory: &mut Option<Trajectory>) {
         if trajectory.is_none() {
             self.open(trajectory);
@@ -150,6 +171,9 @@ impl Controller {
             if let Some(error) = &reader.error {
                 menu.error = error.clone();
             }
+        }
+        if trajectory.as_ref().is_some_and(|r| r.error.is_some()) {
+            self.pending_layers = None;
         }
         if let Some(menu) = self.layer_menu.as_mut()
             && let Some(reader) = trajectory.as_ref()

@@ -48,6 +48,7 @@ pub struct Picker {
     hsv: [f64; 3],
     field: Field,
     text: String,
+    cursor: crate::text_input::Cursor,
     replace: bool,
     map_start: Option<([u8; 3], [f64; 3])>,
     palette: Option<Browser>,
@@ -165,6 +166,7 @@ impl Picker {
             hsv: rgb_hsv(rgb, 0.),
             field: Field::Palette,
             text: String::new(),
+            cursor: Default::default(),
             replace: true,
             map_start: None,
             palette: None,
@@ -175,6 +177,7 @@ impl Picker {
         self.rgb
     }
     fn select(&mut self, field: Field) {
+        self.cursor.reset();
         self.field = field;
         self.drag = None;
         self.text = match field {
@@ -249,6 +252,7 @@ impl Picker {
                 Field::Hex | Field::Red | Field::Green | Field::Blue | Field::Hue
             ) {
                 self.text.clear();
+                self.cursor.reset();
                 self.replace = false;
             }
             return None;
@@ -256,6 +260,44 @@ impl Picker {
         if crate::shortcuts::ctrl(key, 'f') && self.map_start.is_none() {
             self.palette = Some(Browser::new(Kind::Named, None));
             return None;
+        }
+        if self.map_start.is_none()
+            && matches!(
+                self.field,
+                Field::Hex | Field::Red | Field::Green | Field::Blue | Field::Hue
+            )
+        {
+            let arrows =
+                matches!(key.code, KeyCode::Left | KeyCode::Right) && crate::shortcuts::plain(key);
+            if !arrows || self.field == Field::Hex || self.cursor.editing() {
+                let typing = matches!(key.code,KeyCode::Char(c) if crate::shortcuts::plain(key)&&((self.field==Field::Hex&&c.is_ascii_hexdigit())||c.is_ascii_digit()))
+                    || matches!(key.code, KeyCode::Backspace | KeyCode::Delete);
+                if typing && self.replace {
+                    self.text.clear();
+                    self.cursor.reset();
+                }
+                let hex = self.field == Field::Hex;
+                let mut input = key;
+                if hex && let KeyCode::Char(c) = input.code {
+                    input.code = KeyCode::Char(c.to_ascii_uppercase());
+                }
+                if let Some(changed) =
+                    self.cursor
+                        .handle(&mut self.text, input, if hex { 6 } else { 3 }, |c| {
+                            if hex {
+                                c.is_ascii_hexdigit()
+                            } else {
+                                c.is_ascii_digit()
+                            }
+                        })
+                {
+                    self.replace = false;
+                    if changed {
+                        self.typed();
+                    }
+                    return None;
+                }
+            }
         }
         if !crate::shortcuts::plain(key) {
             return None;
@@ -513,12 +555,25 @@ impl Picker {
             } else {
                 Color::White
             });
+            let raw = format!("{} {label}", if self.field == f { ">" } else { " " });
+            let prefix = match f {
+                Field::Hex => Some("Hex: #"),
+                Field::Red => Some("Red: "),
+                Field::Green => Some("Green: "),
+                Field::Blue => Some("Blue: "),
+                Field::Hue => Some("Hue: "),
+                _ => None,
+            };
+            let label = if self.field == f
+                && let Some(prefix) = prefix
+            {
+                self.cursor
+                    .decorate(&raw, prefix, &self.text, l.inner.width)
+            } else {
+                ratatui::text::Text::raw(raw)
+            };
             frame.render_widget(
-                Paragraph::new(format!(
-                    "{} {label}",
-                    if self.field == f { ">" } else { " " }
-                ))
-                .style(style),
+                Paragraph::new(label).style(style),
                 Rect::new(l.inner.x, y, l.inner.width, 1),
             );
             if matches!(f, Field::Red | Field::Green | Field::Blue | Field::Hue) {

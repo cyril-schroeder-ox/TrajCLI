@@ -132,7 +132,9 @@ pub fn render_hd_framebuffer_into<'a>(
     let px_h = height as usize;
     fb.resize_and_clear(px_w, px_h);
     fb.dither = options.dither;
-    let glow_enabled = (0..4).any(|i| options.materials.get(i).glow > 0.)
+    fb.enable_geometry_depth(options.silhouette.enabled && options.dither);
+    let glow_enabled = color_scheme.group_glow()
+        || (0..4).any(|i| options.materials.get(i).glow > 0.)
         || mesh
             .iter()
             .any(|t| t.material.as_ref().is_some_and(|m| m.glow > 0.));
@@ -215,7 +217,12 @@ pub fn render_hd_framebuffer_into<'a>(
     }) || (show_ligands
         && options.base_visible
         && (translucent(options.materials.ions.opacity)
-            || translucent(options.materials.ligands.opacity)));
+            || translucent(options.materials.ligands.opacity)
+            || protein.ligands.iter().flat_map(|l| &l.atoms).any(|a| {
+                color_scheme
+                    .group_material([a.x, a.y, a.z])
+                    .is_some_and(|m| translucent(m.opacity))
+            })));
     if has_transparency {
         if !options.dither {
             fb.begin_transparency();
@@ -514,6 +521,7 @@ fn render_cartoon_tiled(
         let target = &mut tile.framebuffer;
         target.resize_and_clear(tw, th);
         target.dither = ctx.dither;
+        target.enable_geometry_depth(!fb.geometry_depth.is_empty());
         target.enable_glow(!fb.glow.is_empty());
         if ctx.transparent || !ctx.include_base {
             for ly in 0..th {
@@ -521,6 +529,10 @@ fn render_cartoon_tiled(
                 let global = (ty + ly) * px_w + tx;
                 target.color[local..local + tw].copy_from_slice(&fb.color[global..global + tw]);
                 target.depth[local..local + tw].copy_from_slice(&fb.depth[global..global + tw]);
+                if !fb.geometry_depth.is_empty() {
+                    target.geometry_depth[local..local + tw]
+                        .copy_from_slice(&fb.geometry_depth[global..global + tw]);
+                }
                 if !fb.glow.is_empty() {
                     target.glow[local..local + tw].copy_from_slice(&fb.glow[global..global + tw]);
                 }
@@ -553,6 +565,10 @@ fn render_cartoon_tiled(
         for ly in 0..tile.h {
             let ti = ly * tile.w;
             let fi = (tile.y + ly) * px_w + tile.x;
+            if !fb.geometry_depth.is_empty() {
+                fb.geometry_depth[fi..fi + tile.w]
+                    .copy_from_slice(&tile.framebuffer.geometry_depth[ti..ti + tile.w]);
+            }
             if !fb.glow.is_empty() {
                 fb.glow[fi..fi + tile.w].copy_from_slice(&tile.framebuffer.glow[ti..ti + tile.w]);
             }
@@ -797,13 +813,18 @@ fn render_ligands_fb(
                     .filter(|a| visible(&a.element, options))
                 {
                     let color = color_to_rgb(color_scheme.ligand_atom_color(atom, ligand));
-                    if (options.materials.ions.opacity < 1.0) == transparent {
+                    let material = color_scheme
+                        .group_material([atom.x, atom.y, atom.z])
+                        .as_deref()
+                        .copied()
+                        .unwrap_or(options.materials.ions);
+                    if (material.opacity < 1.0) == transparent {
                         camera
                             .sphere(atom.x, atom.y, atom.z, 0.9 * options.ion_radius_scale)
                             .with_material(if options.flat_colours {
-                                options.materials.ions.unlit()
+                                material.unlit()
                             } else {
-                                options.materials.ions
+                                material
                             })
                             .draw(fb, color);
                     }
@@ -826,7 +847,12 @@ fn render_ligands_fb(
                 // Visual radii in angstroms, so zoom and export resolution agree.
                 // These are display radii, not a change to molecular coordinates.
                 for (atom, _, color) in &projected {
-                    if (options.materials.ligands.opacity < 1.0) != transparent {
+                    let material = color_scheme
+                        .group_material([atom.x, atom.y, atom.z])
+                        .as_deref()
+                        .copied()
+                        .unwrap_or(options.materials.ligands);
+                    if (material.opacity < 1.0) != transparent {
                         continue;
                     }
                     let radius = match atom.element.trim().to_ascii_uppercase().as_str() {
@@ -839,9 +865,9 @@ fn render_ligands_fb(
                     camera
                         .sphere(atom.x, atom.y, atom.z, radius * options.ligand_radius_scale)
                         .with_material(if options.flat_colours {
-                            options.materials.ligands.unlit()
+                            material.unlit()
                         } else {
-                            options.materials.ligands
+                            material
                         })
                         .draw(fb, *color);
                 }
@@ -938,6 +964,58 @@ mod occlusion_tests {
     }
 
     #[test]
+    fn translucent_silhouettes_keep_interior_colour_for_all_widths() {
+        let protein = Protein {
+            name: "outline".into(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let colours = ColorScheme::new(crate::render::color::ColorSchemeType::Chain, 0);
+        let mut camera = Camera::default();
+        camera.rot_x = 0.;
+        camera.rot_y = 0.;
+        camera.rot_z = 0.;
+        camera.zoom = 8.;
+        let mesh = square(0., [240, 160, 30]);
+        for dither in [true, false] {
+            for width in [1, 2, 4, 6] {
+                let mut options = RenderOptions {
+                    dither,
+                    ..Default::default()
+                };
+                options.materials.protein.opacity = 0.35;
+                options.silhouette = super::super::silhouette::Silhouette {
+                    enabled: true,
+                    width,
+                    ..Default::default()
+                };
+                let fb = render_hd_framebuffer(
+                    &protein,
+                    &camera,
+                    &colours,
+                    VizMode::Cartoon,
+                    101.,
+                    101.,
+                    &mesh,
+                    false,
+                    &[],
+                    options,
+                );
+                let centre = (40..60).flat_map(|y| (40..60).map(move |x| y * 101 + x));
+                let visible: Vec<_> = centre.filter(|&i| fb.depth[i].is_finite()).collect();
+                assert!(!visible.is_empty());
+                assert!(
+                    visible
+                        .iter()
+                        .all(|&i| !fb.is_outline(i) && fb.color[i] != [0; 3]),
+                    "dither={dither} width={width}"
+                );
+                assert!(fb.outline.iter().any(|&v| v));
+            }
+        }
+    }
+
+    #[test]
     fn flat_colours_preserve_exact_rgb_and_depth_without_lighting_fog_or_stipple() {
         let protein = Protein {
             name: "flat".into(),
@@ -1018,6 +1096,7 @@ mod occlusion_tests {
                     y: 0.0,
                     z: 3.0,
                     b_factor: 0.0,
+                    charge: None,
                     is_backbone: false,
                     is_hetero: true,
                 }],
@@ -1196,6 +1275,7 @@ mod occlusion_tests {
                         y: 0.0,
                         z: 0.0,
                         b_factor: 0.0,
+                        charge: None,
                         is_backbone: false,
                         is_hetero: true,
                     }],

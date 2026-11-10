@@ -1,6 +1,22 @@
 # Materials, cartoon widths and surfaces
 
-Press **M** to open Rendering. Changes preview live; colours remain in **E**.
+Press **M** to open **Materials by group**, initially focused on **Protein**.
+The list includes the same selection groups as G, plus representation layers.
+
+![Materials assigned by selection group](../assets/showcase/group-materials.png)
+Up/Down selects a row; Left/Right assigns a material; Enter opens its material
+parameters. Ctrl+F finds a group, Ctrl+R restores inheritance, and Esc goes back.
+Changes preview live; colours remain in **E**.
+
+Group assignments change the material of existing base geometry without adding
+an overlay. Overlaps use the last assignment in the saved assignment order.
+Surface faces take the material of the nearest atom; explicit representation
+layer materials take precedence over group assignments. Assignments follow the
+loaded atoms, and named custom groups retain their frozen/live membership.
+Assignments are part of saved views; presets are shared with L.
+
+Choose **Defaults / geometry** at the bottom for global defaults and atom/bond
+sizes. The following controls apply inside the material parameter editor:
 
 | Control | Action |
 | --- | --- |
@@ -52,7 +68,7 @@ pv structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 
 ## Atom and bond sizes
 
-In **M**, choose **Ion spheres** or **Ligand spheres** on the Target row, then
+In **M → Defaults / geometry**, choose **Ion spheres** or **Ligand spheres** on the Target row, then
 use Up/Down to select the radius multiplier. Left/Right changes it by 0.1;
 Enter opens exact numeric entry. Ctrl+R restores the default. Multipliers range
 from 0.1 to 5; 1 preserves the existing size. Ions start at a visual radius of
@@ -158,3 +174,6 @@ pattern: fewer occupied dots let the underlying cartoon show through. This
 reuses the existing font and does not animate the pattern. Multiple dot sizes
 would require extra glyph encodings and font support without providing true
 alpha blending; they are not needed for this inexpensive approximation.
+
+Silhouettes use geometric coverage before transparency dithering, preserving
+coloured interiors for translucent materials in terminal views.

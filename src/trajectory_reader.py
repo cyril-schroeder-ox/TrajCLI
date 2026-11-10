@@ -580,6 +580,7 @@ class Reader:
                     ),
                     chain=chain if self.native_chains else f"{chain}:{molecule}",
                     b_factor=float(getattr(atom, "tempfactor", 0.0)),
+                    charge=(float(atom.charge) if hasattr(atom, "charge") and np.isfinite(atom.charge) else None),
                     insertion_code=str(getattr(atom, "icode", "")).strip() or None,
                     residue=int(atom.resindex),
                     resid=int(atom.resid),
@@ -701,6 +702,10 @@ class Reader:
             identifier = spec["id"]
             if not spec.get("visible", True):
                 indices = []
+            elif spec.get("group") in self.custom_groups:
+                matched = self.custom_groups[spec["group"]]["indices"]
+                wire = lookup[matched]
+                indices = wire[wire >= 0].tolist()
             elif identifier in self.layer_static:
                 if identifier not in self.layer_wire_cache:
                     wire = lookup[self.layer_static[identifier]]
@@ -740,7 +745,9 @@ class Reader:
             identifiers.add(identifier)
             if type(spec.get("visible", True)) is not bool:
                 raise ValueError("Layer visibility must be on or off")
-            indices = self._query(expression, target)
+            if spec.get("group") is not None and spec["group"] not in self.custom_groups:
+                raise ValueError("Material assignment references an unknown custom group")
+            indices = self.custom_groups[spec["group"]]["indices"] if spec.get("group") else self._query(expression, target)
             if not re.search(
                 r"\b(within|around|sphzone|sphlayer|cyzone|cylayer|point|prop)\b",
                 expression,

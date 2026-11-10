@@ -80,6 +80,7 @@ fn parse_xyz_inner(content: &str, path: Option<&str>) -> Result<Protein> {
             y,
             z,
             b_factor: 0.0,
+            charge: None,
             is_backbone: false,
             is_hetero: false,
         });
