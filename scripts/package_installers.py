@@ -25,6 +25,9 @@ def package(binary,target,output):
     source=subprocess.check_output(['git','archive','--format=tar','HEAD'],cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(source)) as repo,tarfile.open(path,'w:gz') as archive:
         for member in repo:
+            # Runtime/source assets stay bundled; gallery media remain online.
+            if member.name.startswith('assets/') and not member.name.startswith(('assets/fonts/','assets/colours/')) and member.name != 'assets/header.txt':
+                continue
             member.name=prefix+'/'+member.name
             archive.addfile(member,repo.extractfile(member) if member.isfile() else None)
         archive.add(binary,arcname=prefix+'/bin/'+asset,recursive=False)

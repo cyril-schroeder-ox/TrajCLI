@@ -23,7 +23,7 @@ class BootstrapTests(unittest.TestCase):
             interpreter=shlex.quote(sys.executable)
             fake=uv/'uv';fake.write_text('#!/bin/sh\nif [ "$2" = find ]; then printf "%s\\n" '+interpreter+'; fi\n');fake.chmod(0o755)
             tools=root/'tools';tools.mkdir()
-            for name in ('sh','mktemp','rm','mkdir','dirname'):
+            for name in ('sh','mktemp','rm','mkdir','dirname','cp'):
                 (tools/name).symlink_to(shutil.which(name))
             uname=tools/'uname';uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n');uname.chmod(0o755)
             digest='0'*64 if corrupt else hashlib.sha256(b'fixture binary').hexdigest()
