@@ -50,13 +50,16 @@ Choose a topic with **Up/Down**, then **Enter** for details. **Esc** goes back;
 
 ## Install
 
-Download the installer, then run it. No preinstalled Rust, Python or Git is needed
-on Apple Silicon macOS or Linux x86-64:
+[Download the latest installer bundle](https://github.com/cyril-schroeder-ox/ProteinView-light/releases/latest),
+choose **aarch64-apple-darwin** for Apple Silicon macOS or
+**x86_64-unknown-linux-gnu** for Linux x86-64, and extract it. In that folder run:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cyril-schroeder-ox/ProteinView-light/main/install.sh -o /tmp/proteinview-install.sh
-sh /tmp/proteinview-install.sh
+sh install.sh
 ```
+
+No preinstalled Rust, Python or Git is needed. The bundle includes the executable;
+it works with private repositories too—sign in to GitHub to download it.
 
 It installs a checksum-verified executable, a private Python 3.12 when needed,
 trajectory support and the optional MP4 encoder for your account, without sudo.

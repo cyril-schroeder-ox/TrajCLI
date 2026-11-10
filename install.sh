@@ -103,10 +103,15 @@ else
         target=$architecture-$platform
         asset=proteinview-$target
         echo "Downloading prebuilt executable for $target..."
-        if ! fetch "$repository/releases/download/v$version/$asset" "$scratch/$asset"; then
-            echo "No prebuilt executable for $target in this release. Retry with --source to install Rust and build locally." >&2; exit 1
+        if [ -f "$checkout/bin/$asset" ] && [ -f "$checkout/bin/SHA256SUMS" ]; then
+            cp "$checkout/bin/$asset" "$scratch/$asset"
+            cp "$checkout/bin/SHA256SUMS" "$scratch/SHA256SUMS"
+        else
+            if ! fetch "$repository/releases/download/v$version/$asset" "$scratch/$asset"; then
+                echo "Release download unavailable for $target. For a private repository, download its platform installer bundle while signed in to GitHub. Alternatively use --source with a C linker." >&2; exit 1
+            fi
+            fetch "$repository/releases/download/v$version/SHA256SUMS" "$scratch/SHA256SUMS"
         fi
-        fetch "$repository/releases/download/v$version/SHA256SUMS" "$scratch/SHA256SUMS"
         "$python_command" - "$scratch" "$asset" <<'PY'
 import hashlib, pathlib, sys
 root, name = pathlib.Path(sys.argv[1]), sys.argv[2]

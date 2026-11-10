@@ -13,7 +13,7 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 
 class BootstrapTests(unittest.TestCase):
-    def run_bootstrap(self, corrupt=False):
+    def run_bootstrap(self, corrupt=False, bundled=False):
         with tempfile.TemporaryDirectory(prefix='pv bootstrap ') as folder:
             root=Path(folder);checkout=root/'checkout';checkout.mkdir();(checkout/'scripts').mkdir()
             shutil.copyfile(ROOT/'install.sh',checkout/'install.sh')
@@ -27,7 +27,12 @@ class BootstrapTests(unittest.TestCase):
                 (tools/name).symlink_to(shutil.which(name))
             uname=tools/'uname';uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n');uname.chmod(0o755)
             digest='0'*64 if corrupt else hashlib.sha256(b'fixture binary').hexdigest()
+            if bundled:
+                (checkout/'bin').mkdir()
+                (checkout/'bin/proteinview-x86_64-unknown-linux-gnu').write_bytes(b'fixture binary')
+                (checkout/'bin/SHA256SUMS').write_text(digest+'  proteinview-x86_64-unknown-linux-gnu\n')
             curl=tools/'curl';curl.write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\ncase "$2" in *SHA256SUMS) printf "%s  %s\\n" '+shlex.quote(digest)+' proteinview-x86_64-unknown-linux-gnu > "$2" ;; *) printf "fixture binary" > "$2" ;; esac\n');curl.chmod(0o755)
+            if bundled:curl.write_text('#!/bin/sh\necho Unexpected GitHub request >&2\nexit 97\n')
             env=dict(os.environ,PATH=str(tools),HOME=str(root))
             self.assertIsNone(shutil.which('python3',path=str(tools)))
             self.assertIsNone(shutil.which('cargo',path=str(tools)))
@@ -48,6 +53,9 @@ class BootstrapTests(unittest.TestCase):
 
     def test_private_python_and_prebuilt_without_system_python_or_rust(self):
         self.run_bootstrap()
+
+    def test_private_repository_bundle_needs_no_github_credentials_or_download(self):
+        self.run_bootstrap(bundled=True)
 
     def test_corrupt_release_is_rejected_before_installation(self):
         self.run_bootstrap(corrupt=True)

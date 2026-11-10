@@ -16,27 +16,37 @@ not need Python, Rust, Git, administrator access, Homebrew or a distro package
 manager. Prebuilt executables are provided for **Apple Silicon macOS** and
 **Linux x86-64**; Linux builds target glibc (not Alpine/musl).
 
+1. Open [the latest release](https://github.com/cyril-schroeder-ox/ProteinView-light/releases/latest)
+   while signed in to an account with repository access.
+2. Download `ProteinView-light-VERSION-aarch64-apple-darwin.tar.gz` on Apple
+   Silicon macOS, or `ProteinView-light-VERSION-x86_64-unknown-linux-gnu.tar.gz`
+   on Linux x86-64. Extract the archive and open its folder in a terminal.
+3. Run:
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cyril-schroeder-ox/ProteinView-light/main/install.sh -o /tmp/proteinview-install.sh
-sh /tmp/proteinview-install.sh
+sh install.sh
 # Open a new terminal after installation.
 pv structure.pdb
 pv topology.tpr trajectory.xtc --render braille
 ```
 
-The bootstrap downloads the versioned release and verifies the executable's
-SHA-256 before installing it. It reuses a working Python 3.12, or installs
+The executable and source are bundled, so setup does not require GitHub credentials,
+Git or GitHub CLI. This matters while this repository is private; anonymous raw
+GitHub download commands return 404. Dependency downloads still require internet.
+
+The bootstrap verifies the bundled executable's SHA-256 before installing it.
+From an unbundled public checkout it downloads the versioned release instead. It reuses a working Python 3.12, or installs
 [uv](https://docs.astral.sh/uv/reference/installer/) and a
 [managed Python 3.12](https://docs.astral.sh/uv/guides/install-python/) under
 `~/.local/lib/proteinview-runtime`. System Python and global packages are left
 alone. Installed launchers remember the interpreter, even when `python3` is
-absent from PATH. Network access to GitHub, Astral and PyPI is required.
+absent from PATH. Network access to Astral, GitHub (uv/Python distributions) and PyPI is required.
 
 Trajectories (pinned MDAnalysis) and MP4 support are included by default.
 `--minimal` omits those packages; GIF works without an encoder.
 `--prefix PATH`, `--no-path-update` and `--no-short-name` are supported.
 For a local terminal used with a remote HPC installation, use
-`sh /tmp/proteinview-install.sh --terminal-only` instead.
+`sh install.sh --terminal-only` instead.
 
 ## Build from source or install an existing binary
 
