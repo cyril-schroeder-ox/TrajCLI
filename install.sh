@@ -1,7 +1,7 @@
 #!/bin/sh
 # Account-local bootstrap: no Git, Python, Rust or administrator access needed.
 set -eu
-version=0.8.16
+version=0.8.17
 repository=https://github.com/cyril-schroeder-ox/ProteinView-light
 prefix=${HOME}/.local
 source_build=0
@@ -102,7 +102,7 @@ else
     else
         target=$architecture-$platform
         asset=proteinview-$target
-        echo "Downloading prebuilt executable for $target..."
+        echo "Installing prebuilt executable for $target..."
         if [ -f "$checkout/bin/$asset" ] && [ -f "$checkout/bin/SHA256SUMS" ]; then
             cp "$checkout/bin/$asset" "$scratch/$asset"
             cp "$checkout/bin/SHA256SUMS" "$scratch/SHA256SUMS"

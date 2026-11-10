@@ -1096,17 +1096,17 @@ impl Widget for TextWidget<'_> {
                     for (dx, &bit) in row_bits.iter().enumerate().take(cols) {
                         let i = start + dx;
                         let rgb = fb.color[i];
-                        if fb.sample_depth(i).is_finite()
-                            && (!body || (!fb.is_outline(i) && !fb.is_context(i)))
-                        {
+                        if fb.sample_depth(i).is_finite() && (!body || !fb.is_outline(i)) {
                             // A mixed text cell has one foreground colour:
                             // reserve background gaps for the black silhouette.
                             // Pixel occlusion is already resolved. Restrict
                             // colour averaging to the nearest band, never
                             // geometry: slopes otherwise acquire striped holes.
+                            // Keep box coverage, but let molecular samples set
+                            // the shared foreground colour in a mixed cell.
                             bits |= bit;
                             coverage += 1;
-                            if fb.sample_depth(i) <= far {
+                            if fb.sample_depth(i) <= far && (!body || !fb.is_context(i)) {
                                 for c in 0..3 {
                                     sum[c] += u32::from(rgb[c]);
                                 }
@@ -1430,12 +1430,23 @@ mod tests {
         ] {
             let mut buffer = Buffer::empty(area);
             widget.truecolor = true;
+            let solid = match widget.glyph {
+                TextGlyph::Braille => '⣿',
+                TextGlyph::Ascii => '@',
+                TextGlyph::Blocks => '█',
+                TextGlyph::Octant => crate::render::octant::OCTANTS[255],
+            }
+            .to_string();
             widget.render(area, &mut buffer);
             assert!(
                 buffer
                     .content
                     .iter()
                     .all(|c| c.fg == Color::Rgb(240, 150, 20))
+            );
+            assert!(
+                buffer.content.iter().all(|c| c.symbol() == solid),
+                "box pixels must remain in the glyph"
             );
         }
         let mut buffer = Buffer::empty(area);
@@ -1450,6 +1461,16 @@ mod tests {
                 .content
                 .iter()
                 .all(|c| c.fg == Color::Rgb(240, 150, 20))
+        );
+        assert!(
+            buffer
+                .content
+                .iter()
+                .all(
+                    |c| crate::render::fine_dots::pattern(c.symbol().chars().next().unwrap())
+                        == Some(0x7fff)
+                ),
+            "FineDots must preserve every box pixel"
         );
         fb.clear();
         fb.begin_context();

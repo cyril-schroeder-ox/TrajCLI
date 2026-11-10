@@ -4,7 +4,7 @@
 
 Every current screenshot and animation, on one page. Click an image to open its full resolution; the recordings below play as animated GIFs.
 
-Captured with **proteinview 0.8.16** from bundled public structures. [Inputs, settings and provenance](../assets/showcase/SOURCES.md).
+Captured with **proteinview 0.8.17** from bundled public structures. [Inputs, settings and provenance](../assets/showcase/SOURCES.md).
 
 [Animations](#animations) · [Molecules and periodic cells](#molecules-and-periodic-cells) · [Terminal renderers and pixels](#terminal-renderers-and-pixels) · [Representations](#representations) · [Orientation and exit](#orientation-and-exit) · [DNA, RNA and atoms](#dna-rna-and-atoms) · [Nucleotides in the live viewer](#nucleotides-in-the-live-viewer) · [Colours and glow](#colours-and-glow) · [Groups, layers and materials](#groups-layers-and-materials) · [Guide and loading](#guide-and-loading) · [Exports](#exports)
 

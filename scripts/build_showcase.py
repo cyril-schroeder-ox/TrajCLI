@@ -426,7 +426,6 @@ def main():
                                   extra=('--quality', 'high'))
         try:
             session.wait('box:on')
-            session.send(LEFT*4+UP*2+'O')
             capture('periodic-box', session)
         finally:
             session.close()

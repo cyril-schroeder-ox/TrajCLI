@@ -6,6 +6,35 @@ ROOT=Path(__file__).resolve().parents[1]
 ESC,UP,DOWN,LEFT,RIGHT='\x1b','\x1b[A','\x1b[B','\x1b[D','\x1b[C'
 def module(name,path):
     spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+def check_pbc(binary):
+    gallery=module('pbc_capture',ROOT/'scripts/build_showcase.py')
+    checks=[]
+    for renderer in ('fine-dots','braille'):
+        session=gallery.TerminalCapture(binary,'1UBQ.pdb',renderer,python=sys.executable,extra=('--quality','high'))
+        try:
+            def cells():
+                result={}
+                base=0xF0000 if renderer=='fine-dots' else 0x2800
+                limit=1<<15 if renderer=='fine-dots' else 256
+                for y in range(1,session.screen.lines-4):
+                    for x in range(1,session.screen.columns-1):
+                        c=session.screen.buffer[y][x];v=ord(c.data)-base
+                        result[x,y]=(v if 0<=v<limit else 0,c.fg)
+                return result
+            session.wait('box:on');on=cells()
+            session.send('B');session.wait('Ctrl+O:open');off=cells()
+            assert sum(bool(mask) for mask,_ in off.values())>20
+            for pos,(mask,colour) in off.items():
+                assert not mask & ~on[pos][0],(renderer,pos,'box erased molecular dots')
+                if mask.bit_count()>=4:
+                    rgb=tuple(int(on[pos][1][i:i+2],16) for i in (0,2,4))
+                    assert rgb[0]>rgb[1]>rgb[2],(renderer,pos,'box recoloured protein',rgb)
+            assert sum(bool(mask) and not off[pos][0] for pos,(mask,_) in on.items())>20,'box coverage missing'
+            session.send('B');session.wait('box:on');assert cells()==on,'box toggle must restore exact dots and colours'
+            checks.append(renderer+': real PDB crossing retains protein hue and every molecular dot; box remains visible and toggles back exactly')
+        finally:session.close()
+    return checks
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--binary',required=True,type=Path);args=parser.parse_args();binary=args.binary.resolve()
     f=module('fixture',ROOT/'tests/trajectory/test_reader.py');tui=module('tui',ROOT/'scripts/check_tui.py')
@@ -24,7 +53,7 @@ def main():
         return json.loads(gzip.decompress((folder/('proteinview-views/'+name+'.pvstate.json.gz')).read_bytes()))
     def backup_now():
         session.send('D\x06Back up now\r\r');see('Latest session backup saved');session.send(ESC)
-    checks=[]
+    checks=check_pbc(binary)
     try:
         session=start();see('NewCartoon');assert not backup.exists()
         # Public shortcuts are translated once, after text editors. They must
