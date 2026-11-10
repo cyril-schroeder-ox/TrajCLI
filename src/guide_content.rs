@@ -159,6 +159,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("In the picker, Up/Down selects fields; Left/Right adjusts RGB/hue; Shift uses larger steps. Click or drag a slider/map when mouse capture is enabled.");
     c.text("Enter on 2D map enables four-arrow saturation/brightness editing; Enter finishes that edit; Esc undoes it.");
     c.text("Named colours and Matplotlib maps: fuzzy name search; exact names rank first. Ctrl+U clears the search.");
+    c.text("E → Element colours: find any of 118 elements by name/symbol, edit with the colour picker; Ctrl+R resets one element. Applied colours save for future sessions and are included in views/backups.");
     c.text("E → Colour map → Enter: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
 

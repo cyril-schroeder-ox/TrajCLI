@@ -54,3 +54,17 @@ each state file. Older state files use Native colours.
 CLI example: `pv model.pdb --color bfactor --colormap viridis`.
 The option also works with headless `--snapshot`; no Matplotlib installation is
 required. Tables and attribution are in [assets/colours](../assets/colours/README.md).
+
+## Element palette
+
+Open **E → Element colours** to edit any of the 118 elements. **Ctrl+F** finds an
+element by symbol or name; **Enter** opens the named-colour, hex, RGB slider and
+2D picker with live preview. **Ctrl+R** restores the selected element's default.
+**Esc** cancels a picker preview or returns to the previous menu.
+
+Applied colours are saved automatically in `~/.config/proteinview/elements.json`
+(or under `$XDG_CONFIG_HOME`) and included in saved views and session backups.
+They apply to Element colouring in the viewer, image exports and individual
+representation styles. Explicit chain/residue/ligand or style colours retain
+priority. Loading a saved view restores its palette without overwriting your
+default palette; **Ctrl+S** in the element menu saves it as your future default.

@@ -354,7 +354,7 @@ def main(argv=None):
     )
     action.add_argument("--status", action="store_true")
     action.add_argument("--run", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--font-size", type=int, choices=range(5,73), help="Mac viewer font size; 10/20/30 pt avoid rounded cell spacing; shell size is restored on exit")
+    parser.add_argument("--font-size", type=int, choices=range(5,73), help="Mac viewer font size; even sizes 6–20 pt have fitted cells; shell size is restored on exit")
     args = parser.parse_args(argv)
     if args.font_size is not None and (not args.install or sys.platform != "darwin"):
         parser.error("--font-size requires --install on macOS")

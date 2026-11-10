@@ -6,6 +6,7 @@ mod colour_picker;
 mod colours;
 mod completion;
 mod data_menu;
+mod elements;
 mod event;
 mod exports;
 mod fuzzy;
@@ -887,6 +888,8 @@ fn main() -> Result<()> {
         (color_override, viz_mode)
     };
 
+    let element_colours = elements::load(&elements::config_path())?;
+
     // The panel server owns a persistent, terminal-independent render session.
     // It must start before raw mode, terminal probing, alternate-screen setup,
     // or the crossterm input thread so its stdout remains strict NDJSON.
@@ -1028,6 +1031,11 @@ fn main() -> Result<()> {
         picker,
         trajectory.is_some(),
     );
+    app.appearance.entities.elements = element_colours;
+    app.color_scheme = app
+        .color_scheme
+        .clone()
+        .with_entity_colors(app.appearance.entities.clone());
     app.has_plddt |= fetched
         .as_ref()
         .is_some_and(|model| model.provider == "alphafold");
@@ -1278,6 +1286,11 @@ fn main() -> Result<()> {
                         picker,
                         loaded.reader.is_some(),
                     );
+                    next.appearance.entities.elements = app.appearance.entities.elements.clone();
+                    next.color_scheme = next
+                        .color_scheme
+                        .clone()
+                        .with_entity_colors(next.appearance.entities.clone());
                     next.render_options = options;
                     next.render_options.base_visible = true;
                     pending_group_materials = None;

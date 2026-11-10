@@ -242,3 +242,41 @@ fn molecular_property_snapshots_are_coloured_and_distinct() {
     assert_ne!(outputs[0], outputs[1]);
     assert_ne!(outputs[1], outputs[2]);
 }
+
+#[test]
+fn saved_element_palette_reaches_headless_pixels() {
+    let folder = tempdir().unwrap();
+    let config = folder.path().join("proteinview");
+    std::fs::create_dir(&config).unwrap();
+    std::fs::write(config.join("elements.json"), r#"{"C":[18,52,86]}"#).unwrap();
+    let xyz = folder.path().join("carbon.xyz");
+    std::fs::write(&xyz, "1\ncarbon\nC 0 0 0\n").unwrap();
+    let output = folder.path().join("carbon.png");
+    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+        .arg(&xyz)
+        .arg("--snapshot")
+        .arg(&output)
+        .args([
+            "--snapshot-width",
+            "128",
+            "--snapshot-height",
+            "128",
+            "--flat-colours",
+            "true",
+        ])
+        .env("XDG_CONFIG_HOME", folder.path())
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let image = image::open(output).unwrap().to_rgba8();
+    assert!(
+        image
+            .pixels()
+            .any(|p| p[0] == 18 && p[1] == 52 && p[2] == 86 && p[3] > 0)
+    );
+}

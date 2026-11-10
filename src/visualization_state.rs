@@ -208,6 +208,10 @@ mod tests {
             &crate::appearance::Target::Chain("A".into()),
             Some([220, 45, 10]),
         );
+        app.set_appearance_color(
+            &crate::appearance::Target::Element("ZN".into()),
+            Some([12, 34, 56]),
+        );
         app.render_options.hydrogens = true;
         app.render_options.helix_width = 1.8;
         let source = Source::new("examples/1UBQ.pdb", None).unwrap();
@@ -239,6 +243,8 @@ mod tests {
         );
         assert_eq!(app.appearance.background, Some([20, 30, 40]));
         assert_eq!(app.appearance.entities.chains["A"], [220, 45, 10]);
+        assert_eq!(app.appearance.entities.elements["ZN"], [12, 34, 56]);
+        assert_eq!(app.color_scheme.element_palette()["ZN"], [12, 34, 56]);
         assert!(app.render_options.hydrogens);
         assert_eq!(app.render_options.helix_width, 1.8);
         assert_eq!(library.custom["Saved matte"], materials::Material::MATTE);
@@ -507,6 +513,8 @@ impl SavedState {
                 && c.distance > 0.0,
             "Invalid saved camera"
         );
+        crate::elements::validate(&self.appearance.entities.elements)?;
+        crate::elements::validate(&self.colors.element_palette())?;
         self.materials.validate()?;
         for target in 0..4 {
             self.render_options.materials.get(target).validate()?;

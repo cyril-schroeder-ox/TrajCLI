@@ -29,6 +29,8 @@ fn random_color() -> [u8; 3] {
 
 #[derive(Clone, Default, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EntityColors {
+    #[serde(default)]
+    pub elements: crate::elements::Palette,
     pub chains: Arc<BTreeMap<String, [u8; 3]>>,
     pub ligands: Arc<BTreeMap<String, [u8; 3]>>,
     pub ions: Arc<BTreeMap<String, [u8; 3]>>,
@@ -50,6 +52,7 @@ impl EntityColors {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     Background,
+    Element(String),
     Chain(String),
     Ligand(String),
     Ion(String),
@@ -57,6 +60,7 @@ pub enum Target {
 impl Target {
     fn label(&self) -> String {
         match self {
+            Self::Element(s) => format!("Element {s}"),
             Self::Background => "Background".into(),
             Self::Chain(s) => format!("Chain {s}"),
             Self::Ligand(s) => format!("Ligand {s}"),
@@ -73,6 +77,11 @@ pub struct Appearance {
 impl Appearance {
     pub fn get(&self, target: &Target) -> Option<[u8; 3]> {
         match target {
+            Target::Element(s) => self
+                .entities
+                .elements
+                .get(&s.trim().to_ascii_uppercase())
+                .copied(),
             Target::Background => self.background,
             Target::Chain(s) => self.entities.chains.get(s).copied(),
             Target::Ligand(s) => self.entities.ligands.get(s).copied(),
@@ -89,18 +98,24 @@ impl Appearance {
                 self.revision = self.revision.wrapping_add(1);
                 return;
             }
+            Target::Element(_) => Arc::make_mut(&mut self.entities.elements),
             Target::Chain(_) => Arc::make_mut(&mut self.entities.chains),
             Target::Ligand(_) => Arc::make_mut(&mut self.entities.ligands),
             Target::Ion(_) => Arc::make_mut(&mut self.entities.ions),
         };
         let id = match target {
-            Target::Chain(s) | Target::Ligand(s) | Target::Ion(s) => s,
+            Target::Chain(s) | Target::Ligand(s) | Target::Ion(s) | Target::Element(s) => s,
             _ => unreachable!(),
         };
-        if let Some(rgb) = value {
-            map.insert(id.clone(), rgb);
+        let id = if matches!(target, Target::Element(_)) {
+            id.trim().to_ascii_uppercase()
         } else {
-            map.remove(id);
+            id.clone()
+        };
+        if let Some(rgb) = value {
+            map.insert(id, rgb);
+        } else {
+            map.remove(&id);
         }
         self.revision = self.revision.wrapping_add(1);
     }
@@ -130,6 +145,7 @@ pub struct Menu {
     finder: Option<crate::fuzzy::Finder>,
     edit: Option<Edit>,
     maps: Option<crate::colours::Browser>,
+    elements: Option<crate::elements::Menu>,
     pub open: bool,
 }
 impl Menu {
@@ -164,11 +180,13 @@ impl Menu {
             finder: None,
             edit: None,
             maps: None,
+            elements: None,
             open: true,
         }
     }
     fn color(&self, app: &App, target: &Target) -> Option<[u8; 3]> {
         app.appearance.get(target).or_else(|| match target {
+            Target::Element(s) => Some(crate::elements::default_rgb(s)),
             Target::Background => None,
             Target::Chain(id) => app
                 .protein
@@ -195,6 +213,13 @@ impl Menu {
         })
     }
     pub fn handle(&mut self, key: KeyEvent, app: &mut App) -> bool {
+        if let Some(menu) = &mut self.elements {
+            menu.handle(key, app);
+            if !menu.open {
+                self.elements = None;
+            }
+            return true;
+        }
         if let Some(finder) = &mut self.finder {
             if let Some(choice) = finder.handle(key) {
                 if let Some(i) = choice {
@@ -209,7 +234,11 @@ impl Menu {
                 .targets
                 .iter()
                 .map(Target::label)
-                .chain(["Colour scheme".into(), "Colour map".into()])
+                .chain([
+                    "Element colours".into(),
+                    "Colour scheme".into(),
+                    "Colour map".into(),
+                ])
                 .collect();
             self.finder = Some(crate::fuzzy::Finder::new("colour targets", labels));
             return true;
@@ -255,16 +284,16 @@ impl Menu {
             match key.code {
                 KeyCode::Esc => self.open = false,
                 KeyCode::Home => self.selected = 0,
-                KeyCode::End => self.selected = self.targets.len() + 1,
+                KeyCode::End => self.selected = self.targets.len() + 2,
                 KeyCode::Up => {
                     self.selected =
-                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, -1)
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 3, -1)
                 }
                 KeyCode::Down => {
                     self.selected =
-                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, 1)
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 3, 1)
                 }
-                KeyCode::Left | KeyCode::Right if self.selected == self.targets.len() => {
+                KeyCode::Left | KeyCode::Right if self.selected == self.targets.len() + 1 => {
                     app.interface_requested = false;
                     if app.show_interface {
                         app.toggle_interface();
@@ -278,10 +307,13 @@ impl Menu {
                         app.cycle_color();
                     }
                 }
-                KeyCode::Char('r') if self.selected == self.targets.len() + 1 => {
+                KeyCode::Char('r') if self.selected == self.targets.len() + 2 => {
                     app.set_colormap(None)
                 }
-                KeyCode::Enter if self.selected == self.targets.len() + 1 => {
+                KeyCode::Enter if self.selected == self.targets.len() => {
+                    self.elements = Some(crate::elements::Menu::new());
+                }
+                KeyCode::Enter if self.selected == self.targets.len() + 2 => {
                     self.maps = Some(crate::colours::Browser::new(
                         crate::colours::Kind::Maps,
                         app.color_scheme.colormap(),
@@ -295,15 +327,15 @@ impl Menu {
         {
             match key.code {
                 KeyCode::Home => self.selected = 0,
-                KeyCode::End => self.selected = self.targets.len() + 1,
+                KeyCode::End => self.selected = self.targets.len() + 2,
                 KeyCode::Esc => self.open = false,
                 KeyCode::Up => {
                     self.selected =
-                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, -1)
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 3, -1)
                 }
                 KeyCode::Down => {
                     self.selected =
-                        crate::ui::cycle_selection(self.selected, self.targets.len() + 2, 1)
+                        crate::ui::cycle_selection(self.selected, self.targets.len() + 3, 1)
                 }
                 KeyCode::Char('c') => {
                     self.clipboard = Some(self.color(app, target).unwrap_or([16, 24, 32]))
@@ -335,7 +367,9 @@ impl Menu {
         true
     }
     pub fn mouse(&mut self, event: crossterm::event::MouseEvent, whole: Rect, app: &mut App) {
-        if let Some(browser) = &mut self.maps {
+        if let Some(menu) = &mut self.elements {
+            menu.mouse(event, whole, app);
+        } else if let Some(browser) = &mut self.maps {
             match browser.mouse(event, whole) {
                 Some(crate::colours::Choice::Map(map)) => {
                     app.set_colormap(map);
@@ -350,6 +384,10 @@ impl Menu {
         }
     }
     pub fn render(&self, frame: &mut Frame, app: &App) {
+        if let Some(menu) = &self.elements {
+            menu.render(frame, app);
+            return;
+        }
         if let Some(finder) = &self.finder {
             finder.render(frame);
             return;
@@ -364,7 +402,7 @@ impl Menu {
         }
         let whole = frame.area();
         let width = 78.min(whole.width);
-        let height = (self.targets.len() as u16 + 12).min(whole.height).min(30);
+        let height = (self.targets.len() as u16 + 13).min(whole.height).min(30);
         let area = Rect::new(whole.right() - width, whole.y, width, height);
         if width < 10 || height < 5 {
             return;
@@ -376,7 +414,7 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let rows = inner.height.saturating_sub(10) as usize;
+        let rows = inner.height.saturating_sub(11) as usize;
         let start = self
             .selected
             .min(self.targets.len().saturating_sub(1))
@@ -409,6 +447,7 @@ impl Menu {
         }
         lines.push(Line::raw(""));
         for (row, label) in [
+            "Element colours: edit periodic table (Enter)".into(),
             format!("Colour scheme: {} (Left/Right)", app.color_scheme.label()),
             format!(
                 "Colour map: {} (Enter)",
@@ -483,6 +522,39 @@ mod tests {
         KeyEvent::new(code, KeyModifiers::NONE)
     }
     #[test]
+    fn element_palette_menu_is_discoverable_and_cancellation_restores_preview() {
+        let mut app = app();
+        let mut menu = Menu::new(&app);
+        menu.handle(key(KeyCode::End), &mut app);
+        assert_eq!(menu.selected, menu.targets.len() + 2);
+        menu.handle(key(KeyCode::Up), &mut app);
+        menu.handle(key(KeyCode::Up), &mut app);
+        menu.handle(key(KeyCode::Enter), &mut app);
+        assert!(menu.elements.is_some());
+        menu.handle(key(KeyCode::Enter), &mut app);
+        menu.handle(key(KeyCode::Down), &mut app);
+        menu.handle(key(KeyCode::Char('1')), &mut app);
+        assert!(app.appearance.get(&Target::Element("H".into())).is_some());
+        menu.handle(key(KeyCode::Esc), &mut app);
+        assert!(app.appearance.get(&Target::Element("H".into())).is_none());
+        menu.handle(key(KeyCode::Esc), &mut app);
+        assert!(menu.elements.is_none());
+        menu.handle(key(KeyCode::End), &mut app);
+        menu.handle(key(KeyCode::Down), &mut app);
+        assert_eq!(menu.selected, 0);
+        menu.handle(key(KeyCode::Esc), &mut app);
+        assert!(!menu.open);
+    }
+    #[test]
+    fn element_keys_are_canonical_and_legacy_states_keep_defaults() {
+        let mut colors = Appearance::default();
+        colors.set(&Target::Element(" Zn ".into()), Some([1, 2, 3]));
+        assert_eq!(colors.get(&Target::Element("ZN".into())), Some([1, 2, 3]));
+        let old = r#"{"chains":{},"ligands":{},"ions":{}}"#;
+        let restored: EntityColors = serde_json::from_str(old).unwrap();
+        assert!(restored.elements.is_empty());
+    }
+    #[test]
     fn colour_choices_exit_interface_instead_of_changing_an_invisible_saved_choice() {
         let mut app = app();
         app.show_interface = true;
@@ -490,7 +562,7 @@ mod tests {
         app.saved_color_scheme_type = crate::render::color::ColorSchemeType::Chain;
         app.interface_requested = true;
         let mut menu = Menu::new(&app);
-        menu.selected = menu.targets.len();
+        menu.selected = menu.targets.len() + 1;
         menu.handle(key(KeyCode::Right), &mut app);
         assert!(!app.show_interface);
         assert!(!app.interface_requested);

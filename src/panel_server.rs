@@ -120,7 +120,8 @@ impl PanelSession {
         let mut camera = Camera::default();
         camera.zoom = fit_zoom(&protein, options.width, options.height);
         let mut color_scheme = ColorScheme::new(base_color, total_residues)
-            .with_residue_colors(options.residue_colors.clone());
+            .with_residue_colors(options.residue_colors.clone())
+            .with_element_palette(crate::elements::load(&crate::elements::config_path())?);
         color_scheme.prepare(&protein);
         let (mesh_cache, mesh_dirty) = if viz_mode.uses_mesh() {
             (
@@ -212,7 +213,8 @@ impl PanelSession {
             } else {
                 ColorScheme::new(self.settings.base_color, self.protein.residue_count())
             }
-            .with_residue_colors(self.settings.residue_colors.clone());
+            .with_residue_colors(self.settings.residue_colors.clone())
+            .with_element_palette(self.color_scheme.element_palette());
             self.color_scheme.prepare(&self.protein);
             self.color_dirty = false;
             self.mesh_dirty = true;

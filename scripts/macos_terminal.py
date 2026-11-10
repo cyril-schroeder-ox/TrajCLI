@@ -11,12 +11,15 @@ import subprocess
 import sys
 
 FONT_NAME = "ProteinViewGeometryFineDots-Regular"
+FITTED_SIZES = (6, 8, 12, 14, 16, 18)
 FONT_NAME_12 = "ProteinViewGeometryFineDots12-Regular"
-MANAGED_FONT_NAMES = ("ProteinViewGeometry-Regular", FONT_NAME, FONT_NAME_12)
+MANAGED_FONT_NAMES = ("ProteinViewGeometry-Regular", FONT_NAME) + tuple(
+    f"ProteinViewGeometryFineDots{size}-Regular" for size in FITTED_SIZES
+)
 
 
 def font_for_size(size):
-    return FONT_NAME_12 if size == 12 else FONT_NAME
+    return f"ProteinViewGeometryFineDots{size}-Regular" if size in FITTED_SIZES else FONT_NAME
 
 SCRIPT = r"""
 on run argv
@@ -37,7 +40,7 @@ on run argv
                     set requestedFont to item 2 of argv
                     set requestedSize to item 3 of argv
                     if (count of argv) is 5 then
-                        if (font name of t) is not in {"ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular", "ProteinViewGeometryFineDots12-Regular"} then return "unchanged"
+                        if (font name of t) is not in __MANAGED_FONTS__ then return "unchanged"
                         set requestedFont to item 3 of argv
                         set requestedSize to item 5 of argv
                     end if
@@ -81,6 +84,8 @@ on run argv
     error "Cannot find the Terminal tab for this TTY. Run the wrapper locally in macOS Terminal."
 end run
 """
+
+SCRIPT = SCRIPT.replace("__MANAGED_FONTS__", "{" + ", ".join(json.dumps(name) for name in MANAGED_FONT_NAMES) + "}")
 
 
 def font_available(font_name=FONT_NAME):

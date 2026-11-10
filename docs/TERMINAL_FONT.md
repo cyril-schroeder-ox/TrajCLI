@@ -24,20 +24,24 @@ helper. The new helper uses this font throughout the viewer: all 618 original
 glyphs, including text and ordinary Braille, are preserved exactly. Only the new
 renderer uses the additional dotted alphabet. The original font remains installed.
 
-For maximum dot density in macOS Terminal, use
-`python3 scripts/pv-font-companion --install --font-size 10`. For a larger
-display, use
-`python3 scripts/pv-font-companion --install --font-size 12`. The helper selects
-the fitted **ProteinView Geometry Fine Dots 12** face: an 8 × 16 point cell with
-even dot spacing. The existing face remains available for 10 pt. The original
-shell font and size are restored on exit. A temporary Terminal Automation timeout is
-retried after a short delay instead of leaving the viewer on a system font.
-The 10 pt geometry face uses a 6 × 12 point cell; the 12 pt face is fitted
-separately to an 8 × 16 point cell.
+Use any **even font size from 6 to 20 pt** in macOS Terminal:
 
-The 32,768 dot patterns reuse one circle outline; each face is about 2.9 MB.
-The viewer uses 240 bytes of reusable dot masks for text exports, with no runtime
-font-building dependency. PNG/GIF/MP4 viewport exports support the finer grid.
+```sh
+python3 scripts/pv-font-companion --install --font-size 10
+```
+
+Change `10` to `6`, `8`, `12`, `14`, `16`, `18` or `20` for your preferred text
+size. The helper automatically selects the face fitted to that size's integral
+character cell. Text keeps its native size; graphics fill the cell with even dot
+spacing between neighbouring rows and columns. The shell's original font and
+size are restored on exit. Other sizes remain selectable, but may show seams
+from Terminal rounding. This fitting targets macOS Terminal's default line spacing;
+other terminal applications can use different metrics.
+
+The original 10 pt face also fits 20 pt. Six additional fitted faces cover the
+remaining even sizes. Each is about 2.9 MB on disk; dot patterns reuse one circle
+outline. No font-building library is needed to install or run the viewer. Text
+exports use 240 bytes of reusable dot masks rather than embedding the fonts.
 
 The dot pitch continues across character rows. Visible geometry is kept even
 when its depth changes sharply within a character; the nearest depth band is

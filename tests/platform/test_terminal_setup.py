@@ -20,6 +20,18 @@ import terminal_font
 
 
 class TerminalSetupTests(unittest.TestCase):
+    def test_fitted_faces_cover_every_even_size_and_restore_lists_share_one_inventory(self):
+        import macos_terminal
+        self.assertEqual(set(name.removesuffix(".ttf") for name in terminal_font.FONT_FILES),set(macos_terminal.MANAGED_FONT_NAMES))
+        for size in range(6,21,2):
+            name=macos_terminal.font_for_size(size)
+            self.assertIn(name,macos_terminal.MANAGED_FONT_NAMES)
+            self.assertTrue((ROOT/"assets/fonts"/(name+".ttf")).is_file())
+            self.assertIn('"'+name+'"',macos_terminal.SCRIPT)
+        for size in (6,8,12,14,16,18):
+            self.assertIn(str(size),macos_terminal.font_for_size(size))
+        self.assertEqual(macos_terminal.font_for_size(20),macos_terminal.FONT_NAME)
+
     def test_known_project_font_upgrade_keeps_a_backup_and_refuses_unknown_files(self):
         import hashlib
         with tempfile.TemporaryDirectory() as temp:

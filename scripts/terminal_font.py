@@ -15,11 +15,14 @@ import tempfile
 FONT_FILE = "ProteinViewGeometry-Regular.ttf"
 FINE_FONT_FILE = "ProteinViewGeometryFineDots-Regular.ttf"
 FINE_12_FONT_FILE = "ProteinViewGeometryFineDots12-Regular.ttf"
-FONT_FILES = (FONT_FILE, FINE_FONT_FILE, FINE_12_FONT_FILE)
+FITTED_SIZES = (6, 8, 12, 14, 16, 18)
+FONT_FILES = (FONT_FILE, FINE_FONT_FILE) + tuple(
+    f"ProteinViewGeometryFineDots{size}-Regular.ttf" for size in FITTED_SIZES
+)
 # Only a known shipped asset can be upgraded automatically. Unknown user fonts
 # remain protected; the previous owned font is kept outside the TTF extension.
 OWNED_PREVIOUS = {
-    FINE_12_FONT_FILE: set(),
+    FINE_12_FONT_FILE: {"484fd973045e1cd2a6a6ee57aaefecddfd2ab1bfa428ae2fe66f258fae9d247e"},
     FONT_FILE: {"f6b2d299d430a5c67f4d13b412815891d1d70a5438555878f2d1605cd255cbb8"},
     FINE_FONT_FILE: {
         "0c4e8e23e5fb76d2cfced7b612a41f4d5aba04522dad96b9dedca646928f99d9",
@@ -71,7 +74,7 @@ def install_terminal_font(source, directory=None, filename=FONT_FILE):
             != hashlib.sha256(source.read_bytes()).digest()
         ):
             previous_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-            if (not destination.is_symlink() and previous_digest in OWNED_PREVIOUS[filename]):
+            if (not destination.is_symlink() and previous_digest in OWNED_PREVIOUS.get(filename, set())):
                 upgrade = True
             else:
                 raise RuntimeError(

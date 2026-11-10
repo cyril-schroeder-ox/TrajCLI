@@ -1,15 +1,18 @@
 ProteinView Geometry
 
 Every glyph is constructed from circles and rectangles; no source font is used.
-Braille uses a uniform 2 x 4 dot grid across character boundaries. Octants use
-solid 2 x 4 rectangles. Text is an original geometric 5 x 7 stroke grid.
+FineDots has a 3 x 5 dot grid; Braille uses 2 x 4; Octant uses 2 x 4 solid
+subcells; Quadrant uses 2 x 2 solid subcells. Text uses original geometric strokes.
 
-Install the TTF using Font Book. In Terminal: Settings > Profiles > Text >
-Font > Change, select ProteinView Geometry. Start with 16 or 20 pt and standard
-line spacing. Keep --render braille, or use --render octant for solid subcells.
-The remote viewer does not need a font installation; glyphs are drawn locally.
+On macOS Terminal use the terminal helper: it selects the fitted face for each
+even point size from 6 through 20, while restoring the shell font on exit.
+The base FineDots face fits 10 and 20 pt. Faces ending in 6, 8, 12, 14, 16 or 18
+fit that exact size. Standard line spacing is required. Other terminal apps
+may use different rounding; see docs/TERMINAL_FONT.md.
 
-This font has been checked structurally and rendered locally. Its final
-appearance in your Terminal profile still needs verification after selection.
+Native CoreText checks verify rounded cell dimensions at every supported size.
+Text outlines are preserved; graphic glyphs fill each fitted cell and maintain
+dot pitch across cell boundaries. The remote viewer needs no installed fonts.
+Font generation is developer-only; users do not need fontTools.
 
-You may use, modify and redistribute this geometrically generated font freely.
+You may use, modify and redistribute these geometrically generated fonts freely.

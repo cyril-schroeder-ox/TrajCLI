@@ -120,7 +120,8 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
             ColorScheme::new(color_override, total_residues)
         }
         .with_residue_colors(options.residue_colors)
-        .with_colormap(options.colormap);
+        .with_colormap(options.colormap)
+        .with_element_palette(crate::elements::load(&crate::elements::config_path())?);
     color_scheme.prepare(&protein);
     let mesh = super::surface::scene_mesh(
         &protein,

@@ -218,7 +218,15 @@ impl ColorScheme {
                 nucleotide_base_color(&residue.name).unwrap_or_else(|| self.chain_color(chain))
             }
             ColorSchemeType::Chain => self.chain_color(chain),
-            ColorSchemeType::Element => Color::Rgb(144, 144, 144),
+            ColorSchemeType::Element => {
+                let [r, g, b] = self
+                    .entity_colors
+                    .elements
+                    .get("C")
+                    .copied()
+                    .unwrap_or([144, 144, 144]);
+                Color::Rgb(r, g, b)
+            }
             ColorSchemeType::BFactor => self.bfactor_color(residue),
             ColorSchemeType::Rainbow => self.rainbow_color(residue),
             ColorSchemeType::Interface => self.interface_color(residue, chain),
@@ -261,7 +269,7 @@ impl ColorScheme {
                     .unwrap_or([160; 3]);
                 Color::Rgb(r, g, b)
             }
-            ColorSchemeType::Element => Self::element_color(atom),
+            ColorSchemeType::Element => self.palette_element_color(atom),
             _ => self.residue_color(residue, chain),
         }
     }
@@ -291,25 +299,27 @@ impl ColorScheme {
 
     /// CPK-style element coloring
     pub fn element_color(atom: &Atom) -> Color {
-        match atom.element.trim() {
-            "C" => Color::Rgb(144, 144, 144),
-            "N" => Color::Rgb(48, 80, 248),
-            "O" => Color::Rgb(255, 13, 13),
-            "S" => Color::Rgb(255, 255, 48),
-            "H" => Color::Rgb(255, 255, 255),
-            "P" => Color::Rgb(255, 128, 0),
-            "FE" | "Fe" => Color::Rgb(224, 102, 51),
-            "MG" | "Mg" => Color::Rgb(0, 180, 0), // Magnesium — green
-            "ZN" | "Zn" => Color::Rgb(125, 128, 176), // Zinc — blue-gray
-            "CA" | "Ca" => Color::Rgb(61, 255, 0), // Calcium — green
-            "MN" | "Mn" => Color::Rgb(156, 122, 199), // Manganese — purple
-            "CO" | "Co" => Color::Rgb(240, 144, 160), // Cobalt — pink
-            "CU" | "Cu" => Color::Rgb(200, 128, 51), // Copper — brown-orange
-            "NI" | "Ni" => Color::Rgb(80, 208, 80), // Nickel — green
-            "CL" | "Cl" => Color::Rgb(31, 240, 31), // Chlorine — green
-            "BR" | "Br" => Color::Rgb(166, 41, 41), // Bromine — dark red
-            _ => Color::Rgb(200, 200, 200),
+        let [r, g, b] = crate::elements::default_rgb(&atom.element);
+        Color::Rgb(r, g, b)
+    }
+    pub fn element_palette(&self) -> crate::elements::Palette {
+        self.entity_colors.elements.clone()
+    }
+    pub fn with_element_palette(mut self, palette: crate::elements::Palette) -> Self {
+        self.entity_colors.elements = palette;
+        self
+    }
+    pub fn element_scheme(&self) -> Self {
+        let mut scheme = self.clone();
+        scheme.scheme_type = ColorSchemeType::Element;
+        scheme
+    }
+    fn palette_element_color(&self, atom: &Atom) -> Color {
+        if self.entity_colors.elements.is_empty() {
+            return Self::element_color(atom);
         }
+        let [r, g, b] = crate::elements::rgb(&self.entity_colors.elements, &atom.element);
+        Color::Rgb(r, g, b)
     }
 
     /// Get base color for a ligand based on current scheme.
@@ -322,7 +332,15 @@ impl ColorScheme {
                 LigandType::Ligand => Color::Rgb(255, 0, 255), // magenta for ligands
                 LigandType::Ion | LigandType::NearbyIon => Color::Rgb(0, 255, 255), // cyan for ions
             },
-            ColorSchemeType::Element => Color::Rgb(144, 144, 144), // overridden per-atom
+            ColorSchemeType::Element => {
+                let [r, g, b] = self
+                    .entity_colors
+                    .elements
+                    .get("C")
+                    .copied()
+                    .unwrap_or([144, 144, 144]);
+                Color::Rgb(r, g, b)
+            } // overridden per-atom
             ColorSchemeType::BFactor => {
                 let avg_b = if ligand.atoms.is_empty() {
                     0.0
@@ -377,9 +395,9 @@ impl ColorScheme {
                     .unwrap_or([160; 3]);
                 Color::Rgb(r, g, b)
             }
-            ColorSchemeType::Element => Self::element_color(atom),
+            ColorSchemeType::Element => self.palette_element_color(atom),
             // pLDDT mode: fall back to Element-mode (CPK) colors for ligand atoms
-            ColorSchemeType::Plddt => Self::element_color(atom),
+            ColorSchemeType::Plddt => self.palette_element_color(atom),
             _ => self.ligand_color(ligand),
         }
     }
@@ -556,6 +574,53 @@ mod tests {
 
     // ---- is_nucleotide helper ----
 
+    #[test]
+    fn custom_element_colours_follow_schemes_with_entity_overrides_above_them() {
+        let mut protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let chain = &protein.chains[0];
+        let residue = &chain.residues[0];
+        let atom = residue.atoms.iter().find(|a| a.element == "C").unwrap();
+        let mut entities = crate::appearance::EntityColors::default();
+        std::sync::Arc::make_mut(&mut entities.elements).insert("C".into(), [1, 2, 3]);
+        let scheme = ColorScheme::new(ColorSchemeType::Element, protein.residue_count())
+            .with_entity_colors(entities.clone());
+        assert_eq!(scheme.atom_color(atom, residue, chain), Color::Rgb(1, 2, 3));
+        let mut value = serde_json::to_value(&scheme).unwrap();
+        let restored: ColorScheme = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(
+            restored.atom_color(atom, residue, chain),
+            Color::Rgb(1, 2, 3)
+        );
+        value["entity_colors"]
+            .as_object_mut()
+            .unwrap()
+            .remove("elements");
+        let old: ColorScheme = serde_json::from_value(value).unwrap();
+        assert_eq!(
+            old.atom_color(atom, residue, chain),
+            Color::Rgb(144, 144, 144)
+        );
+        let mut inherited = scheme.clone();
+        inherited.scheme_type = ColorSchemeType::Chain;
+        assert_eq!(
+            inherited.element_scheme().atom_color(atom, residue, chain),
+            Color::Rgb(1, 2, 3)
+        );
+        std::sync::Arc::make_mut(&mut entities.chains).insert(chain.id.clone(), [9, 8, 7]);
+        let override_scheme = scheme.with_entity_colors(entities);
+        assert_eq!(
+            override_scheme.atom_color(atom, residue, chain),
+            Color::Rgb(9, 8, 7)
+        );
+        // Every ligand/ion atom uses the same palette, regardless of symbol case.
+        if let Some(ligand) = protein.ligands.first_mut() {
+            ligand.atoms[0].element = "c".into();
+            assert_eq!(
+                restored.ligand_atom_color(&ligand.atoms[0], ligand),
+                Color::Rgb(1, 2, 3)
+            );
+        }
+    }
     #[test]
     fn multichar_chain_ids_and_palette_choices_remain_distinct() {
         assert_eq!(chain_palette_color("PROA:0", 0), Color::Rgb(230, 159, 0));

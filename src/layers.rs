@@ -349,10 +349,7 @@ impl State {
                 .filter(|r| r.inherit_material || r.material.opacity > 0.)
             {
                 let start = out.len();
-                let element_scheme = ColorScheme::new(
-                    crate::render::color::ColorSchemeType::Element,
-                    protein.residue_count(),
-                );
+                let element_scheme = colours.element_scheme();
                 let colours = if let Some(kind) = representation.colour_scheme {
                     let index = schemes
                         .iter()
@@ -893,6 +890,51 @@ mod tests {
                 .unwrap()
                 .additional_representations
                 .is_empty()
+        );
+    }
+
+    #[test]
+    fn element_styles_use_the_shared_palette_and_exact_style_colours_win() {
+        use crate::render::color::ColorSchemeType as C;
+        let p = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut entities = crate::appearance::EntityColors::default();
+        std::sync::Arc::make_mut(&mut entities.elements).insert("N".into(), [12, 34, 56]);
+        let colours = ColorScheme::new(C::Chain, p.residue_count()).with_entity_colors(entities);
+        let mut state = State::default();
+        state.items.push(Layer {
+            id: 1,
+            name: "Atom".into(),
+            expression: "protein".into(),
+            style: Style::Spheres,
+            additional_representations: Vec::new(),
+            material: Material::MATTE,
+            inherit_material: false,
+            colour_scheme: None,
+            colour: None,
+            element_colours: true,
+            visible: true,
+            material_only: false,
+            selection_group: None,
+            radius_scale: 1.,
+            bond_scale: None,
+        });
+        state.masks.push(Mask {
+            id: 1,
+            indices: vec![0],
+        });
+        assert_eq!(p.chains[0].residues[0].atoms[0].element, "N");
+        for kind in [None, Some(C::Element)] {
+            state.items[0].colour_scheme = kind;
+            let mesh = state.mesh(&p, &colours, RenderOptions::default(), None);
+            assert!(!mesh.is_empty());
+            assert!(mesh.iter().all(|t| t.color == [12, 34, 56]));
+        }
+        state.items[0].colour = Some([99, 88, 77]);
+        assert!(
+            state
+                .mesh(&p, &colours, RenderOptions::default(), None)
+                .iter()
+                .all(|t| t.color == [99, 88, 77])
         );
     }
 
