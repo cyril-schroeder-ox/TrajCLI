@@ -264,7 +264,9 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("D → Automatic backup: enable a rolling backup (default off); initial interval 5 minutes. Back up now writes immediately.");
     c.text("Restore the latest backup: pv --backup --local, or S → Latest automatic backup → Ctrl+O: load view.");
 
-    c.heading("PNG images and seamless GIF / MP4");
+    c.heading("Molecular coordinates, PNG images and GIF / MP4");
+    c.text("H → Ctrl+Y: export a PDB/GRO frame or XTC/TRR/DCD trajectory. Choose displayed groups or a selection, first/last frame and stride.");
+    c.text("Coordinate exports preserve source coordinates and freeze atom membership. A mapping sidecar records original atom indices and times; XTC/TRR/DCD also get a GRO topology.");
     c.key(
         "screenshot",
         "High-resolution PNG: path, resolution, mesh quality, appearance and transparency",

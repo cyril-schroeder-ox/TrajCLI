@@ -57,6 +57,43 @@ state lives in modules so loading, rendering and menu code have distinct owners:
   depth coordinates as ribbons. Display radii are in angstroms, independent of
   output resolution; no sphere meshes are allocated.
 - `exports.rs`: shared Yes/No confirmation and atomic completed-file commits.
+- `coordinate_export.rs` / `coordinate_export.py`: an independently owned,
+  cancellable streaming writer. Membership freezes in original topology order;
+  source coordinates, cells and times bypass display alignment. A mapping sidecar
+  records sampling and original indices. Companions publish before the main file,
+  without overwriting existing paths.
+
+## Startup and connectivity
+
+Binary readers send positional atom records in the existing serde field order,
+then immediately compute/send the initial frame while Rust constructs the model.
+The public Python metadata method still defaults to named records. Secondary
+structure is computed before any base or visible overlay needs it.
+
+Connected components use MDAnalysis' compiled fragment finder, avoiding its
+per-atom fragment-object index. A sorted CSR graph and directed super-root build
+the same sorted-neighbour BFS parents as the scalar implementation. SciPy is an
+existing MDAnalysis requirement. First-frame make_whole validation still checks
+every required fragment at the existing tolerance. Runtime reconstruction keeps
+the original arithmetic and bounded history/checkpoint budgets. At most two
+canonical bond arrays and one universe's required-fragment list are cached;
+temporary graph and MDAnalysis bond-lookup scratch are released after validation.
+
+Cold binary-reader startup streams the original trajectory immediately. After
+the initial frame, a background reader with an independent timestep may build the
+same dependency-complete reduced cache. A one-entry result queue returns it to
+the owner, which rechecks source fingerprints and coverage, prepares all rebound
+groups, and switches between requests. Origin, fit reference, current images,
+history, global frame numbers and original indices survive the handover. Warm
+caches are reused before startup. Nonbinary diagnostics remain synchronous.
+Every displayed frame still validates the full decoded coordinate array,
+including hidden atoms. The background pass validates future frames before
+publishing a cache; invalid future data cannot be adopted and still produce an
+error when requested from the original stream. Startup no longer waits for
+that future-frame pass before showing an already validated initial frame.
+Cancellation signals both worker and cache builder; an owned workspace journals
+uniquely named partials before creation so forced shutdown can remove its own
+unfinished files without touching another session's cache.
 
 ## Coordinate contract
 

@@ -6,6 +6,7 @@ mod binding_menu;
 mod colour_picker;
 mod colours;
 mod completion;
+mod coordinate_export;
 mod data_menu;
 mod elements;
 mod event;
@@ -45,7 +46,7 @@ mod ui;
 mod visualization_state;
 mod worker_diagnostics;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use crossterm::{
     event::KeyCode,
@@ -99,7 +100,7 @@ struct Cli {
     #[arg(long)]
     yes: bool,
 
-    /// Indexed trajectory (XTC initially); positional FILE is the full topology, preferably TPR
+    /// Indexed trajectory (XTC, TRR, DCD, PDB or GRO); positional FILE is the full topology, preferably TPR
     #[arg(long, requires = "file", conflicts_with_all = ["fetch", "panel_server", "snapshot_interface_chain"])]
     trajectory: Option<String>,
 
@@ -278,6 +279,19 @@ struct Cli {
     /// Render one FullHD pixel frame to a PNG and exit without starting the TUI
     #[arg(long, value_name = "PNG", conflicts_with = "panel_server")]
     snapshot: Option<PathBuf>,
+
+    /// Export source coordinates to PDB/GRO/XTC/TRR/DCD, then exit
+    #[arg(long, value_name="FILE", conflicts_with_all=["snapshot", "panel_server", "trajectory_info", "load_state", "apply_state", "backup"])]
+    export_coordinates: Option<PathBuf>,
+    /// Frozen MDAnalysis selection for coordinate export (defaults to --select)
+    #[arg(long, requires = "export_coordinates")]
+    export_select: Option<String>,
+    /// Inclusive one-based export frame range, e.g. 10:100 (default: --frame)
+    #[arg(long, requires = "export_coordinates", value_name = "FIRST:LAST")]
+    export_range: Option<String>,
+    /// Write every N-th frame in the coordinate export range
+    #[arg(long, requires="export_coordinates", default_value_t=1, value_parser=clap::value_parser!(u32).range(1..))]
+    export_stride: u32,
 
     /// Default directory for screenshots and recordings (created if needed)
     #[arg(long)]
@@ -483,11 +497,12 @@ fn main() -> Result<()> {
         cli.snapshot.is_none() || cli.screenshot_style == exports::Style::Pixels,
         "Headless --snapshot uses pixels; use the H menu for current-viewport export"
     );
-    let default_export_dir = (!cli.panel_server && cli.snapshot.is_none() && !cli.trajectory_info)
-        .then(|| {
-            std::env::var_os("HOME").map(|home| PathBuf::from(home).join("proteinview-exports"))
-        })
-        .flatten();
+    let default_export_dir = (!cli.panel_server
+        && cli.snapshot.is_none()
+        && !cli.trajectory_info
+        && cli.export_coordinates.is_none())
+    .then(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join("proteinview-exports")))
+    .flatten();
     let export_dir =
         exports::directory(cli.export_dir.as_deref().or(default_export_dir.as_deref()))?;
     let material_path = cli.materials.clone().unwrap_or_else(materials::config_path);
@@ -636,6 +651,45 @@ fn main() -> Result<()> {
         String::new()
     };
 
+    if let Some(path) = &cli.export_coordinates {
+        anyhow::ensure!(
+            !file_path.is_empty(),
+            "Load a topology before exporting coordinates"
+        );
+        let source = visualization_state::Source {
+            topology: PathBuf::from(&file_path),
+            trajectory: cli.trajectory.as_ref().map(PathBuf::from),
+            additional_trajectories: cli.append_trajectory.iter().map(PathBuf::from).collect(),
+        };
+        let mut request = coordinate_export::request(&source, None, cli.frame);
+        request["path"] = serde_json::json!(exports::path(
+            &path.to_string_lossy(),
+            export_dir.as_deref()
+        )?);
+        request["selection"] = serde_json::json!(cli.export_select.as_ref().unwrap_or(&cli.select));
+        request["load_stride"] = serde_json::json!(cli.load_stride);
+        request["stride"] = serde_json::json!(cli.export_stride);
+        if let Some(range) = &cli.export_range {
+            let (first, last) = range
+                .split_once(':')
+                .context("Use --export-range FIRST:LAST (one-based, inclusive)")?;
+            let first: usize = first.parse()?;
+            let last: usize = last.parse()?;
+            anyhow::ensure!(first > 0 && last >= first, "Invalid one-based frame range");
+            request["first"] = serde_json::json!(first - 1);
+            request["last"] = serde_json::json!(last - 1);
+        }
+        let mut job = coordinate_export::Job::start(&cli.python, request)?;
+        loop {
+            if let Some(result) = job.poll() {
+                println!("{}", serde_json::to_string_pretty(&result?)?);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        return Ok(());
+    }
+
     let title_loading = terminal_title::Loading::new(
         !cli.no_terminal_title
             && !cli.panel_server
@@ -656,6 +710,7 @@ fn main() -> Result<()> {
         })
     } else if cli.trajectory.is_some()
         || lower.ends_with(".tpr")
+        || lower.ends_with(".gro")
         || cli.ions_cutoff.is_some()
         || loaded_state.as_ref().is_some_and(|s| s.reader.is_some())
     {
@@ -897,6 +952,15 @@ fn main() -> Result<()> {
     // The panel server owns a persistent, terminal-independent render session.
     // It must start before raw mode, terminal probing, alternate-screen setup,
     // or the crossterm input thread so its stdout remains strict NDJSON.
+    if trajectory.is_some()
+        && (cli.panel_server
+            || (cli.snapshot.is_some()
+                && (viz_mode.uses_mesh()
+                    || color_override.unwrap_or(render::color::ColorSchemeType::Structure)
+                        == render::color::ColorSchemeType::Structure)))
+    {
+        trajectory::update_secondary(&mut protein);
+    }
     if cli.panel_server {
         let output_path = cli
             .output
@@ -1035,6 +1099,7 @@ fn main() -> Result<()> {
         picker,
         trajectory.is_some(),
     );
+    app.secondary_dirty = trajectory.is_some();
     app.appearance.entities.elements = element_colours;
     app.color_scheme = app
         .color_scheme
@@ -1146,6 +1211,7 @@ fn main() -> Result<()> {
     let mut recorder = recording::Recorder::new(export_dir.clone(), cli.record_style);
     recorder.quality = app.render_options.quality;
     let mut screenshot = screenshot::Capture::new(export_dir.clone(), cli.screenshot_style);
+    let mut coordinate_export = coordinate_export::Menu::new(export_dir.clone());
     let mut last_viewport = ratatui::layout::Rect::default();
     let mut quit_after_background = false;
     let mut immediate_quit = false;
@@ -1167,7 +1233,7 @@ fn main() -> Result<()> {
     let mut size_checked = Instant::now();
     loop {
         let iteration_start = Instant::now();
-        let mut recording_changed = recorder.poll() | screenshot.poll();
+        let mut recording_changed = recorder.poll() | screenshot.poll() | coordinate_export.poll();
         if recorder.take_completed() | screenshot.take_completed() {
             font_title.export_saved();
         }
@@ -1350,6 +1416,7 @@ fn main() -> Result<()> {
                         && !states.busy()
                         && !recorder.active()
                         && !screenshot.is_open()
+                        && !coordinate_export.open
                         && !recorder.modal()
                     {
                         let whole = Rect::new(0, 0, term_cols, term_rows);
@@ -1375,6 +1442,7 @@ fn main() -> Result<()> {
                         && appearance_menu.is_none()
                         && !selections.is_open()
                         && !screenshot.is_open()
+                        && !coordinate_export.open
                         && !recorder.modal()
                     {
                         let (fw, fh) = app.picker.font_size();
@@ -1443,7 +1511,10 @@ fn main() -> Result<()> {
                         continue;
                     }
                     // Export dialogs own their quality override; other windows change the scene.
-                    if shortcuts::ctrl(key, 'q') && !screenshot.is_open() && !recorder.configuring()
+                    if shortcuts::ctrl(key, 'q')
+                        && !screenshot.is_open()
+                        && !coordinate_export.open
+                        && !recorder.configuring()
                     {
                         app.render_options.quality = app.render_options.quality.next();
                         continue;
@@ -1520,6 +1591,7 @@ fn main() -> Result<()> {
                         && appearance_menu.is_none()
                         && !selections.is_open()
                         && !screenshot.is_open()
+                        && !coordinate_export.open
                         && !recorder.modal()
                         && seek_input.is_none()
                     {
@@ -1539,6 +1611,7 @@ fn main() -> Result<()> {
                         && appearance_menu.is_none()
                         && !selections.is_open()
                         && !screenshot.is_open()
+                        && !coordinate_export.open
                         && !recorder.modal()
                         && seek_input.is_none()
                     {
@@ -1721,6 +1794,24 @@ fn main() -> Result<()> {
                                 Err(error) => states.fail(error.to_string()),
                             }
                         }
+                        continue;
+                    }
+                    if coordinate_export.handle(
+                        key,
+                        &cli.python,
+                        &state_source,
+                        &app,
+                        trajectory.as_ref(),
+                    ) {
+                        continue;
+                    }
+                    if screenshot.is_open() && shortcuts::ctrl(key, 'y') {
+                        screenshot.close();
+                        selections.ensure_backend(&mut trajectory);
+                        if let Some(reader) = trajectory.as_mut() {
+                            reader.playing = false;
+                        }
+                        coordinate_export.show(trajectory.as_ref().map_or(0, |r| r.frame));
                         continue;
                     }
                     if screenshot.handle(key, &app, last_viewport, &viewport_cache) {
@@ -2248,10 +2339,7 @@ fn main() -> Result<()> {
         }
 
         // Absorb newly computed colors before generating/caching the mesh.
-        if (!app.show_help || recorder.active())
-            && app.secondary_dirty
-            && (app.viz_mode.uses_mesh()
-                || app.color_scheme.scheme_type == render::color::ColorSchemeType::Structure)
+        if (!app.show_help || recorder.active()) && app.secondary_dirty && app.secondary_required()
         {
             trajectory::update_secondary(&mut app.protein);
             app.secondary_dirty = false;
@@ -2410,7 +2498,7 @@ fn main() -> Result<()> {
                     )),
                     controls,
                 );
-            } else if !screenshot.notice.is_empty() && !screenshot.is_open() && !recorder.busy() {
+            } else if !screenshot.notice.is_empty() && !screenshot.is_open() && !coordinate_export.open && !recorder.busy() {
                 frame.render_widget(
                     ratatui::widgets::Paragraph::new(format!(
                         "{} | {}",
@@ -2450,6 +2538,7 @@ fn main() -> Result<()> {
 
             recorder.render(frame);
             screenshot.render(frame);
+            coordinate_export.render(frame);
             selections.render(frame);
             if let Some(menu) = &appearance_menu {
                 menu.render(frame, &app);

@@ -617,6 +617,17 @@ impl App {
     }
 
     /// Get the cached ribbon mesh, regenerating if dirty.
+    pub fn secondary_required(&self) -> bool {
+        self.viz_mode.uses_mesh()
+            || self.color_scheme.scheme_type == ColorSchemeType::Structure
+            || self.layers.items.iter().any(|layer| {
+                layer.visible
+                    && layer.representations().any(|r| {
+                        r.style.uses_spline() || r.colour_scheme == Some(ColorSchemeType::Structure)
+                    })
+            })
+    }
+
     pub fn scene_mesh(&self) -> crate::render::mesh::MeshView<'_> {
         crate::render::mesh::MeshView {
             batches: [
@@ -977,6 +988,51 @@ impl App {
 #[cfg(test)]
 mod camera_preservation_tests {
     use super::*;
+    #[test]
+    fn cartoon_overlay_requires_secondary_even_on_a_backbone_base() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::Backbone,
+                user_explicit_mode: true,
+                color_override: Some(ColorSchemeType::Chain),
+                residue_colors: Default::default(),
+            },
+            120,
+            40,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        assert!(!app.secondary_required());
+        app.layers.items.push(crate::layers::Layer {
+            id: 1,
+            name: "Cartoon overlay".into(),
+            expression: "protein".into(),
+            style: crate::layers::Style::Cartoon,
+            additional_representations: vec![],
+            material: Default::default(),
+            inherit_material: true,
+            colour_scheme: None,
+            colour: None,
+            element_colours: false,
+            visible: true,
+            material_only: false,
+            selection_group: None,
+            radius_scale: 1.0,
+            bond_scale: None,
+        });
+        assert!(app.secondary_required());
+        app.layers.items[0].visible = false;
+        assert!(!app.secondary_required());
+        app.layers.items[0].visible = true;
+        app.layers.items[0].style = crate::layers::Style::Spheres;
+        app.layers.items[0].colour_scheme = Some(ColorSchemeType::Structure);
+        assert!(app.secondary_required());
+    }
+
     #[test]
     fn text_modes_and_representations_preserve_user_camera() {
         assert_eq!(

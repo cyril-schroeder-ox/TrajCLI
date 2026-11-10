@@ -290,6 +290,10 @@ impl Capture {
             });
         }
     }
+    pub fn close(&mut self) {
+        self.menu = None;
+        self.finder = None;
+    }
     pub fn poll(&mut self) -> bool {
         let result = match self.worker.as_ref().map(Receiver::try_recv) {
             Some(Ok(result)) => result,
@@ -565,7 +569,7 @@ impl Capture {
                 .block(
                     Block::default()
                         .borders(Borders::ALL)
-                        .title(" High-resolution screenshot "),
+                        .title(" High-resolution screenshot · Ctrl+Y: coordinates "),
                 ),
             area,
         );

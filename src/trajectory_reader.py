@@ -7,6 +7,8 @@ The protocol carries only the selected coordinates over a local anonymous pipe.
 import argparse
 import bisect
 import time
+import threading
+import queue
 from collections import OrderedDict
 import contextlib
 import fcntl
@@ -23,14 +25,14 @@ import sys
 import MDAnalysis as mda
 import numpy as np
 from MDAnalysis.lib.distances import capped_distance, distance_array, minimize_vectors
-from MDAnalysis.lib.mdamath import make_whole
+from MDAnalysis.lib.mdamath import make_whole, find_fragments
 
 
 try:
-    from proteinview_inputs import resolve_trajectories
+    from proteinview_inputs import resolve_trajectories, selection_expression
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-    from proteinview_inputs import resolve_trajectories
+    from proteinview_inputs import resolve_trajectories, selection_expression
 
 
 def loading_progress(done, total, path=""):
@@ -39,7 +41,7 @@ def loading_progress(done, total, path=""):
 
 
 def check_cancel(path):
-    if path and Path(path).exists():
+    if path and (path.is_set() if hasattr(path, "is_set") else Path(path).exists()):
         raise InterruptedError("Trajectory loading cancelled")
 
 
@@ -110,7 +112,7 @@ class BondTree:
         self.fragment = fragment
         self.bonds = fragment.bonds.indices
         local = {int(index): i for i, index in enumerate(fragment.indices)}
-        adjacency = [[] for _ in fragment]
+        adjacency = [[] for _ in range(len(fragment))]
         for a, b in self.bonds:
             i, j = local[int(a)], local[int(b)]
             adjacency[i].append(j)
@@ -146,22 +148,72 @@ class BondForest:
     """Batch all fragments in one contiguous array: no per-molecule frame loop."""
 
     def __init__(self, universe, trees):
-        self.starts = np.cumsum([0] + [len(t.fragment) for t in trees])[:-1]
-        self.counts = np.array([len(t.fragment) for t in trees], dtype=np.intp)
-        self.atoms = universe.atoms[np.concatenate([t.fragment.indices for t in trees])]
-        self.group = np.repeat(np.arange(len(trees)), self.counts)
+        # Retained scalar construction for independent diagnostics/oracles.
+        self._setup(universe, [tree.fragment for tree in trees])
+        self._parents(np.concatenate([tree.parent + start for tree, start in zip(trees, self.starts)]))
+
+    def _setup(self, universe, fragments):
+        self.counts = np.array([len(fragment) for fragment in fragments], dtype=np.intp)
+        self.starts = np.cumsum(np.concatenate(([0], self.counts)))[:-1]
+        self.bind_atoms(universe.atoms[np.concatenate([fragment.indices for fragment in fragments])])
+        self.group = np.repeat(np.arange(len(fragments)), self.counts)
         self.roots = np.repeat(self.starts, self.counts)
-        parent = np.concatenate(
-            [t.parent + start for t, start in zip(trees, self.starts)]
-        )
+
+    def _parents(self, parent):
         self.parent = parent
         self.ancestors = []
         while np.any(parent != self.roots):
             self.ancestors.append(parent)
             parent = parent[parent]
 
+    @classmethod
+    def from_fragments(cls, universe, fragments, bonds):
+        """Build the same sorted-neighbour BFS forest in compiled sparse code.
+
+        MDAnalysis already requires SciPy. A directed super-root reaches each
+        fragment root; disconnected components cannot affect one another's BFS
+        parents. Sorted CSR rows match BondTree's lexicographic bond order.
+        """
+        from scipy.sparse import csr_matrix
+        from scipy.sparse.csgraph import breadth_first_order
+        forest = cls.__new__(cls)
+        forest._setup(universe, fragments)
+        n = len(forest.atoms)
+        if n >= np.iinfo(np.int32).max:
+            raise ValueError("Bonded forest exceeds the decoder's signed-index range")
+        if forest.full_order:
+            edges = bonds
+        else:
+            lookup = np.full(len(universe.atoms), -1, dtype=np.intp)
+            lookup[forest.atoms.indices] = np.arange(n)
+            mapped = lookup[bonds]
+            inside = mapped >= 0
+            if np.any(inside[:, 0] != inside[:, 1]):
+                raise ValueError("Incomplete bonded fragment")
+            edges = mapped[inside.all(axis=1)]
+        rows = np.concatenate((edges[:, 0], edges[:, 1], np.full(len(forest.starts), n)))
+        columns = np.concatenate((edges[:, 1], edges[:, 0], forest.starts))
+        graph = csr_matrix((np.ones(len(rows), dtype=np.uint8), (rows, columns)), shape=(n+1, n+1))
+        graph.sort_indices()
+        order, parent = breadth_first_order(graph, n, directed=True, return_predecessors=True)
+        if len(order) != n+1:
+            raise ValueError("Disconnected bonded forest")
+        parent = parent[:n].astype(np.intp)
+        parent[forest.starts] = forest.starts
+        forest._parents(parent)
+        return forest
+
+    def bind_atoms(self, atoms):
+        self.atoms = atoms
+        indices = atoms.indices
+        self.full_order = len(atoms) == len(atoms.universe.atoms) and np.array_equal(
+            indices, np.arange(len(atoms), dtype=indices.dtype))
+
     def whole(self, dimensions):
-        raw = self.atoms.positions.astype(np.float64)
+        # AtomGroup.positions uses advanced indexing and copies float32 data.
+        # In full topology order, cast the timestep directly into the work array.
+        source = self.atoms.universe.trajectory.ts.positions if self.full_order else self.atoms.positions
+        raw = source.astype(np.float64)
         summed = minimize_vectors(raw - raw[self.parent], dimensions)
         for ancestor in self.ancestors:
             summed = summed + summed[ancestor]
@@ -174,50 +226,10 @@ class BondForest:
         )
 
 
-def selection_expression(expression):
-    """Expand 'within DIST [Å|A|nm] of (...)'; unqualified lengths are Å.
-
-    Include the reference itself, matching geometric 'within' semantics. Keep
-    MDAnalysis around unchanged (it excludes reference atoms). No eval or shell.
-    """
-    expression = re.sub(r"\batomnr\b", "bynum", expression)
-    expression = re.sub(r"\bresnr\b", "resnum", expression)
-    pattern = re.compile(
-        r"\bwithin\s+([+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?)\s*(angstroms?|Å|A|nm)?\s*(?:of\s+)?",
-        re.IGNORECASE,
-    )
-    match = pattern.search(expression)
-    if match is None:
-        return expression
-    distance = float(match.group(1))
-    if (match.group(2) or "").lower() == "nm":
-        distance *= 10
-    if not np.isfinite(distance) or distance <= 0:
-        raise ValueError(
-            "within requires a positive finite distance (Å by default; nm accepted)"
-        )
-    start = match.end()
-    if start >= len(expression):
-        raise ValueError("Use within 5 of (protein), with a reference selection")
-    if expression[start] == "(":
-        depth = 1
-        end = start + 1
-        while end < len(expression) and depth:
-            depth += (expression[end] == "(") - (expression[end] == ")")
-            end += 1
-        if depth:
-            raise ValueError("Unbalanced within reference parentheses")
-        reference = expression[start + 1 : end - 1]
-    else:
-        reference = expression[start:]
-        end = len(expression)
-    reference = selection_expression(reference.strip())
-    if not reference:
-        raise ValueError("within needs a reference selection")
-    replacement = f"((around {distance:.12g} ({reference})) or ({reference}))"
-    return selection_expression(
-        expression[: match.start()] + replacement + expression[end:]
-    )
+# Sequence order is also the Rust TopAtom deserialization order. Compact rows
+# remove repeated JSON field names; public metadata() keeps the object form.
+ATOM_FIELDS = ("index", "name", "element", "chain", "residue", "resid", "resname",
+               "kind", "b_factor", "charge", "insertion_code")
 
 
 class Reader:
@@ -244,8 +256,10 @@ class Reader:
         _cancel=None,
         load_stride=1,
         trajectory_steps=None,
+        defer_cache=False,
     ):
         self.cancel = _cancel
+        topology_stat = Path(topology).stat() if _source is None else None
         check_cancel(_cancel)
         # No guessed bonds: bonded connectivity must come from the topology.
         self.u = mda.Universe(
@@ -280,6 +294,11 @@ class Reader:
         for path in paths:
             check_cancel(_cancel)
             if Path(path).suffix.lower() in (".pdb", ".gro"):
+                if _source is None and Path(path).resolve() == Path(topology).resolve():
+                    current_stat = Path(topology).stat()
+                    if (topology_stat.st_size, topology_stat.st_mtime_ns, topology_stat.st_ctime_ns) != (current_stat.st_size, current_stat.st_mtime_ns, current_stat.st_ctime_ns):
+                        raise ValueError("Topology changed while loading")
+                    continue  # One parser supplied both topology and coordinates.
                 candidate = mda.Universe(path, to_guess=())
                 try:
                     for attr in ("names", "resnames", "resids"):
@@ -320,6 +339,10 @@ class Reader:
             for s in self.u.segments
             if len(s.atoms)
         ]
+        self._fragment_source = None
+        self._fragment_indices = None
+        self.cache_ready = queue.Queue(maxsize=1)
+        self.pending_cache = None
         self.cache_path = None
         self.cache_paths = []
         if _indices is None:
@@ -389,37 +412,35 @@ class Reader:
         self.layer_specs = []
         self.layer_static = {}
         self.completion_values = self._completion_values() if _source is None else _source.completion_values
-        self.atom_records = self._atom_metadata()
+        self.atom_records = self._atom_metadata(compact=True)
         if water_cache and all(step == 1 for step in steps):
-            self._strip_water(topology, trajectory, required)
+            self._strip_water(topology, trajectory, required, build=not defer_cache)
             required = self.selected
             for group in (self.fit, self.a, self.b, self.image, self.ion_reference):
                 if group is not None:
                     required = required | group
         if _source is not None and not water_cache:
             required = self.u.atoms  # Stream once; preserve image history for later expansion.
-        self.fragments = list(required.fragments) if pbc != "none" else []
-        self.trees = [BondTree(fragment) for fragment in self.fragments]
-        # Compare the cached reconstruction to MDAnalysis on the first frame.
-        # Fail closed on an unsupported topology/image configuration.
-        if self.trees:
-            for tree in self.trees:
-                fragment = tree.fragment
-                if len(fragment) < 2:
-                    continue
-                raw = fragment.positions.copy()
-                make_whole(fragment, inplace=True)
-                whole_reference = fragment.positions.copy()
-                fragment.positions = raw
-                tree.whole(self.u.trajectory.ts.dimensions)
-                if not np.allclose(
-                    fragment.positions, whole_reference, atol=0.02, rtol=0
-                ):
-                    raise ValueError(
-                        "Cached whole-molecule reconstruction disagrees with reference"
-                    )
-                fragment.positions = raw
-        self.forest = BondForest(self.u, self.trees) if self.trees else None
+        self.fragments = self._required_fragments(required) if pbc != "none" else []
+        self.forest = BondForest.from_fragments(self.u, self.fragments, self._bonds_for(self.u)) if self.fragments else None
+        # Validate EVERY bonded fragment against MDAnalysis before publishing a
+        # frame. Batch the cached reconstruction; keep the existing 0.02 Å gate.
+        if self.forest and any(len(fragment)>1 for fragment in self.fragments):
+            raw = self.forest.atoms.positions
+            try:
+                for fragment in self.fragments:
+                    check_cancel(self.cancel)
+                    if len(fragment)>1:
+                        make_whole(fragment, inplace=True)
+                whole_reference = self.forest.atoms.positions
+                self.forest.atoms.positions = raw
+                self.forest.whole(self.u.trajectory.ts.dimensions)
+                if not np.allclose(self.forest.atoms.positions, whole_reference, atol=0.02, rtol=0):
+                    raise ValueError("Cached whole-molecule reconstruction disagrees with reference")
+            finally:
+                self.forest.atoms.positions = raw
+            del raw, whole_reference
+        self._release_connectivity_scratch()
         self.previous = None
         self.current = -1
         self.checkpoints = {}  # Compact per-fragment fractional COMs, not frames.
@@ -465,7 +486,56 @@ class Reader:
         candidate.cancel = None
         return candidate, frame
 
-    def _strip_water(self, topology, trajectory, required):
+    def _release_connectivity_scratch(self):
+        # make_whole/Merge may build MDAnalysis's per-atom bond dictionary.
+        # Runtime reconstruction/metadata use canonical arrays; a later MD query
+        # can rebuild this derived cache from the unchanged topology if needed.
+        for u in (self.original_u, self.u):
+            bonds = getattr(u._topology, "bonds", None)
+            if bonds is not None:
+                bonds._cache.pop("bd", None)
+
+    def _bonds_for(self, universe):
+        """Bounded canonical arrays over immutable original/reduced topologies."""
+        topology = universe._topology
+        cached = getattr(self, "_bond_arrays", [])
+        for source, bonds in cached:
+            if source is topology:
+                return bonds
+        attribute = getattr(topology, "bonds", None)
+        bonds = np.asarray(attribute.values if attribute is not None else [], dtype=np.int32).reshape(-1, 2)
+        if len(bonds) and (np.any(bonds<0) or np.any(bonds>=len(universe.atoms))):
+            raise ValueError("Invalid topology bond indices")
+        # Matches TopologyGroup.indices: unique pairs in lexicographic order.
+        bonds = np.unique(bonds, axis=0)
+        self._bond_arrays = (cached + [(topology, bonds)])[-2:]
+        return bonds
+
+    def _required_fragments(self, required):
+        """Same compiled connected components, without per-atom Python objects.
+
+        The reader's topology is immutable. Replacement/reselection readers own
+        a new Universe; switching to a reduced Universe invalidates this single
+        index cache. Only whole fragments intersecting required atoms are built.
+        """
+        u = required.universe
+        if self._fragment_source is not u:
+            bonds = getattr(u._topology, "bonds", None)
+            if bonds is None:
+                raise mda.exceptions.NoDataError("PBC reconstruction requires explicit bonds; use --pbc none")
+            # TopologyAttr.values is also the pinned decoder's canonical bond
+            # data. Avoid constructing a second all-atom TopologyGroup first.
+            components = find_fragments(u.atoms.indices, self._bonds_for(u))
+            for indices in components:
+                indices.sort()
+            components.sort(key=lambda indices: int(indices[0]))
+            self._fragment_indices = components
+            self._fragment_source = u
+        wanted = np.zeros(len(u.atoms), dtype=bool)
+        wanted[required.indices] = True
+        return [u.atoms[indices] for indices in self._fragment_indices if wanted[indices].any()]
+
+    def _strip_water(self, topology, trajectory, required, build=True, prepare_only=False):
         # Resolve selections on the ORIGINAL topology. Never reinterpret an index
         # selection after stripping, and never remove explicitly requested waters.
         nonwater = self.u.select_atoms("not water")
@@ -478,7 +548,7 @@ class Reader:
             return
         dependencies = required.indices
         if self.pbc != "none":
-            dependencies = np.concatenate([f.indices for f in required.fragments])
+            dependencies = np.concatenate([f.indices for f in self._required_fragments(required)])
         if self.ions is not None and len(self.ions):
             dependencies = np.concatenate([dependencies, self.ions.indices])
         dependencies = np.unique(dependencies)
@@ -520,9 +590,26 @@ class Reader:
                                 if valid: check[-1]
                         except (OSError, ValueError, EOFError):
                             pass
+                    if not valid and not build:
+                        self.pending_cache = dependencies.copy()
+                        self.cache_source_identity = []
+                        for source in dict.fromkeys([topology, *paths]):
+                            path = Path(source).resolve(); stat = path.stat()
+                            self.cache_source_identity.append((str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+                        return
                     if not valid:
                         print(f"ProteinView: preparing selection cache ({len(keep)}/{len(self.u.atoms)} atoms); original files preserved",file=sys.stderr,flush=True)
-                        fd, temporary = tempfile.mkstemp(suffix=".xtc", dir=directory)
+                        journal = getattr(self, "cache_journal", None)
+                        prefix = (Path(journal).parent.name + "-") if journal else "proteinview-cache-"
+                        if journal:
+                            temporary = str(directory / (prefix + key + ".partial.xtc"))
+                            # Register ownership before file creation, so forced
+                            # shutdown cannot leave an untracked partial cache.
+                            with open(journal, "w") as records:
+                                records.write(json.dumps(temporary) + "\n")
+                            fd = os.open(temporary, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
+                        else:
+                            fd, temporary = tempfile.mkstemp(prefix=prefix, suffix=".xtc", dir=directory)
                         os.close(fd)
                         try:
                             last_progress = 0.0
@@ -543,6 +630,9 @@ class Reader:
                         finally:
                             if os.path.exists(temporary): os.unlink(temporary)
                 caches.append(str(cache))
+            if prepare_only:
+                self.cache_paths = caches
+                return
             reduced = mda.Merge(keep)
             reduced.load_new(caches if len(caches)>1 else caches[0])
             # Rebind all groups through the original-to-cache lookup.
@@ -577,7 +667,92 @@ class Reader:
         finally:
             self.u.trajectory[0]
 
-    def _atom_metadata(self, group=None, original=False):
+    def prepare_pending_cache(self, stop):
+        """Independent coordinate reader shares immutable topology, never timesteps.
+
+        Cold-cache creation starts after the first frame. The owner can activate
+        the completed cache between requests without resetting image history.
+        """
+        if self.pending_cache is None or stop.is_set():
+            return
+        if not self._cache_sources_unchanged():
+            return
+        builder = object.__new__(Reader)
+        builder.u = mda.Universe(self.original_u._topology, self.config["trajectory"],
+                                 to_guess=(), convert_units=True)
+        builder.cancel = stop
+        builder.cache_journal = getattr(stop, "journal", None)
+        builder.pbc = "none"  # Dependencies already include whole bonded fragments.
+        builder.ions = None
+        builder.parts = self.parts
+        try:
+            required = builder.u.atoms[self.pending_cache]
+            builder._strip_water(self.config["topology"], self.config["trajectory"],
+                                 required, prepare_only=True)
+            if getattr(builder, "cache_paths", None) and not stop.is_set():
+                self.cache_ready.put_nowait((self.pending_cache, builder.cache_paths))
+        except InterruptedError:
+            pass
+        except Exception as error:
+            print(f"ProteinView: deferred cache unavailable ({error}); streaming original inputs", file=sys.stderr, flush=True)
+        finally:
+            builder.u.trajectory.close()
+
+    def _cache_sources_unchanged(self):
+        try:
+            for path, size, mtime, ctime in self.cache_source_identity:
+                stat = Path(path).stat()
+                if (stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns) != (size, mtime, ctime):
+                    return False
+        except OSError:
+            return False
+        return True
+
+    def activate_pending_cache(self):
+        """Owner-thread handover: retain forest order, origin and image history."""
+        try:
+            dependencies, caches = self.cache_ready.get_nowait()
+        except queue.Empty:
+            return False
+        if self.u is not self.original_u or self.cache_path is not None or not self._cache_sources_unchanged():
+            return False
+        lookup = np.full(self.original_count, -1, dtype=np.intp)
+        lookup[dependencies] = np.arange(len(dependencies))
+        names = ("selected", "fit", "a", "b", "image", "ions", "ion_candidates", "ion_reference")
+        groups = {name: getattr(self, name) for name in names}
+        required = [g.indices for g in groups.values() if g is not None]
+        if self.forest is not None:
+            required.append(self.forest.atoms.indices)
+        if any(np.any(lookup[indices] < 0) for indices in required):
+            return False  # A new selection needs atoms outside this cache.
+        reduced = mda.Merge(self.original_u.atoms[dependencies])
+        try:
+            reduced.load_new(caches if len(caches)>1 else caches[0])
+            rebound = {name: None if group is None else reduced.atoms[lookup[group.indices]]
+                       for name, group in groups.items()}
+            fragments = [reduced.atoms[lookup[f.indices]] for f in self.fragments]
+            forest_atoms = reduced.atoms[lookup[self.forest.atoms.indices]] if self.forest is not None else None
+        except Exception:
+            reduced.trajectory.close()
+            raise
+        # All validation/allocation succeeded. No coordinate request can observe
+        # a partly rebound scene; all image/checkpoint arrays keep their indices.
+        for name, group in rebound.items():
+            setattr(self, name, group)
+        self.fragments = fragments
+        if self.forest is not None:
+            self.forest.bind_atoms(forest_atoms)
+        self.original_indices = dependencies.copy()
+        self.u = reduced
+        self.cache_paths = caches
+        self.cache_path = caches[0]
+        self._fragment_source = None
+        self._fragment_indices = None
+        self._release_connectivity_scratch()
+        print(f"ProteinView: using selection cache ({len(dependencies)}/{self.original_count} atoms)", file=sys.stderr, flush=True)
+        return True
+
+    def _atom_metadata(self, group=None, original=False, compact=False):
         group = self.selected if group is None else group
         universe = group.universe
         kind = np.zeros(len(universe.atoms), dtype=np.uint8)
@@ -590,32 +765,34 @@ class Reader:
         size = len(group)
         names = group.names
         elements = getattr(group, "elements", None)
-        masses = group.masses if elements is None or any(not e for e in elements) else None
+        masses = getattr(group, "masses", None) if elements is None or any(not e for e in elements) else None
         chain_ids = getattr(group, "chainIDs", repeat("", size))
         molecules = getattr(group, "molnums", group.segindices)
         b_factors = getattr(group, "tempfactors", repeat(0.0, size))
         charges = getattr(group, "charges", repeat(None, size))
         icodes = getattr(group, "icodes", repeat("", size))
-        return [
-            dict(
-                index=int(index if original else self.original_indices[index]),
-                name=name,
-                element=str(element or ("H" if mass < 2.1 else name[0])),
-                chain=chain if self.native_chains else f"{chain}:{int(molecule)}",
-                b_factor=float(b_factor),
-                charge=float(charge) if charge is not None and np.isfinite(charge) else None,
-                insertion_code=str(icode).strip() or None,
-                residue=int(residue), resid=int(resid), resname=resname,
-                kind="nucleic" if kind[index] == 2 else "protein" if kind[index] == 1 else "ligand",
+        rows = [
+            (
+                int(index if original else self.original_indices[index]),
+                name,
+                str(element or ("H" if mass < 2.1 else name[0])),
+                chain if self.native_chains else f"{chain}:{int(molecule)}",
+                int(residue), int(resid), resname,
+                "nucleic" if kind[index] == 2 else "protein" if kind[index] == 1 else "ligand",
+                float(b_factor),
+                float(charge) if charge is not None and np.isfinite(charge) else None,
+                str(icode).strip() or None,
             )
             for index, name, element, mass, chain, molecule, b_factor, charge, icode, residue, resid, resname in zip(
                 group.indices, names,
                 elements if elements is not None else repeat("", size),
-                masses if masses is not None else repeat(0.0, size),
+                masses if masses is not None else repeat(float("inf"), size),
                 (str(chain or segid or "system") for chain, segid in zip(chain_ids, group.segids)),
                 molecules, b_factors, charges, icodes, group.resindices, group.resids, group.resnames,
             )
         ]
+
+        return rows if compact else [dict(zip(ATOM_FIELDS, row)) for row in rows]
 
     def _validate_spatial_query(self, expression, universe=None):
         """MD distance selections must never silently fall back to Cartesian."""
@@ -694,7 +871,7 @@ class Reader:
         ]:
             try:
                 values = sorted(
-                    {str(v) for v in getattr(self.original_u.atoms, attribute)}
+                    {str(v) for v in set(getattr(self.original_u.atoms, attribute))}
                 )
             except (AttributeError, mda.exceptions.NoDataError):
                 continue
@@ -981,7 +1158,7 @@ class Reader:
             )
             try:
                 self.selected = self.u.atoms[lookup[indices]]
-                self.atom_records = self._atom_metadata(u.atoms[indices], original=True)
+                self.atom_records = self._atom_metadata(u.atoms[indices], original=True, compact=True)
                 self.selection_text = expression
                 if self.ion_candidates is not None:
                     self.ions = self.ion_candidates - self.selected
@@ -1156,15 +1333,15 @@ class Reader:
         return candidate, frame
 
     def _selected_bonds(self):
-        try:
-            bonds = self.original_u.bonds.indices
-        except (AttributeError, mda.exceptions.NoDataError):
+        bonds = self._bonds_for(self.original_u)
+        if not len(bonds):
             return []
-        positions = {int(index): i for i, index in enumerate(self.original_indices[self.selected.indices])}
-        return [[positions[int(a)], positions[int(b)]] for a, b in bonds
-                if int(a) in positions and int(b) in positions]
+        lookup = np.full(self.original_count, -1, dtype=np.intp)
+        lookup[self.original_indices[self.selected.indices]] = np.arange(len(self.selected))
+        mapped = lookup[bonds]
+        return mapped[(mapped>=0).all(axis=1)].tolist()
 
-    def metadata(self):
+    def metadata(self, compact=False):
         custom = [
             (
                 f"Custom: {name}",
@@ -1185,7 +1362,7 @@ class Reader:
             water_cache_files=self.cache_paths,
             frames=self.frame_count,
             trajectories=[] if self.config["static_scene"] else self.sampled_parts,
-            atoms=self.atom_records,
+            atoms=self.atom_records if compact else [dict(zip(ATOM_FIELDS, row)) for row in self.atom_records],
             pbc=self.pbc,
             alignment=self.fit is not None,
             mapping="XTC order equals supplied full topology order; XTC has no atom identities",
@@ -1437,6 +1614,8 @@ def main():
     parser.add_argument("--binary", action="store_true")
     parser.add_argument("--origin", type=json.loads)
     parser.add_argument("--native-chains", action="store_true")
+    parser.add_argument("--cache-workspace")
+    parser.add_argument("--initial-frame", type=int)
     parser.add_argument("--ions-cutoff", type=float)
     parser.add_argument("--ions-around")
     parser.add_argument("--no-water-cache", action="store_true")
@@ -1494,6 +1673,7 @@ def main():
             _cancel=args.cancel_file,
             load_stride=args.load_stride,
             trajectory_steps=args.trajectory_steps,
+            defer_cache=args.binary and not args.validate_all,
         )
         if args.validate_all:
             total=reader.frame_count;last_progress=0.0
@@ -1505,22 +1685,51 @@ def main():
                 if time.monotonic()-last_progress>.1 or i+1==total:
                     loading_progress(i+1,total);last_progress=time.monotonic()
         reader.cancel=None
-        serve(reader, args.binary)
+        serve(reader, args.binary, args.initial_frame, args.cache_workspace)
 
 
-def serve(reader, binary=False):
-    emit(reader.metadata())
+class CacheCancellation:
+    def __init__(self, workspace):
+        self.event = threading.Event()
+        self.path = Path(workspace) / "cancel" if workspace else None
+        self.journal = str(Path(workspace) / "partials.jsonl") if workspace else None
+    def is_set(self):
+        return self.event.is_set() or bool(self.path and self.path.exists())
+    def set(self):
+        self.event.set()
+
+
+def serve(reader, binary=False, initial=None, workspace=None):
+    stop = CacheCancellation(workspace)
+    try:
+        _serve(reader, binary, initial, stop)
+    finally:
+        stop.set()
+        # The writer checks cancellation between frames and while acquiring locks.
+        for thread in threading.enumerate():
+            if thread.name == "proteinview-cache":
+                thread.join()
+
+
+def _serve(reader, binary, initial, stop):
+    emit(reader.metadata(compact=binary))
     last_masks = None
-    for line in sys.stdin:
+    cache_started = False
+    import itertools
+    lines = sys.stdin if initial is None else itertools.chain([json.dumps({"frame": initial})], sys.stdin)
+    for line in lines:
         request = json.loads(line)
+        if request.get("shutdown"):
+            break
         try:
+            cache_activated = reader.activate_pending_cache()
             if "append_trajectories" in request:
                 try:
                     reader, frame = reader.append_trajectories(request["append_trajectories"], request["frame"], request.get("aligned", True), request.get("cancel"), request.get("load_stride", 1))
                 except InterruptedError:
                     frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
                 frame["membership_update"] = True
-                emit(reader.metadata())
+                emit(reader.metadata(compact=binary))
             elif "capture_state" in request:
                 frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
                 frame["reader_state"] = reader.capture_state()
@@ -1529,10 +1738,10 @@ def serve(reader, binary=False):
                                                       request["frame"], request.get("aligned", True))
                 frame["restored_state"] = True
                 frame["membership_update"] = True
-                emit(reader.metadata())
+                emit(reader.metadata(compact=binary))
             elif "layers" in request:
                 reader, frame = reader.set_layers(request["layers"], request["frame"], request.get("aligned", True))
-                emit(reader.metadata())
+                emit(reader.metadata(compact=binary))
             elif "selection" in request:
                 if request.get("mode") in ("duplicate","edit"):
                     updated,frame=reader.edit_group(request["selection"],request.get("name"),request.get("source"),request["mode"]=="duplicate",request.get("recompute",False),request["frame"],request.get("aligned",True))
@@ -1546,14 +1755,16 @@ def serve(reader, binary=False):
                     request.get("recompute"),
                 )
                 reader = updated
-                emit(reader.metadata())
+                emit(reader.metadata(compact=binary))
             else:
                 reader, frame, changed = reader.update_frame(
                     request["frame"], request.get("aligned", True), arrays=binary
                 )
                 if changed:
                     frame["membership_update"] = True
-                    emit(reader.metadata())
+                    emit(reader.metadata(compact=binary))
+            if cache_activated:
+                frame["cache_update"] = dict(decoded_atoms=len(reader.u.atoms), water_cache=reader.cache_path)
             masks = frame["layer_masks"]
             frame["layer_masks_changed"] = masks != last_masks or request.get("restore_state") is not None or "selection" in request or "layers" in request
             if not frame["layer_masks_changed"]:
@@ -1569,6 +1780,10 @@ def serve(reader, binary=False):
                 if isinstance(frame["positions"], np.ndarray):
                     frame["positions"] = frame["positions"].tolist()
                 emit(frame)
+            if not cache_started and reader.pending_cache is not None:
+                cache_started = True
+                threading.Thread(target=reader.prepare_pending_cache, args=(stop,),
+                                 name="proteinview-cache", daemon=True).start()
         except Exception as error:
             emit(dict(type="error", error=str(error)))
 

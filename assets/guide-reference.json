@@ -423,7 +423,7 @@
           "action": "screenshot",
           "key": "H",
           "swiss": "H",
-          "description": "Open PNG export."
+          "description": "Open PNG export; Ctrl+Y there opens molecular coordinate export."
         },
         {
           "action": "record",

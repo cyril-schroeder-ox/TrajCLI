@@ -68,6 +68,13 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(p['atoms_estimated'])
         self.assertEqual(p['trajectories'],[str(trajectory)])
 
+    def test_trr_dcd_and_coordinate_export_use_headless_compute_step(self):
+        for extension in ('trr','dcd'):
+            path=self.root/('production.'+extension);path.write_bytes(b'coordinates parsed only on compute node')
+            plan=self.plan([str(path),'--export-coordinates',str(self.root/'out.xtc'),'--export-range','1:10'])
+            self.assertEqual(plan['topology'],str(self.tpr));self.assertEqual(plan['trajectory'],str(path))
+            self.assertNotIn('--pty',plan['command']);self.assertIn('--export-coordinates',plan['command'])
+
     def test_backup_reopens_latest_source_pair_without_a_load_state_conflict(self):
         import gzip, json, os
         folder=self.root/"state/proteinview";folder.mkdir(parents=True)

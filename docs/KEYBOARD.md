@@ -100,7 +100,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | E | Open colours, element palette and colormaps. |
 | N | Choose a DNA/RNA style with fuzzy search. |
 | S | Open saved visualization versions. |
-| H | Open PNG export. |
+| H | Open PNG export; Ctrl+Y there opens molecular coordinate export. |
 | V | Open recording setup; stop an active recording and offer to save. |
 | W | Switch the next recording's Terminal view/Smooth render appearance. |
 | D | Open viewer settings, keyboard bindings, backups and download setup. |

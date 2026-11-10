@@ -2,7 +2,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -46,6 +46,12 @@ pub struct Part {
     pub path: String,
     pub start: usize,
     pub frames: usize,
+    #[serde(default = "one_stride")]
+    pub load_stride: u32,
+}
+
+fn one_stride() -> u32 {
+    1
 }
 
 #[derive(Debug, Deserialize)]
@@ -84,9 +90,17 @@ pub struct NearbyIon {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct CacheUpdate {
+    decoded_atoms: usize,
+    water_cache: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct Frame {
     #[serde(default)]
     pub reader_state: Option<serde_json::Value>,
+    #[serde(default)]
+    pub cache_update: Option<CacheUpdate>,
     #[serde(default)]
     pub restored_state: bool,
     #[serde(default)]
@@ -353,6 +367,7 @@ fn worker_script() -> String {
     )
 }
 
+#[cfg(test)]
 pub fn apply_frame(protein: &mut Protein, mapping: &[usize], frame: &Frame) -> Result<()> {
     apply_coordinates(protein, mapping, frame)?;
     update_secondary(protein);
@@ -487,6 +502,7 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 }
 
 enum FrameRequest {
+    Shutdown,
     Append(Vec<String>, String, usize, bool, u32),
     Capture(usize, bool),
     Restore(std::sync::Arc<serde_json::Value>, bool, usize, bool),
@@ -505,6 +521,7 @@ enum FrameRequest {
 
 pub struct Trajectory {
     child: Child,
+    cache_workspace: tempfile::TempDir,
     diagnostics: crate::worker_diagnostics::Diagnostics,
     diagnostic_revision: u64,
     pub progress: String,
@@ -531,6 +548,7 @@ pub struct Trajectory {
     pub time_ps: f64,
     pub display_box: Option<crate::periodic::BoxCorners>,
     pub metrics: Option<serde_json::Value>,
+    pub nearby_indices: Vec<usize>,
     pub error: Option<String>,
     busy: bool,
     dirty: bool,
@@ -569,11 +587,18 @@ impl Trajectory {
         progress: Option<std::sync::mpsc::Sender<String>>,
     ) -> Result<(Self, Protein)> {
         ensure!(speed <= 10, "--speed must be between 0 and 10");
+        let cache_workspace = tempfile::Builder::new().prefix("pv-cache-").tempdir()?;
         let mut child = Command::new(python)
             .args(["-u", "-c"])
             .arg(worker_script())
             .args(args)
-            .arg("--binary")
+            .args([
+                "--binary",
+                "--initial-frame",
+                &initial.to_string(),
+                "--cache-workspace",
+                &cache_workspace.path().to_string_lossy(),
+            ])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -591,17 +616,18 @@ impl Trajectory {
             };
             ensure!(initial < topology.frames, "Initial --frame out of range");
             let (mut protein, mapping) = topology.protein()?;
-            writeln!(input, "{}", serde_json::json!({"frame": initial}))?;
-            input.flush()?;
             let mut scratch = Vec::new();
             let first =
                 read_frame_into(&mut output, topology.atoms.len(), &mut scratch, Vec::new())?;
             let mut atoms = topology.atoms.len();
-            apply_frame(&mut protein, &mapping, &first)?;
+            apply_coordinates(&mut protein, &mapping, &first)?;
             let (tx, rx) = mpsc::channel();
             let (out_tx, out_rx) = mpsc::channel();
             std::thread::spawn(move || {
                 while let Ok(request) = rx.recv() {
+                    if matches!(request, FrameRequest::Shutdown) {
+                        break;
+                    }
                     let selection = matches!(
                         request,
                         FrameRequest::Append(..)
@@ -612,6 +638,7 @@ impl Trajectory {
                     );
                     let response = (|| -> Result<Frame> {
                         let (message, positions) = match request {
+                            FrameRequest::Shutdown => unreachable!(),
                             FrameRequest::Append(paths, cancel, frame, aligned, load_stride) => (
                                 serde_json::json!({"append_trajectories": paths, "load_stride":load_stride, "cancel":cancel,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
@@ -664,8 +691,7 @@ impl Trajectory {
         let (topology, mapping, first, protein, requests, responses) = match result {
             Ok(value) => value,
             Err(error) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                stop_cache_worker(&mut child, cache_workspace.path());
                 let detail = diagnostics.final_message();
                 return Err(if detail.is_empty() {
                     error
@@ -677,12 +703,14 @@ impl Trajectory {
         Ok((
             Self {
                 child,
+                cache_workspace,
                 diagnostics,
                 diagnostic_revision: 0,
                 progress: String::new(),
                 requests,
                 responses,
                 pending_response: None,
+                nearby_indices: first.ions.iter().map(|i| i.index).collect(),
                 spare_positions: first.positions,
                 topology,
                 mapping,
@@ -863,6 +891,37 @@ impl Trajectory {
         self.busy = true;
         Ok(())
     }
+    pub fn validate_export_model(&self, protein: &Protein) -> Result<()> {
+        let atoms: Vec<_> = protein
+            .chains
+            .iter()
+            .flat_map(|c| {
+                c.residues
+                    .iter()
+                    .flat_map(move |r| r.atoms.iter().map(move |a| (&a.name, &r.name, r.seq_num)))
+            })
+            .chain(
+                protein
+                    .ligands
+                    .iter()
+                    .filter(|l| l.ligand_type != LigandType::NearbyIon)
+                    .flat_map(|l| l.atoms.iter().map(move |a| (&a.name, &l.name, l.seq_num))),
+            )
+            .collect();
+        ensure!(
+            atoms.len() == self.mapping.len(),
+            "Displayed topology differs from the selection backend; export an explicit selection"
+        );
+        for ((name, resname, resid), &wire) in atoms.into_iter().zip(&self.mapping) {
+            let a = &self.topology.atoms[wire];
+            ensure!(
+                name == &a.name && resname == &a.resname && resid == a.resid,
+                "Displayed atom order differs from the selection backend; export an explicit selection"
+            );
+        }
+        Ok(())
+    }
+
     pub fn set_speed(&mut self, speed: u8) {
         let was_zero = self.speed == 0;
         self.speed = speed.min(10);
@@ -908,6 +967,10 @@ impl Trajectory {
             self.busy = false;
             match response {
                 Ok(frame) => {
+                    if let Some(cache) = &frame.cache_update {
+                        self.topology.decoded_atoms = cache.decoded_atoms;
+                        self.topology.water_cache.clone_from(&cache.water_cache);
+                    }
                     if frame.topology.is_some() {
                         self.selecting = false;
                     }
@@ -920,6 +983,7 @@ impl Trajectory {
                     self.time_ps = frame.time_ps;
                     self.display_box = frame.display_box;
                     self.metrics = frame.metrics.clone();
+                    self.nearby_indices = frame.ions.iter().map(|i| i.index).collect();
                     ready = Some(frame);
                 }
                 Err(error) => {
@@ -1051,14 +1115,106 @@ impl Trajectory {
 
 impl Drop for Trajectory {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let _ = std::fs::write(self.cache_workspace.path().join("cancel"), b"cancel");
+        let _ = self.requests.send(FrameRequest::Shutdown);
+        stop_cache_worker(&mut self.child, self.cache_workspace.path());
+    }
+}
+
+fn stop_cache_worker(child: &mut Child, workspace: &std::path::Path) {
+    let _ = std::fs::write(workspace.join("cancel"), b"cancel");
+    for _ in 0..20 {
+        if child.try_wait().ok().flatten().is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    remove_partial_caches(workspace);
+}
+
+fn remove_partial_caches(workspace: &std::path::Path) {
+    // Entries are bounded and registered before encoding starts. Only this
+    // worker's uniquely prefixed files in a cache directory can be removed.
+    let prefix = format!("{}-", workspace.file_name().unwrap().to_string_lossy());
+    if let Ok(file) = std::fs::File::open(workspace.join("partials.jsonl")) {
+        let mut contents = String::new();
+        let _ = std::io::Read::take(file, 1024 * 1024).read_to_string(&mut contents);
+        for line in contents.lines() {
+            if let Ok(path) = serde_json::from_str::<std::path::PathBuf>(line)
+                && path
+                    .file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with(&prefix))
+                && path
+                    .parent()
+                    .and_then(std::path::Path::file_name)
+                    .is_some_and(|n| n == ".proteinview-cache")
+            {
+                let _ = std::fs::remove_file(path);
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn partial_cache_cleanup_removes_only_this_workers_cache_files() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = tempfile::Builder::new()
+            .prefix("pv-cache-")
+            .tempdir_in(root.path())
+            .unwrap();
+        let cache = root.path().join(".proteinview-cache");
+        std::fs::create_dir(&cache).unwrap();
+        let name = format!(
+            "{}-fixture.partial.xtc",
+            workspace.path().file_name().unwrap().to_string_lossy()
+        );
+        let own = cache.join(&name);
+        let other = cache.join("pv-cache-other-fixture.partial.xtc");
+        let outside = root.path().join(&name);
+        for path in [&own, &other, &outside] {
+            std::fs::write(path, b"partial").unwrap();
+        }
+        std::fs::write(
+            workspace.path().join("partials.jsonl"),
+            [&own, &other, &outside]
+                .map(|p| serde_json::to_string(p).unwrap() + "\n")
+                .concat(),
+        )
+        .unwrap();
+        remove_partial_caches(workspace.path());
+        assert!(!own.exists());
+        assert!(other.exists() && outside.exists());
+    }
+
+    #[test]
+    fn compact_topology_rows_preserve_every_field_and_reject_truncation() {
+        let atom: TopAtom = serde_json::from_value(serde_json::json!([
+            42, "CA", "C", "A:2", 7, 19, "ALA", "protein", 12.5, -0.125, "B"
+        ]))
+        .unwrap();
+        assert_eq!((atom.index, atom.residue, atom.resid), (42, 7, 19));
+        assert_eq!(
+            (
+                &*atom.name,
+                &*atom.element,
+                &*atom.chain,
+                &*atom.resname,
+                &*atom.kind
+            ),
+            ("CA", "C", "A:2", "ALA", "protein")
+        );
+        assert_eq!(
+            (atom.b_factor, atom.charge, atom.insertion_code.as_deref()),
+            (12.5, Some(-0.125), Some("B"))
+        );
+        assert!(serde_json::from_value::<TopAtom>(serde_json::json!([42, "CA"])).is_err());
+    }
 
     fn topology() -> Topology {
         serde_json::from_value(serde_json::json!({
@@ -1095,6 +1251,7 @@ mod tests {
         assert_eq!(mapping, vec![1, 2, 0]);
         let frame = Frame {
             reader_state: None,
+            cache_update: None,
             restored_state: false,
             membership_update: false,
             layer_masks: Vec::new(),
@@ -1125,6 +1282,7 @@ mod tests {
         let (mut protein, mapping) = topology().protein().unwrap();
         let mut frame = Frame {
             reader_state: None,
+            cache_update: None,
             restored_state: false,
             membership_update: false,
             layer_masks: Vec::new(),

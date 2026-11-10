@@ -168,7 +168,7 @@ def resolve_input(args):
         else: other.append(remaining[i])
         i+=1
     topology=first
-    if first.suffix.lower()=='.xtc':
+    if first.suffix.lower() in ('.xtc', '.trr', '.dcd'):
         topology=topology_for(first);patterns.insert(0,str(first))
     if patterns:
         paths=resolve_trajectories(patterns,exclude=[topology])
@@ -269,7 +269,7 @@ def make_plan(args, options, install_dir, environ=None):
         command += ["--python", str(install_dir / ".venv/bin/python")]
     command += clean
     headless = any(
-        arg.split("=")[0] in ("--trajectory-info", "--snapshot", "--panel-server")
+        arg.split("=")[0] in ("--trajectory-info", "--snapshot", "--panel-server", "--export-coordinates")
         for arg in clean
     )
     scheduler = [
@@ -320,6 +320,7 @@ def main(args=None):
         in (
             "--trajectory-info",
             "--snapshot",
+            "--export-coordinates",
             "--panel-server",
             "--help",
             "-h",

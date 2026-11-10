@@ -113,8 +113,9 @@ impl Menu {
             let result = (|| -> Result<Loaded> {
                 let path = Path::new(&plan.topology);
                 let trajectory = if !plan.trajectories.is_empty()
-                    || path.extension().is_some_and(|e| e == "tpr")
-                {
+                    || path.extension().is_some_and(|e| {
+                        e.eq_ignore_ascii_case("tpr") || e.eq_ignore_ascii_case("gro")
+                    }) {
                     let mut args = vec![
                         plan.topology.clone(),
                         plan.trajectories

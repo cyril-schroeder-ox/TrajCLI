@@ -145,3 +145,44 @@ rsync on Linux; rsync must also be installed on the remote host.
 Transfer happens in a separate local process, keeping network copies out of the
 render loop. See the [rsync manual](https://github.com/RsyncProject/rsync/blob/master/rsync.1.md)
 for its SSH transport and filtering behaviour.
+
+## Molecular coordinates
+
+Open **H**, then **Ctrl+Y**. Choose displayed groups (all member atoms, including
+hydrogens; independent of cartoon sampling, camera cropping and occlusion), or an
+MDAnalysis selection expression. Set the inclusive **one-based** first/last frame
+and stride. Membership freezes at the current frame and output follows original
+topology order. Invisible representation layers and hidden base ligands are
+excluded from displayed-group export. Tab completes selection expressions.
+
+Exports contain **source coordinates**, cells and times, before viewer centring,
+PBC reconstruction or alignment. They run beside the source files in a separate
+worker. Escape cancels; an existing destination or companion requires a new name.
+Molecular data are kept on the viewer host; automatic image/video downloading
+does not transfer coordinate exports.
+
+```sh
+pv topology.gro run.xtc --export-coordinates frame.pdb --frame 49 --export-select 'protein'
+pv topology.pdb run.dcd --export-coordinates subset.xtc --export-select 'segid A or resname ATP' --export-range 10:100 --export-stride 5
+pv topology.gro run.trr --export-coordinates subset.trr --export-select 'protein' --export-range 1:100
+```
+
+`--frame` remains zero-based. `--export-range FIRST:LAST` is one-based and
+inclusive, addressing the loaded frames after any `--load-stride`. Without a
+range, export writes the current/requested frame. PDB and GRO write one frame;
+XTC, TRR and DCD write trajectories. PDB field overflow is rejected. GRO atom and
+residue fields wrap at 100000 as defined by that format; original identities and
+indices remain in the mapping sidecar. XTC uses precision 6 (0.00001 Å units);
+TRR also retains source velocities and forces when available. DCD requires
+uniform, increasing timestamps; use XTC/TRR for concatenations with time resets.
+DCD unit-cell conventions follow MDAnalysis's NAMD/VMD writer.
+
+Each output has a `.mapping.json` sidecar with source fingerprints, original
+zero-based atom indices, frame mapping and timestamps. XTC/TRR/DCD also have an
+`.atoms.gro` companion to load the subset. GRO carries no bonds or charges;
+use `--pbc none` when opening that companion unless you supply a corresponding
+bonded topology. The original full topology plus the mapping retains provenance.
+PDB/GRO cannot represent full trajectory timing/precision; use the sidecar times
+and TRR to avoid decimal coordinate rounding. Writers use MDAnalysis units and
+format precision; float32 unit conversions can introduce rounding even for TRR.
+Source files are never modified.

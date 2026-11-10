@@ -225,6 +225,92 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(restored.original_name, str(top))
         self.assertEqual(restored.capture_state(), state)
 
+    def test_deferred_cache_handover_keeps_images_mapping_origin_and_reference(self):
+        import shutil, threading
+        folder=self.root/'deferred-handover';folder.mkdir(exist_ok=True)
+        top=folder/'input.pdb';xtc=folder/'input.xtc'
+        shutil.copy2(self.top,top);shutil.copy2(self.xtc,xtc)
+        r=reader.Reader(str(top),str(xtc),selection='protein',fit='name CA',defer_cache=True)
+        baseline=reader.Reader(str(top),str(xtc),selection='protein',fit='name CA',water_cache=False)
+        try:
+            self.assertIsNone(r.cache_path);self.assertIsNotNone(r.pending_cache)
+            before=r.frame(10,arrays=True);origin=r.origin.copy();reference=r.reference.copy()
+            history={i:v.copy() for i,v in r.history.items()}
+            r.prepare_pending_cache(threading.Event())
+            self.assertTrue(r.activate_pending_cache());self.assertIsNotNone(r.cache_path)
+            self.assertFalse(r.activate_pending_cache())
+            np.testing.assert_array_equal(r.origin,origin);np.testing.assert_array_equal(r.reference,reference)
+            for i,v in history.items():np.testing.assert_array_equal(r.history[i],v)
+            self.assertLess(len(r.u.atoms),r.original_count)
+            self.assertEqual(r.metadata()['atoms'],baseline.metadata()['atoms'])
+            for i in (10,3,0,15,4,15):
+                actual=r.frame(i,arrays=True);expected=baseline.frame(i,arrays=True)
+                # Reduced XTC uses 1e-5 Å quantisation, the existing cache contract.
+                np.testing.assert_allclose(actual['positions'],expected['positions'],atol=1e-5,rtol=0)
+                np.testing.assert_allclose(actual['display_box'],expected['display_box'],atol=1e-5,rtol=0)
+        finally:
+            r.u.trajectory.close();r.original_u.trajectory.close();baseline.u.trajectory.close()
+        self.assertFalse(list((folder/'.proteinview-cache').glob('proteinview-cache-*.xtc')))
+
+    def test_cancel_during_deferred_encoding_removes_partial_cache(self):
+        import shutil, threading
+        from unittest.mock import patch
+        folder=self.root/'deferred-mid-write';folder.mkdir(exist_ok=True)
+        top=folder/'input.pdb';xtc=folder/'input.xtc';shutil.copy2(self.top,top);shutil.copy2(self.xtc,xtc)
+        r=reader.Reader(str(top),str(xtc),selection='protein',defer_cache=True)
+        stop=threading.Event()
+        try:
+            with patch.object(reader,'loading_progress',side_effect=lambda done,total,path='':stop.set() if done>=1 else None):
+                r.prepare_pending_cache(stop)
+            self.assertFalse(r.activate_pending_cache());self.assertIsNone(r.cache_path)
+            self.assertFalse(list((folder/'.proteinview-cache').glob('*.xtc')))
+            self.assertTrue(np.isfinite(r.frame(15,arrays=True)['positions']).all())
+        finally:r.u.trajectory.close()
+
+    def test_deferred_cache_rejects_a_source_changed_before_handover(self):
+        import shutil,threading,os
+        folder=self.root/'deferred-changed';folder.mkdir(exist_ok=True)
+        top=folder/'input.pdb';xtc=folder/'input.xtc';shutil.copy2(self.top,top);shutil.copy2(self.xtc,xtc)
+        r=reader.Reader(str(top),str(xtc),selection='protein',defer_cache=True)
+        try:
+            r.prepare_pending_cache(threading.Event())
+            stat=xtc.stat();os.utime(xtc,ns=(stat.st_atime_ns,stat.st_mtime_ns+1_000_000))
+            self.assertFalse(r.activate_pending_cache());self.assertIsNone(r.cache_path)
+        finally:r.u.trajectory.close()
+
+    def test_deferred_cache_never_adopts_invalid_future_or_hidden_coordinates(self):
+        import shutil, threading
+        folder=self.root/'deferred-invalid';folder.mkdir(exist_ok=True)
+        top=folder/'input.pdb';path=folder/'invalid.trr';shutil.copy2(self.top,top)
+        source=mda.Universe(self.top,self.xtc,to_guess=())
+        try:
+            with mda.Writer(str(path),n_atoms=len(source.atoms)) as writer:
+                source.trajectory[0];writer.write(source.atoms)
+                source.trajectory[1];positions=source.atoms.positions.copy()
+                positions[2,0]=np.nan  # Hidden water must still be validated.
+                source.atoms.positions=positions;writer.write(source.atoms)
+        finally:source.trajectory.close()
+        r=reader.Reader(str(top),str(path),selection='protein',defer_cache=True)
+        try:
+            self.assertIsNotNone(r.pending_cache)
+            r.prepare_pending_cache(threading.Event())
+            self.assertFalse(r.activate_pending_cache())
+            self.assertFalse(list((folder/'.proteinview-cache').glob('*.xtc')))
+            with self.assertRaisesRegex(ValueError,'Non-finite'):r.frame(1,arrays=True)
+            self.assertTrue(np.isfinite(r.frame(0,arrays=True)['positions']).all())
+        finally:r.u.trajectory.close();r.original_u.trajectory.close()
+
+    def test_cancelled_deferred_cache_keeps_original_streaming(self):
+        import shutil, threading
+        folder=self.root/'deferred-cancel';folder.mkdir(exist_ok=True)
+        top=folder/'input.pdb';xtc=folder/'input.xtc';shutil.copy2(self.top,top);shutil.copy2(self.xtc,xtc)
+        r=reader.Reader(str(top),str(xtc),selection='protein',defer_cache=True)
+        try:
+            stop=threading.Event();stop.set();r.prepare_pending_cache(stop)
+            self.assertFalse(r.activate_pending_cache());self.assertIsNone(r.cache_path)
+            self.assertTrue(np.isfinite(r.frame(15,arrays=True)['positions']).all())
+        finally:r.u.trajectory.close()
+
     def test_capture_rejects_oversized_shared_groups_before_expanding_lists(self):
         r = self.open()
         r.custom_groups["Huge"] = dict(expression="all", recompute=False,
@@ -819,12 +905,65 @@ class ReaderTests(unittest.TestCase):
             u.del_TopologyAttr(attribute)
         self.assertEqual(r._atom_metadata(group), scalar(False))
 
+    def test_fragment_index_matches_mdanalysis_for_interleaved_graphs_and_subsets(self):
+        random=np.random.default_rng(20261110)
+        for n in (1,14,127,2048):
+            u=mda.Universe.empty(n,trajectory=True)
+            edges=[(int(i),int(j)) for i,j in random.integers(0,n,size=(n*2,2)) if i!=j]
+            # Include cycles, isolated nodes, branching and noncontiguous indices.
+            u.add_TopologyAttr('bonds',edges)
+            r=object.__new__(reader.Reader);r._fragment_source=None;r._fragment_indices=None
+            for indices in (np.arange(n),np.arange(0,n,3),np.array([n-1,0,n-1])):
+                group=u.atoms[indices]
+                actual=[g.indices.tolist() for g in r._required_fragments(group)]
+                expected=[g.indices.tolist() for g in group.fragments]
+                self.assertEqual(actual,expected)
+            # A new topology/Universe cannot reuse the previous component cache.
+            other=mda.Universe.empty(n,trajectory=True);other.add_TopologyAttr('bonds',[])
+            self.assertEqual([g.indices.tolist() for g in r._required_fragments(other.atoms)],[[i] for i in range(n)])
+
+    def test_sparse_bfs_forest_has_exact_scalar_parents_coordinates_and_centers(self):
+        random=np.random.default_rng(6042)
+        for n in (1,17,128,2048):
+            u=mda.Universe.empty(n,trajectory=True)
+            edges=[(int(i),int(j)) for i,j in random.integers(0,max(1,n*3//4),size=(n*2,2)) if i!=j]
+            u.add_TopologyAttr('bonds',edges+edges[::-1])
+            r=object.__new__(reader.Reader);r._fragment_source=None;r._fragment_indices=None
+            for selection in (np.arange(n),np.arange(0,n,3),np.array([n-1])):
+                fragments=r._required_fragments(u.atoms[selection])
+                scalar=reader.BondForest(u,[reader.BondTree(fragment) for fragment in fragments])
+                fast=reader.BondForest.from_fragments(u,fragments,r._bonds_for(u))
+                np.testing.assert_array_equal(fast.parent,scalar.parent)
+                np.testing.assert_array_equal(fast.group,scalar.group)
+                np.testing.assert_array_equal(fast.roots,scalar.roots)
+                self.assertEqual(len(fast.ancestors),len(scalar.ancestors))
+                for a,b in zip(fast.ancestors,scalar.ancestors):np.testing.assert_array_equal(a,b)
+                for box in ([30,31,32,90,90,90],[30,31,32,70,85,105]):
+                    u.dimensions=box;raw=(random.random((n,3))*30).astype(np.float32)
+                    u.atoms.positions=raw;expected_centers=scalar.whole(u.dimensions);expected=u.atoms.positions.copy()
+                    u.atoms.positions=raw;actual_centers=fast.whole(u.dimensions)
+                    np.testing.assert_array_equal(u.atoms.positions,expected)
+                    np.testing.assert_array_equal(actual_centers,expected_centers)
+
+    def test_canonical_bond_arrays_match_decoder_wire_order_and_are_bounded(self):
+        r=object.__new__(reader.Reader)
+        for n in (9,10,11,12):
+            u=mda.Universe.empty(n,trajectory=True)
+            u.add_TopologyAttr('bonds',[(5,2),(2,5),(0,2),(8,5),(1,1)])
+            np.testing.assert_array_equal(r._bonds_for(u),u.bonds.indices)
+            self.assertLessEqual(len(r._bond_arrays),2)
+        r.original_u=u;r.original_count=n;r.original_indices=np.arange(n)
+        r.selected=u.atoms[[8,2,0,5]]
+        lookup={int(index):i for i,index in enumerate(r.selected.indices)}
+        expected=[[lookup[int(a)],lookup[int(b)]] for a,b in u.bonds.indices if int(a) in lookup and int(b) in lookup]
+        self.assertEqual(r._selected_bonds(),expected)
+
     def test_batched_forest_matches_independent_whole_fragments(self):
         r = self.open(water_cache=False)
         for frame in (0, 7, 15):
             r.u.trajectory[frame]
-            for tree in r.trees:
-                tree.whole(r.u.dimensions)
+            for fragment in r.fragments:
+                reader.BondTree(fragment).whole(r.u.dimensions)
             expected = r.forest.atoms.positions.copy()
             r.u.trajectory[frame]
             r.forest.whole(r.u.dimensions)

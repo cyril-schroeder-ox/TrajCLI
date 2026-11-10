@@ -96,3 +96,16 @@ Frames stream on demand rather than all residing in RAM. Water-free caches are
 built per input file for unsampled input, and existing caches are reused when appending. This uses
 extra disk space but avoids rewriting the first trajectory for each addition.
 The full ordered source list persists in saved views and rolling backups.
+
+## Coordinate formats
+
+PDB and GRO can be opened alone. XTC, TRR and DCD need a matching full topology
+(`.tpr`, `.pdb` or `.gro`); pass it explicitly before the trajectory. The launcher
+can also find a unique neighbouring TPR for XTC/TRR/DCD. Atom counts must agree;
+PDB/GRO coordinate inputs additionally check names, residue names and residue IDs
+against the topology. Binary trajectories do not carry enough identities to prove
+that a same-sized topology has the correct order. Whole/continuous PBC require
+explicit bonds; use `--pbc none` with a bondless GRO/PDB topology.
+
+See [molecular coordinate export](EXPORTS.md#molecular-coordinates) for selected
+frames and trajectories.

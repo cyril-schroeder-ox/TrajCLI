@@ -145,3 +145,79 @@ retains each stage and run rather than presenting these as displayed frame rates
 
 Profile records named `Cartoon` refer to Rust's `VizMode::Cartoon` (the CLI
 `newcartoon` style); CLI `cartoon` remains the distinct helix-cylinder style.
+
+## Version 0.8.22
+
+Startup overlaps the initial validated frame with Rust model construction and
+defers cold reduced-cache construction until after that frame is available.
+An independent background timestep avoids races with playback. Completed caches
+are adopted between requests after validating unchanged sources and dependency
+coverage. Warm caches retain the previous fast path. Backbone views defer unused
+secondary structure, including headless snapshots; visible cartoon/structure
+overlays still trigger it before rendering.
+
+Compact positional atom records remove repeated JSON field names while retaining
+every metadata value. Compiled connected components and sorted CSR breadth-first
+traversal replace Python fragment bookkeeping and per-fragment graph setup.
+Parents, fragment membership and reconstructed float32 coordinates are checked
+exactly against the scalar implementation. The full initial make_whole check and
+its tolerance are unchanged. No rendering quality or trajectory work is dropped.
+
+Reproduce the synthetic million-atom bonded/PBC benchmark next to its fixtures:
+
+```sh
+python scripts/benchmark_million.py --fixtures /allocated/path/pv-million --generate
+git show v0.8.21:src/trajectory_reader.py > /tmp/pv-reader-0821.py
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/benchmark_million.py \
+  --fixtures /allocated/path/pv-million --baseline-reader /tmp/pv-reader-0821.py \
+  --rounds 3 --output /tmp/pv-million.json
+```
+
+This creates 1,000,002 atoms in 1,667 short bonded fragments, four saved frames,
+and periodic boundary crossings. Separate interleaved processes report startup
+wall/CPU time, peak RSS and forward/reverse/strided coordinate hashes. It does
+not measure a production million-atom simulation, terminal transport or displayed
+FPS. Use allocated compute resources on HPC; leave generated inputs remote.
+
+The background cache uses the existing precision-6 XTC encoding. Raw streaming
+before adoption can differ from cached coordinates by its quantisation and
+float32 unit-conversion rounding; origin, fit reference and PBC history are
+retained exactly. Warm cached coordinates remain bitwise identical to 0.8.21.
+Cold startup temporarily retains a second input timestep and uses full-input
+decoding until the reduced cache is complete. Coordinate export likewise owns
+an independent topology/decoder and streams one frame at a time; its memory
+cost scales with topology size, not trajectory length.
+
+An Euler-tour prefix-sum unwrapping experiment was rejected: its modest frame
+gain needed a costly traversal setup and substantially more temporary memory,
+and changed arithmetic order. Narrow pointer arrays were slower on the measured
+host. Neither experiment is used in the release.
+
+Final paired measurements (three rounds, Tokyo allocated CPUs; 0.8.21 baseline):
+
+| Workload | 0.8.21 | 0.8.22 |
+|---|---:|---:|
+| Synthetic 1,000,002-atom bonded reader startup | 32.67 s | 11.47 s |
+| Reader peak memory, median | 1.83 GiB | 1.21 GiB |
+| Million-atom topology JSON | 169,999,619 bytes | 64,999,409 bytes |
+| Real 80,280-atom cold first PTY view | 12.32 s | 4.45 s |
+| Real warm first PTY view | 5.46 s | 3.24 s |
+
+The actual final Linux executable displayed all million bonded atoms in a
+120x36 PTY in 16.78 s and passed last-frame/return seeks. The
+previous executable rejected its million-atom topology response at the unchanged
+128 MiB guard. Cold cache publication completed at 6.40 s,
+after the first view was available. All million-atom metadata values and sampled
+forward/reverse/strided coordinates matched exactly. On real data, cache
+adoption differed from original streaming by at most
+0.00001526 A, below the bound derived from source float32
+spacing and the existing cache quantisation; warm cached output remained exact.
+
+There is no claimed new rasterisation speedup in this release. The legacy
+dictionary-returning metadata diagnostic costs about 20.2 ms versus 17.9 ms;
+production keeps compact rows and avoids that expansion. Normal real-data frame
+latencies changed little. Raw per-run timings, CPU and traced allocations are in
+[benchmarks-0.8.22.json](benchmarks-0.8.22.json). Million-atom trajectories and
+raster workloads are synthetic, and these results exclude physical terminal
+painting/SSH. Rust allocation counts and cache-adoption latency were not
+separately instrumented.
