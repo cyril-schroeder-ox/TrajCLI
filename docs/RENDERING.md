@@ -13,6 +13,7 @@ an overlay. Overlaps use the last assignment in the saved assignment order.
 Surface faces take the material of the nearest atom; explicit representation
 layer materials take precedence over group assignments. Assignments follow the
 loaded atoms, and named custom groups retain their frozen/live membership.
+Custom groups with identical expressions retain separate material assignments.
 Assignments are part of saved views; presets are shared with L.
 
 Choose **Defaults / geometry** at the bottom for global defaults and atom/bond

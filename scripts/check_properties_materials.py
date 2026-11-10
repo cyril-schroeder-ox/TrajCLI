@@ -87,6 +87,8 @@ def main():
 
         session.send('M\x06My group\r\r')
         see('Target: Custom: My group')
+        session.send('\x06Target\r')
+        see('> Preset:')
         session.send(RIGHT * 5)
         see('Preset: Neon')
         session.pump(.4)
@@ -104,6 +106,20 @@ def main():
         state = save('reset-material')
         assert not any(layer['name'] == 'Material: Custom: My group' for layer in state['layers'])
         checks.append('fuzzy group selection, detailed material editing, shared Neon preset, named-group identity and reset-to-inherit work without changing global defaults')
+        session.send('G\x0esegid A' + DOWN + 'Twin\r')
+        see('Custom: Twin')
+        session.send(ESC)
+        session.send('M\x06My group\r' + RIGHT)
+        session.pump(.4)
+        session.send('\x06Twin\r\r\x06Neon\r')
+        see('Preset: Neon')
+        session.send(ESC)
+        session.send(ESC)
+        state = save('independent-groups')
+        assignments = {layer['selection_group']: layer['material'] for layer in state['layers'] if layer['material_only'] and layer['selection_group']}
+        assert assignments['My group']['opacity'] == .35
+        assert assignments['Twin']['glow'] == .7
+        checks.append('custom groups with identical expressions retain independent material assignments')
         session.send('M')
         session.resize(50, 12)
         session.pump(.3)

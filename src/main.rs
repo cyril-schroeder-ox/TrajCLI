@@ -1840,11 +1840,8 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('K') => {
                             selections.ensure_backend(&mut trajectory);
-                            material_menu = Some(group_material_menu::Menu::new(
-                                material_path.clone(),
-                                &app,
-                                &material_library,
-                            ));
+                            material_menu =
+                                Some(group_material_menu::Menu::new(material_path.clone(), &app));
                             app.show_help = false;
                         }
                         KeyCode::Char('E') => {

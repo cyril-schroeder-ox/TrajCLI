@@ -16,7 +16,10 @@ use ratatui::{
 use std::path::PathBuf;
 #[derive(Clone)]
 enum Target {
-    Group(String),
+    Group {
+        expression: String,
+        group: Option<String>,
+    },
     Layer(u64),
     Defaults,
 }
@@ -44,7 +47,7 @@ pub struct Menu {
     message: String,
 }
 impl Menu {
-    pub fn new(path: PathBuf, app: &App, library: &Library) -> Self {
+    pub fn new(path: PathBuf, app: &App) -> Self {
         let mut m = Self {
             open: true,
             pending: None,
@@ -58,7 +61,6 @@ impl Menu {
             message: String::new(),
         };
         m.refresh(None, app);
-        let _ = library;
         m
     }
     pub fn refresh(&mut self, trajectory: Option<&Trajectory>, app: &App) {
@@ -71,30 +73,42 @@ impl Menu {
             .get(self.selected)
             .map(|r| r.name.clone())
             .unwrap_or_else(|| "Protein".into());
+        let state = self.working.as_ref().unwrap_or(&app.layers);
         let mut rows = Vec::new();
         if let Some(reader) = trajectory {
             for group in &reader.topology.catalog {
-                let material = app
-                    .layers
+                let group_name = group.label.strip_prefix("Custom: ").map(str::to_owned);
+                let material = state
                     .items
                     .iter()
-                    .find(|l| l.material_only && l.expression == group.expression && l.visible)
+                    .find(|l| {
+                        l.material_only
+                            && l.expression == group.expression
+                            && l.selection_group == group_name
+                            && l.visible
+                    })
                     .map(|l| l.material);
                 rows.push(Row {
                     name: group.label.clone(),
-                    target: Target::Group(group.expression.clone()),
+                    target: Target::Group {
+                        expression: group.expression.clone(),
+                        group: group_name,
+                    },
                     material,
                 });
             }
         } else {
             rows.push(Row {
                 name: "Protein".into(),
-                target: Target::Group("protein".into()),
+                target: Target::Group {
+                    expression: "protein".into(),
+                    group: None,
+                },
                 material: None,
             });
         }
         rows.extend(
-            app.layers
+            state
                 .items
                 .iter()
                 .filter(|l| !l.material_only)
@@ -124,19 +138,19 @@ impl Menu {
                     l.material = material.unwrap_or(Material::MATTE);
                 }
             }
-            Target::Group(expression) => {
-                if let Some(l) = state
-                    .items
-                    .iter_mut()
-                    .find(|l| l.material_only && l.expression == *expression)
-                {
+            Target::Group { expression, group } => {
+                if let Some(l) = state.items.iter_mut().find(|l| {
+                    l.material_only && l.expression == *expression && l.selection_group == *group
+                }) {
                     if let Some(m) = material {
                         l.material = m;
                         l.visible = true;
                     } else {
-                        state
-                            .items
-                            .retain(|l| !l.material_only || l.expression != *expression);
+                        state.items.retain(|l| {
+                            !l.material_only
+                                || l.expression != *expression
+                                || l.selection_group != *group
+                        });
                     }
                 } else if let Some(material) = material {
                     if state.items.len() >= 16 {
@@ -155,10 +169,7 @@ impl Menu {
                         element_colours: false,
                         visible: true,
                         material_only: true,
-                        selection_group: self.rows[self.selected]
-                            .name
-                            .strip_prefix("Custom: ")
-                            .map(str::to_owned),
+                        selection_group: group.clone(),
                         radius_scale: 1.,
                         bond_scale: None,
                     });

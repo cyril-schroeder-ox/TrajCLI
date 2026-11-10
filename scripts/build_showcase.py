@@ -406,6 +406,7 @@ def main():
             session.send('viridis\r'); session.wait('Colour map: viridis')
             session.send(ESC)
             session.send('G'); session.wait('Species and atom selection')
+            session.wait('[x] Protein')
             session.send('\x0eprotein' + DOWN + 'Protein copy\r')
             session.wait('Custom: Protein copy')
             capture('selections', session)

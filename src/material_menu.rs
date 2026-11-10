@@ -163,7 +163,11 @@ impl Menu {
                 if let Some(i) = choice {
                     let fields = self.parameters().len() + 2;
                     if i < fields {
-                        self.row = i;
+                        self.row = if i == 0 && self.group_label.is_some() {
+                            1
+                        } else {
+                            i
+                        };
                     } else {
                         let choices = library.choices();
                         let i = i - fields;
@@ -319,10 +323,12 @@ impl Menu {
                 KeyCode::Esc => self.open = false,
                 KeyCode::Left | KeyCode::Right => {
                     let direction = if key.code == KeyCode::Left { -1.0 } else { 1.0 };
-                    if self.row == 0 && self.group_label.is_none() {
-                        self.target =
-                            crate::ui::cycle_selection(self.target, 4, direction as isize);
-                        self.message.clear();
+                    if self.row == 0 {
+                        if self.group_label.is_none() {
+                            self.target =
+                                crate::ui::cycle_selection(self.target, 4, direction as isize);
+                            self.message.clear();
+                        }
                     } else if self.row == 1 {
                         let choices = library.choices();
                         let selected = choices

@@ -132,13 +132,12 @@ impl Guide {
                 }
                 return false;
             }
-            let changed = find.editing
-                && find
-                    .cursor
-                    .handle(&mut find.query, key, 128, |_| true)
-                    .unwrap_or(false);
-            if changed {
-                find.selected = 0;
+            if find.editing
+                && let Some(changed) = find.cursor.handle(&mut find.query, key, 128, |_| true)
+            {
+                if changed {
+                    find.selected = 0;
+                }
                 return false;
             }
             if !find.query.trim().is_empty() {
@@ -464,6 +463,20 @@ mod tests {
         assert!(guide.handle(key(KeyCode::Esc), &bindings, size));
     }
 
+    #[test]
+    fn query_caret_motion_does_not_also_move_the_search_result_selection() {
+        let bindings = bindings(Default::default(), &[]);
+        let mut guide = Guide::default();
+        type_query(&mut guide, &bindings, "rotation");
+        let size = Size::new(100, 30);
+        guide.handle(key(KeyCode::Down), &bindings, size);
+        let selected = guide.find.as_ref().unwrap().selected;
+        guide.handle(key(KeyCode::Home), &bindings, size);
+        guide.handle(key(KeyCode::Right), &bindings, size);
+        assert_eq!(guide.find.as_ref().unwrap().selected, selected);
+        guide.handle(key(KeyCode::Char('X')), &bindings, size);
+        assert_eq!(guide.find.as_ref().unwrap().query, "rXotation");
+    }
     #[test]
     fn result_rendering_tracks_selection_across_resize_and_zero_matches() {
         let bindings = bindings(Default::default(), &[]);
