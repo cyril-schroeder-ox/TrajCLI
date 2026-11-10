@@ -1,13 +1,11 @@
 # ProteinView guide
 
-[Project home](../README.md) · [Getting started](GETTING_STARTED.md) · [Keyboard reference](KEYBOARD.md) · [Feature gallery](FEATURES.md) · [All images and videos](GALLERY.md)
+[Project home](../README.md) · [Getting started](GETTING_STARTED.md) · [Keyboard reference](KEYBOARD.md) · [Gallery](GALLERY.md)
 
 In the viewer, **Ctrl+G** opens the guide from any window. **Ctrl+F** searches
 features, commands and your current shortcuts. The first page lists topic titles:
 **Up/Down** chooses, **Enter** opens details, **Esc** goes back. **Left/Right**
 moves between detailed topics.
-
-![Compact guide topic list, starting with camera orientation](../assets/showcase/help.png)
 
 ## Open and explore
 
@@ -15,12 +13,11 @@ moves between detailed topics.
 | --- | --- |
 | Install on my laptop or HPC | [Installation](LINUX.md) |
 | Open my first structure or trajectory | [Getting started](GETTING_STARTED.md) |
-| Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
 | Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#viewport-and-playback) |
-| Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
-| Colour by charge, potential or hydrophobicity | [Molecular properties](PROPERTIES.md) |
-| Understand pLDDT colouring | [Public structures](DOWNLOADS.md#confidence-colours) |
 | Play, seek, align or reconstruct periodic trajectories | [Trajectory guide](../TRAJECTORY.md) |
+| Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
+| Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
+| Understand pLDDT colouring | [Public structures](DOWNLOADS.md#confidence-colours) |
 | Use dense dots or native pixel graphics | [Terminal font and graphics](TERMINAL_FONT.md) |
 
 ## Build a view
@@ -28,6 +25,7 @@ moves between detailed topics.
 | I want to… | Start here |
 | --- | --- |
 | Choose RGB values, a colour name or a Matplotlib map | [Colours](COLOURS.md) |
+| Colour by charge, potential or hydrophobicity | [Molecular properties](PROPERTIES.md) |
 | Use Tube, Cartoon, NewCartoon, silhouettes or flat shading | [Representations](RENDERING_STYLES.md) |
 | Add a soft neon halo to selected shapes | [Neon glow](GLOW.md) |
 | Enlarge ions or adjust shading / mesh quality | [Materials and geometry](RENDERING.md) |
@@ -44,15 +42,16 @@ moves between detailed topics.
 | Export PNG / GIF / MP4 and download files locally | [Exports](EXPORTS.md) |
 | Make a seamless rotating GIF | [Rotation movies](ROTATIONS.md) |
 
-## Reference and development
+## Reference
 
 - [All default shortcuts, including Swiss German layout](KEYBOARD.md)
-- [Feature gallery](FEATURES.md) and [image provenance](../assets/showcase/SOURCES.md)
+- [Visual comparisons and movies](GALLERY.md)
+- [Text editing and terminal key setup](TERMINAL_KEYS.md)
 - [Performance and memory](PERFORMANCE.md)
-- [Architecture and coordinate invariants](ARCHITECTURE.md)
-- [Differences from upstream ProteinView](UPSTREAM_COMPARISON.md)
 
-Older development notes remain in this directory. The pages above describe the
-current interface; the in-app guide always shows the bindings active in your session.
+## For developers
 
-Modified deletion keys and terminal setup: [Text editing](TERMINAL_KEYS.md).
+[Architecture](ARCHITECTURE.md) · [Upstream comparison](UPSTREAM_COMPARISON.md) · [Implementation history](development/README.md) · [Image provenance and regeneration](../assets/showcase/SOURCES.md).
+
+Historical implementation notes describe earlier versions; use the guides above
+for the current interface. The in-app guide shows your active keyboard bindings.

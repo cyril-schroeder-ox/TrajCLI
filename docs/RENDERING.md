@@ -4,6 +4,7 @@ Press **M** to open **Materials by group**, initially focused on **Protein**.
 The list includes the same selection groups as G, plus representation layers.
 
 ![Materials assigned by selection group](../assets/showcase/group-materials.png)
+
 Up/Down selects a row; Left/Right assigns a material; Enter opens its material
 parameters. Ctrl+F finds a group, Ctrl+R restores inheritance; Left/Right also cycles through Inherit, and Esc goes back.
 Changes preview live; colours remain in **E**.
@@ -105,9 +106,7 @@ pv structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
 
 ## Gaussian surface
 
-![Ubiquitin cartoon inside a translucent Gaussian envelope](../assets/showcase/surface-pixels.png)
-
-![The surface in FineDots with spatial dithering](../assets/showcase/surface-text.png)
+See the envelope in the [representation comparison](GALLERY.md#protein-representations).
 
 Press **v** to cycle NewCartoon, wireframe, surface, backbone, Tube and Cartoon. Surface mode adds
 a translucent molecular envelope around the cartoon. For independent per-group

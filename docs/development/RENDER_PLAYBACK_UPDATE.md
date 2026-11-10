@@ -1,7 +1,7 @@
 # Rendering and bidirectional playback update
 
 Historical implementation note. For current controls and workflows, use the
-[guide index](README.md) and [keyboard reference](KEYBOARD.md).
+[guide index](../README.md) and [keyboard reference](../KEYBOARD.md).
 
 ## Controls and solid rendering
 

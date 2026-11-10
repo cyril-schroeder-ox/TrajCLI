@@ -19,6 +19,22 @@ rather than an AlphaFold3 model of TNFα. These inputs match the public upstream
 [ProteinView examples](https://github.com/001TMF/ProteinView/tree/9b9a0790bc78f1d2a7c0923905049d27c67c05e2/examples)
 by Git blob hash.
 
+## Published examples and capture inventory
+
+The [user gallery](../../docs/GALLERY.md) selects comparisons and examples that
+help choose a representation, colour property or export style. It omits individual
+panels already included in comparison sheets and development diagnostics such as
+the periodic-cell capture. Menu screenshots appear only in the relevant task guide.
+The manifest retains all captures for reproducibility, including unpublished ones.
+
+`scripts/build_gallery_page.py` controls this selection; rebuilding captures does
+not automatically publish every asset. Regenerate the page after changing that list:
+
+```sh
+python3 scripts/build_gallery_page.py
+python3 scripts/check_docs.py
+```
+
 ## How images are captured
 
 Text images decode actual ANSI output from a fixed-size PTY. Pillow rasterizes

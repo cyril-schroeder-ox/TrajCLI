@@ -9,7 +9,7 @@ GIF/MP4 naming window. Esc cancels. The live camera and trajectory are unchanged
 
 ![Recording options configured for a seamless full turn](../assets/showcase/recording-options.png)
 
-![A complete 36-frame smooth rotation of ubiquitin](../assets/showcase/pixel-recording.gif)
+[Watch the full-turn example](GALLERY.md#seamless-rotation).
 
 The exporter freezes the current scene, builds its meshes once and streams
 frames through the existing GIF encoder. Angles are `2π i/N`, `i=0..N−1`, so

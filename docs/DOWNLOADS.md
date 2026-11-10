@@ -39,6 +39,15 @@ start with pLDDT colours; RCSB downloads start with chain colours. An explicit
 `--color` overrides this choice. pLDDT is prediction confidence, not an
 experimental temperature factor or proof of accuracy.
 
+| pLDDT | Native colour | Confidence |
+| --- | --- | --- |
+| 90–100 | Dark blue | Very high |
+| 70 to <90 | Light blue | Confident |
+| 50 to <70 | Yellow | Low |
+| <50 | Orange | Very low |
+
+[See a confidence-coloured model](GALLERY.md#colour-by-molecular-property).
+
 ## Cache and saved views
 
 Downloads are bounded to 64 MiB and retained as content-addressed mmCIF files

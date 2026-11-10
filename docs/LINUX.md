@@ -95,8 +95,9 @@ The viewer needs neither a GPU nor a graphical desktop.
 
 ## Controls and recording
 
-See the [feature gallery and grouped controls](FEATURES.md) for playback,
-rotation, camera, colours, selections and export. Each shortcut has its own row.
+Start with the [first-session walkthrough](GETTING_STARTED.md), then use the
+[keyboard reference](KEYBOARD.md) for individual controls. The [gallery](GALLERY.md)
+compares visual styles.
 
 Press `V` to start recording, then `V` again to stop and choose a `.gif` or `.mp4`
 path. A missing extension defaults to GIF. Existing files are preserved. Files

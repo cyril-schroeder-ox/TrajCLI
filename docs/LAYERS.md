@@ -93,14 +93,10 @@ A typical scene uses:
 Duplicate Envelope to reuse its selection with another style, or duplicate
 Residue detail to make a second material/colour variant.
 
-![Layer editor with a surface and single-colour residue detail](../assets/showcase/layers.png)
-
 ![The layer editor, with selection and name above appearance controls](../assets/showcase/layer-editor.png)
 
-The orange `resid 40:45` detail is an illustrative selection, not an assigned
-binding site.
-
-![The same layers saved through the smooth renderer](../assets/showcase/layered.png)
+The `resid 40:45` detail is an illustrative selection, not an assigned binding
+site. For a mixed protein/DNA scene, see the [nucleosome example](GALLERY.md#mixed-molecules-and-atomic-detail).
 
 ## Coordinates, bonds and cost
 

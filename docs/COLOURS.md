@@ -24,8 +24,6 @@ all layer changes. Esc in the picker preserves the original layer form.
 
 ![Live RGB sliders, hex input, hue and 2D map](../assets/showcase/colour-picker.png)
 
-![Searchable standard colour palette with swatches](../assets/showcase/named-colours.png)
-
 ## Matplotlib maps
 
 In **E**, select **Colour scheme** and use Left/Right to choose what the colour
@@ -34,8 +32,6 @@ maps**, including `_r` reversed variants, with gradient swatches. Type a name or
 fuzzy-find (for example `viridis`, `cividis`, `RdBu_r` or `tab20`). Up/Down wraps;
 Enter applies and Esc cancels. Native colours restores the original palette;
 Ctrl+R on Colour map does the same.
-
-![Matplotlib map browser with gradient previews](../assets/showcase/colour-maps.png)
 
 Maps apply to these schemes:
 

@@ -7,10 +7,8 @@ reference is the bright core and layered shadows of
 [SynthWave ’84](https://marketplace.visualstudio.com/items?itemName=RobbOwen.synthwave-vscode).
 ProteinView implements its own bloom in the molecular renderer.
 
-![Ubiquitin in cyan: Matte and Neon glow, rendered by ProteinView](../assets/showcase/glow.png)
-
-Same structure, camera and colour; the right panel adds the Neon material.
-[Render settings and provenance](../assets/showcase/glow.json).
+See the [Matte/Neon comparison](GALLERY.md#materials-and-glow) with the same
+structure, camera and colour.
 
 ## Turn it on
 

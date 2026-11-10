@@ -1,38 +1,87 @@
 #!/usr/bin/env python3
-"""Build the single-page gallery from the current capture manifest."""
+"""Build a curated user gallery; the manifest retains the full capture inventory."""
 import json
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parents[1]
-SECTIONS = {
-    'Animations': [('rotation.gif', 'Seamless full-turn rotation · terminal appearance'), ('pixel-recording.gif', 'Seamless full-turn rotation · smooth pixels')],
-    'Molecules and periodic cells': [('terminal.png', 'Haemoglobin · live terminal view'), ('nucleosome.png', 'Nucleosome · histones in NewCartoon, DNA as Stubs'), ('plddt.png', 'AlphaFold model · pLDDT confidence'), ('periodic-box.png', 'Periodic cell · crystallographic PDB example')],
-    'Terminal renderers and pixels': [('renderers.png', 'Renderer comparison'), ('fine-dots.png', 'FineDots · 3×5 positions per cell'), ('braille.png', 'Braille · 2×4 dots'), ('octant.png', 'Octant · 2×4 solid regions'), ('quadrant.png', 'Quadrant · 2×2 solid regions'), ('ascii.png', 'ASCII'), ('pixels.png', 'Smooth molecular pixels')],
-    'Representations': [('representations.png', 'Representation comparison'), ('newcartoon.png', 'NewCartoon'), ('cartoon.png', 'Cartoon'), ('tube.png', 'Tube'), ('backbone.png', 'Backbone'), ('wireframe.png', 'Wireframe'), ('surface.png', 'Gaussian surface'), ('surface-text.png', 'Surface in the terminal'), ('surface-pixels.png', 'Translucent surface and cartoon'), ('transparent.png', 'Transparent background')],
-    'Orientation and exit': [('axes-terminal.png', 'System axes and screen-relative roll in the live view'), ('axes-settings.png', 'Axis-widget placement'), ('quit-options.png', 'Save backup, quit, or cancel')],
-    'DNA, RNA and atoms': [('nucleotides.png', 'Eight DNA/RNA styles'), *[('dna-'+slug+'.png', label) for slug,label in [('plain','Plain'),('filled','Filled'),('slab','Slab'),('tube-slab','Tube/Slab'),('tube-ellipsoid','Tube/Ellipsoid'),('tube-muffler','Tube/Muffler'),('ladder','Ladder'),('stubs','Stubs')]], ('atomic-ligand.png', 'Atomic ligand · ball and stick'), ('nucleotide-menu.png', 'Nucleotide style chooser')],
-    'Nucleotides in the live viewer': [('nucleotides-terminal.png', 'Eight nucleotide styles · terminal view'), *[('dna-'+slug+'-terminal.png', label+' · live viewer') for slug,label in [('plain','Plain'),('filled','Filled'),('slab','Slab'),('tube-slab','Tube/Slab'),('tube-ellipsoid','Tube/Ellipsoid'),('tube-muffler','Tube/Muffler'),('ladder','Ladder'),('stubs','Stubs')]]],
-    'Colours and glow': [('independent-properties.png', 'Independent properties · A hydrophobicity and B electrostatics'), ('colours.png', 'Colour schemes and targets'), ('colour-picker.png', 'Hex, RGB sliders and the 2D colour picker'), ('named-colours.png', 'Named colours and fuzzy search'), ('colour-maps.png', 'Matplotlib colour maps'), ('properties.png', 'Molecular property comparison'), ('property-hydrophobicity.png', 'Hydrophobicity · teal, white and ochre'), ('property-charge.png', 'Residue charge'), ('property-electrostatic.png', 'Electrostatic potential · formal-charge approximation'), ('glow.png', 'Matte and neon glow')],
-    'Groups, layers and materials': [('selections.png', 'Selection groups and recomputation'), ('selection-editor.png', 'Selection expression editor'), ('layers.png', 'Representation layers'), ('layer-editor.png', 'Representation layer editor'), ('layered.png', 'Multiple representations in one view'), ('group-materials.png', 'Materials assigned by group'), ('materials.png', 'Material creator and parameter sliders')],
-    'Guide and loading': [('empty-startup.png', 'Start without a molecule'), ('help.png', 'Guide topic list'), ('guide-camera.png', 'Camera controls'), ('guide-search.png', 'Fuzzy guide search'), ('open-inputs.png', 'Open a topology or fetch a public model')],
-    'Exports': [('export-styles.png', 'Terminal appearance and smooth render exports'), ('export-viewport.png', 'Export preserving the current terminal view'), ('export-pixels.png', 'Smooth molecular PNG'), ('png-options.png', 'PNG settings'), ('recording-options.png', 'Recording and rotation settings')],
-}
+# Each comparison appears once. Individual panels and diagnostic/menu captures
+# remain available to the capture pipeline without flooding the user gallery.
+SECTIONS = [
+    ('Terminal and pixel output',
+     'The same haemoglobin in five text renderers and a smooth render. '
+     '**m** changes text renderer; **Ctrl+P** selects native pixels when supported. '
+     'FineDots needs the [optional font](TERMINAL_FONT.md). '
+     'The smooth panel shows renderer output; live pixel display depends on your terminal.',
+     [('renderers.png', 'Compare display renderers')]),
+    ('Protein representations',
+     'Ubiquitin with the same camera and secondary-structure colours. '
+     '**v** changes the base representation; **L** combines styles for selections. '
+     '[Representations and silhouettes](RENDERING_STYLES.md).',
+     [('representations.png', 'Ribbons, tubes, atomic traces and a Gaussian envelope')]),
+    ('Mixed molecules and atomic detail',
+     'Use different representations for different parts of a system. '
+     '[Layer controls](LAYERS.md) · [Nucleotides and atoms](NUCLEOTIDES.md).',
+     [('nucleosome.png', 'Nucleosome: histones in NewCartoon, DNA as Stubs'),
+      ('atomic-ligand.png', 'Haemoglobin heme: ball and stick with element colours')]),
+    ('DNA and RNA styles',
+     '**N** chooses a nucleotide style; **E → Nucleotide** colours the bases. '
+     'The two comparisons show the same eight styles as smooth renders and in '
+     'the live terminal viewer. Click either sheet for full resolution. '
+     '[Style definitions and selection examples](NUCLEOTIDES.md).',
+     [('nucleotides.png', 'Smooth renders'),
+      ('nucleotides-terminal.png', 'Live terminal views')]),
+    ('Colour by molecular property',
+     '**E → Colour scheme** selects a property; **L** can assign different '
+     'properties to individual selections. Hydrophobicity is residue hydropathy; '
+     'the potential shown here uses a formal-charge approximation. '
+     '[Definitions, units and limitations](PROPERTIES.md). '
+     'For AlphaFold models, pLDDT measures prediction confidence; '
+     '[open a public model](DOWNLOADS.md).',
+     [('properties.png', 'Hydrophobicity, residue charge and approximate potential'),
+      ('independent-properties.png', 'Chain A: hydrophobicity; chain B: approximate potential'),
+      ('plddt.png', 'AlphaFold TNFAIP8L3 model coloured by pLDDT confidence')]),
+    ('Materials and glow',
+     'The same ubiquitin, camera and cyan colour with Matte and Neon materials. '
+     '**M** changes materials. Smooth output shows a soft halo; text modes '
+     'approximate it with coloured dots. [Glow controls](GLOW.md).',
+     [('glow.png', 'Matte and Neon')]),
+    ('Seamless rotation',
+     'A smooth full-turn recording of ubiquitin. In **V**, choose '
+     '**Capture: One full turn** and **Appearance: Smooth render**. '
+     'Choose Terminal view instead to retain dots or blocks. '
+     '[Recording steps](ROTATIONS.md) · [Export options](EXPORTS.md).',
+     [('pixel-recording.gif', 'Full-turn GIF')]),
+]
+
 
 def build(root=ROOT):
     manifest = json.loads((root / 'assets/showcase/manifest.json').read_text())
-    listed = [name for items in SECTIONS.values() for name, _ in items]
-    assert len(listed) == len(set(listed)), 'Duplicate gallery entry'
-    assert set(listed) == set(manifest['images']), ('Gallery inventory differs', set(listed) ^ set(manifest['images']))
-    lines = ['# Images and videos', '', '[Project home](../README.md) · [User guide](README.md) · [Feature overview](FEATURES.md)', '',
-             'Every current screenshot and animation, on one page. Click an image to open its full resolution; the recordings below play as animated GIFs.', '',
-             f"Captured with **{manifest['version']}** from bundled public structures. [Inputs, settings and provenance](../assets/showcase/SOURCES.md).", '',
-             ' · '.join(f'[{heading}](#{heading.lower().replace(",", "").replace(" ", "-")})' for heading in SECTIONS), '']
-    for heading, entries in SECTIONS.items():
-        lines += [f'## {heading}', '']
+    listed = [name for _, _, entries in SECTIONS for name, _ in entries]
+    if len(listed) != len(set(listed)):
+        raise ValueError('Duplicate gallery entry')
+    missing = [name for name in listed
+               if name not in manifest['images'] or not (root / 'assets/showcase' / name).is_file()]
+    if missing:
+        raise ValueError(f'Gallery assets missing from capture inventory or disk: {missing}')
+    lines = ['# Gallery', '',
+             '[Project home](../README.md) · [Get started](GETTING_STARTED.md) · [User guide](README.md)', '',
+             'Compare appearances, choose a style and see what you can export. '
+             'Each example links to the controls needed to reproduce it.', '',
+             ' · '.join(f'[{heading}](#{heading.lower().replace(" ", "-")})'
+                        for heading, _, _ in SECTIONS), '']
+    for heading, description, entries in SECTIONS:
+        lines += [f'## {heading}', '', description, '']
         for name, caption in entries:
             target = '../assets/showcase/' + name
-            lines += [f'### {caption}', '', f'[![{caption}]({target})]({target})', '']
+            if len(entries) > 1:
+                lines += [f'### {caption}', '']
+            lines += [f'[![{caption}]({target})]({target})', '']
+    lines += ['---', '',
+              f"Examples captured with **{manifest['version']}** using public structures. "
+              '[Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).', '']
     (root / 'docs/GALLERY.md').write_text('\n'.join(lines))
     return len(listed)
+
 
 if __name__ == '__main__':
     print(json.dumps({'gallery_items': build()}))

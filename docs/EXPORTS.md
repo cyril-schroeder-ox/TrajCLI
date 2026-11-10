@@ -40,13 +40,9 @@ framing and scientific coordinates. Transparent PNGs keep real alpha and convert
 white/light-grey geometry to black. Headless `--snapshot` always uses pixels;
 use the interactive H menu to capture text cells.
 
-![Viewport cells and the smooth pixel renderer](../assets/showcase/export-styles.png)
-
-![Smooth rendered recording of ubiquitin](../assets/showcase/pixel-recording.gif)
-
-`pixel-recording.gif` was captured with the **Smooth render** option; its filename
-refers to rendered image pixels. Choose **Terminal view** to retain the Braille or
-block appearance instead. Both choices are shown in the V menu before capture.
+See the [terminal/pixel comparison](GALLERY.md#terminal-and-pixel-output) and
+[full-turn movie](GALLERY.md#seamless-rotation). The recording appearance is
+chosen in V before capture.
 
 ## Choose an export folder on the viewer host
 

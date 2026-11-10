@@ -1,9 +1,9 @@
 # Public structures and seamless rotation
 
-These topics now have separate task guides:
+Historical implementation note. For current workflows, use these task guides:
 
-- [Download from AlphaFold DB / RCSB PDB](DOWNLOADS.md)
-- [Make a seamless rotation GIF / MP4](ROTATIONS.md)
+- [Download from AlphaFold DB / RCSB PDB](../DOWNLOADS.md)
+- [Make a seamless rotation GIF / MP4](../ROTATIONS.md)
 
 # What ascii-fold contributed
 

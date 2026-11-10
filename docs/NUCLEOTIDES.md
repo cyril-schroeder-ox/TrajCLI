@@ -1,13 +1,6 @@
 # DNA, RNA and atom-level views
 
-[Guide index](README.md) · [Layers](LAYERS.md) · [All images and videos](GALLERY.md)
-
-![Eight DNA/RNA styles](../assets/showcase/nucleotides.png)
-
-![Eight DNA/RNA styles in the live terminal viewer](../assets/showcase/nucleotides-terminal.png)
-
-The first comparison shows smooth renders; the second shows actual live-view
-terminal output. [Open each live-view image at full resolution](GALLERY.md#nucleotides-in-the-live-viewer).
+[Guide index](README.md) · [Layers](LAYERS.md) · [Gallery](GALLERY.md)
 
 Press **N**, type a style name or use Up/Down, and press Enter. Esc cancels.
 The status bar shows the selected DNA/RNA style. **E → Nucleotide** selects
@@ -25,6 +18,8 @@ chain colours in this scheme; explicit colours keep their priority.
 | Ladder | Backbone and geometrically matched Watson–Crick rungs; unpaired bases remain stubs |
 | Stubs | Backbone and separate half-rungs |
 
+Compare all eight styles in [smooth renders and live terminal views](GALLERY.md#dna-and-rna-styles).
+
 These modes follow the visual conventions of the
 [ChimeraX nucleotide representations](https://www.cgl.ucsf.edu/chimerax/docs/user/commands/nucleotides.html).
 Base shapes align with the ring plane and remain aligned during trajectory
@@ -41,13 +36,11 @@ opacity and colour properties remain independent. Saved views include the styles
 
 ## Atoms and small ligands
 
-![Atom-level heme ligand](../assets/showcase/atomic-ligand.png)
-
 **L → Ball and stick** or **Spheres** works for small ligands, nucleic acids and
 protein atoms. Use a selection such as `resname HEM` or `nucleic`. Atom-radius
 and bond-width multipliers control their visual size; **J** toggles hydrogens.
 Atomic detail comes from the atoms present in the input, without inventing
-missing atoms or bond orders.
+missing atoms or bond orders. See the [heme example](GALLERY.md#mixed-molecules-and-atomic-detail).
 
 Native nucleotide depictions infer intra-residue covalent bonds by distance and
 connect adjacent O3′–P atoms only when close enough. Native PDB ligands use explicit CONECT bonds when present; atomic layers and

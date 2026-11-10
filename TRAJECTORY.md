@@ -1,24 +1,26 @@
-# ProteinView-light — general terminal trajectory viewer
+# Trajectory reference
 
-Adapted from ProteinView 0.3.0, reviewed commit `9b9a0790bc78f1d2a7c0923905049d27c67c05e2`.
-This is a general molecular trajectory viewer, not a two-protein-specific application.
-A Rust TUI renders locally on the machine containing the data; an embedded Python
-worker reads trajectories on that same machine. SSH carries terminal characters,
-colors and keyboard input. No trajectory/coordinate transfer to the Mac is needed.
+[User guide](docs/README.md) · [Loading files and frame sampling](docs/INPUTS.md) · [Controls](docs/KEYBOARD.md)
 
-## Standard macOS Terminal
+The viewer and trajectory reader run on the machine containing your files.
+SSH carries the terminal display and keyboard input; trajectories stay remote.
+For a first session, see [Getting started](docs/GETTING_STARTED.md).
 
-The `pv` launcher defaults to Braille for static structures and trajectories; ASCII is available with `--render ascii`. `--render halfblock` uses shaded, colored **text** and
-also works without Kitty/Sixel/iTerm graphics. `--render blocks` replaces spaced dots
-with solid Unicode quadrants. `m` cycles ASCII, Braille, Blocks and shaded text.
-No graphics capability query is sent in text modes. Full pixel graphics
-are optional (`--fullhd` / `F11`). Text modes default to ANSI-256 colors (use `--truecolor` only on terminals that support 24-bit RGB). Use a UTF-8 terminal and a font with Braille glyphs.
+## Open a trajectory
 
-```bash
-proteinview-md simulation.tpr --trajectory simulation.xtc
-proteinview-md simulation.tpr --trajectory simulation.xtc --render halfblock
-proteinview-md simulation.tpr --trajectory simulation.xtc --render blocks
+```sh
+pv simulation.tpr simulation.xtc
+pv simulation.tpr simulation.xtc --local  # workstation or existing compute step
 ```
+
+Without `--local`, the launcher requests or reuses a Slurm CPU allocation.
+Use direct execution only where permitted. Multiple inputs, wildcard review,
+appending and `--load-stride` are covered in [Loading inputs](docs/INPUTS.md).
+
+Braille is the startup renderer. **m** cycles Braille, FineDots, Octant,
+Quadrant, shaded text and ASCII. **Ctrl+P** selects native pixels when detected.
+FineDots needs the [local terminal font](docs/TERMINAL_FONT.md). Text modes
+use ANSI-256 colours by default; `--truecolor` requires a 24-bit terminal.
 
 Default rendering selection is `protein or nucleic`; this hides water, ions and
 nonpolymer ligands. Use `--select` to include the molecules needed for your system:
@@ -58,7 +60,6 @@ performance promise. `--stride N` displays every Nth saved frame for faster
 traversal; continuous PBC still processes all intermediate states.
 The legacy `--fps` argument is accepted and mapped to the nearest speed level.
 
-
 | Key | Action |
 |---|---|
 | Space | Play / pause |
@@ -73,25 +74,14 @@ The legacy `--fps` argument is accepted and mapped to the nearest speed level.
 | `Ctrl+T` | Set exact frame stride |
 | `0` | Speed 0: stop playback |
 | `A` | Toggle the configured alignment |
-| `o` | Toggle orthographic / perspective projection |
-| Arrows or `h/j/k/l`, `u/i` | Rotate |
-| Shift+`X` / `Y` / `Z` | Toggle continuous rotation independently around X / Y / Z; press again to stop |
-| `7` / `8` / `9` | Reverse X / Y / Z rotation; press again to stop that axis |
-| `5` / `6` | Halve / double rotation speed |
-| `z` | Stop all rotation, preserving the current camera view |
-| `B` | Show/hide periodic cell without moving the camera |
-| `O` | Centre visible geometry and fit the current scene |
-| Shift+`P` | Keep the geometry centre pinned during playback |
-| Shift+`E` | Colour picker with live hex preview |
-| Shift+`V` | Start/stop recording; then enter GIF/MP4 output path |
-| `+` / `-`, `w/a/s/d` | Zoom in/out, pan |
-| Ctrl+R | Reset and fit camera to the current frame |
-| `c`, Shift+`c`, `v`, `m`, `g` | Colour scheme, chain palette, representation, text renderer, ligand visibility |
-| F1, Ctrl+C | Help, quit |
+
+Camera, rendering and menu controls have one [keyboard reference](docs/KEYBOARD.md#viewport-and-playback),
+including the English and Swiss German layouts. **Ctrl+G** opens the in-app
+guide; **Ctrl+C** offers Save backup / Quit / Cancel.
 
 Rotation also works while playback is paused. Enabled axes can be combined;
-the status line shows `spin: XYZ` (a dash marks a stopped axis). `r` stops all
-rotation when resetting the camera. Remap with `--bind auto_rotate_x=KEY`,
+the status line shows `spin: XYZ` (a dash marks a stopped axis). **Ctrl+R**
+resets and fits the camera. Remap with `--bind auto_rotate_x=KEY`,
 `auto_rotate_y`, `auto_rotate_z`, or `stop_rotation`.
 
 Playback wraps after displaying the last frame (or the first frame in reverse).
@@ -99,7 +89,7 @@ Playback wraps after displaying the last frame (or the first frame in reverse).
 direction; startup remains paused. A large stride still visits the endpoint
 before wrapping. Manual step/seek operations pause and clamp at the ends.
 
-Zoom uses `+` and `-`. `m` changes the text renderer; `v` changes cartoon/backbone/wireframe. Both preserve camera rotation, pan and user zoom. `o` toggles orthographic/perspective projection without resetting the camera; `--projection perspective` selects it at startup (also supported for snapshots).
+Zoom uses `+`/`−` on English or `y`/`x` on Swiss German. **m** changes the text renderer; **v** changes the molecular representation. Both preserve camera rotation, pan and user zoom. `o` toggles orthographic/perspective projection without resetting the camera; `--projection perspective` selects it at startup (also supported for snapshots).
 
 Chain/species colouring starts with the seven chromatic Wong/Okabe–Ito colours: orange `#E69F00`, sky blue `#56B4E9`, bluish green `#009E73`, yellow `#F0E442`, blue `#0072B2`, vermilion `#D55E00`, reddish purple `#CC79A7`. Black is omitted on the dark terminal background. Shift+C rotates these seven assignments and returns to chain colouring. Molecule identifiers remain stable across frames; nearby ions of the same element share a colour. Colours repeat when there are more than seven categories; chain identifiers remain available. Text terminals use ANSI-256 approximations, so exact RGB values and colour-vision differentiation are not guaranteed after quantization, shading or terminal-profile changes.
 
@@ -223,60 +213,13 @@ enters the existing allocation with `srun --jobid`, so work does not run on the
 login node. It does not enlarge an existing allocation. `--local` explicitly
 bypasses Slurm for local-machine/debug use; do not use it on an HPC login node.
 
-## Occlusion and text resolution
+## Text resolution
 
-All three text renderers use the shared z-buffer, including Braille; cartoon
-mode is no longer silently replaced by a trace without depth testing. Within
-each terminal cell, only the nearest surface band contributes glyphs/colour,
-preventing distant surfaces from being blended into a falsely transparent
-character. The depth band scales with zoom (two subpixel widths in world units).
-Occlusion is tested with opaque overlapping surfaces in both draw orders and
-with the camera rotated through 180 degrees.
-
-Cartoons are ribbons/tubes, not opaque molecular envelopes: genuine gaps can
-still reveal parts of another chain. Finite terminal-cell resolution also limits
-silhouette precision. Zoom in to inspect a small overlap more clearly.
-
-## Rebuild and tests
-
-Rust uses the upstream lockfile and no additional Rust dependencies. The reader
-requires Python >=3.11 and MDAnalysis 2.11.0; the worker source is embedded at build
-time. Rebuild the binary after changing `src/trajectory_reader.py`.
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cargo build --release --locked
-cargo test --locked
-.venv/bin/python tests/trajectory/test_reader.py
-# Run without the launcher on any host:
-target/release/proteinview simulation.tpr --trajectory simulation.xtc \
-  --python "$PWD/.venv/bin/python"
-```
-
-The generic reference checker compares NDX indices against actual topology selections. It handles hydrogen mass repartitioning without using mass as atom identity. It takes a topology, XTC, reference CSV and NDX:
-`tests/trajectory/validate_reference.py --help`. Supply your own reference data;
-community regression tests use synthetic fixtures.
-
-## Reader provenance and scope
-
-This adaptation uses MDAnalysis instead of adding the Rust `xdrfile` crate.
-Inspected the installed 2.11.0 XTC reader, XDR indexing/caching, TPR parser and
-make-whole interfaces. The worker invokes no shell or networking APIs. It writes
-no coordinates; MDAnalysis can create its normal small XTC index/lock sidecars
-beside the input. Python is launched with an argument array, not shell expansion.
-The worker is killed/reaped on viewer exit, and the terminal is restored on errors.
-This is a focused implementation review, not a full audit of MDAnalysis's compiled
-XDR decoder or the upstream Rust/Python dependency trees. Existing optional RCSB
-fetching remains feature-gated and is incompatible with trajectory input.
-MDAnalysis and its bundled components retain their upstream licenses; see the
-installed package notices before redistribution.
-
-Primary documentation:
-[MDAnalysis XTC reader](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/XTC.html),
-[TPR format support, including GROMACS 2026](https://docs.mdanalysis.org/2.11.0/documentation_pages/topology/TPRParser.html),
-[whole-molecule reconstruction](https://docs.mdanalysis.org/2.11.0/documentation_pages/lib/mdamath.html#MDAnalysis.lib.mdamath.make_whole),
-[periodic distance functions](https://docs.mdanalysis.org/2.11.0/documentation_pages/lib/distances.html).
+Renderers share geometric depth testing. A terminal character has one foreground
+colour, so neighbouring shapes can share a cell colour even when their occupied
+dots remain separate. Pixel graphics provide finer colour separation. For style
+comparisons and terminal setup, see the [gallery](docs/GALLERY.md#terminal-and-pixel-output)
+and [font guide](docs/TERMINAL_FONT.md).
 
 ## Automatic water-free cache
 
@@ -290,34 +233,9 @@ pv simulation.tpr simulation.xtc --speed 8 --stride 4
 
 ## Configurable keys
 
-The viewer reads `$XDG_CONFIG_HOME/proteinview/keys.json`, or
-`~/.config/proteinview/keys.json` when XDG_CONFIG_HOME is unset. This file belongs
-on the machine running the viewer (the remote host for an SSH session). Unlisted actions
-keep their defaults. Use `--keys /path/keys.json` for another file, or repeated
-`--bind action=keys` for per-launch overrides. No config file is written automatically.
-
-```json
-{
-  "zoom_in": "y,+,=",
-  "zoom_out": "x,-",
-  "projection": "o",
-  "render": "m",
-  "representation": "v",
-  "palette": "C"
-}
-```
-
-`config/keys.example.json` is a starter file. Keys can be individual characters
-(case sensitive: `C` means Shift+C), or `space`, `comma`, `left`, `right`, `up`,
-`down`, `pageup`, `pagedown`, `home`, `end`, `escape`. Comma-separated values are
-aliases; an empty string unbinds an action. Conflicts and unknown actions are
-reported before opening the viewer. Ctrl+C is always retained. The F1 help view
-and footer display the actual bindings; typing a seek frame uses literal digits.
-
-```bash
-pv topology.tpr trajectory.xtc --bind zoom_in=e --bind zoom_out=x
-pv topology.tpr trajectory.xtc --bind render=v --bind representation=m
-```
+Select English or Swiss German in **D**. The in-app guide shows active bindings.
+For per-action overrides, key-file locations and examples, see the
+[keyboard reference](docs/KEYBOARD.md#custom-bindings).
 
 ## Nearby ions (off by default)
 
@@ -347,54 +265,14 @@ plane; primitives touching/behind the near plane are conservatively culled. The
 initial focal plane keeps the same scale as orthographic projection. Perspective
 changes only the display; coordinates and PBC measurements are unaffected.
 
-## Performance architecture
+## Performance and implementation
 
-- Coordinates cross the local worker pipe as little-endian float32 triples, not
-  per-coordinate JSON numbers. Two coordinate buffers plus reusable byte storage
-  bound in-flight data. Metadata/control messages remain JSON; there is no socket.
-  Float32 is a display transport precision; scientific metrics are calculated in
-  the reader before this conversion.
-- Bonded fragments are reconstructed in a single batched forest. No-jump COMs are
-  accumulated in float64 and every intermediate frame is processed in continuous
-  mode. Recent per-fragment image states have a 48 MiB budget; checkpoints have a
-  16 MiB budget, including an allowance for per-entry bookkeeping. Recorded frames
-  need one reconstruction on reverse/repeat access. Evicted history is replayed
-  deterministically from an available checkpoint.
-- Secondary structure uses a spatial donor grid and sparse bridge relationships,
-  replacing dense quadratic matrices and scans. A test-only dense oracle verifies
-  assignments and supplies the scaling benchmark. It is refreshed only when the
-  current representation/colour scheme needs it.
-- Ribbon triangle capacity, coordinate buffers and cached camera trigonometry are
-  reused. Text pixel/depth arrays and terminal-cell buffers retain their capacity.
-  Header/status/help updates reuse cached viewport cells. Paused/unchanged trajectory
-  views skip rasterization and terminal output.
-  The reader remains asynchronous with at most one outstanding frame request.
-- Pair calculations bound temporary block sizes. Contact distances are reused for
-  the minimum distance whenever contacts exist; sparse local searches precede the
-  exact bounded-memory fallback for distant selections.
+See [Performance and memory](docs/PERFORMANCE.md) for costs and profiling, and
+[Architecture](docs/ARCHITECTURE.md) for coordinate invariants and validation.
+Runtime group selections and periodic interface analysis are covered in
+[Selections](docs/SELECTIONS.md).
 
-Reproduce general component benchmarks (no simulation data required):
-
-```bash
-cargo test --release --locked benchmark_sparse_secondary_structure -- --ignored --nocapture
-.venv/bin/python scripts/benchmark_core.py
-```
-
-These measure individual components, not end-to-end terminal fps. Mesh generation,
-XTC decompression, shared storage, and terminal bandwidth can still dominate for
-particular representations/selections. The Rust renderer retains the original
-nested topology; a full native XTC/TPR and flat-topology rewrite would require
-additional format/mapping review and validation. No scientific frame tracking is
-silently skipped for speed.
-
-An optional PTY regression check exercises paused resizing and runtime selection
-cache expansion using synthetic periodic inputs. It requires MDAnalysis and pyte
-in the developer Python environment:
-
-```sh
-python3 scripts/check_tui.py --binary target/debug/proteinview
-```
-
-See [Linux installation, colours, recording and optional macOS font helper](docs/LINUX.md).
-
-Runtime species selections, distance units and periodic interface analysis are documented in [SELECTIONS.md](docs/SELECTIONS.md).
+The reader uses MDAnalysis. Format and reconstruction references:
+[MDAnalysis XTC reader](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/XTC.html),
+[TPR format support](https://docs.mdanalysis.org/2.11.0/documentation_pages/topology/TPRParser.html),
+[whole-molecule reconstruction](https://docs.mdanalysis.org/2.11.0/documentation_pages/lib/mdamath.html#MDAnalysis.lib.mdamath.make_whole).

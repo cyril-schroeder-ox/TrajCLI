@@ -8,8 +8,6 @@
 `pv structure.pdb --local` (also mmCIF/XYZ/TPR) loads a static topology without
 requiring a trajectory. Static TPR coordinates require GROMACS.
 
-![Empty viewer with the open-file control](../assets/showcase/empty-startup.png)
-
 ## While viewing
 
 Press **Ctrl+O** from the viewport. Up/Down selects a field; Left/Right changes
