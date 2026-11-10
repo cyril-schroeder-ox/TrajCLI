@@ -583,38 +583,39 @@ class Reader:
         kind = np.zeros(len(universe.atoms), dtype=np.uint8)
         kind[universe.select_atoms("protein").indices] = 1
         kind[universe.select_atoms("nucleic").indices] = 2
-        atoms = []
-        for atom in group:
-            # TPR segids/molecule numbers, never inferred PDB chain A/B labels.
-            chain = str(getattr(atom, "chainID", "") or atom.segid or "system")
-            molecule = int(getattr(atom, "molnum", atom.segindex))
-            atoms.append(
-                dict(
-                    index=int(
-                        atom.index if original else self.original_indices[atom.index]
-                    ),
-                    name=atom.name,
-                    element=str(
-                        getattr(atom, "element", "")
-                        or ("H" if atom.mass < 2.1 else atom.name[0])
-                    ),
-                    chain=chain if self.native_chains else f"{chain}:{molecule}",
-                    b_factor=float(getattr(atom, "tempfactor", 0.0)),
-                    charge=(float(atom.charge) if hasattr(atom, "charge") and np.isfinite(atom.charge) else None),
-                    insertion_code=str(getattr(atom, "icode", "")).strip() or None,
-                    residue=int(atom.resindex),
-                    resid=int(atom.resid),
-                    resname=atom.resname,
-                    kind=(
-                        "nucleic"
-                        if kind[atom.index] == 2
-                        else "protein"
-                        if kind[atom.index] == 1
-                        else "ligand"
-                    ),
-                )
+        # Bulk topology access preserves AtomGroup order (including duplicates)
+        # without constructing an Atom and resolving every attribute per field.
+        # Missing-attribute fallbacks match the scalar metadata contract.
+        from itertools import repeat
+        size = len(group)
+        names = group.names
+        elements = getattr(group, "elements", None)
+        masses = group.masses if elements is None or any(not e for e in elements) else None
+        chain_ids = getattr(group, "chainIDs", repeat("", size))
+        molecules = getattr(group, "molnums", group.segindices)
+        b_factors = getattr(group, "tempfactors", repeat(0.0, size))
+        charges = getattr(group, "charges", repeat(None, size))
+        icodes = getattr(group, "icodes", repeat("", size))
+        return [
+            dict(
+                index=int(index if original else self.original_indices[index]),
+                name=name,
+                element=str(element or ("H" if mass < 2.1 else name[0])),
+                chain=chain if self.native_chains else f"{chain}:{int(molecule)}",
+                b_factor=float(b_factor),
+                charge=float(charge) if charge is not None and np.isfinite(charge) else None,
+                insertion_code=str(icode).strip() or None,
+                residue=int(residue), resid=int(resid), resname=resname,
+                kind="nucleic" if kind[index] == 2 else "protein" if kind[index] == 1 else "ligand",
             )
-        return atoms
+            for index, name, element, mass, chain, molecule, b_factor, charge, icode, residue, resid, resname in zip(
+                group.indices, names,
+                elements if elements is not None else repeat("", size),
+                masses if masses is not None else repeat(0.0, size),
+                (str(chain or segid or "system") for chain, segid in zip(chain_ids, group.segids)),
+                molecules, b_factors, charges, icodes, group.resindices, group.resids, group.resnames,
+            )
+        ]
 
     def _validate_spatial_query(self, expression, universe=None):
         """MD distance selections must never silently fall back to Cartesian."""
@@ -1307,7 +1308,7 @@ class Reader:
                 self._whole(ts)
             self.current = target
         ts = self.u.trajectory.ts
-        if not np.isfinite(self.u.atoms.positions).all():
+        if not np.isfinite(ts.positions).all():
             raise ValueError("Non-finite trajectory coordinates")
         coords = self.selected.positions.astype(np.float64)
         if self.origin is None:

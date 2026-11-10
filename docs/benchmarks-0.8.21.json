@@ -1,0 +1,1757 @@
+{
+  "baseline": "878928591232648307ce5d12ada410187ab975ff",
+  "version": "0.8.21",
+  "local_host": {
+    "cpu": "Apple M5",
+    "ram_gib": 24,
+    "platform": "macOS"
+  },
+  "local_exports": [
+    {
+      "fixture": "4HHB",
+      "mode": "newcartoon",
+      "results": [
+        {
+          "version": "baseline",
+          "median_wall_ms": 74.69537504948676,
+          "median_cpu_ms": 61.635,
+          "max_rss_mib": 70.421875
+        },
+        {
+          "version": "final",
+          "median_wall_ms": 61.56512501183897,
+          "median_cpu_ms": 58.62,
+          "max_rss_mib": 69.15625
+        }
+      ]
+    },
+    {
+      "fixture": "4HHB",
+      "mode": "surface",
+      "results": [
+        {
+          "version": "baseline",
+          "median_wall_ms": 192.23741593305022,
+          "median_cpu_ms": 165.688,
+          "max_rss_mib": 211.25
+        },
+        {
+          "version": "final",
+          "median_wall_ms": 141.78937498945743,
+          "median_cpu_ms": 150.115,
+          "max_rss_mib": 211.8125
+        }
+      ]
+    },
+    {
+      "fixture": "4HHB",
+      "mode": "wireframe",
+      "results": [
+        {
+          "version": "baseline",
+          "median_wall_ms": 40.83812504541129,
+          "median_cpu_ms": 30.660999999999998,
+          "max_rss_mib": 18.34375
+        },
+        {
+          "version": "final",
+          "median_wall_ms": 41.14470793865621,
+          "median_cpu_ms": 29.706999999999997,
+          "max_rss_mib": 18.40625
+        }
+      ]
+    },
+    {
+      "fixture": "1AOI",
+      "mode": "newcartoon",
+      "results": [
+        {
+          "version": "baseline",
+          "median_wall_ms": 112.03900002874434,
+          "median_cpu_ms": 105.267,
+          "max_rss_mib": 74.765625
+        },
+        {
+          "version": "final",
+          "median_wall_ms": 102.13120805565268,
+          "median_cpu_ms": 98.464,
+          "max_rss_mib": 74.75
+        }
+      ]
+    },
+    {
+      "fixture": "1AOI",
+      "mode": "surface",
+      "results": [
+        {
+          "version": "baseline",
+          "median_wall_ms": 282.4169169180095,
+          "median_cpu_ms": 260.169,
+          "max_rss_mib": 255.21875
+        },
+        {
+          "version": "final",
+          "median_wall_ms": 245.44779199641198,
+          "median_cpu_ms": 245.66,
+          "max_rss_mib": 256.171875
+        }
+      ]
+    },
+    {
+      "fixture": "1AOI",
+      "mode": "wireframe",
+      "results": [
+        {
+          "version": "baseline",
+          "median_wall_ms": 82.66241697128862,
+          "median_cpu_ms": 74.637,
+          "max_rss_mib": 22.640625
+        },
+        {
+          "version": "final",
+          "median_wall_ms": 81.87929191626608,
+          "median_cpu_ms": 72.39999999999999,
+          "max_rss_mib": 22.78125
+        }
+      ]
+    }
+  ],
+  "tokyo_synthetic_scaling": [
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.24460099999999999,
+        "total_median_ms": 0.433217,
+        "p95_ms": 0.449001
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.238732,
+        "total_median_ms": 0.423302,
+        "p95_ms": 0.439526
+      },
+      "raster_speedup": 1.024584052410234
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.19799999999999998,
+        "total_median_ms": 0.386376,
+        "p95_ms": 0.446427
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.180664,
+        "total_median_ms": 0.366225,
+        "p95_ms": 0.38033700000000004
+      },
+      "raster_speedup": 1.0959571358986848
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.203759,
+        "total_median_ms": 0.388169,
+        "p95_ms": 0.39935600000000004
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.182607,
+        "total_median_ms": 0.369931,
+        "p95_ms": 0.385575
+      },
+      "raster_speedup": 1.1158334565487633
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 5268,
+        "raster_median_ms": 1.228793,
+        "total_median_ms": 1.421856,
+        "p95_ms": 1.461357
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 5268,
+        "raster_median_ms": 1.232629,
+        "total_median_ms": 1.4240089999999999,
+        "p95_ms": 1.495217
+      },
+      "raster_speedup": 0.9968879524982781
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 5268,
+        "raster_median_ms": 1.2629659999999998,
+        "total_median_ms": 1.4556879999999999,
+        "p95_ms": 1.4850320000000001
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 5268,
+        "raster_median_ms": 1.262674,
+        "total_median_ms": 1.4560790000000001,
+        "p95_ms": 1.477581
+      },
+      "raster_speedup": 1.000231255256701
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 5268,
+        "raster_median_ms": 1.265809,
+        "total_median_ms": 1.462478,
+        "p95_ms": 1.692787
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 5268,
+        "raster_median_ms": 1.276796,
+        "total_median_ms": 1.47035,
+        "p95_ms": 1.685196
+      },
+      "raster_speedup": 0.991394866525271
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.526498,
+        "total_median_ms": 0.722645,
+        "p95_ms": 0.73949
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.521039,
+        "total_median_ms": 0.715124,
+        "p95_ms": 0.733583
+      },
+      "raster_speedup": 1.0104771427858568
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.42975199999999997,
+        "total_median_ms": 0.6238049999999999,
+        "p95_ms": 0.646279
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.417554,
+        "total_median_ms": 0.614351,
+        "p95_ms": 0.633971
+      },
+      "raster_speedup": 1.029212988020711
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.44282099999999996,
+        "total_median_ms": 0.633201,
+        "p95_ms": 0.649365
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.43362799999999996,
+        "total_median_ms": 0.6269210000000001,
+        "p95_ms": 0.638939
+      },
+      "raster_speedup": 1.021200199249126
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.342329,
+        "total_median_ms": 1.250966,
+        "p95_ms": 1.452163
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.688624,
+        "total_median_ms": 1.392381,
+        "p95_ms": 1.422827
+      },
+      "raster_speedup": 0.49712034433885544
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.337582,
+        "total_median_ms": 1.001849,
+        "p95_ms": 1.446003
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.29234299999999996,
+        "total_median_ms": 0.966065,
+        "p95_ms": 0.9890700000000001
+      },
+      "raster_speedup": 1.154746308274869
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.33831300000000003,
+        "total_median_ms": 1.007128,
+        "p95_ms": 1.019215
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.305072,
+        "total_median_ms": 0.969159,
+        "p95_ms": 1.011463
+      },
+      "raster_speedup": 1.1089611632663765
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 10516,
+        "raster_median_ms": 3.181584,
+        "total_median_ms": 3.888897,
+        "p95_ms": 4.00339
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 10516,
+        "raster_median_ms": 3.148244,
+        "total_median_ms": 3.857908,
+        "p95_ms": 3.907324
+      },
+      "raster_speedup": 1.0105900305058948
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 10516,
+        "raster_median_ms": 2.62519,
+        "total_median_ms": 3.323289,
+        "p95_ms": 3.354256
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 10516,
+        "raster_median_ms": 2.2550980000000003,
+        "total_median_ms": 2.959387,
+        "p95_ms": 2.9760820000000003
+      },
+      "raster_speedup": 1.1641134886377442
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 10516,
+        "raster_median_ms": 2.4874810000000003,
+        "total_median_ms": 3.173261,
+        "p95_ms": 3.280064
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 10516,
+        "raster_median_ms": 1.816814,
+        "total_median_ms": 2.509424,
+        "p95_ms": 2.5941750000000003
+      },
+      "raster_speedup": 1.3691445574505703
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.6976680000000001,
+        "total_median_ms": 1.437709,
+        "p95_ms": 1.872258
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 1.047007,
+        "total_median_ms": 1.801722,
+        "p95_ms": 1.8290330000000001
+      },
+      "raster_speedup": 0.6663451151711498
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.6985,
+        "total_median_ms": 1.422066,
+        "p95_ms": 1.83958
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.6588590000000001,
+        "total_median_ms": 1.379922,
+        "p95_ms": 1.407985
+      },
+      "raster_speedup": 1.0601661356982297
+    },
+    {
+      "atoms": 1204,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.702615,
+        "total_median_ms": 1.418902,
+        "p95_ms": 1.8738920000000001
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.660222,
+        "total_median_ms": 1.3846500000000002,
+        "p95_ms": 1.4169779999999998
+      },
+      "raster_speedup": 1.0642102201986605
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.625669,
+        "total_median_ms": 0.852434,
+        "p95_ms": 0.907686
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.523433,
+        "total_median_ms": 0.7418750000000001,
+        "p95_ms": 0.8517009999999999
+      },
+      "raster_speedup": 1.195318216467055
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.62021,
+        "total_median_ms": 0.857219,
+        "p95_ms": 0.871541
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.5255970000000001,
+        "total_median_ms": 0.74491,
+        "p95_ms": 0.757919
+      },
+      "raster_speedup": 1.1800105403950174
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.635473,
+        "total_median_ms": 0.86296,
+        "p95_ms": 0.87697
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.52813,
+        "total_median_ms": 0.7477239999999999,
+        "p95_ms": 0.768565
+      },
+      "raster_speedup": 1.2032510934807716
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 28192,
+        "raster_median_ms": 4.764975000000001,
+        "total_median_ms": 5.028054,
+        "p95_ms": 5.158672
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 28192,
+        "raster_median_ms": 4.858816999999999,
+        "total_median_ms": 5.101876,
+        "p95_ms": 5.246264
+      },
+      "raster_speedup": 0.9806862452321216
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 28192,
+        "raster_median_ms": 5.452516999999999,
+        "total_median_ms": 5.812243,
+        "p95_ms": 6.464662000000001
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 28192,
+        "raster_median_ms": 3.392725,
+        "total_median_ms": 3.624365,
+        "p95_ms": 3.678027
+      },
+      "raster_speedup": 1.6071202352091607
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 28192,
+        "raster_median_ms": 4.6090480000000005,
+        "total_median_ms": 4.839028000000001,
+        "p95_ms": 5.704439000000001
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 28192,
+        "raster_median_ms": 3.107942,
+        "total_median_ms": 3.341958,
+        "p95_ms": 3.7086240000000004
+      },
+      "raster_speedup": 1.4829903518148024
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 2.804262,
+        "total_median_ms": 3.04034,
+        "p95_ms": 3.069493
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 2.787958,
+        "total_median_ms": 3.022583,
+        "p95_ms": 3.088173
+      },
+      "raster_speedup": 1.005848007753345
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 2.804732,
+        "total_median_ms": 3.051637,
+        "p95_ms": 3.159381
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 2.702759,
+        "total_median_ms": 2.928331,
+        "p95_ms": 3.066148
+      },
+      "raster_speedup": 1.037729224100262
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 2.8189439999999997,
+        "total_median_ms": 3.065528,
+        "p95_ms": 3.1083830000000003
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 2.788929,
+        "total_median_ms": 3.032158,
+        "p95_ms": 3.1029540000000004
+      },
+      "raster_speedup": 1.0107621958106499
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 0.8038299999999999,
+        "total_median_ms": 1.588479,
+        "p95_ms": 1.6336670000000002
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 1.163584,
+        "total_median_ms": 1.988025,
+        "p95_ms": 2.062147
+      },
+      "raster_speedup": 0.6908224932621968
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 1.193,
+        "total_median_ms": 2.0159380000000002,
+        "p95_ms": 2.082137
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 1.1655870000000002,
+        "total_median_ms": 1.994885,
+        "p95_ms": 2.045561
+      },
+      "raster_speedup": 1.023518621947568
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 1.202453,
+        "total_median_ms": 2.015456,
+        "p95_ms": 2.05155
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 1.177236,
+        "total_median_ms": 1.994394,
+        "p95_ms": 2.059844
+      },
+      "raster_speedup": 1.021420513813713
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 42144,
+        "raster_median_ms": 8.494629999999999,
+        "total_median_ms": 9.32591,
+        "p95_ms": 10.291874
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 42144,
+        "raster_median_ms": 8.554189000000001,
+        "total_median_ms": 9.400643,
+        "p95_ms": 9.836834
+      },
+      "raster_speedup": 0.9930374463318495
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 42144,
+        "raster_median_ms": 8.578747,
+        "total_median_ms": 9.403808,
+        "p95_ms": 9.520136
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 42144,
+        "raster_median_ms": 5.7313,
+        "total_median_ms": 6.557783000000001,
+        "p95_ms": 6.663604
+      },
+      "raster_speedup": 1.4968239317432346
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 42144,
+        "raster_median_ms": 8.302459,
+        "total_median_ms": 9.154701,
+        "p95_ms": 9.568989
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 42144,
+        "raster_median_ms": 5.328539,
+        "total_median_ms": 6.1537299999999995,
+        "p95_ms": 6.791778
+      },
+      "raster_speedup": 1.5581117075430997
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 3.364531,
+        "total_median_ms": 4.230183,
+        "p95_ms": 4.268101
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 3.343198,
+        "total_median_ms": 4.1985149999999996,
+        "p95_ms": 4.331087
+      },
+      "raster_speedup": 1.0063810160211868
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 3.4039420000000002,
+        "total_median_ms": 4.2605200000000005,
+        "p95_ms": 4.344707
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 3.348287,
+        "total_median_ms": 4.21364,
+        "p95_ms": 4.3662600000000005
+      },
+      "raster_speedup": 1.016621932349288
+    },
+    {
+      "atoms": 9632,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 3.4101399999999997,
+        "total_median_ms": 4.2726880000000005,
+        "p95_ms": 4.402045
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 3.367515,
+        "total_median_ms": 4.222843,
+        "p95_ms": 4.288443
+      },
+      "raster_speedup": 1.0126577015989535
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.148060999999999,
+        "total_median_ms": 4.399881,
+        "p95_ms": 4.596078
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.147578,
+        "total_median_ms": 4.395493999999999,
+        "p95_ms": 4.5388720000000005
+      },
+      "raster_speedup": 1.0001164535061182
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.171005,
+        "total_median_ms": 4.421544,
+        "p95_ms": 4.510879
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.084683,
+        "total_median_ms": 4.34021,
+        "p95_ms": 4.456728
+      },
+      "raster_speedup": 1.021133096497329
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Backbone",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.185926,
+        "total_median_ms": 4.428714,
+        "p95_ms": 4.542729
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.153948,
+        "total_median_ms": 4.4018939999999995,
+        "p95_ms": 4.636541
+      },
+      "raster_speedup": 1.0076982186584909
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 44.097311,
+        "total_median_ms": 44.431588,
+        "p95_ms": 45.409461
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 44.400662,
+        "total_median_ms": 44.715129,
+        "p95_ms": 45.417265
+      },
+      "raster_speedup": 0.9931678721366812
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 50.471917,
+        "total_median_ms": 50.791611,
+        "p95_ms": 51.842696000000004
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 34.582755999999996,
+        "total_median_ms": 34.880627999999994,
+        "p95_ms": 36.554415
+      },
+      "raster_speedup": 1.4594532893792502
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Cartoon",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 47.189751,
+        "total_median_ms": 47.496445,
+        "p95_ms": 49.227181
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 26.71057,
+        "total_median_ms": 27.017454999999998,
+        "p95_ms": 28.268732
+      },
+      "raster_speedup": 1.766707000262443
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 24.812241,
+        "total_median_ms": 25.077274,
+        "p95_ms": 25.401255000000003
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 24.661242,
+        "total_median_ms": 24.968908000000003,
+        "p95_ms": 25.275112999999997
+      },
+      "raster_speedup": 1.0061229276287058
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 24.733822999999997,
+        "total_median_ms": 24.972894999999998,
+        "p95_ms": 25.251988
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 24.630715000000002,
+        "total_median_ms": 24.881487,
+        "p95_ms": 25.809033
+      },
+      "raster_speedup": 1.0041861553755136
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        120,
+        36
+      ],
+      "mode": "Wireframe",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 24.854325,
+        "total_median_ms": 25.123693999999997,
+        "p95_ms": 25.412552
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 24.614962000000002,
+        "total_median_ms": 24.880694,
+        "p95_ms": 25.291507000000003
+      },
+      "raster_speedup": 1.0097242888288838
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 5.1654420000000005,
+        "total_median_ms": 6.094942,
+        "p95_ms": 6.631745
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.635378,
+        "total_median_ms": 5.515493,
+        "p95_ms": 6.182494
+      },
+      "raster_speedup": 1.1143518392674774
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 5.046290999999999,
+        "total_median_ms": 5.976452,
+        "p95_ms": 6.945351
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 4.877335,
+        "total_median_ms": 5.844272,
+        "p95_ms": 5.985276000000001
+      },
+      "raster_speedup": 1.034641048851473
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Backbone",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 5.018339,
+        "total_median_ms": 5.946777,
+        "p95_ms": 6.4769
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 5.099372,
+        "total_median_ms": 6.036663,
+        "p95_ms": 7.822851000000001
+      },
+      "raster_speedup": 0.9841092197235268
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 49.021106,
+        "total_median_ms": 50.102766,
+        "p95_ms": 50.814054999999996
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 49.463679000000006,
+        "total_median_ms": 50.549535,
+        "p95_ms": 52.011071
+      },
+      "raster_speedup": 0.9910525660656984
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 48.492205,
+        "total_median_ms": 49.558101,
+        "p95_ms": 51.215022999999995
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 36.976856000000005,
+        "total_median_ms": 38.098096,
+        "p95_ms": 39.127477
+      },
+      "raster_speedup": 1.3114204463462225
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Cartoon",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 46.891287,
+        "total_median_ms": 47.97452,
+        "p95_ms": 50.211234
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 281920,
+        "raster_median_ms": 27.407497,
+        "total_median_ms": 28.497768999999998,
+        "p95_ms": 29.761446
+      },
+      "raster_speedup": 1.7108927166898895
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 1,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 27.08733,
+        "total_median_ms": 28.019794,
+        "p95_ms": 28.322774
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 26.634505,
+        "total_median_ms": 27.564995,
+        "p95_ms": 28.219286999999998
+      },
+      "raster_speedup": 1.0170014423020064
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 2,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 26.939256,
+        "total_median_ms": 27.896128,
+        "p95_ms": 28.933009
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 26.346577999999997,
+        "total_median_ms": 27.250778999999998,
+        "p95_ms": 27.466116
+      },
+      "raster_speedup": 1.0224954451390236
+    },
+    {
+      "atoms": 96320,
+      "cells": [
+        240,
+        72
+      ],
+      "mode": "Wireframe",
+      "threads": 4,
+      "baseline": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 27.15951,
+        "total_median_ms": 28.113016000000002,
+        "p95_ms": 29.212222999999998
+      },
+      "candidate": {
+        "repeats": 3,
+        "triangles": 0,
+        "raster_median_ms": 26.928089,
+        "total_median_ms": 27.894645,
+        "p95_ms": 29.031268999999998
+      },
+      "raster_speedup": 1.0085940372523279
+    }
+  ],
+  "tokyo_reader": {
+    "topology_atoms": 80280,
+    "selected_atoms": 7751,
+    "exact_equivalence": true,
+    "components": {
+      "metadata": [
+        {
+          "median_ms": 84.16230697184801,
+          "peak_traced_bytes": 4771659
+        },
+        {
+          "median_ms": 16.52914099395275,
+          "peak_traced_bytes": 5331773
+        }
+      ],
+      "finite_validation": [
+        {
+          "median_ms": 0.8006049320101738,
+          "peak_traced_bytes": 1204392
+        },
+        {
+          "median_ms": 0.02433639019727707,
+          "peak_traced_bytes": 241033
+        }
+      ]
+    },
+    "frames": [
+      {
+        "case": "forward",
+        "median_ms": [
+          4.8837438225746155,
+          4.020977765321732
+        ]
+      },
+      {
+        "case": "reverse_warm_history",
+        "median_ms": [
+          4.7614797949790955,
+          3.973805345594883
+        ]
+      },
+      {
+        "case": "stride",
+        "median_ms": [
+          4.779336974024773,
+          3.969520330429077
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Synthetic scaling is not production-scale measurement",
+    "Whole-render RSS and Python transient allocations measured; Rust allocations not counted",
+    "No physical terminal paint or SSH transport measurement",
+    "Linux release keeps the previous glibc 2.35 target"
+  ],
+  "tokyo_pipeline": [
+    {
+      "baseline": {
+        "mode": "Backbone",
+        "stride": 1,
+        "stage_median_ms": {
+          "apply_coordinates": 0.031362274999999995,
+          "diff_ansi_encode": 0.12824982499999998,
+          "raster": 0.36377562500000005,
+          "read_decode_reconstruct_pipe": 2.81409125,
+          "ribbon_mesh": 9.954999999999993e-05,
+          "secondary_structure": 0.00011767499999999996,
+          "status_format": 0.003247575,
+          "text_cells": 0.17173134999999998
+        },
+        "total_median_ms": 3.510175675,
+        "run_total_ms": [
+          3.5460478500000003,
+          3.510175675,
+          3.4962161749999994
+        ],
+        "mean_bytes": 5151.15
+      },
+      "candidate": {
+        "mode": "Backbone",
+        "stride": 1,
+        "stage_median_ms": {
+          "apply_coordinates": 0.03420364999999999,
+          "diff_ansi_encode": 0.1269071,
+          "raster": 0.3569175250000001,
+          "read_decode_reconstruct_pipe": 2.742298075,
+          "ribbon_mesh": 0.00010629999999999995,
+          "secondary_structure": 0.0001222,
+          "status_format": 0.003355925,
+          "text_cells": 0.17469647500000005
+        },
+        "total_median_ms": 3.4563848750000004,
+        "run_total_ms": [
+          3.4563848750000004,
+          3.484752475,
+          3.43581485
+        ],
+        "mean_bytes": 5151.15
+      }
+    },
+    {
+      "baseline": {
+        "mode": "Cartoon",
+        "stride": 1,
+        "stage_median_ms": {
+          "apply_coordinates": 0.039485150000000004,
+          "diff_ansi_encode": 0.14457432499999995,
+          "raster": 3.9712835500000003,
+          "read_decode_reconstruct_pipe": 2.895162525000001,
+          "ribbon_mesh": 0.60443665,
+          "secondary_structure": 0.6196270499999998,
+          "status_format": 0.0037069,
+          "text_cells": 0.18537407499999997
+        },
+        "total_median_ms": 8.465194125,
+        "run_total_ms": [
+          8.493305649999998,
+          8.465194125,
+          8.449479725
+        ],
+        "mean_bytes": 9147.025
+      },
+      "candidate": {
+        "mode": "Cartoon",
+        "stride": 1,
+        "stage_median_ms": {
+          "apply_coordinates": 0.0440431,
+          "diff_ansi_encode": 0.14357355,
+          "raster": 3.4278915750000003,
+          "read_decode_reconstruct_pipe": 2.8588779000000004,
+          "ribbon_mesh": 0.617061,
+          "secondary_structure": 0.6320424000000001,
+          "status_format": 0.004538675000000001,
+          "text_cells": 0.182163625
+        },
+        "total_median_ms": 7.911646000000001,
+        "run_total_ms": [
+          7.911646000000001,
+          8.0016561,
+          7.787355375000001
+        ],
+        "mean_bytes": 9147.025
+      }
+    },
+    {
+      "baseline": {
+        "mode": "Cartoon",
+        "stride": 10,
+        "stage_median_ms": {
+          "apply_coordinates": 0.060938575000000016,
+          "diff_ansi_encode": 0.14370575,
+          "raster": 3.931959825,
+          "read_decode_reconstruct_pipe": 24.701595275000003,
+          "ribbon_mesh": 0.69103355,
+          "secondary_structure": 0.672161475,
+          "status_format": 0.005001550000000002,
+          "text_cells": 0.17934892499999994
+        },
+        "total_median_ms": 30.383637750000002,
+        "run_total_ms": [
+          30.383637750000002,
+          30.67289192499999,
+          29.697309674999996
+        ],
+        "mean_bytes": 8560.8
+      },
+      "candidate": {
+        "mode": "Cartoon",
+        "stride": 10,
+        "stage_median_ms": {
+          "apply_coordinates": 0.061633400000000005,
+          "diff_ansi_encode": 0.142711525,
+          "raster": 3.3494252,
+          "read_decode_reconstruct_pipe": 23.95391675000001,
+          "ribbon_mesh": 0.6755281499999999,
+          "secondary_structure": 0.6698138250000001,
+          "status_format": 0.005373925,
+          "text_cells": 0.17874897500000006
+        },
+        "total_median_ms": 29.02289732500001,
+        "run_total_ms": [
+          28.92260265,
+          29.02289732500001,
+          29.310024825000003
+        ],
+        "mean_bytes": 8560.8
+      }
+    }
+  ],
+  "tokyo_cold_warm_reader": {
+    "scope": "real trajectory remains on Tokyo; cold refers to a newly generated reduced cache, not flushed OS/shared-storage caches",
+    "results": [
+      {
+        "version": "baseline",
+        "state": "cold_reduced_cache",
+        "setup_ms": 9502.090378664434,
+        "setup_cpu_ms": 5184.846778,
+        "frame_median_ms": 2.643327694386244,
+        "decoded_atoms": 7751,
+        "original_atoms": 80280,
+        "selected_atoms": 7751,
+        "cache_bytes": 58276636,
+        "maxrss_kib": 193292
+      },
+      {
+        "version": "baseline",
+        "state": "warm_reduced_cache",
+        "setup_ms": 2858.1012710928917,
+        "setup_cpu_ms": 2771.807096,
+        "frame_median_ms": 2.5828760117292404,
+        "decoded_atoms": 7751,
+        "original_atoms": 80280,
+        "selected_atoms": 7751,
+        "cache_bytes": 58276636,
+        "maxrss_kib": 193452
+      },
+      {
+        "version": "candidate",
+        "state": "cold_reduced_cache",
+        "setup_ms": 8868.28382126987,
+        "setup_cpu_ms": 5120.1384499999995,
+        "frame_median_ms": 2.5450587272644043,
+        "decoded_atoms": 7751,
+        "original_atoms": 80280,
+        "selected_atoms": 7751,
+        "cache_bytes": 58276636,
+        "maxrss_kib": 193444
+      },
+      {
+        "version": "candidate",
+        "state": "warm_reduced_cache",
+        "setup_ms": 2844.8895420879126,
+        "setup_cpu_ms": 2746.089005,
+        "frame_median_ms": 2.515359316021204,
+        "decoded_atoms": 7751,
+        "original_atoms": 80280,
+        "selected_atoms": 7751,
+        "cache_bytes": 58276636,
+        "maxrss_kib": 193268
+      }
+    ]
+  },
+  "pipeline_scope": "Three paired 40-frame component runs on 2 Slurm CPUs; includes reader/pipe/apply/secondary/geometry/raster/text/ANSI, excludes SSH transport and terminal paint",
+  "portable_linux_exports": {
+    "exact_public_cases": 36,
+    "exact_real_frames": [
+      0,
+      40,
+      400
+    ],
+    "binary_sha256": "52ffff883b673a882411a62fbd4c28cb7d403fceccf4f29a8a00d20d75baee8d",
+    "measurements": [
+      {
+        "fixture": "4HHB",
+        "mode": "newcartoon",
+        "baseline": {
+          "wall_ms": 95.65337561070919,
+          "cpu_ms": 78.806,
+          "max_rss_mib": 68.23828125
+        },
+        "candidate": {
+          "wall_ms": 94.89354304969311,
+          "cpu_ms": 75.55000000000001,
+          "max_rss_mib": 68.4921875
+        }
+      },
+      {
+        "fixture": "4HHB",
+        "mode": "surface",
+        "baseline": {
+          "wall_ms": 197.0013054087758,
+          "cpu_ms": 187.20099999999996,
+          "max_rss_mib": 131.29296875
+        },
+        "candidate": {
+          "wall_ms": 175.31216703355312,
+          "cpu_ms": 180.033,
+          "max_rss_mib": 131.1640625
+        }
+      },
+      {
+        "fixture": "4HHB",
+        "mode": "wireframe",
+        "baseline": {
+          "wall_ms": 50.62864162027836,
+          "cpu_ms": 21.517,
+          "max_rss_mib": 19.375
+        },
+        "candidate": {
+          "wall_ms": 47.691778279840946,
+          "cpu_ms": 21.485999999999997,
+          "max_rss_mib": 19.625
+        }
+      },
+      {
+        "fixture": "1AOI",
+        "mode": "newcartoon",
+        "baseline": {
+          "wall_ms": 124.34417102485895,
+          "cpu_ms": 107.701,
+          "max_rss_mib": 71.25
+        },
+        "candidate": {
+          "wall_ms": 115.11226370930672,
+          "cpu_ms": 103.553,
+          "max_rss_mib": 71.625
+        }
+      },
+      {
+        "fixture": "1AOI",
+        "mode": "surface",
+        "baseline": {
+          "wall_ms": 355.62498588114977,
+          "cpu_ms": 338.698,
+          "max_rss_mib": 151.18359375
+        },
+        "candidate": {
+          "wall_ms": 327.6088647544384,
+          "cpu_ms": 333.097,
+          "max_rss_mib": 151.421875
+        }
+      },
+      {
+        "fixture": "1AOI",
+        "mode": "wireframe",
+        "baseline": {
+          "wall_ms": 80.83890099078417,
+          "cpu_ms": 53.745000000000005,
+          "max_rss_mib": 23.0
+        },
+        "candidate": {
+          "wall_ms": 80.97835350781679,
+          "cpu_ms": 53.777,
+          "max_rss_mib": 23.375
+        }
+      }
+    ],
+    "scope": "actual glibc-2.35 release executables; 2 workers; interleaved whole-process PNG export"
+  }
+}

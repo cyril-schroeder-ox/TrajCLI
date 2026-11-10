@@ -77,3 +77,71 @@ Its blur grid is bounded to 640 samples on the longest axis; scratch is reused.
 The geometry depth buffer stays separate. Default materials have zero glow and
 allocate no glow mask or blur buffers. These are implementation bounds, not a
 claim of a measured end-to-end speedup.
+
+## Version 0.8.21
+
+Large meshes now project and shade triangles in parallel using the existing
+bounded Rayon pool. Indexed writes into one reused buffer and stable compaction
+preserve batch order, depth ties and transparency accumulation order. Small
+meshes and single-worker runs retain serial projection. Smooth surfaces skip the
+unused face shade while retaining all three vertex shades. No mesh, pixel or
+quality setting changes.
+
+The Python reader fetches topology attributes in bulk while preserving selected
+atom order, duplicates, original indices and optional-field fallbacks. Full-frame
+finite-coordinate validation reads the timestep directly instead of first
+copying the entire AtomGroup coordinate array. PBC reconstruction, fitting,
+contacts, selections and the wire protocol are unchanged. No dependencies or
+persistent caches were added.
+
+Reproducible component/scaling benchmarks are opt-in:
+
+```sh
+PV_BENCH_COPIES=2,16,160 PV_BENCH_THREADS=1,2,4 PV_BENCH_SAMPLES=13 \
+PV_BENCH_OUTPUT=/tmp/pv-scaling.json \
+cargo test --release --locked benchmark_synthetic_scaling -- --ignored --nocapture
+
+RAYON_NUM_THREADS=2 cargo test --release --locked benchmark_surface_components -- --ignored --nocapture
+
+git show 878928591232648307ce5d12ada410187ab975ff:src/trajectory_reader.py > /tmp/pv-reader-before.py
+python scripts/benchmark_reader.py --baseline-reader /tmp/pv-reader-before.py \
+  --topology /remote/input.tpr --trajectory /remote/input.xtc \
+  --frames 40 --output /tmp/pv-reader-comparison.json
+```
+
+Scaling uses replicated public ubiquitin molecules, fixed cameras and mesh
+quality, one/two/four workers, three rounds and warmup frames. It checks identical
+RGB rasters and ANSI byte counts across worker counts. It measures rasterization and
+text/ANSI encoding, excluding trajectory decoding, SSH transport and terminal
+painting. The reader comparison checks exact metadata, coordinates and frame
+metrics on forward, reverse and strided seeks; it reports wall/CPU latency and
+traced temporary allocations separately. Run it next to trajectories, never by
+copying simulation inputs to a client.
+
+To compare scaling against 0.8.20, copy only the test-only
+`src/performance_benchmark.rs` harness and its `#[cfg(test)]` module registration
+into an archive of commit `8789285`, then run the same command there. Keep the
+same compiler, thread budget, fixture, cameras and quality. Let Cargo select the
+current test executable; selecting the first matching file in a shared build
+directory can pick an older build.
+
+Release measurements and resource trade-offs are recorded in
+[benchmarks-0.8.21.json](benchmarks-0.8.21.json). On the tested Tokyo allocation,
+large synthetic cartoon rasterisation improved by 1.3–1.6x with two workers.
+Real-data topology metadata construction fell from 84.2 to 16.5 ms; full-input
+reader frame latency fell from about 4.8 to 4.0 ms. These component timings are
+not displayed playback FPS. Full-input streaming differs from the default
+reduced-coordinate cache, whose warm startup/frame timings changed little.
+Bulk metadata uses extra short-lived attribute arrays (about 3 MiB for 38,528
+selected atoms); copy-free full-frame validation reduces transient allocations.
+The Linux release retains the previous glibc 2.35 target.
+
+In three paired 40-frame runs on the real 80,280-atom trajectory (7,751 rendered
+atoms), the median of the per-run mean CPU-pipeline latencies fell from 8.47 to
+7.91 ms for NewCartoon at stride 1, and from 30.38 to 29.02 ms at stride 10.
+Every intervening PBC state was still processed. Backbone was essentially
+unchanged (3.51 to 3.46 ms). These exclude actual terminal/SSH I/O; the JSON
+retains each stage and run rather than presenting these as displayed frame rates.
+
+Profile records named `Cartoon` refer to Rust's `VizMode::Cartoon` (the CLI
+`newcartoon` style); CLI `cartoon` remains the distinct helix-cylinder style.

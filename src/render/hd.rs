@@ -303,6 +303,7 @@ fn to_pixel(proj_x: f64, proj_y: f64, proj_z: f64, half_w: f64, half_h: f64) -> 
 const TILE_SIZE: usize = 64;
 
 /// A projected, shaded triangle ready for rasterization into tiles.
+#[derive(Default)]
 struct ProjectedTriangle {
     /// Screen-space vertices `[x, y, z]`.
     verts: [[f64; 3]; 3],
@@ -349,7 +350,7 @@ pub(super) struct RasterScratch {
 
 /// Render the cartoon mesh using tile-based parallel rasterization.
 ///
-/// 1. Project all triangles serially (Lambert shade).
+/// 1. Project/shade triangles in stable source order (parallel for large meshes).
 /// 2. Bin projected triangles into screen-space tiles.
 /// 3. Rasterize each tile in parallel via rayon -- each tile owns its own
 ///    color/depth arrays so no synchronization is needed.
@@ -366,13 +367,12 @@ fn render_cartoon_tiled(
     let px_h = ctx.px_h;
 
     // ------------------------------------------------------------------
-    // Step 1: Project and shade all triangles (serial).
+    // Step 1: Project and shade independent triangles, retaining source order.
     // ------------------------------------------------------------------
     let protein_shader = ctx.materials.protein.shader();
     let surface_shader = ctx.materials.surface.shader();
     let mut scratch = fb.raster.take().unwrap_or_default();
-    scratch.projected.clear();
-    scratch.projected.extend(mesh.iter().filter_map(|tri| {
+    let project = |tri: &crate::render::ribbon::RibbonTriangle| {
         if tri.material.is_none() && !ctx.include_base {
             return None;
         }
@@ -413,16 +413,18 @@ fn render_cartoon_tiled(
             return None;
         }
 
-        let rn = cache.rotate_normal(tri.normal[0], tri.normal[1], tri.normal[2]);
         let override_shader = tri.material.as_ref().map(|_| material.shader());
         let shader = override_shader.as_ref().unwrap_or(if tri.surface {
             &surface_shader
         } else {
             &protein_shader
         });
-        let shaded = if ctx.flat_colours {
+        // Smooth triangles use only the three vertex shades below; preparing
+        // an unused face shade would add a fourth normal transform/shade.
+        let shaded = if ctx.flat_colours || tri.smooth.is_some() {
             tri.color
         } else {
+            let rn = cache.rotate_normal(tri.normal[0], tri.normal[1], tri.normal[2]);
             shader.shade(tri.color, rn, true)
         };
         let shaded_vertices = tri.smooth.as_ref().map(|vertices| {
@@ -452,7 +454,36 @@ fn render_cartoon_tiled(
             min_y,
             max_y,
         })
-    }));
+    };
+    // Each indexed slot has one owner; stable compaction preserves depth ties
+    // and alpha accumulation order. Reuse storage instead of collecting worker
+    // vectors and copying a second complete projected mesh into this buffer.
+    if mesh.len() >= 8192 && rayon::current_num_threads() > 1 {
+        scratch
+            .projected
+            .resize_with(mesh.len(), ProjectedTriangle::default);
+        scratch
+            .projected
+            .par_iter_mut()
+            .zip(
+                mesh.batches[0]
+                    .par_iter()
+                    .chain(mesh.batches[1].par_iter())
+                    .chain(mesh.batches[2].par_iter()),
+            )
+            .with_min_len(1024)
+            .for_each(|(slot, tri)| {
+                if let Some(projected) = project(tri) {
+                    *slot = projected;
+                } else {
+                    slot.opacity = 0.0;
+                }
+            });
+        scratch.projected.retain(|t| t.opacity > 0.0);
+    } else {
+        scratch.projected.clear();
+        scratch.projected.extend(mesh.iter().filter_map(project));
+    }
     let projected = &scratch.projected;
     if projected.is_empty() {
         fb.raster = Some(scratch);
@@ -1333,6 +1364,83 @@ mod occlusion_tests {
                 assert!(coverage(&render(active)) > coverage(&base) * 3);
                 assert_eq!(render(other).depth, base.depth);
                 assert_eq!(protein.ligands[0].atoms[0].x, 0.0);
+            }
+        }
+    }
+
+    #[test]
+    fn parallel_projection_preserves_batches_depth_ties_and_transparency() {
+        let protein = Protein {
+            name: "parallel".into(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let colours = ColorScheme::new(crate::render::color::ColorSchemeType::Chain, 0);
+        let mut mesh = Vec::new();
+        let smooth = std::sync::Arc::new(vec![
+            ([0.0, 0.0, -1.0], [210, 40, 80]),
+            ([0.0, 0.6, -0.8], [40, 210, 80]),
+            ([0.6, 0.0, -0.8], [80, 40, 210]),
+        ]);
+        for i in 0..4500 {
+            for mut tri in square((i % 5) as f64, [(i % 256) as u8, 100, 180]) {
+                for v in &mut tri.verts {
+                    v[0] += (i % 21) as f64 - 10.0;
+                }
+                tri.surface = i % 3 == 0;
+                if i % 7 == 0 {
+                    tri.smooth = Some(crate::render::ribbon::SmoothTriangle {
+                        values: smooth.clone(),
+                        offset: 0,
+                    });
+                }
+                if i % 11 == 0 {
+                    tri.material = Some(std::sync::Arc::new(crate::materials::Material {
+                        opacity: 0.35,
+                        glow: 0.2,
+                        ..Default::default()
+                    }));
+                }
+                mesh.push(tri);
+            }
+        }
+        // Empty and uneven batches exercise ordered concatenation as well.
+        for split in [0, 1357, mesh.len()] {
+            let view = MeshView {
+                batches: [&mesh[..split], &[], &mesh[split..]],
+            };
+            for dither in [false, true] {
+                let mut options = RenderOptions {
+                    dither,
+                    ..Default::default()
+                };
+                options.materials.surface.opacity = 0.6;
+                let render = |threads| {
+                    rayon::ThreadPoolBuilder::new()
+                        .num_threads(threads)
+                        .build()
+                        .unwrap()
+                        .install(|| {
+                            render_hd_framebuffer(
+                                &protein,
+                                &Camera::default(),
+                                &colours,
+                                VizMode::Cartoon,
+                                129.0,
+                                81.0,
+                                view,
+                                false,
+                                &[],
+                                options,
+                            )
+                        })
+                };
+                let serial = render(1);
+                let parallel = render(2);
+                assert_eq!(serial.color, parallel.color);
+                assert_eq!(serial.depth, parallel.depth);
+                assert_eq!(serial.glow, parallel.glow);
+                assert_eq!(serial.to_rgba_image(), parallel.to_rgba_image());
             }
         }
     }

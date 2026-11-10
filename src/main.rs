@@ -24,6 +24,8 @@ mod model;
 mod mouse;
 mod panel_server;
 mod parser;
+#[cfg(test)]
+mod performance_benchmark;
 mod periodic;
 #[cfg(test)]
 mod playback_benchmark;

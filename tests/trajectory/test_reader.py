@@ -776,6 +776,49 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reader.Reader(str(top), str(xtc), ions_cutoff=bad)
 
+    def test_bulk_metadata_matches_scalar_contract_for_reordered_duplicate_atoms(self):
+        r = self.open(water_cache=False, pbc="none")
+        u = r.u
+        u.add_TopologyAttr("charges", np.arange(len(u.atoms), dtype=float))
+        u.atoms[2].charge = float("nan")
+        u.add_TopologyAttr("masses", [1.008 if i == 2 else 12.01 for i in range(len(u.atoms))])
+        u.add_TopologyAttr("molnums", np.arange(len(u.residues)) + 10)
+        u.atoms[0].chainID = ""
+        r.original_indices = np.arange(len(u.atoms))[::-1]
+        group = u.atoms[[6, 2, 0, 6]]
+
+        def scalar(original):
+            kind = np.zeros(len(u.atoms), dtype=np.uint8)
+            kind[u.select_atoms("protein").indices] = 1
+            kind[u.select_atoms("nucleic").indices] = 2
+            result = []
+            for atom in group:
+                chain = str(getattr(atom, "chainID", "") or atom.segid or "system")
+                molecule = int(getattr(atom, "molnum", atom.segindex))
+                result.append(dict(
+                    index=int(atom.index if original else r.original_indices[atom.index]),
+                    name=atom.name,
+                    element=str(getattr(atom, "element", "") or ("H" if atom.mass < 2.1 else atom.name[0])),
+                    chain=chain if r.native_chains else f"{chain}:{molecule}",
+                    b_factor=float(getattr(atom, "tempfactor", 0.0)),
+                    charge=float(atom.charge) if hasattr(atom, "charge") and np.isfinite(atom.charge) else None,
+                    insertion_code=str(getattr(atom, "icode", "")).strip() or None,
+                    residue=int(atom.resindex), resid=int(atom.resid), resname=atom.resname,
+                    kind="nucleic" if kind[atom.index] == 2 else "protein" if kind[atom.index] == 1 else "ligand",
+                ))
+            return result
+
+        for elements in (True, False):
+            if not elements:
+                u.del_TopologyAttr("elements")
+            for native in (True, False):
+                r.native_chains = native
+                for original in (True, False):
+                    self.assertEqual(r._atom_metadata(group, original=original), scalar(original))
+        for attribute in ("charges", "molnums", "tempfactors", "icodes", "chainIDs"):
+            u.del_TopologyAttr(attribute)
+        self.assertEqual(r._atom_metadata(group), scalar(False))
+
     def test_batched_forest_matches_independent_whole_fragments(self):
         r = self.open(water_cache=False)
         for frame in (0, 7, 15):
