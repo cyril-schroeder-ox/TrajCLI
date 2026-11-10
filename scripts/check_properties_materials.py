@@ -120,6 +120,62 @@ def main():
         assert assignments['My group']['opacity'] == .35
         assert assignments['Twin']['glow'] == .7
         checks.append('custom groups with identical expressions retain independent material assignments')
+        # Create and duplicate reusable materials; sliders must edit only the group.
+        baseline = save('before-creator')
+        session.send('M\x06My group\r\r')
+        see('Target: Custom: My group')
+        session.send('\x0eFresh material\r')
+        see('Saved material: Fresh material')
+        session.send('\x06Opacity\r')
+        see('> Opacity')
+        session.send(LEFT)
+        session.pump(.2)
+        line = next(line for line in session.screen.display if '> Opacity' in line)
+        assert '0.95' in line and '●' in line
+        session.send('\x1b[1;2D')
+        session.pump(.2)
+        assert any('> Opacity' in line and '0.70' in line for line in session.screen.display)
+        # Read slider coordinates from the painted terminal, not implementation constants.
+        y, line = next((y, line) for y, line in enumerate(session.screen.display) if '> Opacity' in line)
+        left, right = line.index('[') + 1, line.index(']') - 1
+        session.send(f'\x1b[<0;{right + 1};{y + 1}M')
+        session.pump(.2)
+        assert any('> Opacity' in line and '1.00' in line for line in session.screen.display)
+        session.send(f'\x1b[<32;{left + 1};{y + 1}M')
+        session.send(f'\x1b[<0;{left + 1};{y + 1}m')
+        session.pump(.2)
+        assert any('> Opacity' in line and '0.00' in line for line in session.screen.display)
+        session.send('\r0.63\r\x13')
+        see('Saved rendering choices and custom material')
+        path = fixture.ReaderTests.root / 'materials.json'
+        library = json.loads(path.read_text())
+        assert library['custom']['Fresh material']['opacity'] == .63
+        session.send('\x04\x15Copied material\r')
+        see('Saved material: Copied material')
+        session.send('\x06Glow\r' + RIGHT * 2 + '\x13')
+        see('Saved rendering choices and custom material')
+        library = json.loads(path.read_text())
+        assert library['custom']['Fresh material']['glow'] == 0
+        assert library['custom']['Copied material']['glow'] == .1
+        assert library['custom']['Copied material']['opacity'] == .63
+        session.send(ESC)
+        see('Materials by group')
+        session.send(ESC)
+        state = save('after-creator')
+        group = next(l for l in state['layers'] if l.get('selection_group') == 'My group' and l['material_only'])
+        assert group['material']['opacity'] == .63 and group['material']['glow'] == .1
+        assert state['render_options']['materials'] == baseline['render_options']['materials']
+        assert state['camera'] == baseline['camera']
+        # Re-open the editor and find the persisted copy, cancelling a new-name prompt.
+        session.send('M\x06My group\r\r\x06Copied material\r')
+        see('Preset: Copied material')
+        session.send('\x0eAbandoned' + ESC)
+        see('Preset: Copied material')
+        assert 'Abandoned' not in json.loads(path.read_text())['custom']
+        session.send(ESC)
+        see('Materials by group')
+        session.send(ESC)
+        checks.append('new and duplicate materials persist independently; keyboard/coarse/mouse sliders and exact entry update group assignments without moving the camera or changing defaults; nested cancel is safe')
         session.send('M')
         session.resize(50, 12)
         session.pump(.3)

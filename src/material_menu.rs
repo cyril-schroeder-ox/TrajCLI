@@ -3,12 +3,12 @@ use crate::{
     app::App,
     materials::{self, Library},
 };
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::{
     Frame,
     layout::Rect,
     style::{Color, Style},
-    text::Line,
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph},
 };
 use std::path::PathBuf;
@@ -127,6 +127,7 @@ pub struct Menu {
     path: PathBuf,
     clipboard: Option<materials::Material>,
     new_material: bool,
+    drag: Option<usize>,
 }
 impl Menu {
     pub fn new(path: PathBuf) -> Self {
@@ -142,6 +143,7 @@ impl Menu {
             path,
             clipboard: None,
             new_material: false,
+            drag: None,
         }
     }
     fn parameters(&self) -> Vec<Parameter> {
@@ -158,6 +160,7 @@ impl Menu {
         m
     }
     pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
+        self.drag = None;
         if let Some(finder) = &mut self.finder {
             if let Some(choice) = finder.handle(key) {
                 if let Some(i) = choice {
@@ -343,6 +346,12 @@ impl Menu {
                     } else {
                         let parameter = params[self.row - 2];
                         let (low, high, step) = parameter.range();
+                        let step = step
+                            * if key.modifiers.contains(KeyModifiers::SHIFT) {
+                                5.0
+                            } else {
+                                1.0
+                            };
                         let next = (parameter.value(library, self.target) + direction * step)
                             .clamp(low, high);
                         let _ = parameter.set(library, self.target, next);
@@ -417,6 +426,9 @@ impl Menu {
                 _ => {}
             }
         }
+        Self::sync(library, app);
+    }
+    fn sync(library: &Library, app: &mut App) {
         app.render_options.tube_radius_scale = library.tube_radius_scale;
         app.render_options.silhouette = library.silhouette;
         app.render_options.flat_colours = library.flat_colours;
@@ -428,29 +440,30 @@ impl Menu {
         app.render_options.ligand_radius_scale = library.ligand_radius_scale;
         app.render_options.bond_scale = library.bond_scale;
     }
-    pub fn render(
-        &self,
-        frame: &mut Frame,
-        library: &Library,
-        quality: crate::render::quality::Quality,
-    ) {
-        if let Some(finder) = &self.finder {
-            finder.render(frame);
-            return;
-        }
-        let whole = frame.area();
+    fn area(whole: Rect) -> Option<Rect> {
         let width = whole.width.min(84);
-        let height = whole.height.min(35);
+        let height = whole.height.min(36);
         if width < 25 || height < 12 {
-            return;
+            return None;
         }
-        let area = Rect::new(
+        Some(Rect::new(
             whole.x + (whole.width - width) / 2,
             whole.y + (whole.height - height) / 2,
             width,
             height,
-        );
-        frame.render_widget(Clear, area);
+        ))
+    }
+    fn slider_widths(width: u16) -> (usize, usize) {
+        let label = width.saturating_sub(27).clamp(8, 29) as usize;
+        let bar = (usize::from(width).saturating_sub(label + 14)).clamp(3, 24);
+        (label, bar)
+    }
+    fn content(
+        &self,
+        library: &Library,
+        quality: crate::render::quality::Quality,
+        width: u16,
+    ) -> (Vec<Line<'static>>, Vec<(usize, usize)>) {
         let mut lines = vec![
             Line::raw(format!(
                 "{} Target: {}  (Left/Right changes)",
@@ -466,13 +479,10 @@ impl Menu {
             )),
             Line::raw(""),
         ];
-        let mut rows = vec![format!("Preset: {}", library.selected[self.target])];
-        rows.extend(
-            self.parameters()
-                .iter()
-                .map(|p| format!("{}: {:.2}", p.label(), p.value(library, self.target))),
-        );
-        for (row, label) in rows.into_iter().enumerate() {
+        let mut sliders = Vec::new();
+        let params = self.parameters();
+        let (label_width, bar_width) = Self::slider_widths(width);
+        for row in 0..=params.len() {
             if matches!(row, 1 | 5 | 6) {
                 lines.push(Line::raw(""));
             }
@@ -482,14 +492,43 @@ impl Menu {
                     "Geometry (target settings, separate from material presets)",
                 ));
             }
-            lines.push(Line::styled(
-                format!("{} {label}", if self.row == row + 1 { ">" } else { " " }),
-                Style::default().fg(if self.row == row + 1 {
-                    Color::Cyan
-                } else {
-                    Color::White
-                }),
-            ));
+            let selected = self.row == row + 1;
+            let style = Style::default().fg(if selected { Color::Cyan } else { Color::White });
+            let marker = if selected { ">" } else { " " };
+            if row == 0 {
+                lines.push(Line::styled(
+                    format!("{marker} Preset: {}", library.selected[self.target]),
+                    style,
+                ));
+            } else {
+                let parameter = params[row - 1];
+                let (low, high, _) = parameter.range();
+                let value = parameter.value(library, self.target);
+                let position =
+                    (((value - low) / (high - low)) * (bar_width - 1) as f64).round() as usize;
+                let track = (0..bar_width)
+                    .map(|i| if i == position { '●' } else { '─' })
+                    .collect::<String>();
+                sliders.push((row - 1, lines.len()));
+                lines.push(Line::from(vec![
+                    Span::styled(
+                        format!(
+                            "{marker} {:<label_width$.label_width$} [",
+                            parameter.label()
+                        ),
+                        style,
+                    ),
+                    Span::styled(
+                        track,
+                        Style::default().fg(if selected {
+                            Color::Cyan
+                        } else {
+                            Color::DarkGray
+                        }),
+                    ),
+                    Span::styled(format!("] {value:>6.2}"), style),
+                ]));
+            }
         }
         lines.extend([
             Line::raw(""),
@@ -498,7 +537,8 @@ impl Menu {
                 quality.label()
             )),
             Line::raw(""),
-            Line::raw("Up/Down: field   Left/Right: change   Enter: type exact value"),
+            Line::raw("Up/Down: field   Left/Right: slider   Shift: larger steps"),
+            Line::raw("Enter: exact value   Mouse: drag sliders (enable Q in the view)"),
             Line::raw("Ctrl+N: new   Ctrl+D: duplicate   c/v: copy/paste"),
             Line::raw("Ctrl+S: save   Ctrl+R: reset   Esc: close"),
             Line::raw(""),
@@ -509,7 +549,14 @@ impl Menu {
             lines.push(Line::raw(""));
             let (prefix, text) = match edit {
                 Edit::Value(s) => ("Value: ", s),
-                Edit::Name(s) => ("Copy name: ", s),
+                Edit::Name(s) => (
+                    if self.new_material {
+                        "New name: "
+                    } else {
+                        "Copy name: "
+                    },
+                    s,
+                ),
             };
             lines.push(
                 self.cursor
@@ -518,22 +565,97 @@ impl Menu {
             );
         }
         lines.push(Line::raw(self.message.clone()));
+        (lines, sliders)
+    }
+    fn scroll(&self, lines: &[Line<'_>], height: u16) -> u16 {
+        (if self.edit.is_some() {
+            lines
+                .len()
+                .saturating_sub(height.saturating_sub(2) as usize)
+        } else {
+            lines
+                .iter()
+                .position(|l| l.to_string().starts_with("> "))
+                .unwrap_or(0)
+                .saturating_sub(height.saturating_sub(5) as usize)
+        }) as u16
+    }
+    pub fn mouse(&mut self, event: MouseEvent, whole: Rect, library: &mut Library, app: &mut App) {
+        if matches!(event.kind, MouseEventKind::Up(_)) {
+            self.drag = None;
+            return;
+        }
+        if self.edit.is_some() || self.finder.is_some() {
+            self.drag = None;
+            return;
+        }
+        if !matches!(
+            event.kind,
+            MouseEventKind::Down(MouseButton::Left) | MouseEventKind::Drag(MouseButton::Left)
+        ) {
+            return;
+        }
+        let Some(area) = Self::area(whole) else {
+            self.drag = None;
+            return;
+        };
+        let (lines, sliders) = self.content(
+            library,
+            app.render_options.quality,
+            area.width.saturating_sub(2),
+        );
+        let scroll = self.scroll(&lines, area.height);
+        let (label_width, bar_width) = Self::slider_widths(area.width.saturating_sub(2));
+        let x = area.x + 1 + label_width as u16 + 4;
+        let field = if matches!(event.kind, MouseEventKind::Down(_)) {
+            sliders.iter().find_map(|&(i, line)| {
+                let y = i32::from(area.y) + 1 + line as i32 - i32::from(scroll);
+                (y > i32::from(area.y)
+                    && y < i32::from(area.bottom()) - 1
+                    && i32::from(event.row) == y
+                    && event.column >= x
+                    && event.column < x + bar_width as u16)
+                    .then_some(i)
+            })
+        } else {
+            self.drag
+        };
+        if let Some(i) = field {
+            self.drag = Some(i);
+            self.row = i + 2;
+            let parameter = self.parameters()[i];
+            let (low, high, _) = parameter.range();
+            let fraction = f64::from(event.column.saturating_sub(x).min(bar_width as u16 - 1))
+                / (bar_width - 1) as f64;
+            let value = low + fraction * (high - low);
+            let value = if matches!(parameter, Parameter::Material(3)) {
+                value.round()
+            } else {
+                (value * 100.).round() / 100.
+            };
+            let _ = parameter.set(library, self.target, value);
+            Self::sync(library, app);
+        }
+    }
+    pub fn render(
+        &self,
+        frame: &mut Frame,
+        library: &Library,
+        quality: crate::render::quality::Quality,
+    ) {
+        if let Some(finder) = &self.finder {
+            finder.render(frame);
+            return;
+        }
+        let Some(area) = Self::area(frame.area()) else {
+            return;
+        };
+        frame.render_widget(Clear, area);
+        let (lines, _) = self.content(library, quality, area.width.saturating_sub(2));
+        let scroll = self.scroll(&lines, area.height);
         frame.render_widget(
-            Paragraph::new(lines.clone())
-                .scroll((
-                    if self.edit.is_some() {
-                        lines
-                            .len()
-                            .saturating_sub(height.saturating_sub(2) as usize)
-                    } else {
-                        lines
-                            .iter()
-                            .position(|l| l.to_string().starts_with("> "))
-                            .unwrap_or(0)
-                            .saturating_sub(height.saturating_sub(5) as usize)
-                    } as u16,
-                    0,
-                ))
+            Paragraph::new(lines)
+                .scroll((scroll, 0))
                 .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)))
                 .block(
                     Block::default()

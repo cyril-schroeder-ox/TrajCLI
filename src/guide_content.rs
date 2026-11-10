@@ -150,7 +150,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("E → Colour map → Enter: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
 
-    c.text("E → Colour scheme: hydrophobicity uses Kyte–Doolittle values, green (hydrophilic) through white to yellow (hydrophobic).");
+    c.text("E → Colour scheme: hydrophobicity uses Kyte–Doolittle values, Dodger Blue (hydrophilic) through White to Orange Red (hydrophobic).");
     c.text("Residue charge uses red (negative), white (neutral), blue (positive). Potential calculates a Coulombic field, with the same colours at -10/0/+10 kcal/(mol e).");
     c.text("Potential uses topology partial charges when complete; otherwise the status explicitly says formal approximation. See docs/PROPERTIES.md for charge assumptions and limits.");
 
@@ -162,7 +162,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         "materials",
         "Open Rendering; choose Protein, Ligand spheres, Ion spheres or Gaussian surface",
     );
-    c.text("Ctrl+F finds a material preset. Left/Right chooses a preset or adjusts a parameter; Enter on a parameter accepts an exact value.");
+    c.text("Ctrl+F finds a material preset. Up/Down selects a slider; Left/Right adjusts it, Shift uses larger steps. Click or drag sliders when mouse capture is enabled; Enter types an exact value.");
     c.text("Choose Neon for a bright core and coloured halo, or adjust Glow strength on any material. Zero disables glow.");
     c.text("Pixel view / PNG / GIF use a soft bloom; text views approximate the halo with coloured samples. Colour and geometry remain independent.");
     c.gap();

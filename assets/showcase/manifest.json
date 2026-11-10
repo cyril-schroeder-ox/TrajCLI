@@ -1,6 +1,6 @@
 {
-  "version": "proteinview 0.8.13",
-  "binary_sha256": "b2bf1db451164b960247b0e1e371a49d90ad276d2f67efaf29aab101ab11dc83",
+  "version": "proteinview 0.8.14",
+  "binary_sha256": "9c05b7fd57e97e1eae3499a8afc87d112b3c01acf623a0975fddc9155ff90e94",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
     "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
@@ -1526,8 +1526,8 @@
       "frames": 1
     },
     "guide-search.png": {
-      "sha256": "44edb037a9ce7399c6113b532944f95778c794699db6dbf5b08862b7208ea465",
-      "bytes": 14542,
+      "sha256": "3ea35aebf4990caa2ca3b8c33dd0d8f527cb95994171eae739437d73179fe9b6",
+      "bytes": 14549,
       "size": [
         1344,
         672
@@ -1571,8 +1571,8 @@
       "frames": 1
     },
     "materials.png": {
-      "sha256": "8fae42958e903a29230aab36081d2d984e583539030ce9ff023586be7dc710f3",
-      "bytes": 14397,
+      "sha256": "929dc4fe00e43a9b517b0e07f7604333a6fde3e54c1cfeda6695bef0b05b2243",
+      "bytes": 18300,
       "size": [
         1008,
         840
@@ -1670,8 +1670,8 @@
       "frames": 1
     },
     "properties.png": {
-      "sha256": "965c01e4f52ff8f012446c5876491470ec56785af46eb39c72e3e398450958e7",
-      "bytes": 280099,
+      "sha256": "3d770d552c7f203ce4532b82c5e65df66e99b687293add2e704829dd591496ad",
+      "bytes": 283005,
       "size": [
         1920,
         440
@@ -1697,8 +1697,8 @@
       "frames": 1
     },
     "property-hydrophobicity.png": {
-      "sha256": "1ec6b874c99048ceb4804ce9cabe2bd95519acfe0aa19f49991e0d4dc4a57e8b",
-      "bytes": 228437,
+      "sha256": "289cebc564517c328301a25a7ea1a712947c2d6ec4c38f15e4d891f061c3a17b",
+      "bytes": 234282,
       "size": [
         1280,
         900

@@ -1286,12 +1286,13 @@ fn main() -> Result<()> {
                         && !states.open
                         && !states.busy()
                         && !recorder.active()
-                        && material_menu.is_none()
                         && !screenshot.is_open()
                         && !recorder.modal()
                     {
                         let whole = Rect::new(0, 0, term_cols, term_rows);
-                        if let Some(menu) = appearance_menu.as_mut() {
+                        if let Some(menu) = material_menu.as_mut() {
+                            menu.mouse(mouse, whole, &mut material_library, &mut app);
+                        } else if let Some(menu) = appearance_menu.as_mut() {
                             menu.mouse(mouse, whole, &mut app);
                         } else {
                             selections.mouse(mouse, whole);

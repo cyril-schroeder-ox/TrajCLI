@@ -22,10 +22,11 @@ sizes. The following controls apply inside the material parameter editor:
 | Control | Action |
 | --- | --- |
 | Up / Down | Next / previous field, including Target |
-| Left / Right | Change the target, value or preset |
+| Left / Right | Adjust the focused slider, target or preset; Shift takes larger steps |
+| Mouse click / drag | Adjust a slider (enable mouse capture with Q in the view) |
 | Enter | Type an exact parameter value |
 | Ctrl+D | Duplicate the current material with a unique name |
-| Ctrl+N | Name a new Matte material |
+| Ctrl+N | Create a new named material, starting from neutral Matte values |
 | c / v | Copy / paste material values |
 | Ctrl+Q | Cycle Low / Medium / High mesh quality |
 | Ctrl+S | Save choices and edits to the selected custom material |
@@ -36,6 +37,14 @@ The presets are Matte, Translucent matte, Soft matte, Satin, Glossy, Neon and Un
 Neon combines a bright core with a soft coloured halo; [glow controls](GLOW.md).
 Ions default to **Matte**, without a shiny highlight. Copies never modify the
 built-in presets. Materials control shading independently of entity colours.
+
+To create a material, open **M → a group → Enter**, then **Ctrl+N** for a fresh
+material or **Ctrl+D** to start from the current material. Name it, adjust the six
+sliders (ambient, diffuse, highlights, shininess, opacity and glow), and press
+**Ctrl+S** to keep your finished preset across sessions. Enter on a slider accepts
+an exact value. The view previews changes immediately; Esc returns to the group
+list. Creating a new material starts from Matte values, with every parameter
+editable. Selecting a different preset does not overwrite your saved materials.
 
 | Parameter | Meaning / range |
 | --- | --- |

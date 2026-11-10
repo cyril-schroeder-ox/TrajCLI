@@ -298,6 +298,30 @@ impl Menu {
             _ => {}
         }
     }
+    pub fn mouse(
+        &mut self,
+        event: crossterm::event::MouseEvent,
+        whole: Rect,
+        library: &mut Library,
+        app: &mut App,
+    ) {
+        let Some(edit) = &mut self.edit else {
+            return;
+        };
+        if matches!(edit.target, Target::Defaults) {
+            edit.menu.mouse(event, whole, library, app);
+            return;
+        }
+        let previous = edit.library.active.protein;
+        let options = app.render_options;
+        edit.menu.mouse(event, whole, &mut edit.library, app);
+        app.render_options = options;
+        let material = edit.library.active.protein;
+        let target = edit.target.clone();
+        if material != previous {
+            self.assign(&target, Some(material), app);
+        }
+    }
     pub fn render(
         &self,
         frame: &mut Frame,

@@ -15,7 +15,7 @@ positions per cell with the optional project font. Octants, blocks and ASCII
 provide alternatives. Native Kitty/Sixel/iTerm2 graphics are detected at startup;
 Ctrl+P switches to pixels where supported. [Terminal setup](TERMINAL_FONT.md).
 
-The captures below use **ProteinView 0.8.13**, with the current geometric font
+The captures below use **ProteinView 0.8.14**, with the current geometric font
 and controls. Click an image to inspect it at full size.
 
 ## Molecular property colours
