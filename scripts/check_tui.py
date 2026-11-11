@@ -197,7 +197,7 @@ def main():
         session.send("\x1b")
         session.wait("quit")
         assert "preparing selection cache" not in "\n".join(session.screen.display)
-        session.send("M\x1b[F\r")
+        session.send("M\x06Protein defaults\r\r")
         session.wait("Rendering: materials and geometry")
         session.wait("Protein representations")
         session.send("\x04\x15Test matte\r")

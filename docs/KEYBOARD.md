@@ -168,7 +168,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | --- | --- |
 | Ctrl+F | Find a group/layer, material control or preset. |
 | Left / Right | M group list: assign a material, including Inherit. |
-| Enter | M group list: open material parameters; Defaults / geometry opens global controls. |
+| Enter | M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls. |
 | Up / Down | Parameter editor: select Target, Preset, a material parameter or a geometry control. |
 | Left / Right | Adjust the focused slider/choice; Shift uses larger steps. |
 | Enter | On a parameter: type an exact value, then Enter applies it. |

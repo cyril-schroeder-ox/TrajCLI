@@ -26,7 +26,7 @@ def main():
   s.send('B'+DELETE);see('Expression: segid B');s.send(END+CTRL_BACKSPACE);see('Expression: segid _');s.send('A'+DOWN+'alpha betta'+LEFT*2+DELETE);see('Name (optional): alpha beta')
   s.send(HOME);assert underlined('a'), ([(c.data,c.underscore) for row in s.screen.buffer.values() for c in row.values() if c.underscore],screen());s.send(SHIFT_BACKSPACE);assert 'alpha beta' not in screen();s.send('Group A\r');see('Custom: Group A');s.send(ESC)
   s.send('L\x0eprotein'+HOME+DELETE+'p'+DOWN+'Trace typo\x17copy\r');see('Trace copy | Sidechains');s.send(ESC)
-  s.send('M\x1b[F\r\x04\x15glow tempp'+END+'\x7f'+HOME+'X\r');see('Saved material: Xglow temp');s.send(ESC)
+  s.send('M\x06Protein defaults\r\r\x04\x15glow tempp'+END+'\x7f'+HOME+'X\r');see('Saved material: Xglow temp');s.send(ESC)
   s.send('S\x0estate typo\x17one\r');see('Saved trajcli-views/state one.pvstate.json.gz');s.send(ESC)
   s.send('Hbad.png'+HOME+DELETE+'g');see('PNG path: gad.png');assert underlined('a');s.send(SHIFT_BACKSPACE+'ok.png');see('PNG path: ok.png_');s.send(ESC)
   checks.append('middle insertion, Home/End, forward Delete, Ctrl+Backspace/word deletion, Shift+Backspace/whole-field deletion and underlined caret across group/layer/material/view/export fields')
@@ -46,7 +46,7 @@ def main():
   # Glow is tested in actual terminal cells rather than inferred from a saved material.
   s.send('B');s.pump(.2)
   def occupied():return sum(bool(c.strip()) for line in s.screen.display[1:-4] for c in line)
-  before=occupied();s.send('M');see('Materials by group');s.send(END+'\r');see('Target: Protein representations');s.send(DOWN);see('> Preset:');
+  before=occupied();s.send('M');see('Materials by group');s.send('\x06Protein defaults\r\r');see('Target: Protein representations');s.send(DOWN);see('> Preset:');
   s.send('\x06Neon\r')
   see('Preset: Neon');s.send(ESC);s.pump(.3)
   assert occupied()>before,(before,occupied())

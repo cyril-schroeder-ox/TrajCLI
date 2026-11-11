@@ -171,9 +171,9 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Ladder pairs compatible bases by heavy-atom geometry; it is a depiction, not a hydrogen-bond analysis. See docs/NUCLEOTIDES.md.");
 
     c.heading("Materials, sizes and neon glow");
-    c.text("M opens Materials by group, focused on Protein. Up/Down selects a group or layer; Left/Right assigns a preset; Enter edits its material. Ctrl+R restores inheritance.");
+    c.text("M opens Materials by group, with General settings first, then molecule-type defaults and group/layer assignments. Up/Down selects a group or layer; Left/Right assigns a preset; Enter edits its material. Ctrl+R restores inheritance.");
     c.text("Group assignments shade existing geometry; they do not add duplicate representations. Saved views retain them. Later assignments take precedence on overlaps; explicit layer materials remain independent.");
-    c.text("M → Defaults / geometry opens global Protein/Ligand/Ion/Surface defaults and size controls. Custom presets are shared with L.");
+    c.text("M → General contains whole-view brightness and base bond width. Protein/Ligand/Ion/Surface defaults below it contain each type’s material and size controls. Custom presets are shared with L.");
     c.key(
         "materials",
         "Open Rendering; choose Protein, Ligand spheres, Ion spheres or Gaussian surface",

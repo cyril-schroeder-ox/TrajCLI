@@ -21,7 +21,8 @@ enum Target {
         group: Option<String>,
     },
     Layer(u64, usize),
-    Defaults,
+    General,
+    Defaults(usize),
 }
 #[derive(Clone)]
 struct Row {
@@ -72,9 +73,28 @@ impl Menu {
             .rows
             .get(self.selected)
             .map(|r| r.name.clone())
-            .unwrap_or_else(|| "Protein".into());
+            .unwrap_or_else(|| "General".into());
         let state = self.working.as_ref().unwrap_or(&app.layers);
-        let mut rows = Vec::new();
+        let mut rows = vec![Row {
+            name: "General".into(),
+            target: Target::General,
+            material: None,
+        }];
+        for (target, name) in [
+            "Protein defaults",
+            "Ligand defaults",
+            "Ion defaults",
+            "Surface defaults",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            rows.push(Row {
+                name: name.into(),
+                target: Target::Defaults(target),
+                material: None,
+            });
+        }
         if let Some(reader) = trajectory {
             for group in &reader.topology.catalog {
                 let group_name = group.label.strip_prefix("Custom: ").map(str::to_owned);
@@ -120,11 +140,6 @@ impl Menu {
                 });
             }
         }
-        rows.push(Row {
-            name: "Defaults / geometry".into(),
-            target: Target::Defaults,
-            material: None,
-        });
         self.selected = rows
             .iter()
             .position(|r| r.name == selected_name)
@@ -185,7 +200,7 @@ impl Menu {
                     });
                 }
             }
-            Target::Defaults => return,
+            Target::Defaults(_) | Target::General => return,
         }
         // Input bursts can contain several arrows before the next refresh.
         // Keep the local row current so every toggle starts from the last value.
@@ -200,7 +215,7 @@ impl Menu {
     }
     pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
         if let Some(edit) = &mut self.edit {
-            if matches!(edit.target, Target::Defaults) {
+            if matches!(edit.target, Target::Defaults(_) | Target::General) {
                 edit.menu.handle(key, library, app);
                 if !edit.menu.open {
                     self.edit = None;
@@ -279,7 +294,7 @@ impl Menu {
             }
             KeyCode::Left | KeyCode::Right => {
                 let row = self.rows[self.selected].clone();
-                if matches!(row.target, Target::Defaults) {
+                if matches!(row.target, Target::Defaults(_) | Target::General) {
                     return;
                 }
                 let choices = library.choices();
@@ -297,8 +312,14 @@ impl Menu {
             KeyCode::Enter => {
                 let row = self.rows[self.selected].clone();
                 let mut temporary = library.clone();
-                let menu = if matches!(row.target, Target::Defaults) {
-                    crate::material_menu::Menu::new(self.path.clone())
+                let menu = if matches!(row.target, Target::Defaults(_) | Target::General) {
+                    match row.target {
+                        Target::General => crate::material_menu::Menu::general(self.path.clone()),
+                        Target::Defaults(target) => {
+                            crate::material_menu::Menu::defaults(self.path.clone(), target)
+                        }
+                        _ => unreachable!(),
+                    }
                 } else {
                     let material = row.material.unwrap_or(library.active.protein);
                     temporary.active.protein = material;
@@ -328,7 +349,7 @@ impl Menu {
         let Some(edit) = &mut self.edit else {
             return;
         };
-        if matches!(edit.target, Target::Defaults) {
+        if matches!(edit.target, Target::Defaults(_) | Target::General) {
             edit.menu.mouse(event, whole, library, app);
             return;
         }
@@ -351,7 +372,7 @@ impl Menu {
         if let Some(edit) = &self.edit {
             edit.menu.render(
                 frame,
-                if matches!(edit.target, Target::Defaults) {
+                if matches!(edit.target, Target::Defaults(_) | Target::General) {
                     library
                 } else {
                     &edit.library
@@ -381,7 +402,7 @@ impl Menu {
         let count = inner.height.saturating_sub(9) as usize;
         let start = self.selected.saturating_sub(count.saturating_sub(1));
         let mut lines = vec![
-            Line::raw("Group / representation                         Material"),
+            Line::raw("General / molecule defaults / group             Material"),
             Line::raw(""),
         ];
         for (i, row) in self.rows.iter().enumerate().skip(start).take(count) {
@@ -395,7 +416,7 @@ impl Menu {
                         .map_or("Custom".into(), |(n, _)| n)
                 })
                 .unwrap_or_else(|| {
-                    if matches!(row.target, Target::Defaults) {
+                    if matches!(row.target, Target::Defaults(_) | Target::General) {
                         "".into()
                     } else {
                         "Inherit".into()
@@ -417,7 +438,7 @@ impl Menu {
         }
         lines.extend([
             Line::raw(""),
-            Line::raw("Up/Down: group   Left/Right: material   Enter: edit material"),
+            Line::raw("Up/Down: choose   Left/Right: group material   Enter: open"),
             Line::raw("Ctrl+F: find   Ctrl+R: inherit   Esc: close"),
             Line::raw(""),
             Line::raw("Overlapping group assignments: later assignments take precedence."),

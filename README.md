@@ -60,7 +60,9 @@ or **y/x** on Swiss German. **Space** plays/pauses a trajectory; **t** seeks a
   opacity, atom radii and bond widths. **N** chooses DNA/RNA styles.
 - **E — Colours:** choose named colours, RGB/hex values, Matplotlib maps,
   hydrophobicity, charge, potential or pLDDT confidence.
-- **M — Materials:** assign or create materials, adjust sizes, and add glow.
+- **M — Materials:** General controls whole-view brightness and base bond width;
+  molecule defaults and group/layer assignments follow. Assign or create materials,
+  adjust sizes, and add glow.
   **b** toggles silhouettes; **U** toggles flat colours.
 
 **v** changes molecular representation; **m** changes the text renderer.
@@ -91,6 +93,9 @@ The [guide index](docs/README.md) links to the full reference.
 
 TrajCLI adds trajectory playback, molecular analysis and terminal workflows to the
 original static viewer. Based on [ProteinView](https://github.com/001TMF/ProteinView) by Tristan Farmer.
+Developed by Cyril Schroeder with substantial AI-assisted implementation, testing
+and documentation support from OpenAI Codex.
+
 Upstream history and the [MIT licence](LICENSE) are preserved. Examples use
 public structures; see [image provenance](assets/showcase/SOURCES.md).
 Matplotlib colour tables retain their [attribution and licence](assets/colours/README.md).

@@ -79,8 +79,10 @@ def main():
         session.send('M')
         see('Materials by group')
         see('Custom: My group')
-        # The first row is Protein. Assign translucent matte without adding geometry.
-        session.send(RIGHT * 2)
+        # General and type defaults precede assignments; select Protein explicitly.
+        screen = '\n'.join(session.screen.display)
+        assert screen.index('> General') < screen.index('Protein defaults') < screen.index('Custom: My group')
+        session.send('\x06Protein\r' + RIGHT * 2)
         see('Translucent matte')
         session.pump(.4)
         session.send(ESC)
@@ -187,15 +189,23 @@ def main():
         session.send(ESC)
         checks.append('new and duplicate materials persist independently; keyboard/coarse/mouse sliders and exact entry update group assignments without moving the camera or changing defaults; nested cancel is safe')
         before_brightness = save('before-brightness')
-        session.send('M'+END+'\r\x06Brightness\r')
+        session.send('M\r\x06Brightness\r')
+        see('> Brightness (whole view)')
+        assert 'Preset:' not in '\n'.join(session.screen.display)
+        session.send('\x1b[A')
+        see('> Base bond width')
+        session.send('\x1b[B')
         see('> Brightness (whole view)')
         session.send(RIGHT * 10)
         session.send(ESC)
         bright = save('brighter-view')
         assert abs(bright['render_options']['brightness'] - 1.5) < 1e-10
+        for key in before_brightness['render_options']:
+            if key != 'brightness':
+                assert bright['render_options'][key] == before_brightness['render_options'][key], key
         for key in ('camera', 'colors', 'appearance', 'reader'):
             assert bright[key] == before_brightness[key], key
-        session.send('M'+END+'\r\x06Brightness\r\x12'+ESC)
+        session.send('M\r\x06Brightness\r\x12'+ESC)
         reset = save('reset-brightness')
         assert reset['render_options']['brightness'] == 1.0
         session.send('S\x0f'+str(fixture.ReaderTests.root/'trajcli-views/brighter-view.pvstate.json.gz')+'\r')

@@ -136,7 +136,7 @@ def main():
 
         session.send('M')
         assert panel('Materials by group') < 65
-        session.send(END+'\r')
+        session.send('\x06Protein defaults\r\r')
         panel('Rendering: materials and geometry')
         for height in [24, 40, 69]:
             session.resize(207, height)

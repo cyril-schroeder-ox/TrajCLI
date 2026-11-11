@@ -82,7 +82,7 @@ def main():
         session.send(ESC); session.send(ESC)
         checks.append('Ctrl+N new, Enter edit/apply, Ctrl+D duplicate, Up/Down fields and Tab completion')
         # Shared quality chord; an unmodified q cannot change materials or video quality.
-        session.send('\x11M\x1b[F\r'+RIGHT*2);see('Mesh quality: Medium')
+        session.send('\x11M\x06Protein defaults\r\r'+RIGHT*2);see('Mesh quality: Medium')
         session.send('\x11\x11');see('Mesh quality: Low')
         session.send('q');see('Mesh quality: Low')
         session.send('\x11');see('Mesh quality: Medium')
@@ -165,8 +165,8 @@ def main():
         checks.append('legacy aliases and duplicate command shortcuts are inactive')
         # Every editor/window must return to the viewport with Esc; help returns
         # to the same editor first. Invalid input must not defeat cancellation.
-        for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 't', '\x0b',
-                       'G\x0e', 'L\x0e', 'M\x1b[F\r\x04', 'M\x1b[F\r'+DOWN+DOWN+'\r',
+        for opener in ('H', 'V', 'M\x06Protein defaults\r\r', 'E', 'S', 'G', 'L', 'D', 't', '\x0b',
+                       'G\x0e', 'L\x0e', 'M\x06Protein defaults\r\r\x04', 'M\x06Protein defaults\r\r'+DOWN+DOWN+'\r',
                        'E\r', 'S\x0e', 'S\x0f', 'Hinvalid.txt\r', 'G\x0ethis_is_invalid\r'):
             session.send(opener+HELP);see('TrajCLI guide - topics')
             session.send(ESC)
@@ -192,14 +192,14 @@ def main():
         assert (fixture.ReaderTests.root/'escaped-export.png').is_file()
         checks.append('Esc leaves all windows, editors, invalid forms and recording states; active recording respects child-menu cancellation; PNG saves finish after dismissal')
         # Ctrl+C must offer quit choices from every modal, including file-name text inputs.
-        for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 'G\x0e', 'L\x0e', 'M\x1b[F\r\x04'):
+        for opener in ('H', 'V', 'M\x06Protein defaults\r\r', 'E', 'S', 'G', 'L', 'D', 'G\x0e', 'L\x0e', 'M\x06Protein defaults\r\r\x04'):
             session.send(opener)
             session.send('\x03');see('Quit TrajCLI?')
             session.send(ESC);session.send('\x18')
             session.child.wait(timeout=8)
             assert session.child.returncode == 0, (opener, session.child.returncode)
             os.close(session.master); session = None
-            if opener != 'M\x1b[F\r\x04':
+            if opener != 'M\x06Protein defaults\r\r\x04':
                 session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
         checks.append('Ctrl+C offers quit choices from every modal/editor; Esc returns and Ctrl+X exits without a prompt')
         print(json.dumps({'status':'passed','checks':checks}))

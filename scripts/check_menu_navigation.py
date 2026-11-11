@@ -143,7 +143,7 @@ def main():
         session.send('\x1b[B\x15Layer copy edited\r');session.wait('Layer copy edited | Sidechains + CA')
         session.send(ESC);session.send('E');session.wait('Colours - live preview')
         counts['colours']=wraps();assert counts['colours']>2
-        session.send(ESC);session.send('M\x1b[F\r');session.wait('Rendering: materials and geometry')
+        session.send(ESC);session.send('M\x06Protein defaults\r\r');session.wait('Rendering: materials and geometry')
         for _ in range(4):
             assert wraps(form=True)>=7
             session.send('\x1b[C')

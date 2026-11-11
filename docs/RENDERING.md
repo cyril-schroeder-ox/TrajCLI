@@ -1,6 +1,6 @@
 # Materials, cartoon widths and surfaces
 
-Press **M** to open **Materials by group**, initially focused on **Protein**.
+Press **M** to open **Materials by group**, initially focused on **General**.
 The list includes the same selection groups as G, plus representation layers.
 
 ![Materials assigned by selection group](../assets/showcase/group-materials.png)
@@ -17,7 +17,8 @@ loaded atoms, and named custom groups retain their frozen/live membership.
 Custom groups with identical expressions retain separate material assignments.
 Assignments are part of saved views; presets are shared with L.
 
-Choose **Defaults / geometry** at the bottom for global defaults and atom/bond
+Choose **General** at the top for whole-view brightness and base bond width.
+The **Protein / Ligand / Ion / Surface defaults** entries below contain materials and atom
 sizes. The following controls apply inside the material parameter editor:
 
 | Control | Action |
@@ -79,13 +80,13 @@ trajcli structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 
 ## Atom and bond sizes
 
-In **M → Defaults / geometry**, choose **Ion spheres** or **Ligand spheres** on the Target row, then
+In **M → Ion defaults** or **M → Ligand defaults**, then
 use Up/Down to select the radius multiplier. Left/Right changes it by 0.1;
 Enter opens exact numeric entry. Ctrl+R restores the default. Multipliers range
 from 0.1 to 5; 1 preserves the existing size. Ions start at a visual radius of
 0.9 Å; ligand atom radii depend on element. These controls affect the base view.
 
-Protein and ligand targets also expose the base bond-width multiplier (0.1–3).
+**M → General** exposes the base bond-width multiplier (0.1–3).
 Cartoon helix/sheet widths and surface grid spacing remain available. Geometry
 settings are independent of shading presets. Ctrl+S saves them in the material
 library for future sessions; saved views also retain them.
@@ -191,7 +192,7 @@ coloured interiors for translucent materials in terminal views.
 
 ## Display brightness
 
-In M, open Defaults / geometry and find **Brightness (whole view)** (Ctrl+F
+In M, open General and find **Brightness (whole view)** (Ctrl+F
 searches controls). Left/Right or the mouse slider adjusts 0.25–3 in 0.05 steps;
 Enter accepts an exact value and Ctrl+R resets to 1. This display-only RGB gain
 brightens matte/shaded molecular rendering while retaining the scientific

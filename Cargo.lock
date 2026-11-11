@@ -1145,27 +1145,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "trajcli"
-version = "0.9.2"
-dependencies = [
- "anyhow",
- "base64",
- "clap",
- "crossterm",
- "flate2",
- "gif",
- "image",
- "pdbtbx",
- "ratatui",
- "ratatui-image",
- "rayon",
- "rustix 1.1.4",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "pxfm"
 version = "0.1.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1675,6 +1654,27 @@ dependencies = [
  "quick-error",
  "weezl",
  "zune-jpeg 0.4.21",
+]
+
+[[package]]
+name = "trajcli"
+version = "0.9.3"
+dependencies = [
+ "anyhow",
+ "base64",
+ "clap",
+ "crossterm",
+ "flate2",
+ "gif",
+ "image",
+ "pdbtbx",
+ "ratatui",
+ "ratatui-image",
+ "rayon",
+ "rustix 1.1.4",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

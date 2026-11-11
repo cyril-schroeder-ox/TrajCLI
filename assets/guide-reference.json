@@ -649,7 +649,7 @@
         },
         {
           "key": "Enter",
-          "description": "M group list: open material parameters; Defaults / geometry opens global controls."
+          "description": "M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls."
         },
         {
           "key": "Up / Down",
@@ -1209,7 +1209,7 @@
         },
         {
           "name": "Parameter editing",
-          "description": "Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow. Defaults / geometry also has Brightness (whole view): 0.25–3, neutral at 1; reset with Ctrl+R. This display adjustment preserves the scientific colour map; high values can clip highlights."
+          "description": "Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow. General has Brightness (whole view): 0.25–3, neutral at 1; reset with Ctrl+R. This display adjustment preserves the scientific colour map; high values can clip highlights."
         },
         {
           "name": "Group assignments",

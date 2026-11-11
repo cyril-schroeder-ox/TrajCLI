@@ -105,7 +105,7 @@ below links to a task guide with instructions and limitations.
 | Feature | What it does |
 | --- | --- |
 | Presets and creation | Matte, Translucent matte, Soft matte, Satin, Glossy, Neon and Unlit; create fresh presets or duplicate/edit existing ones. |
-| Parameter editing | Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow. Defaults / geometry also has Brightness (whole view): 0.25–3, neutral at 1; reset with Ctrl+R. This display adjustment preserves the scientific colour map; high values can clip highlights. |
+| Parameter editing | Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow. General has Brightness (whole view): 0.25–3, neutral at 1; reset with Ctrl+R. This display adjustment preserves the scientific colour map; high values can clip highlights. |
 | Group assignments | Apply materials to existing geometry by selection; later stored group assignments win overlaps. |
 | Per-style overrides | An explicit style material overrides group assignments; Inherit falls back to a matching group or category default. |
 | Neon glow | Soft bloom in pixel renders and an approximation in text views; glow strength is independently adjustable. |

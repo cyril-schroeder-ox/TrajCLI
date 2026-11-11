@@ -99,7 +99,6 @@ impl Parameter {
 }
 fn parameters(target: usize) -> Vec<Parameter> {
     let mut items = (0..6).map(Parameter::Material).collect::<Vec<_>>();
-    items.push(Parameter::Brightness);
     if target == 0 {
         items.extend([Parameter::Helix, Parameter::Sheet, Parameter::TubeRadius]);
     }
@@ -112,9 +111,6 @@ fn parameters(target: usize) -> Vec<Parameter> {
     if target == 1 {
         items.push(Parameter::LigandRadius);
     }
-    if target != 2 && target != 3 {
-        items.push(Parameter::BondWidth);
-    }
     items
 }
 enum Edit {
@@ -124,6 +120,7 @@ enum Edit {
 pub struct Menu {
     pub open: bool,
     group_label: Option<String>,
+    general: bool,
     target: usize,
     finder: Option<crate::fuzzy::Finder>,
     row: usize,
@@ -140,6 +137,7 @@ impl Menu {
         Self {
             open: true,
             group_label: None,
+            general: false,
             target: 0,
             finder: None,
             row: 0,
@@ -153,10 +151,30 @@ impl Menu {
         }
     }
     fn parameters(&self) -> Vec<Parameter> {
-        if self.group_label.is_some() {
+        if self.general {
+            vec![Parameter::Brightness, Parameter::BondWidth]
+        } else if self.group_label.is_some() {
             (0..6).map(Parameter::Material).collect()
         } else {
             parameters(self.target)
+        }
+    }
+    pub fn general(path: PathBuf) -> Self {
+        let mut m = Self::new(path);
+        m.general = true;
+        m.row = 2;
+        m
+    }
+    pub fn defaults(path: PathBuf, target: usize) -> Self {
+        let mut m = Self::new(path);
+        m.target = target;
+        m
+    }
+    fn first_row(&self) -> usize {
+        if self.general {
+            2
+        } else {
+            usize::from(self.group_label.is_some())
         }
     }
     pub fn group(path: PathBuf, label: String) -> Self {
@@ -172,18 +190,14 @@ impl Menu {
                 if let Some(i) = choice {
                     let fields = self.parameters().len() + 2;
                     if i < fields {
-                        self.row = if i == 0 && self.group_label.is_some() {
-                            1
-                        } else {
-                            i
-                        };
+                        self.row = i.max(self.first_row());
                     } else {
                         let choices = library.choices();
                         let i = i - fields;
                         library.selected[self.target] = choices[i].0.clone();
                         library.active.set(self.target, choices[i].1);
                         app.render_options.materials = library.active;
-                        self.row = 1;
+                        self.row = self.first_row().max(1);
                     }
                 }
                 self.finder = None;
@@ -191,16 +205,25 @@ impl Menu {
             return;
         }
         if self.edit.is_none() && crate::shortcuts::ctrl(key, 'f') {
-            let labels = ["Target".to_string(), "Preset".into()]
-                .into_iter()
-                .chain(self.parameters().iter().map(|p| p.label().to_owned()))
-                .chain(
-                    library
-                        .choices()
-                        .into_iter()
-                        .map(|(name, _)| format!("Preset: {name}")),
-                )
-                .collect();
+            let labels = [
+                if self.general { "General" } else { "Target" }.to_string(),
+                if self.general {
+                    "General settings"
+                } else {
+                    "Preset"
+                }
+                .into(),
+            ]
+            .into_iter()
+            .chain(self.parameters().iter().map(|p| p.label().to_owned()))
+            .chain(
+                library
+                    .choices()
+                    .into_iter()
+                    .filter(|_| !self.general)
+                    .map(|(name, _)| format!("Preset: {name}")),
+            )
+            .collect();
             self.finder = Some(crate::fuzzy::Finder::new(
                 "material controls and presets",
                 labels,
@@ -226,9 +249,9 @@ impl Menu {
                 self.parameters().len() + 2,
                 if key.code == KeyCode::Down { 1 } else { -1 },
             );
-            if self.group_label.is_some() && self.row == 0 {
+            if self.row < self.first_row() {
                 self.row = if key.code == KeyCode::Down {
-                    1
+                    self.first_row()
                 } else {
                     self.parameters().len() + 1
                 };
@@ -327,7 +350,7 @@ impl Menu {
         } else {
             let params = self.parameters();
             match key.code {
-                KeyCode::Home => self.row = usize::from(self.group_label.is_some()),
+                KeyCode::Home => self.row = self.first_row(),
                 KeyCode::End => self.row = params.len() + 1,
                 KeyCode::Esc => self.open = false,
                 KeyCode::Left | KeyCode::Right => {
@@ -368,13 +391,13 @@ impl Menu {
                     self.edit = Some(Edit::Value(String::new()));
                     self.message = "Type a value; Enter applies, Esc cancels.".into();
                 }
-                KeyCode::Char('n') => {
+                KeyCode::Char('n') if !self.general => {
                     self.new_material = true;
                     self.cursor.reset();
                     self.edit = Some(Edit::Name(String::new()));
                     self.message = "Name the new Matte material; Enter saves it.".into();
                 }
-                KeyCode::Char('d') => {
+                KeyCode::Char('d') if !self.general => {
                     self.new_material = false;
                     let name =
                         crate::ui::copy_name_limit(&library.selected[self.target], 128, |name| {
@@ -386,10 +409,10 @@ impl Menu {
                         "Edit the copy name, then Enter saves it. Parameters remain editable."
                             .into();
                 }
-                KeyCode::Char('c') => {
+                KeyCode::Char('c') if !self.general => {
                     self.clipboard = Some(library.active.get(self.target));
                 }
-                KeyCode::Char('v') => {
+                KeyCode::Char('v') if !self.general => {
                     if let Some(material) = self.clipboard {
                         library.active.set(self.target, material);
                         library.selected[self.target] = "Custom".into();
@@ -398,7 +421,8 @@ impl Menu {
                 KeyCode::Char('s') => {
                     let mut candidate = library.clone();
                     let selected = candidate.selected[self.target].clone();
-                    if candidate.custom.contains_key(&selected)
+                    if !self.general
+                        && candidate.custom.contains_key(&selected)
                         && let Err(error) =
                             candidate.update(&selected, candidate.active.get(self.target))
                     {
@@ -477,39 +501,42 @@ impl Menu {
         quality: crate::render::quality::Quality,
         width: u16,
     ) -> (Vec<Line<'static>>, Vec<(usize, usize)>) {
-        let mut lines = vec![
-            Line::raw(format!(
-                "{} Target: {}  (Left/Right changes)",
-                if self.row == 0 { ">" } else { " " },
-                self.group_label.as_deref().unwrap_or(
-                    [
-                        "Protein representations",
-                        "Ligand spheres",
-                        "Ion spheres",
-                        "Gaussian surface"
-                    ][self.target]
-                )
-            )),
-            Line::raw(""),
-        ];
+        let mut lines = if self.general {
+            vec![
+                Line::raw("General — applies to the whole view"),
+                Line::raw(""),
+            ]
+        } else {
+            vec![
+                Line::raw(format!(
+                    "{} Target: {}  (Left/Right changes)",
+                    if self.row == 0 { ">" } else { " " },
+                    self.group_label.as_deref().unwrap_or(
+                        [
+                            "Protein representations",
+                            "Ligand spheres",
+                            "Ion spheres",
+                            "Gaussian surface"
+                        ][self.target]
+                    )
+                )),
+                Line::raw(""),
+            ]
+        };
         let mut sliders = Vec::new();
         let params = self.parameters();
         let (label_width, bar_width) = Self::slider_widths(width);
-        for row in 0..=params.len() {
-            if matches!(row, 1 | 5 | 6) {
+        for row in usize::from(self.general)..=params.len() {
+            if !self.general && matches!(row, 1 | 5 | 6) {
                 lines.push(Line::raw(""));
             }
-            if row == 7 {
+            if row > 0
+                && !self.general
+                && !matches!(params[row - 1], Parameter::Material(_))
+                && (row == 1 || matches!(params[row - 2], Parameter::Material(_)))
+            {
                 lines.push(Line::raw(""));
-                lines.push(Line::raw(
-                    "Display (whole view; separate from material presets)",
-                ));
-            }
-            if row == 8 {
-                lines.push(Line::raw(""));
-                lines.push(Line::raw(
-                    "Geometry (target settings, separate from material presets)",
-                ));
+                lines.push(Line::raw("Geometry defaults for this molecule type"));
             }
             let selected = self.row == row + 1;
             let style = Style::default().fg(if selected { Color::Cyan } else { Color::White });
@@ -558,10 +585,18 @@ impl Menu {
             Line::raw(""),
             Line::raw("Up/Down: field   Left/Right: slider   Shift: larger steps"),
             Line::raw("Enter: exact value   Mouse: drag sliders (enable Q in the view)"),
-            Line::raw("Ctrl+N: new   Ctrl+D: duplicate   c/v: copy/paste"),
+            Line::raw(if self.general {
+                "General settings are independent of molecule material presets."
+            } else {
+                "Ctrl+N: new   Ctrl+D: duplicate   c/v: copy/paste"
+            }),
             Line::raw("Ctrl+S: save   Ctrl+R: reset   Esc: close"),
             Line::raw(""),
-            Line::raw("Opacity: 0 transparent, 1 opaque. Higher shininess = smaller highlight."),
+            Line::raw(if self.general {
+                "Brightness 1 is neutral; higher values can clip bright colours."
+            } else {
+                "Opacity: 0 transparent, 1 opaque. Higher shininess = smaller highlight."
+            }),
             Line::raw("Colours: E. Pixel alpha / text dithering. All exports use these settings."),
         ]);
         if let Some(edit) = &self.edit {
