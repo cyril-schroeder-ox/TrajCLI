@@ -49,6 +49,8 @@ def main():
                            ('H','High-resolution screenshot'), ('H\x19','Export molecular coordinates'),
                            ('\x0f','Open molecule / append trajectories')]:
             session.send(key);session.wait(title);right_panel(title);session.send(ESC)
+            if key == 'H\x19':
+                session.wait('High-resolution screenshot');session.send(ESC)
         session.send('E\x06');session.wait('Find');right_panel('Find');session.send(ESC);session.send(ESC)
         session.send('f');session.wait('Esc: close contacts')
         assert next(line for line in session.screen.display if 'Esc: close contacts' in line).index('Esc:') > session.screen.columns // 2
@@ -155,7 +157,7 @@ def main():
         assert 'Reusable material' in material['custom']
         assert material['custom']['Reusable material']==material['active']['protein']
         session.send('\x11');session.wait('Mesh quality: Medium')
-        session.send(ESC);session.send('S');session.wait('Saved visualization versions')
+        session.send(ESC);session.wait('Materials by group');session.send(ESC);session.send('S');session.wait('Saved visualization versions')
         assert wraps()==1
         for name in ('First','Second'):
             session.send('\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz')

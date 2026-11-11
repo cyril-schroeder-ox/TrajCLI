@@ -95,7 +95,7 @@ def main():
         session.send('\x1b[F\r\x152\r\x13');see('Saved rendering choices and custom material')
         material = json.loads((fixture.ReaderTests.root/'materials.json').read_text())
         assert material['ion_radius_scale'] == 2.0
-        session.send(ESC); session.send('H');see('Mesh quality: Medium')
+        session.send(ESC);see('Materials by group');session.send(ESC); session.send('H');see('Mesh quality: Medium')
         session.send('nedsorq');see('PNG path: nedsorq_')
         session.send('\x11');see('Mesh quality: High')
         session.send(DOWN+RIGHT);see('> Resolution: 2560x1440')

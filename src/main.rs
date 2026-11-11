@@ -2045,7 +2045,6 @@ fn run() -> Result<()> {
                         continue;
                     }
                     if screenshot.is_open() && shortcuts::ctrl(key, 'y') {
-                        screenshot.close();
                         selections.ensure_backend(&mut trajectory);
                         if let Some(reader) = trajectory.as_mut() {
                             reader.playing = false;

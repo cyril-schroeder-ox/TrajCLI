@@ -12,7 +12,8 @@ trajcli structure.cif --local
 
 The viewer starts with **NewCartoon** in **Braille**. A valid periodic cell is
 shown automatically. Space controls trajectory playback; a static model can
-still rotate. Esc closes a menu; Ctrl+C offers Save backup / Quit / Cancel; Ctrl+X exits immediately.
+still rotate. Esc returns one menu level at a time, then closes the root menu;
+Ctrl+C offers Save backup / Quit / Cancel; Ctrl+X exits immediately.
 
 ## Move around
 
@@ -24,6 +25,9 @@ red/yellow/blue XYZ triad; D places it at any edge or corner.
 w/s/a/d pan; O centres and fits. Zoom with +/− on the English
 layout or y/x on Swiss German. **Ctrl+G** opens a short topic list: choose with
 Up/Down, Enter for details, Esc to go back. **Ctrl+F** finds features and controls.
+Each Escape returns to the immediate parent: for example, a material value
+returns to its editor, then to Materials by group, then to the viewer. The parent
+keeps its selected row. Coordinate export returns to the PNG menu that opened it.
 
 ## Download a public model
 

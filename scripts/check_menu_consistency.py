@@ -44,7 +44,7 @@ def main():
             session.send('H'); session.wait('High-resolution screenshot')
             # A literal opener remains text in a focused filename field.
             session.send('HH-test'); session.wait('PNG path: HH-test'); session.send(DOWN+'H'); absent('High-resolution screenshot')
-            session.send('H\x19'); session.wait('Export molecular coordinates'); session.send('\x19'); absent('Export molecular coordinates')
+            session.send('H\x19'); session.wait('Export molecular coordinates'); session.send('\x19'); absent('Export molecular coordinates');session.wait('High-resolution screenshot');session.send(ESC)
             session.send('H'); session.wait('High-resolution screenshot'); session.send('arrow-alpha.png'+DOWN*4)
             session.wait('> Transparent: no'); session.send(RIGHT); session.wait('> Transparent: yes')
             session.send(LEFT); session.wait('> Transparent: no'); session.send(LEFT); session.wait('> Transparent: yes')

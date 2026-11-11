@@ -92,8 +92,11 @@ impl Controller {
         library: &crate::materials::Library,
         expression: Option<String>,
     ) {
-        self.open(trajectory); // Reuse the lazy, coordinate-preserving query backend.
-        self.menu = None;
+        // Keep the selection menu when layers were opened from it. Opening
+        // layers directly still has no parent; both paths share the backend.
+        let parent = self.menu.take();
+        self.open(trajectory);
+        self.menu = parent;
         let mut menu = crate::layer_menu::Menu::new(app.layers.clone(), library, expression);
         menu.loading = trajectory.is_none() && self.initialization_error.is_none();
         if let Some(error) = &self.initialization_error {

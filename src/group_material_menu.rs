@@ -219,7 +219,6 @@ impl Menu {
                 edit.menu.handle(key, library, app);
                 if !edit.menu.open {
                     self.edit = None;
-                    self.open = false;
                 }
                 return;
             }

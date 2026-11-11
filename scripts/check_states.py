@@ -70,7 +70,7 @@ def main():
         session.send('\x1b')
         session.send('M\x06Protein defaults\r\r');session.wait('Rendering: materials and geometry')
         session.send('\x04\x15State matte\r');session.wait('Saved material: State matte')
-        session.send('\x1b')
+        session.send('\x1b');session.wait('Materials by group');session.send('\x1b')
         session.send('\x1b[D\x1b[D\x1b[B+')
         session.send('t16\r');session.wait('16/16')
         for invalid in ('0', '17'):

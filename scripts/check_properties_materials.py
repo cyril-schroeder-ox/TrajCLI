@@ -199,7 +199,7 @@ def main():
         session.send('\x1b[B')
         see('> Brightness (whole view)')
         session.send(RIGHT * 10)
-        session.send(ESC)
+        session.send(ESC);see('Materials by group');session.send(ESC)
         bright = save('brighter-view')
         assert abs(bright['render_options']['brightness'] - 1.5) < 1e-10
         for key in before_brightness['render_options']:
@@ -207,7 +207,7 @@ def main():
                 assert bright['render_options'][key] == before_brightness['render_options'][key], key
         for key in ('camera', 'colors', 'appearance', 'reader'):
             assert bright[key] == before_brightness[key], key
-        session.send('M\r\x06Brightness\r\x12'+ESC)
+        session.send('M\r\x06Brightness\r\x12'+ESC);see('Materials by group');session.send(ESC)
         reset = save('reset-brightness')
         assert reset['render_options']['brightness'] == 1.0
         session.send('S\x0f'+str(fixture.ReaderTests.root/'trajcli-views/brighter-view.pvstate.json.gz')+'\r')

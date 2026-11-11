@@ -26,7 +26,7 @@ def main():
         out=mda.Universe(str(root/'shown.pdb'),to_guess=());reference=mda.Universe(fixtures.top,fixtures.xtc,to_guess=())
         np.testing.assert_allclose(out.atoms.positions,reference.trajectory[0].positions[expected],atol=.00051,rtol=0);out.trajectory.close()
         checks.append('H → Ctrl+Y exports displayed groups in original order and source coordinate space')
-        session.send(ESC);session.wait('Ctrl+O:open');session.send('H');session.wait('High-resolution screenshot');session.send('\x19');session.wait('Export molecular coordinates')
+        session.send(ESC);session.wait('High-resolution screenshot');session.send(ESC);session.wait('Ctrl+O:open');session.send('H');session.wait('High-resolution screenshot');session.send('\x19');session.wait('Export molecular coordinates')
         session.send('\x15selected.trr'+DOWN+RIGHT+DOWN+'index 0 3 10'+DOWN+'\x152'+DOWN+'\x1510'+DOWN+'\x153'+DOWN+'\r')
         session.wait('Saved 3 atoms / 3 frames')
         mapping=json.loads((root/'selected.trr.mapping.json').read_text());assert mapping['atom_indices_zero_based']==[0,3,10]
@@ -38,8 +38,8 @@ def main():
         checks.append('explicit selection, inclusive one-based range and stride preserve coordinates/time across a TRR roundtrip')
         # A completed file cannot be overwritten by a second Enter.
         original=(root/'selected.trr').read_bytes();session.send('\r');session.wait('already exists');assert (root/'selected.trr').read_bytes()==original
-        session.send(ESC);session.wait('Ctrl+O:open');session.close();session=None
-        checks.append('existing files and companions are preserved; Escape returns to the viewer')
+        session.send(ESC);session.wait('High-resolution screenshot');session.send(ESC);session.wait('Ctrl+O:open');session.close();session=None
+        checks.append('existing files and companions are preserved; Escape returns through the screenshot menu to the viewer')
         # CLI uses the same worker, without initializing display geometry.
         import subprocess,tempfile
         with tempfile.TemporaryDirectory() as folder:

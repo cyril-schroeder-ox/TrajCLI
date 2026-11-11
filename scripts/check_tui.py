@@ -206,6 +206,8 @@ def main():
         assert json.loads(saved.read_text())["custom"]["Test matte"]["specular"] == 0
         session.wait("Helix width multiplier")
         session.send("\x1b")
+        session.wait("Materials by group")
+        session.send("\x1b")
         session.send("vv")
         session.wait("Surface")
         session.send("vvvv")

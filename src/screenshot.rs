@@ -320,10 +320,6 @@ impl Capture {
             });
         }
     }
-    pub fn close(&mut self) {
-        self.menu = None;
-        self.finder = None;
-    }
     pub fn text_entry(&self) -> bool {
         self.finder.is_some()
             || self
