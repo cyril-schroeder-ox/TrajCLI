@@ -78,9 +78,9 @@ def main():
         for path in (folder/'proteinview-views').glob('quick-*.pvstate.json.gz'):path.unlink()
         for style in ['Wireframe','Surface','Backbone','Tube','Cartoon','NewCartoon']:
             session.send('v');see(style)
-        session.send('D'+DOWN*4+' '+DOWN+RIGHT);see('Outline width: 2 px')
+        session.send('D\x06Silhouette outlines\r '+DOWN+RIGHT);see('Outline width: 2 px')
         session.send('\x13');see('Saved rendering choices');session.send(ESC)
-        session.send('D'+DOWN*7+' '+ '\x13');see('Flat colours: [x]');session.send(ESC)
+        session.send('D\x06Flat colours\r '+ '\x13');see('Flat colours: [x]');session.send(ESC)
         state=save('outlines');assert state['render_options']['flat_colours'];assert state['render_options']['silhouette']['enabled'];assert state['render_options']['silhouette']['width']==2
         session.send('L\x0eprotein'+DOWN+'Tube copy'+DOWN+LEFT*4+DOWN+'\r');see('Tube copy | Tube');session.send(ESC)
         session.send('t8\r');see('8/16')
@@ -89,7 +89,7 @@ def main():
         session.send('t3\r');see('3/16');backup_now();data=json.loads(gzip.decompress(backup.read_bytes()));assert data['reader']['frame']==2
         assert len(list(backup.parent.iterdir()))==1
         session.send('S'+DOWN+'\x0f');see('Exact view restored at its saved frame');see('Ctrl+O: load view');session.send(ESC)
-        session.send('D'+DOWN*8+' ');see('Automatic backup: [x]');session.send(ESC)
+        session.send('D\x06Automatic backup\r ');see('Automatic backup: [x]');session.send(ESC)
         assert json.loads((folder/'config/proteinview/backup.json').read_text())==dict(enabled=True,minutes=5)
         session.close();restore=True;session=start();see('3/16');see('NewCartoon')
         state=save('restored');assert state['layers']==data['layers'];assert state['camera']==data['camera']

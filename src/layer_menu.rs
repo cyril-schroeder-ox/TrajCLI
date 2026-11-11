@@ -803,8 +803,9 @@ impl Menu {
         if let Some(styles) = &self.styles {
             let whole = frame.area();
             let width = whole.width.min(90);
-            let height = whole.height.min(27);
-            let area = crate::ui::layout::right_panel(whole, width, height);
+            let area =
+                crate::ui::layout::content_panel(whole, width, Representation::ALL.len() + 9);
+            let height = area.height;
             let layer = &self.edit.as_ref().unwrap().layer;
             let mut lines = vec![
                 Line::raw("One group selection; each style has its own appearance."),
@@ -852,11 +853,16 @@ impl Menu {
         }
         let whole = frame.area();
         let width = whole.width.min(108);
-        let height = whole.height.saturating_sub(2).min(39);
+        let rows = if self.edit.is_some() {
+            39
+        } else {
+            (self.state.items.len() + 16).max(18)
+        };
+        let area = crate::ui::layout::content_panel(whole, width, rows);
+        let height = area.height;
         if width < 35 || height < 18 {
             return;
         }
-        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let mut lines = vec![
             Line::raw("Layers share the camera and depth buffer in viewing, H and V."),

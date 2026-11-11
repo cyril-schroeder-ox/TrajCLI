@@ -127,7 +127,7 @@
           "action": "pick_mode",
           "key": "p",
           "swiss": "p",
-          "description": "Cycle selection size: Chain → Residue → Side chain → Atom; select by clicking. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks."
+          "description": "Start selecting at the size shown; press again while selecting to cycle Chain → Residue → Side chain → Atom. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks."
         },
         {
           "action": "pick_lock",
@@ -869,11 +869,11 @@
         },
         {
           "key": "Alt+Backspace / Alt+Delete",
-          "description": "Terminal editor compatibility: delete previous/next word."
+          "description": "Delete the previous/next word when the terminal forwards Alt (Option on Mac)."
         },
         {
           "key": "Ctrl+W / Ctrl+H",
-          "description": "Terminal word-deletion sequences: delete the previous word. Terminal encoding can limit physical delivery."
+          "description": "Delete the previous word or path component. Ctrl+W is the portable SSH shortcut."
         }
       ]
     },
@@ -950,6 +950,10 @@
           "action": "tutorial",
           "swiss": "Ctrl+T",
           "description": "Open/close the beginner tutorial from any window. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide."
+        },
+        {
+          "key": "D → Search wildcards",
+          "description": "Left/Right toggles wildcard searches everywhere: * matches zero or more characters, ? one. On by default and remembered; ordinary queries stay fuzzy. Molecular selection expressions keep MDAnalysis syntax."
         }
       ]
     }

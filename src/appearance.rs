@@ -420,8 +420,8 @@ impl Menu {
         }
         let whole = frame.area();
         let width = 78.min(whole.width);
-        let height = (self.targets.len() as u16 + 13).min(whole.height).min(30);
-        let area = crate::ui::layout::right_panel(whole, width, height);
+        let area = crate::ui::layout::content_panel(whole, width, self.targets.len() + 14);
+        let height = area.height;
         if width < 10 || height < 5 {
             return;
         }
@@ -432,7 +432,7 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let rows = inner.height.saturating_sub(11) as usize;
+        let rows = inner.height.saturating_sub(12) as usize;
         let start = self
             .selected
             .min(self.targets.len().saturating_sub(1))

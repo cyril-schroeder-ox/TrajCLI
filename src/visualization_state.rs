@@ -1279,11 +1279,11 @@ impl Manager {
         }
         let whole = frame.area();
         let width = whole.width.min(100);
-        let height = whole.height.saturating_sub(4).min(32);
+        let area = crate::ui::layout::content_panel(whole, width, self.files.len() + 17);
+        let height = area.height;
         if width < 25 || height < 10 {
             return;
         }
-        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)

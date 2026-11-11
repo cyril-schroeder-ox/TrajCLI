@@ -23,18 +23,9 @@ pub fn render(
     let silhouette = options.silhouette;
     let whole = frame.area();
     let width = whole.width.min(76);
-    let height = whole.height.min(39);
-    if width < 20 || height < 6 {
+    if width < 20 {
         return;
     }
-    let area = crate::ui::layout::right_panel(whole, width, height);
-    frame.render_widget(Clear, area);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .title(" Viewer settings ")
-        .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
-    let inner = block.inner(area);
-    frame.render_widget(block, area);
     let lines = vec![
         Line::raw("Saved on the viewer host:"),
         Line::raw(
@@ -70,6 +61,17 @@ pub fn render(
             "{} Keyboard bindings (Enter: edit / import / export)",
             if selected == 12 { ">" } else { " " }
         )),
+        Line::raw(""),
+        Line::raw(format!(
+            "{} Search wildcards: {} (Left/Right: change)",
+            if selected == 13 { ">" } else { " " },
+            if crate::fuzzy::wildcards() {
+                "on"
+            } else {
+                "literal"
+            }
+        )),
+        Line::raw("Searches: * any characters, ? one; expressions keep MDAnalysis syntax."),
         Line::raw(""),
         Line::raw("Rendering"),
         Line::raw(format!(
@@ -127,6 +129,17 @@ pub fn render(
         Line::raw(""),
         Line::raw("Arrow keys: pitch/yaw. Shift+Left/Right: roll. Ctrl+B: rotation frame."),
     ];
+    let area = crate::ui::layout::content_panel(whole, width, lines.len() + 5);
+    if area.height < 6 {
+        return;
+    }
+    frame.render_widget(Clear, area);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .title(" Viewer settings ")
+        .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
     let line = lines
         .iter()
         .position(|line| line.to_string().starts_with("> "))
@@ -162,7 +175,7 @@ pub fn render(
 }
 
 /// Semantic row IDs remain stable while related keyboard controls stay adjacent.
-pub const ROWS: [usize; 13] = [0, 1, 2, 12, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+pub const ROWS: [usize; 14] = [0, 1, 2, 12, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 pub fn step(row: usize, direction: isize) -> usize {
     let current = ROWS.iter().position(|&r| r == row).unwrap_or(0);
     ROWS[crate::ui::cycle_selection(current, ROWS.len(), direction)]

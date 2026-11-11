@@ -10,7 +10,8 @@ searches, names and numeric entries. The caret is underlined.
 | Backspace / Delete | Remove one character before / after the caret |
 | Ctrl+Backspace / Ctrl+Delete | Remove the previous / next word or path component |
 | Shift+Backspace / Shift+Delete | Clear the entire field, wherever the caret is |
-| Ctrl+U | Clear the field on terminals that cannot transmit shifted deletion |
+| Ctrl+W | Delete back to the previous word or path component; portable over SSH |
+| Ctrl+U | Clear the entire field; portable over SSH |
 
 Word boundaries include whitespace and punctuation such as `/`, `\`, `.`, `_`
 and `-`. Repeated word deletion skips separators before removing the next word.
@@ -24,6 +25,12 @@ support it, and restores the previous reporting mode on exit. CSI-u and xterm
 modified Delete sequences are covered by real PTY tests. Over SSH, keys are sent
 as bytes: a terminal that sends identical bytes for Backspace and Shift+Backspace
 cannot be distinguished by the remote application.
+
+On Mac, Option+Backspace and Command+Backspace work only when the terminal
+forwards distinct key codes. Some profiles send ordinary Backspace for Option
+and consume Command locally (which can produce the error sound). Use **Ctrl+W**
+and **Ctrl+U** in that case; these are the portable defaults. The viewer cannot
+recover a modifier that was never transmitted.
 
 If Apple Terminal does not preserve these modifiers, its profile can assign an
 explicit string to each key combination under **Settings → Profiles → Keyboard**.

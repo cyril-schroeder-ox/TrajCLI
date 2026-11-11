@@ -273,7 +273,18 @@ impl Guide {
                 Paragraph::new(find.cursor.line(
                     "Find: ",
                     &find.query,
-                    &format!(" | {count} (fuzzy)"),
+                    &format!(
+                        " | {count} ({})",
+                        if whole.width < 80 {
+                            if crate::fuzzy::wildcards() {
+                                "glob"
+                            } else {
+                                "literal"
+                            }
+                        } else {
+                            crate::fuzzy::search_label()
+                        }
+                    ),
                     whole.width,
                 ))
                 .style(Style::default().fg(Color::Yellow)),

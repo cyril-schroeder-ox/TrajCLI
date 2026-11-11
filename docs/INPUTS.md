@@ -11,7 +11,21 @@ requiring a trajectory. Static TPR coordinates require GROMACS.
 ## While viewing
 
 Press **Ctrl+O** from the viewport. Up/Down selects a field; Left/Right changes
-Operation. Ctrl+U clears a field and Ctrl+F finds local files in its directory.
+Operation. Ctrl+W deletes back to the previous separator; Ctrl+U clears a field.
+Ctrl+F finds local files in its directory.
+
+**D → Search wildcards** controls all search/filter fields (files, groups, layers,
+materials, colours, saved views, settings and guide). It is on by default and
+remembered on the viewer host. With it on, `*` matches zero or more characters
+and `?` one Unicode character, case-insensitively, within the displayed name.
+For example, `traj?.xtc` finds `traj1.xtc` but not `traj12.xtc`. Ordinary queries
+retain fuzzy matching. With it off, `*` and `?` are literal search characters.
+Search results show the active setting; Enter chooses one result. Search
+filtering never traverses directories, expands a shell command or loads files.
+
+This search preference does **not** rewrite molecular selection expressions or
+the trajectory/pattern input. They retain their existing MDAnalysis and file-glob
+syntax, respectively; `name CA*` still selects atom names using MDAnalysis rules.
 
 - **Replace system:** enter a topology/structure path, RCSB ID (`1UBQ`) or
   AlphaFold accession (`P69905`). Trajectory/pattern is optional. Successful

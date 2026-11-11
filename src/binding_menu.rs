@@ -334,11 +334,18 @@ impl Menu {
         }
         let whole = frame.area();
         let w = whole.width.min(96);
-        let h = whole.height.min(38);
+        let rows = if let Some(next) = &self.review {
+            self.changes(current, next).len() + 10
+        } else if self.edit.is_some() {
+            16
+        } else {
+            self.rows.len() + 15
+        };
+        let area = crate::ui::layout::content_panel(whole, w, rows);
+        let h = area.height;
         if w < 12 || h < 8 {
             return;
         }
-        let area = crate::ui::layout::right_panel(whole, w, h);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)

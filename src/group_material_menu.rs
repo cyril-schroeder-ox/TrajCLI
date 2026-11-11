@@ -366,11 +366,11 @@ impl Menu {
         }
         let whole = frame.area();
         let width = whole.width.min(100);
-        let height = whole.height.saturating_sub(4).min(45);
+        let area = crate::ui::layout::content_panel(whole, width, self.rows.len() + 11);
+        let height = area.height;
         if width < 25 || height < 10 {
             return;
         }
-        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .title(" Materials by group ")
@@ -378,7 +378,7 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let count = inner.height.saturating_sub(8) as usize;
+        let count = inner.height.saturating_sub(9) as usize;
         let start = self.selected.saturating_sub(count.saturating_sub(1));
         let mut lines = vec![
             Line::raw("Group / representation                         Material"),

@@ -622,9 +622,7 @@ impl Menu {
                     "Patterns: traj?.xtc · *.xtc · **/*.xtc; exact paths may contain spaces.",
                 ),
                 Line::raw(""),
-                Line::raw(
-                    "Up/Down: field · Left/Right: operation · Ctrl+U: clear · Ctrl+F: find files",
-                ),
+                Line::raw("Up/Down: field · Left/Right: operation · Ctrl+F: find files"),
                 Line::raw("Enter: review · Ctrl+W: delete word · Ctrl+U: clear field · Esc: close"),
                 Line::raw(""),
                 Line::raw(&self.notice),

@@ -440,13 +440,24 @@ impl Menu {
         app.render_options.ligand_radius_scale = library.ligand_radius_scale;
         app.render_options.bond_scale = library.bond_scale;
     }
-    fn area(whole: Rect) -> Option<Rect> {
+    fn area(
+        &self,
+        whole: Rect,
+        library: &Library,
+        quality: crate::render::quality::Quality,
+    ) -> Option<Rect> {
         let width = whole.width.min(84);
-        let height = whole.height.min(36);
+        let rows = self
+            .content(library, quality, width.saturating_sub(2))
+            .0
+            .len()
+            + 2;
+        let area = crate::ui::layout::content_panel(whole, width, rows);
+        let height = area.height;
         if width < 25 || height < 12 {
             return None;
         }
-        Some(crate::ui::layout::right_panel(whole, width, height))
+        Some(area)
     }
     fn slider_widths(width: u16) -> (usize, usize) {
         let label = width.saturating_sub(27).clamp(8, 29) as usize;
@@ -590,7 +601,7 @@ impl Menu {
         ) {
             return;
         }
-        let Some(area) = Self::area(whole) else {
+        let Some(area) = self.area(whole, library, app.render_options.quality) else {
             self.drag = None;
             return;
         };
@@ -642,7 +653,7 @@ impl Menu {
             finder.render(frame);
             return;
         }
-        let Some(area) = Self::area(frame.area()) else {
+        let Some(area) = self.area(frame.area(), library, quality) else {
             return;
         };
         frame.render_widget(Clear, area);

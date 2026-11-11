@@ -1,7 +1,7 @@
 #!/bin/sh
 # Account-local bootstrap: no Git, Python, Rust or administrator access needed.
 set -eu
-version=0.8.25
+version=0.9.0
 repository=https://github.com/cyril-schroeder-ox/ProteinView-light
 prefix=${HOME}/.local
 source_build=0

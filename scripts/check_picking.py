@@ -12,6 +12,7 @@ def main():
     no_color=os.environ.pop("NO_COLOR",None)
     try:
         s=tui.Session(binary,fixture.ReaderTests.top,fixture.ReaderTests.xtc);s.wait('Pick: Chain');
+        s.wait('p:select');s.send('p');s.wait('Select: Chain');s.wait('p:next')
         for mode in ('Residue','Side chain','Atom','Chain'):
             s.send('p');s.wait('Select: '+mode)
         # Keyboard navigation focuses a whole residue; Enter accumulates picks.
@@ -30,7 +31,7 @@ def main():
             return int(found[1])
         before=count();assert before>0
         s.send('k');s.wait('Pick: Residue');s.wait('k:edit');assert count()==before
-        s.send('k');s.wait('Select: Residue');s.wait('k:keep');assert count()==before
+        s.send('p');s.wait('Select: Residue');s.wait('p:next');s.wait('k:keep');assert count()==before
         # Menu/editor Escape belongs to that context, never to viewport picks.
         s.send('D');s.wait('Viewer settings');s.send('\x1b');s.wait('Select: Residue');assert count()==before
         s.send('t');s.wait('Go to frame');s.send('\x1b');s.wait('Select: Residue');assert count()==before
@@ -41,7 +42,7 @@ def main():
         s.send('\x1b');s.wait('0 picked');assert count()==0 and not highlighted()
         assert 'Enter:pick' not in '\n'.join(s.screen.display)
         # Escape also clears all accumulated picks directly from click-selection mode.
-        s.send('ppp');s.wait('Select: Chain');s.send('\t\r');assert count()>0
+        s.send('pppp');s.wait('Select: Chain');s.send('\t\r');assert count()>0
         s.send('\x1b');s.wait('Pick: Chain');assert count()==0 and not highlighted()
         s.send('\x05');s.wait('Mouse selection');s.wait('Granularity: Chain');s.send('\x1b[H'+'\x1b[B'*5+'\r');s.wait('Picked: 0 atoms');s.send('\x1b[H')
         s.send('\x1b[D');s.wait('Granularity: Atom');s.send('\x1b[B\x1b[C');s.wait('Hover identity: on')
@@ -57,7 +58,7 @@ def main():
         s.send('k');s.wait('Pick: Atom');assert count()==1
         x,y=picked
         s.send(f'\x1b[<0;{x+1};{y+1}M\x1b[<0;{x+1};{y+1}m');assert count()==1
-        s.send('k');s.wait('Select: Atom');assert count()==1
+        s.wait('p:select');s.send('p');s.wait('Select: Atom');s.wait('p:next');assert count()==1
         # Add another atom after keeping the first, then remove only that new atom.
         second=None
         for x,y in candidates[:80]:

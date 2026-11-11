@@ -384,11 +384,20 @@ impl Menu {
         }
         let whole = frame.area();
         let width = 110.min(whole.width);
-        let height = whole.height.saturating_sub(2);
+        let expanded = crate::ui::layout::content_panel(whole, width, usize::MAX).height >= 36;
+        let footer = if self.edit.is_some() {
+            if expanded { 25 } else { 15 }
+        } else if expanded {
+            15
+        } else {
+            6
+        };
+        let rows = self.groups.len() + 6 + footer;
+        let area = crate::ui::layout::content_panel(whole, width, rows);
+        let height = area.height;
         if width < 25 || height < 12 {
             return;
         }
-        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)
@@ -396,7 +405,6 @@ impl Menu {
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
-        let expanded = inner.height >= 34;
         let parts = Layout::vertical([
             Constraint::Length(4),
             Constraint::Min(1),

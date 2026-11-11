@@ -4,7 +4,7 @@ import argparse,codecs,fcntl,gzip,importlib.util,json,os,pty,struct,subprocess,t
 from pathlib import Path
 import pyte
 ROOT=Path(__file__).resolve().parents[1]
-ESC='\x1b';DOWN=ESC+'[B';HOME=ESC+'[H'
+ESC='\x1b';DOWN=ESC+'[B';HOME=ESC+'[H';RIGHT=ESC+'[C'
 def module(name,path):
     s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 
@@ -25,7 +25,16 @@ def main():
                 os.close(self.master)
         s=None
         try:
-            s=Tour();s.send('\r');s.wait('Move around your molecule');s.wait('F2')
+            s=Tour()
+            borders=None
+            for page in range(1,10):
+                if page>1:s.send(RIGHT)
+                s.wait(str(page)+'/9')
+                current=tuple((x,y,c) for y,line in enumerate(s.screen.display) for x,c in enumerate(line) if c in '┌┐└┘╭╮╰╯')
+                assert len(current)==4, current
+                if borders is None:borders=current
+                else:assert current==borders, (page,current,borders)
+            s.send('\x1b[H'+'\r');s.wait('Move around your molecule');s.wait('F2')
             s.resize(50,12);s.send(DOWN*5);s.send(ESC);s.wait('Ctrl+C:quit')
             # Narrow footers retain selection state and the quit hint. The
             # open shortcut remains functional even when its hint is clipped.
@@ -42,7 +51,7 @@ def main():
             s=Tour(('--no-tutorial',),welcome=False);s.close();s=None
             assert not json.loads(pref.read_text())['dont_show_again']
             s=Tour(('--tutorial',));s.send('G');s.wait('ProteinView guide');s.send(ESC);s.wait('Ctrl+O:open');s.close();s=None
-            checks.append('normal startup, nine-page tutorial navigation, remapped/Swiss keys, small terminals, Esc without preference changes, atomic remembered opt-out across launches, reversible guide reopening, explicit CLI overrides and visible quit/cancel')
+            checks.append('normal startup, identical border geometry on all nine pages, nine-page tutorial navigation, remapped/Swiss keys, small terminals, Esc without preference changes, atomic remembered opt-out across launches, reversible guide reopening, explicit CLI overrides and visible quit/cancel')
         finally:
             if s:s.close()
     s=gallery.TerminalCapture(binary,str(ROOT/'tests/fixtures/sugar-lipids.pdb'),'braille',python=os.sys.executable,columns=180,rows=50)

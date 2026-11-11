@@ -34,7 +34,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Q | Toggle mouse capture; left-drag rotates, right/middle-drag pans, wheel zooms. |
 | Ctrl+A | Show/hide labelled X/Y/Z axes; position is set in D. |
 | Ctrl+E | Open/close mouse selection: chain/residue/side-chain/atom granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end. |
-| p | Cycle selection size: Chain → Residue → Side chain → Atom; select by clicking. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks. |
+| p | Start selecting at the size shown; press again while selecting to cycle Chain → Residue → Side chain → Atom. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks. |
 | k | Keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size. Esc in the main view clears all picks. Menus and text editors retain their own controls. |
 
 ## Continuous rotation
@@ -238,8 +238,8 @@ and text editing follow; guide navigation and quitting are at the end.
 | Ctrl+A / Ctrl+E | Terminal editor compatibility: start/end of field. |
 | Ctrl+Home / Ctrl+End | Terminal editor compatibility: start/end of field. |
 | Alt+Left / Alt+Right | Terminal editor compatibility: previous/next word. |
-| Alt+Backspace / Alt+Delete | Terminal editor compatibility: delete previous/next word. |
-| Ctrl+W / Ctrl+H | Terminal word-deletion sequences: delete the previous word. Terminal encoding can limit physical delivery. |
+| Alt+Backspace / Alt+Delete | Delete the previous/next word when the terminal forwards Alt (Option on Mac). |
+| Ctrl+W / Ctrl+H | Delete the previous word or path component. Ctrl+W is the portable SSH shortcut. |
 
 ## Guide, search and quitting
 
@@ -264,6 +264,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Ctrl+U | Clear a search query. |
 | Esc | Leave search first, then details, then the guide; the underlying editor is preserved. |
 | Ctrl+T | Open/close the beginner tutorial from any window. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide. |
+| D → Search wildcards | Left/Right toggles wildcard searches everywhere: * matches zero or more characters, ? one. On by default and remembered; ordinary queries stay fuzzy. Molecular selection expressions keep MDAnalysis syntax. |
 
 ## Custom bindings
 

@@ -1219,7 +1219,11 @@ fn run() -> Result<()> {
     let mut settings_open = false;
     let mut settings_row = 0;
     let mut settings_axes_picker = false;
-    let mut settings_notice = String::new();
+    let mut settings_notice = fuzzy::load_preferences()
+        .err()
+        .map_or_else(String::new, |e| {
+            format!("Search preference not loaded: {e}")
+        });
     let mut settings_finder: Option<fuzzy::Finder> = None;
     let mut states = visualization_state::Manager::default();
     let mut backups = backup::Scheduler::new(backup::Settings::load()?, Instant::now());
@@ -1816,6 +1820,7 @@ fn run() -> Result<()> {
                                     "Mouse capture",
                                     "Keyboard layout",
                                     "Keyboard bindings",
+                                    "Search wildcards",
                                     "Silhouette outlines",
                                     "Outline width",
                                     "Outline depth jump",
@@ -1868,6 +1873,14 @@ fn run() -> Result<()> {
                                         settings_notice = format!("Keyboard unchanged: {error:#}")
                                     }
                                 }
+                            }
+                            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
+                                if settings_row == 13 =>
+                            {
+                                settings_notice = match fuzzy::remember_wildcards(!fuzzy::wildcards()) {
+                                    Ok(()) => "Search wildcard preference remembered; molecular selection expressions keep MDAnalysis syntax".into(),
+                                    Err(e) => format!("Search preference unchanged: {e}"),
+                                };
                             }
                             KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
                                 if settings_row == 1 =>

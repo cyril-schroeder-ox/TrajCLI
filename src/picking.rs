@@ -101,7 +101,9 @@ impl Controller {
     pub fn cycle_mode(&mut self) {
         self.focused = None;
         self.focus_indices.clear();
-        self.granularity = self.granularity.step(1);
+        if self.selecting {
+            self.granularity = self.granularity.step(1);
+        }
         self.selecting = true;
         self.hovered = None;
     }
@@ -120,9 +122,10 @@ impl Controller {
     }
     pub fn status(&self, key: &str, lock_key: &str) -> String {
         format!(
-            "{}: {} · {key}:next{}{} · {} picked",
+            "{}: {} · {key}:{}{}{} · {} picked",
             if self.selecting { "Select" } else { "Pick" },
             self.granularity.label(),
+            if self.selecting { "next" } else { "select" },
             if !self.selected.is_empty() {
                 " · Esc:clear"
             } else if self.selecting {
@@ -1295,7 +1298,9 @@ mod tests {
         assert_eq!(c.expression().unwrap(), "index 0:2 5 7:8");
         c.source(std::path::Path::new("new.pdb"));
         assert!(c.selected.is_empty());
-        assert_eq!(c.status("p", "k"), "Pick: Chain · p:next · 0 picked");
+        assert_eq!(c.status("p", "k"), "Pick: Chain · p:select · 0 picked");
+        c.cycle_mode();
+        assert!(c.selecting && c.granularity == Granularity::Chain);
         for expected in ["Residue", "Side chain", "Atom", "Chain"] {
             c.cycle_mode();
             assert_eq!(c.granularity.label(), expected);
@@ -1312,6 +1317,33 @@ mod tests {
         assert_eq!(c.granularity.label(), "Atom");
         c.key(KeyEvent::from(KeyCode::Right));
         assert_eq!(c.granularity.label(), "Chain");
+    }
+    #[test]
+    fn selection_starts_at_the_shown_size_and_only_then_cycles() {
+        for (shown, next) in [
+            (Granularity::Chain, Granularity::Residue),
+            (Granularity::Residue, Granularity::Sidechain),
+            (Granularity::Sidechain, Granularity::Atom),
+            (Granularity::Atom, Granularity::Chain),
+        ] {
+            let mut c = Controller {
+                granularity: shown,
+                selected: vec![1, 3],
+                ..Default::default()
+            };
+            assert!(c.status("F2", "k").contains("F2:select"));
+            c.cycle_mode();
+            assert!(c.selecting && c.granularity == shown);
+            assert_eq!(c.selected, vec![1, 3]);
+            assert!(c.status("F2", "k").contains("F2:next"));
+            c.cycle_mode();
+            assert!(c.granularity == next);
+            c.toggle_lock();
+            assert!(!c.selecting);
+            c.cycle_mode();
+            assert!(c.selecting && c.granularity == next);
+            assert_eq!(c.selected, vec![1, 3]);
+        }
     }
     #[test]
     #[ignore = "opt-in synthetic screen index timing"]

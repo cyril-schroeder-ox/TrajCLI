@@ -27,7 +27,9 @@ combined styles and materials, property/element colours, both keyboard layouts,
 editable bindings, nested help, text editing, loading/appending, saved views,
 backup, export/recording, graphics detection, resizing, wrapping, coordinate export and cancellation, first-run tutorial preferences, and sugar/lipid representations, reversible menu openers and arrow checkboxes,
 independent property palettes/defaults, depth-based mouse picking and hover identity.
-Periodic-image checks cover all three axes, saved display settings and unchanged
+Search/layout checks cover shared wildcard and literal modes, remembered preferences,
+Unicode patterns, literal filenames, transactional file choice and compact/expanded
+panels above the status banner after resizing. Periodic-image checks cover all three axes, saved display settings and unchanged
 reader identity/state. Unit tests compare instancing with an explicit mesh,
 including transparency, and cover imported placeholder cells and nested cgroup
 memory limits. Recovery tests cover explicit choice/cancellation and login-side

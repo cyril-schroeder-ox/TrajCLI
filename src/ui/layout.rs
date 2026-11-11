@@ -14,6 +14,21 @@ pub fn right_panel(whole: Rect, width: u16, height: u16) -> Rect {
     )
 }
 
+/// Fit a scrollable menu to its contents, using all available viewport rows
+/// for long lists while keeping the header, status banner and controls visible.
+pub fn content_panel(whole: Rect, width: u16, rows: usize) -> Rect {
+    let pieces = screen(whole);
+    let top = pieces[0].bottom();
+    let available = pieces[2].y.saturating_sub(top);
+    let width = width.min(whole.width);
+    Rect::new(
+        whole.right() - width,
+        top,
+        width,
+        available.min(u16::try_from(rows).unwrap_or(u16::MAX)),
+    )
+}
+
 pub fn screen(area: Rect) -> [Rect; 4] {
     let header = u16::from(area.height >= 3);
     let hints = u16::from(area.height >= 2);
@@ -37,6 +52,24 @@ pub fn screen(area: Rect) -> [Rect; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn content_panels_shrink_and_expand_without_covering_the_banner() {
+        for height in [0, 1, 2, 3, 8, 24, 49, 69] {
+            let whole = Rect::new(3, 5, 120, height);
+            let pieces = screen(whole);
+            for rows in [0, 8, 20, 1000] {
+                let panel = content_panel(whole, 76, rows);
+                assert_eq!(panel.right(), whole.right());
+                assert_eq!(panel.y, pieces[0].bottom());
+                assert!(panel.bottom() <= pieces[2].y);
+                assert_eq!(
+                    usize::from(panel.height),
+                    rows.min(usize::from(pieces[2].y - panel.y))
+                );
+            }
+        }
+    }
 
     #[test]
     fn controls_stay_right_aligned_and_inside_offset_or_tiny_screens() {

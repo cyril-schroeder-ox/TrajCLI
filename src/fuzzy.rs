@@ -1,4 +1,101 @@
 //! Shared, dependency-free fuzzy matching and modal list finder.
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static WILDCARDS: AtomicBool = AtomicBool::new(true);
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Preferences {
+    wildcards: bool,
+}
+
+fn preferences_path() -> std::path::PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| {
+            std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config")
+        })
+        .join("proteinview/search.json")
+}
+
+pub fn wildcards() -> bool {
+    WILDCARDS.load(Ordering::Relaxed)
+}
+
+pub fn search_label() -> &'static str {
+    if wildcards() {
+        "fuzzy; wildcards on"
+    } else {
+        "fuzzy; wildcards literal"
+    }
+}
+
+pub fn load_preferences() -> anyhow::Result<()> {
+    use std::io::Read;
+    let file = match std::fs::File::open(preferences_path()) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    let mut bytes = Vec::new();
+    file.take(1025).read_to_end(&mut bytes)?;
+    anyhow::ensure!(bytes.len() <= 1024, "Search settings exceed 1 KiB");
+    let settings: Preferences = serde_json::from_slice(&bytes)?;
+    WILDCARDS.store(settings.wildcards, Ordering::Relaxed);
+    Ok(())
+}
+
+pub fn remember_wildcards(enabled: bool) -> anyhow::Result<()> {
+    let path = preferences_path();
+    let parent = path.parent().expect("search preference has a parent");
+    std::fs::create_dir_all(parent)?;
+    let file = tempfile::NamedTempFile::new_in(parent)?;
+    std::fs::write(
+        file.path(),
+        serde_json::to_vec_pretty(&Preferences { wildcards: enabled })?,
+    )?;
+    file.as_file().sync_all()?;
+    file.persist(path).map_err(|e| e.error)?;
+    WILDCARDS.store(enabled, Ordering::Relaxed);
+    Ok(())
+}
+
+/// A substring glob, with no shell expansion, filesystem traversal or backtracking.
+/// `?` consumes one Unicode character; `*` consumes zero or more. Each DP row
+/// retains the latest possible start, so highlighting prefers the tightest hit.
+fn wildcard_word(text: &str, pattern: &str) -> Option<(usize, Vec<usize>)> {
+    let pattern: Vec<char> = pattern.chars().collect();
+    let mut previous = vec![None; pattern.len() + 1];
+    previous[0] = Some(0);
+    for (j, &c) in pattern.iter().enumerate() {
+        if c == '*' {
+            previous[j + 1] = previous[j];
+        }
+    }
+    let mut best = previous[pattern.len()].map(|start| (start, 0));
+    let mut current = previous.clone();
+    for (i, c) in text.chars().enumerate() {
+        current[0] = Some(i + 1);
+        for (j, &token) in pattern.iter().enumerate() {
+            current[j + 1] = if token == '*' {
+                current[j].max(previous[j + 1])
+            } else if token == '?' || token.to_lowercase().eq(c.to_lowercase()) {
+                previous[j]
+            } else {
+                None
+            };
+        }
+        if let Some(start) = current[pattern.len()]
+            && best.is_none_or(|(old, end)| i + 1 - start < end - old)
+        {
+            best = Some((start, i + 1));
+        }
+        std::mem::swap(&mut previous, &mut current);
+    }
+    best.map(|(start, end)| (end - start, (start..end).collect()))
+}
+
 // Case folding retains original character indices for highlighting Unicode keys.
 fn folded(text: &str) -> Vec<(char, usize)> {
     text.chars()
@@ -10,6 +107,13 @@ fn folded(text: &str) -> Vec<(char, usize)> {
 /// Contiguous matches rank first; otherwise allow missing letters between the
 /// query's characters. The guide is small and needs no index or search library.
 pub fn match_word(text: &str, word: &str) -> Option<(usize, Vec<usize>)> {
+    match_word_with(text, word, wildcards())
+}
+
+fn match_word_with(text: &str, word: &str, wildcards: bool) -> Option<(usize, Vec<usize>)> {
+    if wildcards && word.contains(['*', '?']) {
+        return wildcard_word(text, word);
+    }
     let text = folded(text);
     let word: Vec<char> = word.chars().flat_map(char::to_lowercase).collect();
     if word.is_empty() || word.len() > text.len() {
@@ -168,11 +272,11 @@ impl Finder {
     pub fn render(&self, frame: &mut Frame) {
         let whole = frame.area();
         let width = whole.width.min(90);
-        let height = whole.height.min(26);
+        let area = crate::ui::layout::content_panel(whole, width, self.matches.len() + 6);
+        let height = area.height;
         if width < 6 || height < 4 {
             return;
         }
-        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)
@@ -186,7 +290,7 @@ impl Finder {
             self.cursor.line(
                 "Find: ",
                 &self.query,
-                &format!("  ({} matches; fuzzy)", self.matches.len()),
+                &format!("  ({} matches; {})", self.matches.len(), search_label()),
                 inner.width,
             ),
             Line::raw(""),
@@ -219,6 +323,38 @@ impl Finder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn wildcard_search_is_optional_unicode_safe_and_bounded() {
+        for (text, pattern, yes) in [
+            ("/remote/path/traj1.xtc", "traj?.xtc", true),
+            ("/remote/path/traj12.xtc", "traj?.xtc", false),
+            ("/remote/path/traj12.xtc", "traj*.xtc", true),
+            ("Chain α", "chain ?", true),
+            ("Chain αβ", "chain ??", true),
+            ("Chain α", "chain ??", false),
+            ("Ätom", "ät?m", true),
+            ("", "*", true),
+            ("", "?", false),
+            ("prefixAlphaBetaSuffix", "alpha*beta", true),
+            ("a literal * and ?", "*", true),
+        ] {
+            assert_eq!(
+                wildcard_word(text, pattern).is_some(),
+                yes,
+                "{text} / {pattern}"
+            );
+        }
+        assert!(match_word_with("Protein", "Prot*", false).is_none());
+        assert!(match_word_with("Prot*", "Prot*", false).is_some());
+        assert!(match_word_with("Protein", "prtn", true).is_some());
+        assert!(match_word_with("Protein", "prtn", false).is_some());
+        assert_eq!(wildcard_word("é αβ x", "α?β"), None);
+        assert_eq!(wildcard_word("é αβ x", "α?"), Some((2, vec![2, 3])));
+        let long = "a".repeat(10_000);
+        assert!(wildcard_word(&long, &format!("{}z", "*a".repeat(60))).is_none());
+        assert!(serde_json::from_str::<Preferences>(r#"{"wildcards":"yes"}"#).is_err());
+        assert!(serde_json::from_str::<Preferences>(r#"{"wildcards":true,"other":0}"#).is_err());
+    }
     #[test]
     fn exact_names_rank_first_fuzzy_unicode_and_empty_lists_work() {
         assert!(score("Neon", "neon") < score("Neon halo", "neon"));

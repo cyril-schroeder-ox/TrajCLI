@@ -135,10 +135,20 @@ impl Browser {
             Kind::Named => NAMED.len(),
             Kind::Maps => data::MAPS.len() + 1,
         };
-        let q = normalized(&self.query);
+        let wildcard = crate::fuzzy::wildcards() && self.query.contains(['*', '?']);
+        let q = if wildcard {
+            self.query.clone()
+        } else {
+            normalized(&self.query)
+        };
         let mut ranked = (0..total)
             .filter_map(|i| {
-                crate::fuzzy::score(&normalized(self.label(i)), &q).map(|rank| (rank, i))
+                let rank = if wildcard {
+                    crate::fuzzy::score(self.label(i), &q)
+                } else {
+                    crate::fuzzy::score(&normalized(self.label(i)), &q)
+                };
+                rank.map(|rank| (rank, i))
             })
             .collect::<Vec<_>>();
         ranked.sort_by_key(|&(rank, i)| (rank, i));
@@ -206,8 +216,8 @@ impl Browser {
         }
         None
     }
-    fn layout(whole: Rect) -> (Rect, Rect, usize) {
-        let area = crate::ui::layout::right_panel(whole, 76, 26);
+    fn layout(&self, whole: Rect) -> (Rect, Rect, usize) {
+        let area = crate::ui::layout::content_panel(whole, 76, self.matches.len() + 7);
         let inner = Rect::new(
             area.x + 1,
             area.y + 1,
@@ -217,7 +227,7 @@ impl Browser {
         (area, inner, inner.height.saturating_sub(5) as usize)
     }
     pub fn mouse(&mut self, event: MouseEvent, whole: Rect) -> Option<Choice> {
-        let (_, inner, rows) = Self::layout(whole);
+        let (_, inner, rows) = self.layout(whole);
         if !inner.contains((event.column, event.row).into()) {
             return None;
         }
@@ -243,7 +253,7 @@ impl Browser {
         None
     }
     pub fn render(&self, frame: &mut Frame) {
-        let (area, inner, rows) = Self::layout(frame.area());
+        let (area, inner, rows) = self.layout(frame.area());
         if inner.width < 12 || inner.height < 4 {
             return;
         }
@@ -259,8 +269,12 @@ impl Browser {
             area,
         );
         let mut lines = vec![
-            self.cursor
-                .line("Find by name: ", &self.query, " (fuzzy)", inner.width),
+            self.cursor.line(
+                "Find by name: ",
+                &self.query,
+                &format!(" ({})", crate::fuzzy::search_label()),
+                inner.width,
+            ),
             Line::raw(""),
         ];
         let start = self.selected.saturating_sub(rows.saturating_sub(1));

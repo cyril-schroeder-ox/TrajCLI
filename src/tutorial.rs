@@ -199,7 +199,7 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
             format!("{}: flat colours · {}: silhouettes · Ctrl+Q: Low/Medium/High geometry quality",b.label("flat_colours"),b.label("silhouette"))]),
         3 => ("Select groups and combine styles",vec![
             key("selection","load/show/hide groups, create a named MDAnalysis selection, or add more species"),
-            key("pick_mode","cycle selection size: Chain → Residue → Side chain → Atom; bottom bar shows the mode"),
+            key("pick_mode","start selecting at the size shown; press again to cycle Chain → Residue → Side chain → Atom; bottom bar shows the mode"),
             key("pick","select atoms, side chains, residues or chains by mouse; set hover labels, colour picks, change their representation or save a group"),
             "Click / Enter: select or deselect an entity · Tab / Shift+Tab: next / previous entity while selecting. Yellow markers show selected atoms; cyan marks keyboard focus.".into(),
             key("pick_lock","keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size"),
