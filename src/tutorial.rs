@@ -199,8 +199,11 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
             format!("{}: flat colours · {}: silhouettes · Ctrl+Q: Low/Medium/High geometry quality",b.label("flat_colours"),b.label("silhouette"))]),
         3 => ("Select groups and combine styles",vec![
             key("selection","load/show/hide groups, create a named MDAnalysis selection, or add more species"),
-            key("pick_mode","cycle mouse selection: Chain → Residue → Side chain → Atom; bottom bar shows the mode; Esc returns to rotation"),
+            key("pick_mode","cycle selection size: Chain → Residue → Side chain → Atom; bottom bar shows the mode"),
             key("pick","select atoms, side chains, residues or chains by mouse; set hover labels, colour picks, change their representation or save a group"),
+            "Click / Enter: select or deselect an entity · Tab / Shift+Tab: next / previous entity while selecting. Yellow markers show selected atoms; cyan marks keyboard focus.".into(),
+            key("pick_lock","keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size"),
+            "Esc: close the current menu first; in the main view, clear all picks and return to rotation. Saved groups and applied styles remain.".into(),
             "Try protein, nucleic or resname POPC. Sugars and Lipids presets appear when recognised residues are present. Tab completes expressions.".into(),
             key("layers","add a representation for a group or selection; Enter on Representation combines several styles"),
             "A visual layer styles already loaded atoms. Use the group menu to load additional atoms first. Loading a large solvent/lipid selection can take time.".into(),
@@ -272,6 +275,10 @@ mod tests {
         assert!(page(1, &b).1.join(" ").contains("F2"));
         assert!(page(1, &b).1.join(" ").contains("rotate left / right"));
         assert!(page(4, &b).1.join(" ").contains("comma / period"));
+        let selection = page(3, &b).1.join(" ");
+        assert!(selection.contains("Tab / Shift+Tab: next / previous"));
+        assert!(selection.contains("clear all picks and return to rotation"));
+        assert!(selection.contains("Saved groups and applied styles remain"));
         assert!(page(8, &b).1.join(" ").contains("bundled"));
         let mut tour = Tutorial::default();
         for i in 0..PAGES {

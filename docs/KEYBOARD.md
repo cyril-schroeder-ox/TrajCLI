@@ -33,8 +33,9 @@ and text editing follow; guide navigation and quitting are at the end.
 | d | Pan right. |
 | Q | Toggle mouse capture; left-drag rotates, right/middle-drag pans, wheel zooms. |
 | Ctrl+A | Show/hide labelled X/Y/Z axes; position is set in D. |
-| Ctrl+E | Open/close mouse selection: atom/residue/chain granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end. |
-| p | Cycle selection size: Chain → Residue → Side chain → Atom; select by clicking. Current mode stays in the bottom bar; Esc returns to rotation. |
+| Ctrl+E | Open/close mouse selection: chain/residue/side-chain/atom granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end. |
+| p | Cycle selection size: Chain → Residue → Side chain → Atom; select by clicking. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks. |
+| k | Keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size. Esc in the main view clears all picks. Menus and text editors retain their own controls. |
 
 ## Continuous rotation
 

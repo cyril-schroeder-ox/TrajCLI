@@ -105,12 +105,38 @@ impl Controller {
         self.selecting = true;
         self.hovered = None;
     }
-    pub fn status(&self, key: &str) -> String {
+    pub fn toggle_lock(&mut self) {
+        self.open = false;
+        self.selecting = !self.selecting;
+        self.focused = None;
+        self.focus_indices.clear();
+        self.hovered = None;
+        self.notice.clear();
+        self.key = None;
+        if !self.selecting && !self.hover && self.selected.is_empty() {
+            self.cells = Vec::new();
+            self.visible = Vec::new();
+        }
+    }
+    pub fn status(&self, key: &str, lock_key: &str) -> String {
         format!(
-            "{}: {} · {key}:next{} · {} picked",
+            "{}: {} · {key}:next{}{} · {} picked",
             if self.selecting { "Select" } else { "Pick" },
             self.granularity.label(),
-            if self.selecting { " · Esc:rotate" } else { "" },
+            if !self.selected.is_empty() {
+                " · Esc:clear"
+            } else if self.selecting {
+                " · Esc:rotate"
+            } else {
+                ""
+            },
+            if self.selecting {
+                format!(" · {lock_key}:keep")
+            } else if !self.selected.is_empty() {
+                format!(" · {lock_key}:edit")
+            } else {
+                String::new()
+            },
             self.selected.len()
         )
     }
@@ -183,8 +209,7 @@ impl Controller {
     }
     fn activate(&mut self) -> Option<Action> {
         if self.row == 5 {
-            self.selected.clear();
-            self.notice.clear();
+            self.clear_picks();
             return None;
         }
         if self.row == 6 {
@@ -211,6 +236,13 @@ impl Controller {
             }
         }
     }
+    fn clear_picks(&mut self) {
+        self.selected.clear();
+        self.focused = None;
+        self.focus_indices.clear();
+        self.hovered = None;
+        self.notice.clear();
+    }
     fn change(&mut self, direction: isize) {
         match self.row {
             0 => {
@@ -229,10 +261,13 @@ impl Controller {
         }
     }
     pub fn key(&mut self, key: KeyEvent) -> (bool, Option<Action>) {
-        if self.selecting && !self.open && key.code == KeyCode::Esc && crate::shortcuts::plain(key)
+        if !self.open
+            && (self.selecting || !self.selected.is_empty() || self.focused.is_some())
+            && key.code == KeyCode::Esc
+            && crate::shortcuts::plain(key)
         {
+            self.clear_picks();
             self.selecting = false;
-            self.hovered = None;
             return (true, None);
         }
         if !self.open || !crate::shortcuts::plain(key) {
@@ -706,11 +741,15 @@ impl Controller {
             )),
             Line::raw(format!("{} Save picks as a custom group…", self.mark(4))),
             Line::raw(format!("{} Clear picks", self.mark(5))),
-            Line::raw(format!("{} Return to rotation", self.mark(6))),
+            Line::raw(format!(
+                "{} Keep picks and return to rotation",
+                self.mark(6)
+            )),
             Line::raw(format!("Picked: {} atoms", self.selected.len())),
             Line::raw("Click: select / deselect entity"),
             Line::raw("Up/Down: option · Left/Right: choice"),
-            Line::raw("Enter or click: choose · Esc: rotate"),
+            Line::raw("Enter or click: choose · Esc: close panel"),
+            Line::raw("Esc in the main view: clear all picks, rotate"),
             Line::raw("Surface hits use the nearest visible atom"),
             Line::raw(self.notice.clone()),
         ];
@@ -1168,6 +1207,83 @@ mod tests {
         assert_eq!(merge_picks(&[], &[1, 2], false), vec![1, 2]);
     }
     #[test]
+    fn escape_closes_panel_before_clearing_picks_and_keyboard_focus() {
+        let mut c = Controller {
+            open: true,
+            selecting: true,
+            selected: vec![1, 3, 8],
+            focused: Some(3),
+            focus_indices: vec![3, 4],
+            hovered: Some(8),
+            hover: true,
+            granularity: Granularity::Residue,
+            ..Default::default()
+        };
+        let escape = KeyEvent::from(KeyCode::Esc);
+        assert!(c.key(escape).0);
+        assert!(!c.open);
+        assert_eq!(c.selected, vec![1, 3, 8]);
+        assert_eq!(c.focused, Some(3));
+        assert!(c.status("p", "k").contains("Esc:clear"));
+        // Picks survive returning from the panel/editors to normal rotation.
+        assert!(!c.selecting);
+        assert!(c.key(escape).0);
+        assert!(c.selected.is_empty());
+        assert!(c.focused.is_none());
+        assert!(c.focus_indices.is_empty());
+        assert!(c.hovered.is_none());
+        assert!(!c.selecting);
+        assert!(c.hover);
+        assert!(c.granularity == Granularity::Residue);
+        assert!(!c.key(escape).0);
+    }
+    #[test]
+    fn clear_picks_action_clears_focus_and_keeps_selection_panel_active() {
+        let mut c = Controller {
+            open: true,
+            selecting: true,
+            row: 5,
+            selected: vec![1],
+            focused: Some(1),
+            focus_indices: vec![1],
+            ..Default::default()
+        };
+        c.key(KeyEvent::from(KeyCode::Enter));
+        assert!(c.selected.is_empty());
+        assert!(c.focused.is_none());
+        assert!(c.focus_indices.is_empty());
+        assert!(c.open && c.selecting);
+    }
+    #[test]
+    fn keeping_and_resuming_preserves_accumulated_picks_and_granularity() {
+        let mut c = Controller {
+            open: true,
+            selecting: true,
+            selected: vec![1, 3, 8],
+            focused: Some(3),
+            focus_indices: vec![3, 4],
+            hovered: Some(8),
+            granularity: Granularity::Sidechain,
+            ..Default::default()
+        };
+        c.toggle_lock();
+        assert!(!c.open && !c.selecting);
+        assert_eq!(c.selected, vec![1, 3, 8]);
+        assert!(c.granularity == Granularity::Sidechain);
+        assert!(c.focused.is_none());
+        assert!(c.focus_indices.is_empty());
+        assert!(c.hovered.is_none());
+        assert!(c.status("p", "F3").contains("F3:edit"));
+        c.toggle_lock();
+        assert!(!c.open && c.selecting);
+        assert_eq!(c.selected, vec![1, 3, 8]);
+        assert!(c.granularity == Granularity::Sidechain);
+        assert!(c.status("p", "F3").contains("F3:keep"));
+        c.key(KeyEvent::from(KeyCode::Esc));
+        assert!(c.selected.is_empty());
+        assert!(!c.selecting);
+    }
+    #[test]
     fn identities_preserve_insertion_codes_and_index_ranges_are_exact() {
         let mut app = app();
         app.protein.chains[0].residues[0].insertion_code = Some("A".into());
@@ -1179,15 +1295,15 @@ mod tests {
         assert_eq!(c.expression().unwrap(), "index 0:2 5 7:8");
         c.source(std::path::Path::new("new.pdb"));
         assert!(c.selected.is_empty());
-        assert_eq!(c.status("p"), "Pick: Chain · p:next · 0 picked");
+        assert_eq!(c.status("p", "k"), "Pick: Chain · p:next · 0 picked");
         for expected in ["Residue", "Side chain", "Atom", "Chain"] {
             c.cycle_mode();
             assert_eq!(c.granularity.label(), expected);
             assert!(c.selecting);
         }
         assert_eq!(
-            c.status("F2"),
-            "Select: Chain · F2:next · Esc:rotate · 0 picked"
+            c.status("F2", "k"),
+            "Select: Chain · F2:next · Esc:rotate · k:keep · 0 picked"
         );
         c.key(KeyEvent::from(KeyCode::Esc));
         assert!(!c.selecting);

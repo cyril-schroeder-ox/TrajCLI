@@ -2069,15 +2069,27 @@ fn run() -> Result<()> {
                     ) {
                         continue;
                     }
-                    if picking.navigate_key(key, &app, trajectory.as_ref()) {
-                        continue;
-                    }
-                    let (handled, action) = picking.key(key);
-                    if let Some(action) = action {
-                        selections.open_picked(action, &mut trajectory, &app, &material_library);
-                    }
-                    if handled {
-                        continue;
+                    // Editors and overlays consume Escape before viewport picks.
+                    // In particular, selection navigation must not take Tab/Enter
+                    // from the frame/stride editor beneath an active pick mode.
+                    let overlay_escape = key.code == KeyCode::Esc
+                        && (recorder.active() || app.show_interface || app.interface_requested);
+                    if seek_input.is_none() && (picking.open || !overlay_escape) {
+                        if picking.navigate_key(key, &app, trajectory.as_ref()) {
+                            continue;
+                        }
+                        let (handled, action) = picking.key(key);
+                        if let Some(action) = action {
+                            selections.open_picked(
+                                action,
+                                &mut trajectory,
+                                &app,
+                                &material_library,
+                            );
+                        }
+                        if handled {
+                            continue;
+                        }
                     }
                     if key.code == KeyCode::Esc && recorder.active() && seek_input.is_none() {
                         recorder.cancel();
@@ -2299,6 +2311,14 @@ fn run() -> Result<()> {
                         KeyCode::Char('¶') => {
                             picking.cycle_mode();
                             selections.ensure_backend(&mut trajectory);
+                            if let Some(reader) = trajectory.as_mut() {
+                                reader.playing = false;
+                            }
+                        }
+                        KeyCode::Char('κ') => {
+                            selections.ensure_backend(&mut trajectory);
+                            picking.toggle_lock();
+                            mouse_drag.reset();
                             if let Some(reader) = trajectory.as_mut() {
                                 reader.playing = false;
                             }
@@ -2776,7 +2796,7 @@ fn run() -> Result<()> {
                 controls.width - inset,
                 controls.height,
             );
-            let pick_status = picking.status(bindings.label("pick_mode"));
+            let pick_status = picking.status(bindings.label("pick_mode"), bindings.label("pick_lock"));
             let pick_width = if seek_input.is_some() { 0 } else {
                 ratatui::text::Line::raw(pick_status.as_str()).width()
                     .min(usize::from(controls.width.saturating_sub(15))) as u16

@@ -158,6 +158,7 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("mouse", "Q", Char('Q')),
         ("pick", "Ctrl+E", Char('‡')),
         ("pick_mode", "p", Char('¶')),
+        ("pick_lock", "k", Char('κ')),
         ("record", "V", Char('V')),
         ("record_style", "W", Char('W')),
         ("hydrogens", "J", Char('J')),
@@ -654,13 +655,20 @@ mod tests {
                     KeyCode::Char(canonical)
                 );
             }
-            for old in ['u', 'i', 'j', 'k'] {
+            for old in ['u', 'i', 'j'] {
                 assert!(
                     bindings
                         .translate(KeyEvent::new(KeyCode::Char(old), KeyModifiers::NONE))
                         .is_none()
                 );
             }
+            assert_eq!(
+                bindings
+                    .translate(KeyEvent::from(KeyCode::Char('k')))
+                    .unwrap()
+                    .code,
+                KeyCode::Char('κ')
+            );
             let (previous, next, modifiers) = if layout == KeyboardLayout::Swiss {
                 (KeyCode::Left, KeyCode::Right, KeyModifiers::CONTROL)
             } else {
@@ -762,6 +770,7 @@ mod tests {
         for (actual, modifiers, canonical) in [
             ('M', KeyModifiers::NONE, 'K'),
             ('p', KeyModifiers::NONE, '¶'),
+            ('k', KeyModifiers::NONE, 'κ'),
             ('L', KeyModifiers::NONE, 'T'),
             ('S', KeyModifiers::NONE, 'U'),
             ('l', KeyModifiers::CONTROL, 'L'),
