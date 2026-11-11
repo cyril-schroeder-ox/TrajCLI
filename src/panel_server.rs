@@ -484,6 +484,8 @@ enum WireColor {
     Rainbow,
     Plddt,
     Hydrophobicity,
+    #[serde(alias = "residuetype", alias = "residue-type")]
+    Restype,
     Charge,
     Electrostatic,
 }
@@ -518,6 +520,7 @@ impl From<WireColor> for ColorSchemeType {
             WireColor::Rainbow => Self::Rainbow,
             WireColor::Plddt => Self::Plddt,
             WireColor::Hydrophobicity => Self::Hydrophobicity,
+            WireColor::Restype => Self::ResidueType,
             WireColor::Charge => Self::ResidueCharge,
             WireColor::Electrostatic => Self::Electrostatic,
         }
@@ -850,6 +853,7 @@ fn color_name(color: ColorSchemeType) -> &'static str {
         ColorSchemeType::Interface => "interface",
         ColorSchemeType::Plddt => "plddt",
         ColorSchemeType::Hydrophobicity => "hydrophobicity",
+        ColorSchemeType::ResidueType => "restype",
         ColorSchemeType::ResidueCharge => "charge",
         ColorSchemeType::Electrostatic => "electrostatic",
         ColorSchemeType::Nucleotide => "nucleotide",

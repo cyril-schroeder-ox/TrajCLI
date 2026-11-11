@@ -88,7 +88,7 @@ below links to a task guide with instructions and limitations.
 
 | Feature | What it does |
 | --- | --- |
-| Colour schemes | Structure, element, chain, B-factor, sequence/rainbow, pLDDT, nucleotide, hydrophobicity, residue charge and electrostatic potential. |
+| Colour schemes | Structure, element, chain, B-factor, sequence/rainbow, pLDDT, nucleotide, hydrophobicity, residue charge, electrostatic potential and VMD residue type (basic blue, acidic red, polar green, nonpolar white). |
 | Colour picker | Named swatches, hex input, RGB sliders, hue and a 2D saturation/brightness map with live preview and cancellation. |
 | Named colours | Fuzzy-find standard CSS/Tableau colour names. |
 | Element palette | Edit all 118 elements, reset defaults, save for later sessions and embed choices in saved views/backups. |

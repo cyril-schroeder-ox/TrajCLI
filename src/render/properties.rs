@@ -32,6 +32,23 @@ pub fn hydrophobicity(name: &str) -> Option<f64> {
         _ => return None,
     })
 }
+/// VMD ResType categories: basic, acidic, polar, nonpolar.
+/// Standard residues and CHARMM HSD/HSE/HSP follow VMD restypes.dat.
+/// Common additional protonation aliases retain their explicit chemistry.
+pub fn residue_type(name: &str) -> Option<usize> {
+    Some(match name {
+        "ARG" | "LYS" | "HIS" | "HIP" | "HSP" => 0,
+        "ASP" | "GLU" | "CYM" => 1,
+        "ASN" | "GLN" | "GLY" | "SER" | "THR" | "TYR" | "HSD" | "HSE" | "HID" | "HIE" | "ASH"
+        | "GLH" | "LYN" => 2,
+        "ALA" | "CYS" | "CYX" | "ILE" | "LEU" | "MET" | "MSE" | "PHE" | "PRO" | "TRP" | "VAL"
+        | "LYR" => 3,
+        _ => return None,
+    })
+}
+pub fn residue_type_rgb(class: usize) -> [u8; 3] {
+    [[0, 0, 255], [255, 0, 0], [0, 255, 0], [255, 255, 255]][class]
+}
 fn diverging(value: f64, negative: [u8; 3], positive: [u8; 3]) -> [u8; 3] {
     let end = if value < 0. { negative } else { positive };
     let t = value.abs().clamp(0., 1.);

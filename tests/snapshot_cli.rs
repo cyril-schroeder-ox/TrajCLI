@@ -201,7 +201,7 @@ fn molecular_property_snapshots_are_coloured_and_distinct() {
     let directory = tempdir().unwrap();
     let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
     let mut outputs = Vec::new();
-    for scheme in ["hydrophobicity", "charge", "electrostatic"] {
+    for scheme in ["hydrophobicity", "charge", "electrostatic", "restype"] {
         let path = directory.path().join(format!("{scheme}.png"));
         let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
             .args([
@@ -239,8 +239,11 @@ fn molecular_property_snapshots_are_coloured_and_distinct() {
         );
         outputs.push(image.into_raw());
     }
-    assert_ne!(outputs[0], outputs[1]);
-    assert_ne!(outputs[1], outputs[2]);
+    for i in 0..outputs.len() {
+        for j in i + 1..outputs.len() {
+            assert_ne!(outputs[i], outputs[j]);
+        }
+    }
 }
 
 #[test]

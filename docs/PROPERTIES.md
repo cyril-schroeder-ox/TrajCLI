@@ -1,16 +1,18 @@
-# Hydrophobicity, residue charge and electrostatic potential
+# Residue type, hydrophobicity, residue charge and electrostatic potential
 
-Open **E**, select **Colour scheme**, and use Left/Right. The three new schemes
+Open **E**, select **Colour scheme**, and use Left/Right. These schemes
 work in terminal views, pixel rendering, PNGs and recordings, and are retained
 in saved views. The `c` viewport shortcut cycles the same schemes.
 
 | Scheme | Values and native colours |
 | --- | --- |
+| Residue type (VMD) | Basic blue, acidic red, polar green, nonpolar white; unknown grey |
 | Hydrophobicity | Kyte–Doolittle: −4.5 Teal, 0 White, +4.5 Ochre |
 | Residue charge | Formal side-chain charge: negative red, neutral white, positive blue |
 | Potential | Coulombic potential: −10 red, 0 white, +10 blue, kcal/(mol·e) |
 
 ```sh
+trajcli structure.pdb --color restype
 trajcli structure.pdb --color hydrophobicity
 trajcli structure.pdb --color charge
 trajcli production.tpr production.xtc --color electrostatic
@@ -26,6 +28,22 @@ Residue charge is an explicit, simple annotation: Asp/Glu/CYM are −1;
 Arg/Lys/HIP/HSP are +1. HIS/HID/HIE are neutral, as are protonated ASH/GLH and
 neutral LYN. Termini, nucleotide phosphates and ligand charge states are not
 inferred. This scheme is not a pH-dependent titration calculation.
+
+## VMD residue type
+
+This categorical scheme combines residue charge class and polarity. The standard
+residues follow VMD's ResType defaults, including HIS as basic, GLY as polar and
+CYS as nonpolar. CHARMM HSD/HSE are polar and HSP basic. Additional aliases are:
+HID/HIE, ASH/GLH and LYN polar; HIP basic; CYM acidic; MSE nonpolar. CYX and LYR
+follow VMD's nonpolar assignment. This is a residue classification, not an
+inference of protonation or a calculated charge. Unknown residues and nonprotein
+molecules are grey. The native palette remains available independently of any
+chosen Matplotlib map; categorical map changes preserve the classifications.
+
+Use E's scheme selector or `c`; layers can choose `restype` independently, so it
+also works for selected chains, residues, sidechains and atoms, including surfaces.
+Explicit entity colours retain precedence. The continuous Kyte–Doolittle
+hydrophobicity scheme remains available alongside it.
 
 ## Calculated potential and charge provenance
 
@@ -74,3 +92,7 @@ use their native palettes.
 - [ChimeraX residue hydrophobicity guidance](https://www.rbvi.ucsf.edu/pipermail/chimerax-users/2022-August/004196.html).
 - [ChimeraX Coulombic potential conventions](https://www.rbvi.ucsf.edu/chimerax/docs/user/commands/coulombic.html).
 - [ChimeraX MLP, a distinct spatial lipophilicity calculation](https://www.rbvi.ucsf.edu/chimerax/docs/user/commands/mlp.html).
+
+- [VMD ResType tutorial](https://www.ks.uiuc.edu/Training/Tutorials/vmd/vmd-tutorial-large.pdf).
+- [VMD residue-type definitions (source mirror)](https://github.com/thatchristoph/vmd-cvs-github/blob/master/vmd/scripts/vmd/restypes.dat).
+- [VMD category colours (source mirror)](https://github.com/thatchristoph/vmd-cvs-github/blob/master/vmd/scripts/vmd/colordefs.dat).

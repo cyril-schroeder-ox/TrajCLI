@@ -258,7 +258,7 @@ struct Cli {
     #[arg(long)]
     truecolor: bool,
 
-    /// Color scheme: structure, element, chain, plddt, bfactor, rainbow, hydrophobicity, charge, electrostatic
+    /// Color scheme: structure, element, chain, plddt, bfactor, rainbow, hydrophobicity, charge, electrostatic, restype
     #[arg(long, default_value = "structure")]
     color: String,
 
@@ -929,6 +929,9 @@ fn run() -> Result<()> {
         "bfactor" | "b-factor" => Some(render::color::ColorSchemeType::BFactor),
         "rainbow" => Some(render::color::ColorSchemeType::Rainbow),
         "plddt" => Some(render::color::ColorSchemeType::Plddt),
+        "restype" | "residuetype" | "residue-type" | "vmd" => {
+            Some(render::color::ColorSchemeType::ResidueType)
+        }
         "hydrophobicity" => Some(render::color::ColorSchemeType::Hydrophobicity),
         "charge" => Some(render::color::ColorSchemeType::ResidueCharge),
         "electrostatic" => Some(render::color::ColorSchemeType::Electrostatic),

@@ -26,6 +26,7 @@ const COLOUR_MODES: &[&str] = &[
     "charge",
     "electrostatic",
     "nucleotide",
+    "restype",
 ];
 fn property(name: &str) -> Option<crate::render::color::ColorSchemeType> {
     use crate::render::color::ColorSchemeType as C;
@@ -39,6 +40,7 @@ fn property(name: &str) -> Option<crate::render::color::ColorSchemeType> {
         "charge" => C::ResidueCharge,
         "electrostatic" => C::Electrostatic,
         "nucleotide" => C::Nucleotide,
+        "restype" => C::ResidueType,
         _ => return None,
     })
 }

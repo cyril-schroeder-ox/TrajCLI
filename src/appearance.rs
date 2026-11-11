@@ -489,6 +489,7 @@ impl Menu {
                 crate::render::color::ColorSchemeType::Hydrophobicity => "-4.5 … +4.5",
                 crate::render::color::ColorSchemeType::ResidueCharge => "-1 … +1 e",
                 crate::render::color::ColorSchemeType::Electrostatic => "-10 … +10 kcal/(mol e)",
+                crate::render::color::ColorSchemeType::ResidueType => "4 residue classes",
                 _ => "scheme range",
             };
             lines.push(Line::raw(format!(
@@ -498,6 +499,9 @@ impl Menu {
             )));
         } else {
             lines.push(Line::raw(match app.color_scheme.scheme_type {
+            crate::render::color::ColorSchemeType::ResidueType => {
+                "VMD ResType: basic blue · acidic red · polar green · nonpolar white; unknown grey."
+            }
             crate::render::color::ColorSchemeType::Hydrophobicity => {
                 "Kyte–Doolittle: Teal -4.5 · White 0 · Ochre +4.5 (hydrophobic)"
             }

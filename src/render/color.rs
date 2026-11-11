@@ -21,6 +21,7 @@ pub enum ColorSchemeType {
     ResidueCharge,
     Electrostatic,
     Nucleotide,
+    ResidueType,
 }
 
 impl ColorSchemeType {
@@ -41,7 +42,8 @@ impl ColorSchemeType {
             Self::Hydrophobicity => Self::ResidueCharge,
             Self::ResidueCharge => Self::Electrostatic,
             Self::Electrostatic => Self::Nucleotide,
-            Self::Nucleotide => Self::Structure,
+            Self::Nucleotide => Self::ResidueType,
+            Self::ResidueType => Self::Structure,
             // Interface is toggled separately via 'f' key
             Self::Interface => Self::Structure,
         }
@@ -60,6 +62,7 @@ impl ColorSchemeType {
             Self::ResidueCharge => "Residue charge",
             Self::Electrostatic => "Potential",
             Self::Nucleotide => "Nucleotide",
+            Self::ResidueType => "Residue type (VMD)",
         }
     }
 }
@@ -334,6 +337,15 @@ impl ColorScheme {
             ColorSchemeType::Rainbow => self.rainbow_color(residue),
             ColorSchemeType::Interface => self.interface_color(residue, chain),
             ColorSchemeType::Plddt => self.plddt_residue_color(residue),
+            ColorSchemeType::ResidueType => super::properties::residue_type(&residue.name)
+                .map(|class| {
+                    let [r, g, b] = self.colormap.map_or_else(
+                        || super::properties::residue_type_rgb(class),
+                        |map| map.category(class, self.chain_palette),
+                    );
+                    Color::Rgb(r, g, b)
+                })
+                .unwrap_or(Color::Rgb(160, 160, 160)),
             ColorSchemeType::Hydrophobicity => super::properties::hydrophobicity(&residue.name)
                 .map(|value| {
                     self.mapped((value / 4.5 + 1.) * 0.5).unwrap_or_else(|| {
@@ -496,7 +508,8 @@ impl ColorScheme {
             } else {
                 ligand.chain_id.clone()
             }),
-            ColorSchemeType::Hydrophobicity
+            ColorSchemeType::ResidueType
+            | ColorSchemeType::Hydrophobicity
             | ColorSchemeType::ResidueCharge
             | ColorSchemeType::Electrostatic => Color::Rgb(160, 160, 160),
             ColorSchemeType::Rainbow => Color::Rgb(255, 0, 255),
@@ -738,6 +751,55 @@ mod tests {
             atoms: vec![],
             secondary_structure: ss,
         }
+    }
+
+    #[test]
+    fn vmd_residue_types_colour_whole_residues_and_atoms_and_keep_aliases_explicit() {
+        let p = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let chain = &p.chains[0];
+        let atom = &chain.residues[0].atoms[0];
+        let mut scheme = ColorScheme::new(ColorSchemeType::ResidueType, p.residue_count());
+        for (names, expected) in [
+            ("ARG LYS HIS HIP HSP", Color::Rgb(0, 0, 255)),
+            ("ASP GLU CYM", Color::Rgb(255, 0, 0)),
+            (
+                "ASN GLN GLY SER THR TYR HSD HSE HID HIE ASH GLH LYN",
+                Color::Rgb(0, 255, 0),
+            ),
+            (
+                "ALA CYS CYX ILE LEU MET MSE PHE PRO TRP VAL LYR",
+                Color::Rgb(255, 255, 255),
+            ),
+            ("UNK HOH DA HEM", Color::Rgb(160, 160, 160)),
+        ] {
+            for name in names.split_whitespace() {
+                let residue = make_residue(name, SecondaryStructure::Coil);
+                assert_eq!(scheme.residue_color(&residue, chain), expected, "{name}");
+                assert_eq!(scheme.atom_color(atom, &residue, chain), expected, "{name}");
+            }
+        }
+        let residue = make_residue("ASP", SecondaryStructure::Helix);
+        let map = crate::colours::Map::find("viridis").unwrap();
+        scheme = scheme.with_colormap(Some(map));
+        let mapped = scheme.residue_color(&residue, chain);
+        assert_ne!(mapped, Color::Rgb(255, 0, 0));
+        scheme.set_scheme_type(ColorSchemeType::Hydrophobicity);
+        assert!(scheme.colormap().is_none());
+        scheme.set_scheme_type(ColorSchemeType::ResidueType);
+        assert_eq!(mapped, scheme.residue_color(&residue, chain));
+        let restored: ColorScheme =
+            serde_json::from_slice(&serde_json::to_vec(&scheme).unwrap()).unwrap();
+        assert_eq!(mapped, restored.residue_color(&residue, chain));
+        scheme = scheme.with_colormap(None);
+        assert_eq!(scheme.residue_color(&residue, chain), Color::Rgb(255, 0, 0));
+        let mut entities = crate::appearance::EntityColors::default();
+        std::sync::Arc::make_mut(&mut entities.chains).insert(chain.id.clone(), [7, 8, 9]);
+        scheme = scheme.with_entity_colors(entities);
+        assert_eq!(scheme.residue_color(&residue, chain), Color::Rgb(7, 8, 9));
+        assert_eq!(
+            scheme.atom_color(atom, &residue, chain),
+            Color::Rgb(7, 8, 9)
+        );
     }
 
     // ---- is_nucleotide helper ----

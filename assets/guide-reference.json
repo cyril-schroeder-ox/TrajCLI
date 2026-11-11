@@ -1163,7 +1163,7 @@
       "entries": [
         {
           "name": "Colour schemes",
-          "description": "Structure, element, chain, B-factor, sequence/rainbow, pLDDT, nucleotide, hydrophobicity, residue charge and electrostatic potential."
+          "description": "Structure, element, chain, B-factor, sequence/rainbow, pLDDT, nucleotide, hydrophobicity, residue charge, electrostatic potential and VMD residue type (basic blue, acidic red, polar green, nonpolar white)."
         },
         {
           "name": "Colour picker",
