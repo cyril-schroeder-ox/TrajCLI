@@ -11,9 +11,9 @@ in saved views. The `c` viewport shortcut cycles the same schemes.
 | Potential | Coulombic potential: −10 red, 0 white, +10 blue, kcal/(mol·e) |
 
 ```sh
-pv structure.pdb --color hydrophobicity
-pv structure.pdb --color charge
-pv production.tpr production.xtc --color electrostatic
+trajcli structure.pdb --color hydrophobicity
+trajcli structure.pdb --color charge
+trajcli production.tpr production.xtc --color electrostatic
 ```
 
 The palette uses Teal (`#008B8B`), White (`#FFFFFF`) and Ochre (`#B7860B`),

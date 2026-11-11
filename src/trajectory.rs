@@ -405,7 +405,7 @@ impl Topology {
 pub fn resolve_paths(python: &str, patterns: &[String], exclude: &[String]) -> Result<Vec<String>> {
     let code = format!(
         "{}\nimport json,sys\nprint(json.dumps(resolve_trajectories(json.loads(sys.argv[1]),json.loads(sys.argv[2]))))",
-        include_str!("../scripts/proteinview_inputs.py")
+        include_str!("../scripts/trajcli_inputs.py")
     );
     let output = Command::new(python)
         .args([
@@ -430,17 +430,17 @@ pub fn resolve_paths(python: &str, patterns: &[String], exclude: &[String]) -> R
     Ok(serde_json::from_slice(&output.stdout)?)
 }
 fn worker_script() -> String {
-    let inputs = serde_json::to_string(include_str!("../scripts/proteinview_inputs.py"))
+    let inputs = serde_json::to_string(include_str!("../scripts/trajcli_inputs.py"))
         .expect("static Python source");
     let molecules = serde_json::to_string(include_str!("../assets/molecule-names.json"))
         .expect("static molecule catalogue");
-    let cif = serde_json::to_string(include_str!("../scripts/proteinview_cif.py"))
+    let cif = serde_json::to_string(include_str!("../scripts/trajcli_cif.py"))
         .expect("static mmCIF reader");
     let native = std::env::current_exe().ok().and_then(|p| {
         let name = if cfg!(target_os = "macos") {
-            "libproteinview_native.dylib"
+            "libtrajcli_native.dylib"
         } else {
-            "libproteinview_native.so"
+            "libtrajcli_native.so"
         };
         p.parent()
             .map(|parent| parent.join(name))
@@ -448,12 +448,12 @@ fn worker_script() -> String {
     });
     let native = native.map_or_else(String::new, |p| {
         format!(
-            "import os\nos.environ.setdefault('PROTEINVIEW_NATIVE_PBC',{})\n",
+            "import os\nos.environ.setdefault('TRAJCLI_NATIVE_PBC',os.environ.get('PROTEINVIEW_NATIVE_PBC',{}))\n",
             serde_json::to_string(&p.to_string_lossy()).expect("native path")
         )
     });
     format!(
-        "import types,sys,json\n{native}MOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('proteinview_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['proteinview_inputs']=_inputs\n_cif=types.ModuleType('proteinview_cif')\nexec({cif},_cif.__dict__)\nsys.modules['proteinview_cif']=_cif\n{}",
+        "import types,sys,json\n{native}MOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('trajcli_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['trajcli_inputs']=_inputs\n_cif=types.ModuleType('trajcli_cif')\nexec({cif},_cif.__dict__)\nsys.modules['trajcli_cif']=_cif\n{}",
         include_str!("trajectory_reader.py")
     )
 }
@@ -678,7 +678,9 @@ impl Trajectory {
         progress: Option<std::sync::mpsc::Sender<String>>,
     ) -> Result<(Self, Protein)> {
         ensure!(speed <= 10, "--speed must be between 0 and 10");
-        let cache_workspace = tempfile::Builder::new().prefix("pv-cache-").tempdir()?;
+        let cache_workspace = tempfile::Builder::new()
+            .prefix("trajcli-cache-")
+            .tempdir()?;
         let mut child = Command::new(python)
             .args(["-u", "-c"])
             .arg(worker_script())
@@ -1280,7 +1282,7 @@ mod tests {
     fn partial_cache_cleanup_removes_only_this_workers_cache_files() {
         let root = tempfile::tempdir().unwrap();
         let workspace = tempfile::Builder::new()
-            .prefix("pv-cache-")
+            .prefix("trajcli-cache-")
             .tempdir_in(root.path())
             .unwrap();
         let cache = root.path().join(".proteinview-cache");
@@ -1290,7 +1292,7 @@ mod tests {
             workspace.path().file_name().unwrap().to_string_lossy()
         );
         let own = cache.join(&name);
-        let other = cache.join("pv-cache-other-fixture.partial.xtc");
+        let other = cache.join("trajcli-cache-other-fixture.partial.xtc");
         let outside = root.path().join(&name);
         for path in [&own, &other, &outside] {
             std::fs::write(path, b"partial").unwrap();

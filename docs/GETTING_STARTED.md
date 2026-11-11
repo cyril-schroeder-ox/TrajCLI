@@ -5,9 +5,9 @@
 ## Open a structure
 
 ```sh
-pv --local                     # start empty; Ctrl+O opens a molecule
-pv structure.pdb --local        # topology only
-pv structure.cif --local
+trajcli --local                     # start empty; Ctrl+O opens a molecule
+trajcli structure.pdb --local        # topology only
+trajcli structure.cif --local
 ```
 
 The viewer starts with **NewCartoon** in **Braille**. A valid periodic cell is
@@ -28,9 +28,9 @@ Up/Down, Enter for details, Esc to go back. **Ctrl+F** finds features and contro
 ## Download a public model
 
 ```sh
-pv --fetch P69905 --local          # AlphaFold DB: UniProt accession
-pv --fetch AF-P69905-F1 --local    # AlphaFold DB: exact entry / fragment
-pv --fetch 1UBQ --local            # RCSB PDB: PDB ID
+trajcli --fetch P69905 --local          # AlphaFold DB: UniProt accession
+trajcli --fetch AF-P69905-F1 --local    # AlphaFold DB: exact entry / fragment
+trajcli --fetch 1UBQ --local            # RCSB PDB: PDB ID
 ```
 
 AlphaFold downloads start in pLDDT confidence colours. RCSB downloads start in
@@ -40,9 +40,9 @@ field. Review the resolved source, then press Enter to replace the current syste
 ## Open a trajectory
 
 ```sh
-pv topology.tpr trajectory.xtc --local
-pv topology.tpr trajectory.xtc --local --align 'protein and name CA'
-pv topology.tpr trajectory.xtc --local --load-stride 5
+trajcli topology.tpr trajectory.xtc --local
+trajcli topology.tpr trajectory.xtc --local --align 'protein and name CA'
+trajcli topology.tpr trajectory.xtc --local --load-stride 5
 ```
 
 The full topology must match the trajectory's atom count and order. For TPR,
@@ -86,7 +86,7 @@ its settings to the current inputs/frame. Trajectory data are referenced rather
 than copied into the view file. [Saved views](VIEWS.md).
 
 Enable **D → Automatic backup** to overwrite one latest backup every five
-minutes initially. Restore it with `pv --backup --local`. The feature starts
+minutes initially. Restore it with `trajcli --backup --local`. The feature starts
 off for new installations. [Backup details](SESSION_BACKUP.md).
 
 **H** exports a PNG. **V** records live playback or renders a seamless full
@@ -99,3 +99,13 @@ Use **Ctrl+O**. Choose Append trajectories to retain the topology and view, or
 Replace system to open another molecule. Enter a path or wildcard pattern, then
 review the numbered file order before confirming. Loading runs in the background;
 Esc cancels. [Multiple trajectories and wildcard details](INPUTS.md).
+
+## Upgrading from ProteinView-light
+
+Use `trajcli` for new launches. Existing `.pvstate.json` and `.pvstate.json.gz`
+views remain compatible. TrajCLI reuses existing `proteinview` preference, state,
+view and export directories when the corresponding new directory is absent;
+new installations use `trajcli` directories. Files are not moved or rewritten.
+`TRAJCLI_*` environment variables take precedence over their `PROTEINVIEW_*`
+predecessors. Existing reduced-coordinate caches retain their versioned namespace.
+Original ProteinView credits and historical benchmark records are preserved.

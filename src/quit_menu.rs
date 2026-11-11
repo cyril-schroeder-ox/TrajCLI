@@ -63,7 +63,7 @@ impl Menu {
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)
-            .title(" Quit ProteinView? ")
+            .title(" Quit TrajCLI? ")
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);

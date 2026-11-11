@@ -42,7 +42,7 @@ pub struct SnapshotOptions {
     pub box_geometry: Option<crate::periodic::BoxCorners>,
 }
 
-/// Rasterize one ProteinView FullHD frame and write it as a PNG.
+/// Rasterize one TrajCLI FullHD frame and write it as a PNG.
 ///
 /// This path uses the same software framebuffer as the interactive FullHD
 /// renderer, but deliberately skips terminal detection and alternate-screen

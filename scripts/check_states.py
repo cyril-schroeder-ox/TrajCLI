@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary', required=True, type=Path)
     parser.add_argument('--sample', type=Path, help='Keep the synthetic state JSON for format/size inspection')
-    parser.add_argument('--launcher', type=Path, help='Exercise the installed pv launcher as well as the binary')
+    parser.add_argument('--launcher', type=Path, help='Exercise the installed trajcli launcher as well as the binary')
     args = parser.parse_args()
     binary = args.binary.resolve()
     fixture = module('fixture', ROOT/'tests/trajectory/test_reader.py')
@@ -29,7 +29,7 @@ def main():
     session = None
     original_popen = tui.subprocess.Popen
     launch_mode = 'trajectory'
-    state = folder/'proteinview-views/baseline.pvstate.json.gz'
+    state = folder/'trajcli-views/baseline.pvstate.json.gz'
     def launch(argv, **kwargs):
         kwargs['cwd'] = ROOT if launch_mode=='reopen' else folder
         if launch_mode in ('reopen','settings'):
@@ -58,7 +58,7 @@ def main():
         return tuple((value.screen.buffer[y][x].data,value.screen.buffer[y][x].fg,value.screen.buffer[y][x].bg) for y in range(1,51) for x in range(207))
     def save(value,name):
         value.send('S'); value.wait('Saved visualization versions')
-        value.send('\x0e'+name+'\r'); value.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
+        value.send('\x0e'+name+'\r'); value.wait('Saved trajcli-views/'+name+'.pvstate.json.gz')
         value.send('\x1b')
     try:
         session=start()
@@ -101,17 +101,17 @@ def main():
         session.close();session=None
         launch_mode='settings';session=start();session.wait('11/16')
         save(session,'applied')
-        applied=json.loads(gzip.decompress((folder/'proteinview-views/applied.pvstate.json.gz').read_bytes()))
+        applied=json.loads(gzip.decompress((folder/'trajcli-views/applied.pvstate.json.gz').read_bytes()))
         assert applied['reader']['frame']==10
         assert applied['layers']==data['layers']
         assert applied['appearance']==data['appearance']
         session.close();session=None
         launch_mode='native';session=start();native=view(session)
         save(session,'native')
-        assert json.loads(gzip.decompress((folder/'proteinview-views/native.pvstate.json.gz').read_bytes()))['reader'] is None
+        assert json.loads(gzip.decompress((folder/'trajcli-views/native.pvstate.json.gz').read_bytes()))['reader'] is None
         session.send('\x1b[D\x1b[D\x1b[D\x1b[Dccm');assert view(session)!=native
         session.send('S');session.wait('Saved visualization versions')
-        session.send('\x1b[H'+'\x0f'+str(folder/'proteinview-views/native.pvstate.json.gz')+'\r');session.wait('View restored')
+        session.send('\x1b[H'+'\x0f'+str(folder/'trajcli-views/native.pvstate.json.gz')+'\r');session.wait('View restored')
         session.send('\x1b');assert view(session)==native,'Native viewport mismatch'
         print(json.dumps(dict(status='passed',checks=['one-based seek: first/last frames and invalid bounds through t/colon','same-session exact rendered viewport and colours','reopen state across sessions using relative topology/trajectory paths','apply settings retains current frame','representation layers, named frozen groups and embedded custom materials','native static scenes and explicit state-file load path'])))
     finally:

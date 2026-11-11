@@ -16,8 +16,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--binary',required=True,type=Path);args=p.parse_args();gallery=module('gallery',ROOT/'scripts/build_showcase.py');session=None;checks=[]
     def start():return gallery.TerminalCapture(args.binary.resolve(),'4HHB.pdb','braille',python=os.sys.executable,columns=207,rows=54)
     def save(name):
-        session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        path=Path(session.temporary.name)/'proteinview-views'/(name+'.pvstate.json.gz')
+        session.send('S\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        path=Path(session.temporary.name)/'trajcli-views'/(name+'.pvstate.json.gz')
         return json.loads(gzip.decompress(path.read_bytes()))
     try:
         session=start();session.send(LEFT*7+UP*4+'\x1b[1;2D'*6)
@@ -42,7 +42,7 @@ def main():
                 np.testing.assert_allclose(orientation(restored['camera']),old,atol=1e-12)
         before=save('molecule-frame');session.send('\x02');session.wait('rotation:screen');after=save('screen-frame')
         np.testing.assert_allclose(orientation(before['camera']),orientation(after['camera']),atol=1e-12)
-        session.send('S\x0f'+str(Path(session.temporary.name)/'proteinview-views/molecule-frame.pvstate.json.gz')+'\r');session.wait('View restored');session.send(ESC);session.wait('rotation:molecule')
+        session.send('S\x0f'+str(Path(session.temporary.name)/'trajcli-views/molecule-frame.pvstate.json.gz')+'\r');session.wait('View restored');session.send(ESC);session.wait('rotation:molecule')
         session.send('\x02');session.wait('rotation:screen')
         checks.append('Ctrl+B selects Screen/Molecule for the same rotation keys; independent matrix checks verify all three axes after compound turns, inverse steps, unchanged pose on toggle and saved-view restoration of the chosen frame')
         session.send('\x01');on=save('axes-on');assert on['render_options']['axes']=={'visible':True,'position':'BottomRight'}
@@ -52,7 +52,7 @@ def main():
         session.send('D\x13');session.wait('Saved rendering choices');session.send(ESC)
         library=json.loads((Path(session.temporary.name)/'materials.json').read_bytes());assert library['axes']['visible']
         session.send('\x01');off=save('axes-off');assert not off['render_options']['axes']['visible']
-        session.send('S\x0f'+str(Path(session.temporary.name)/'proteinview-views/axes-on.pvstate.json.gz')+'\r');session.wait('View restored');session.send(ESC)
+        session.send('S\x0f'+str(Path(session.temporary.name)/'trajcli-views/axes-on.pvstate.json.gz')+'\r');session.wait('View restored');session.send(ESC)
         restored=save('restored-axes');assert restored['render_options']['axes']['visible']
         checks.append('Ctrl+A toggles labelled axes; all eight placements are selectable; preferences and saved views retain the widget')
         # Distinct CSI-u and xterm encodings are decoded by the actual crossterm input thread.
@@ -63,15 +63,15 @@ def main():
         session.send('G');session.wait('[x] Protein');session.send(ESC)
         session.send('L\x0e/path/filename'+'\x1b[127;5u');session.wait('Expression: /path/');session.send('\x1b[3;2~');session.wait('Expression: _');session.send(ESC);session.send(ESC)
         checks.append('Ctrl+Backspace/Delete stop at word/path boundaries; Shift+Backspace/Delete clear the entire field through CSI-u and xterm key encodings')
-        session.send('Hdraft-export.png');session.send('\x03');session.wait('Quit ProteinView?');session.send(ESC);session.wait('PNG path: draft-export.png_');session.send(ESC)
-        session.send('\x03');session.wait('Quit ProteinView?');session.send(DOWN*2+'\r');session.wait('Ctrl+O:open')
+        session.send('Hdraft-export.png');session.send('\x03');session.wait('Quit TrajCLI?');session.send(ESC);session.wait('PNG path: draft-export.png_');session.send(ESC)
+        session.send('\x03');session.wait('Quit TrajCLI?');session.send(DOWN*2+'\r');session.wait('Ctrl+O:open')
         # Save failure is recoverable, then success writes an atomic full-session backup.
-        state_root=Path(session.temporary.name)/'state/proteinview';state_root.mkdir(parents=True,exist_ok=True)
+        state_root=Path(session.temporary.name)/'state/trajcli';state_root.mkdir(parents=True,exist_ok=True)
         target=state_root/'latest-session.pvstate.json.gz';target.mkdir()
         session.send('\x03\r');session.wait('Save failed; session kept');assert session.process.poll() is None
         target.rmdir();session.send('\r');session.process.wait(timeout=20);assert session.process.returncode==0
         backup=json.loads(gzip.decompress(target.read_bytes()));assert backup['render_options']['axes']['visible'];assert backup['source']['topology'].endswith('4HHB.pdb')
-        session.close();session=start();session.send('Hpending.png\x03');session.wait('Quit ProteinView?');session.send(DOWN+'\r');session.process.wait(timeout=10);assert session.process.returncode==0
+        session.close();session=start();session.send('Hpending.png\x03');session.wait('Quit TrajCLI?');session.send(DOWN+'\r');session.process.wait(timeout=10);assert session.process.returncode==0
         session.close();session=start();session.send('L\x0eunfinished\x18');session.process.wait(timeout=5);assert session.process.returncode==0
         checks.append('Ctrl+C preserves the current editor through Cancel; save failure keeps the session open; save-and-quit writes a complete backup; discard and Ctrl+X exit from nested editors')
         print(json.dumps({'status':'passed','checks':checks}))

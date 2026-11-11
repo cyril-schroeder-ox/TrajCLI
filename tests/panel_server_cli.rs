@@ -10,7 +10,7 @@ fn panel_server_is_terminal_independent_and_persists_until_shutdown() {
     let output_dir = tempdir().unwrap();
     let output_path = output_dir.path().join("live-panel.png");
     let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
-    let mut child = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .args([
             &fixture,
             "--panel-server",
@@ -98,7 +98,7 @@ fn xyz_distinguishes_default_element_from_explicit_structure_color() {
         ("explicit", true, "structure"),
     ] {
         let output_path = output_dir.path().join(format!("{label}.png"));
-        let mut command = Command::new(env!("CARGO_BIN_EXE_proteinview"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_trajcli"));
         command.args([
             fixture.to_str().unwrap(),
             "--panel-server",

@@ -27,9 +27,9 @@ def circle(cx, cy, radius):
 
 def build(size=12):
     assert size in range(6, 21, 2) and size not in (10, 20)
-    filename = f"ProteinViewGeometryFineDots{size}-Regular.ttf"
+    filename = f"TrajCLIGeometryFineDots{size}-Regular.ttf"
     postscript = filename.removesuffix(".ttf")
-    family = f"ProteinView Geometry Fine Dots {size}"
+    family = f"TrajCLI Geometry Fine Dots {size}"
     width = math.ceil(size * .6)
     height = width * 2
     ascent = math.ceil(height * .75)
@@ -40,7 +40,7 @@ def build(size=12):
     # Inset metrics slightly so CoreText floating-point error cannot add a row.
     metric_ascent = math.floor(ascent * 1000 / size - 1)
     metric_descent = math.floor(descent * 1000 / size - 1)
-    font = TTFont(ROOT / "assets/fonts/ProteinViewGeometryFineDots-Regular.ttf", recalcTimestamp=False)
+    font = TTFont(ROOT / "assets/fonts/TrajCLIGeometryFineDots-Regular.ttf", recalcTimestamp=False)
     cmap = font.getBestCmap()
     glyphs = font["glyf"]
     source = font.getGlyphSet()

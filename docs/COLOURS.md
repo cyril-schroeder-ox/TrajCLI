@@ -53,7 +53,7 @@ built-in palette. The standard hydrophobicity and charge palettes remain
 available; choosing a map never overwrites them.
 
 **E → Ctrl+S** explicitly saves only the current property's map as your personal
-default, in `proteinview/colour-defaults.json` under the viewer host's config
+default, in `trajcli/colour-defaults.json` under the viewer host's config
 folder. Choosing/resetting a map alone does not write defaults. Reset to Native
 colours and explicitly save again to remove a personal override. Defaults apply
 to new interactive views and headless exports; `--colormap` overrides them for
@@ -64,7 +64,7 @@ Maps and exact colours persist in saved views, settings applied to other inputs,
 and automatic backups. Maps are stored by name, not by copying their tables into
 each state file. Older state files use Native colours.
 
-CLI example: `pv model.pdb --color bfactor --colormap viridis`.
+CLI example: `trajcli model.pdb --color bfactor --colormap viridis`.
 The option also works with headless `--snapshot`; no Matplotlib installation is
 required. Tables and attribution are in [assets/colours](../assets/colours/README.md).
 
@@ -75,7 +75,7 @@ element by symbol or name; **Enter** opens the named-colour, hex, RGB slider and
 2D picker with live preview. **Ctrl+R** restores the selected element's default.
 **Esc** cancels a picker preview or returns to the previous menu.
 
-Applied colours are saved automatically in `~/.config/proteinview/elements.json`
+Applied colours are saved automatically in `~/.config/trajcli/elements.json`
 (or under `$XDG_CONFIG_HOME`) and included in saved views and session backups.
 They apply to Element colouring in the viewer, image exports and individual
 representation styles. Explicit chain/residue/ligand or style colours retain

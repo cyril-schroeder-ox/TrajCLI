@@ -3,7 +3,7 @@
 Keep working directly on the HPC:
 
 ```sh
-pv YOUR_INPUT
+trajcli YOUR_INPUT
 ```
 
 A small helper on the computer displaying the terminal temporarily selects the
@@ -18,7 +18,7 @@ addressable dots per character, compared with Braille's 2 × 4. That gives **87.
 more dot positions in the same screen area**. Camera framing and text size stay
 the same. Braille remains the startup default and is still available in the cycle.
 
-FineDots requires the new **ProteinView Geometry Fine Dots** font on the computer
+FineDots requires the new **TrajCLI Geometry Fine Dots** font on the computer
 displaying the terminal. Re-run the terminal-only setup below to update an older
 helper. The new helper uses this font throughout the viewer: all 618 original
 glyphs, including text and ordinary Braille, are preserved exactly. Only the new
@@ -27,7 +27,7 @@ renderer uses the additional dotted alphabet. The original font remains installe
 Use any **even font size from 6 to 20 pt** in macOS Terminal:
 
 ```sh
-python3 scripts/pv-font-companion --install --font-size 10
+python3 scripts/trajcli-font-companion --install --font-size 10
 ```
 
 Change `10` to `6`, `8`, `12`, `14`, `16`, `18` or `20` for your preferred text
@@ -53,8 +53,8 @@ bands on sloping surfaces without enlarging dots or changing the text font.
 From a Git checkout **on the computer displaying the terminal**, outside SSH:
 
 ```sh
-git clone https://github.com/cyril-schroeder-ox/ProteinView-light.git
-cd ProteinView-light
+git clone https://github.com/cyril-schroeder-ox/TrajCLI.git
+cd TrajCLI
 python3 scripts/install.py --terminal-only
 ```
 
@@ -77,14 +77,14 @@ handled separately from named shared profiles; the helper verifies that those
 shared profiles remain unchanged and rolls back if they change. Manual font changes take precedence.
 
 ```sh
-python3 "$HOME/Library/Application Support/ProteinView/terminal-helper/bin/pv-font-companion" --status
-python3 "$HOME/Library/Application Support/ProteinView/terminal-helper/bin/pv-font-companion" --stop
+python3 "$HOME/Library/Application Support/TrajCLI/terminal-helper/bin/trajcli-font-companion" --status
+python3 "$HOME/Library/Application Support/TrajCLI/terminal-helper/bin/trajcli-font-companion" --stop
 ```
 
 `--stop` restores managed tabs and stops this login's helper. To disable future
 starts, remove `~/Library/LaunchAgents/org.proteinview.font-companion.plist` after
 stopping. The font stays installed. Diagnostics are in
-`~/Library/Application Support/ProteinView/terminal-helper/companion.log`.
+`~/Library/Application Support/TrajCLI/terminal-helper/companion.log`.
 
 Tests cover installation, title detection, multiple windows, manual overrides,
 timeouts and recovery. Native font switching needs Terminal Automation permission. `--status` reports
@@ -111,7 +111,7 @@ reported as a setup error. This check runs locally at setup/service startup.
 Requires Fontconfig (`fc-match`) and a native GNOME Console installation exposing `custom-font` and
 `use-system-font`, system Python with PyGObject and the AT-SPI 2/Pango introspection
 bindings, and a running systemd user session. The optional download-folder dialog
-also uses GTK 4 Python bindings; `pv-sync --configure` offers text-only setup. These desktop libraries may need
+also uses GTK 4 Python bindings; `trajcli-sync --configure` offers text-only setup. These desktop libraries may need
 installing if your distribution omits the Python bindings. The installer itself
 uses no package manager and requires no root access. It checks APIs rather than
 distro names. Flatpak-only installations and other terminal apps are not covered
@@ -135,16 +135,16 @@ bypassed. No accessibility/security settings are silently changed.
 
 ```sh
 systemctl --user status proteinview-font-companion.service
-python3 "$HOME/.local/share/proteinview/terminal-helper/bin/pv-font-companion" --status
+python3 "$HOME/.local/share/trajcli/terminal-helper/bin/trajcli-font-companion" --status
 journalctl --user -u proteinview-font-companion.service
 systemctl --user stop proteinview-font-companion.service
 systemctl --user disable --now proteinview-font-companion.service
 ```
 
-Paths follow XDG standards: helper files under `$XDG_DATA_HOME/proteinview`,
-settings journal under `$XDG_STATE_HOME/proteinview`, and the user service under
+Paths follow XDG standards: helper files under `$XDG_DATA_HOME/trajcli`,
+settings journal under `$XDG_STATE_HOME/trajcli`, and the user service under
 `$XDG_CONFIG_HOME/systemd/user`. Defaults are `~/.local/share`, `~/.local/state`
-and `~/.config`. The font is installed in `$XDG_DATA_HOME/fonts/ProteinView`.
+and `~/.config`. The font is installed in `$XDG_DATA_HOME/fonts/TrajCLI`.
 Empty/relative XDG values use the standard fallback.
 
 **Validation:** automated tests cover leases, multiple windows, preference
@@ -156,7 +156,7 @@ to be checked; headless Linux tests do not establish that result.
 ## Other terminals and troubleshooting
 
 On an unsupported desktop, setup installs the font and explains manual selection.
-Choose **ProteinView Geometry Fine Dots** in that terminal's font preferences. This depends
+Choose **TrajCLI Geometry Fine Dots** in that terminal's font preferences. This depends
 on the terminal application, rather than the Linux distro. Supported Kitty/Sixel
 pixel graphics provide another font-independent option. The viewer queries support
 and cell size at startup on macOS/Linux; Ctrl+P switches to pixels without a
@@ -169,13 +169,15 @@ font after six seconds. A stale title must advance again before reacquisition.
 Normal exit restores the preceding title. `--no-terminal-title` disables the signal.
 
 If switching does not happen, check helper status/permissions and whether the
-window title changes during `pv`. Custom title overrides, tmux and screen may
+window title changes during `trajcli`. Custom title overrides, tmux and screen may
 suppress the signal and require their own title-forwarding configuration. Never
 install the helper on a headless HPC login node: it cannot control your local font.
 
 Helpers have no network listener. Appearance requests select only the fixed bundled
-font (ProteinView Geometry Fine Dots). Settings/export counters use the locally configured download client; no
+font (TrajCLI Geometry Fine Dots). Settings/export counters use the locally configured download client; no
 command, path or arbitrary font comes from a title. Original settings are journalled
 before changes so a restarted helper can restore them after a crash. Neither the
 Mac nor GNOME helper reads molecular data. Text GIF/MP4 exports include the glyph
 atlas directly and need no installed font.
+
+Existing installations retain their previous helper/data directories and service identity so upgrading does not create a second appearance owner. The helper recognises both TrajCLI and older ProteinView window titles. Installed older fonts remain available to active older viewers.

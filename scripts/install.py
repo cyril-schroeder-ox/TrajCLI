@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install ProteinView for this user on Linux or macOS; no administrator access."""
+"""Install TrajCLI for this user on Linux or macOS; no administrator access."""
 
 import argparse
 import json
@@ -50,7 +50,7 @@ def validate_terminal_setup(environ=None):
     if any(environ.get(name) for name in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY")):
         raise RuntimeError(
             "Run terminal setup on the computer hosting the terminal window, outside SSH. "
-            "Keep running pv itself on the HPC."
+            "Keep running trajcli itself on the HPC."
         )
 
 
@@ -75,7 +75,7 @@ def setup_terminal(
             "Installed the Mac font companion; allow Terminal automation if requested."
         )
         print("Native font switching still needs verification in your Terminal.")
-        print("Status: python3 " + str(root / "bin/pv-font-companion") + " --status")
+        print("Status: python3 " + str(root / "bin/trajcli-font-companion") + " --status")
     else:
         from terminal_font import user_font_directory
 
@@ -104,16 +104,16 @@ def setup_terminal(
             root, _ = install_console(source, home=home, environ=environ, run=run)
             print("Enabled GNOME Console automatic font switching (all Console tabs).")
             print(
-                "Status: python3 " + str(root / "bin/pv-font-companion") + " --status"
+                "Status: python3 " + str(root / "bin/trajcli-font-companion") + " --status"
             )
         except RuntimeError as error:
             if terminal_app == "gnome-console":
                 raise
             print("GNOME Console automatic setup unavailable: " + str(error))
             print(
-                "Select ProteinView Geometry Fine Dots in your terminal's font settings instead."
+                "Select TrajCLI Geometry Fine Dots in your terminal's font settings instead."
             )
-    print("Continue using pv normally inside your existing HPC SSH session.")
+    print("Continue using trajcli normally inside your existing HPC SSH session.")
 
 
 def setup_shell_path(directory, home=None, environ=None):
@@ -158,7 +158,7 @@ def setup_shell_path(directory, home=None, environ=None):
             with path.open("a") as output:
                 output.write(
                     ("\n" if text and not text.endswith("\n") else "")
-                    + "\n# ProteinView command\n"
+                    + "\n# TrajCLI command\n"
                     + snippet
                     + "\n"
                 )
@@ -169,24 +169,24 @@ def setup_sync(source, prefix=None, update_path=True, home=None, environ=None, p
     """Install the optional download client without building a local viewer."""
     home = Path(home) if home else Path.home()
     prefix = Path(prefix) if prefix else home / ".local"
-    root = prefix / "lib/proteinview-sync/bin"
-    link = prefix / "bin/pv-sync"
+    root = prefix / "lib/trajcli-sync/bin"
+    link = prefix / "bin/trajcli-sync"
     if (link.exists() or link.is_symlink()) and (
-        not link.is_symlink() or link.resolve() != (root / "pv-sync").resolve()
+        not link.is_symlink() or link.resolve() != (root / "trajcli-sync").resolve()
     ):
         raise RuntimeError(str(link) + " belongs to another command")
-    for name in ("pv-sync", "pv_sync.py", "download_setup.py"):
-        if name == "pv-sync" and python:
+    for name in ("trajcli-sync", "trajcli_sync.py", "trajcli_compat.py", "download_setup.py"):
+        if name == "trajcli-sync" and python:
             copy_python_command(Path(source) / "scripts" / name, root / name, python)
         else:
-            copy_atomic(Path(source) / "scripts" / name, root / name, name == "pv-sync")
+            copy_atomic(Path(source) / "scripts" / name, root / name, name == "trajcli-sync")
     link.parent.mkdir(parents=True, exist_ok=True)
     if not link.is_symlink():
-        link.symlink_to(root / "pv-sync")
+        link.symlink_to(root / "trajcli-sync")
     if update_path:
         setup_shell_path(prefix / "bin", home, environ)
     print(
-        "Installed pv-sync; the local companion offers download setup on first use. Run pv-sync --configure to change it later."
+        "Installed trajcli-sync; the local companion offers download setup on first use. Run trajcli-sync --configure to change it later."
     )
     return link
 
@@ -233,7 +233,7 @@ def main(argv=None):
         "--no-short-name",
         dest="short_name",
         action="store_false",
-        help="omit pv if that name belongs to another command",
+        help=argparse.SUPPRESS,
     )
     parser.set_defaults(short_name=True)
     parser.add_argument(
@@ -276,27 +276,20 @@ def main(argv=None):
         setup_sync(source, args.prefix, not args.no_path_update, python=args.python)
         return
     prefix = args.prefix.expanduser().resolve()
-    install = prefix / "lib/proteinview"
-    names = {
-        "proteinview-md": install / "bin/proteinview-md",
-        "proteinview": install / "bin/proteinview",
-    }
-    if args.short_name:
-        names["pv"] = install / "bin/proteinview-md"
-        existing = shutil.which("pv")
-        if existing and Path(existing).resolve() != names["pv"].resolve():
-            parser.error(
-                "pv already belongs to another command; use --no-short-name to preserve it"
-            )
+    install = prefix / "lib/trajcli"
+    names = {"trajcli": install / "bin/trajcli-md"}
+    existing = shutil.which("trajcli")
+    if existing and Path(existing).resolve() != names["trajcli"].resolve():
+        parser.error("trajcli already belongs to another command; choose another prefix")
     if sys.platform == "darwin":
-        names["pv-terminal"] = install / "bin/pv-terminal"
+        names["trajcli-terminal"] = install / "bin/trajcli-terminal"
     for name, target in names.items():
         link = prefix / "bin" / name
         if (link.exists() or link.is_symlink()) and (
             not link.is_symlink() or link.resolve() != target
         ):
             parser.error(
-                f"{link} already belongs to another command; choose another prefix or use --no-short-name for pv."
+                f"{link} already belongs to another command; choose another prefix."
             )
     if args.binary:
         binary = args.binary.expanduser().resolve()
@@ -313,29 +306,30 @@ def main(argv=None):
                 text=True,
             )
         )
-        binary = Path(metadata["target_directory"]) / "release/proteinview"
-    copy_atomic(binary, install / "bin/proteinview", True)
-    for name in ("libproteinview_native.so", "libproteinview_native.dylib"):
+        binary = Path(metadata["target_directory"]) / "release/trajcli"
+    copy_atomic(binary, install / "bin/trajcli", True)
+    for name in ("libtrajcli_native.so", "libtrajcli_native.dylib"):
         native = binary.parent / name
         if native.is_file():
             copy_atomic(native, install / "bin" / name, True)
-    copy_python_command(source / "scripts/proteinview-md", install / "bin/proteinview-md", args.python)
-    copy_python_command(source / "scripts/pv-terminal", install / "bin/pv-terminal", args.python)
+    copy_python_command(source / "scripts/trajcli-md", install / "bin/trajcli-md", args.python)
+    copy_python_command(source / "scripts/trajcli-terminal", install / "bin/trajcli-terminal", args.python)
     for module in (
-        "proteinview_inputs.py",
+        "trajcli_inputs.py",
+        "trajcli_compat.py",
         "terminal_font.py",
         "macos_terminal.py",
         "font_companion.py",
         "gnome_console.py",
-        "pv_sync.py",
+        "trajcli_sync.py",
         "download_setup.py",
         "install.py",
-        "pv-font-companion",
+        "trajcli-font-companion",
     ):
         copy_atomic(
             source / "scripts" / module,
             install / "bin" / module,
-            module == "pv-font-companion",
+            module == "trajcli-font-companion",
         )
     for filename in FONT_FILES:
         copy_atomic(source / "assets/fonts" / filename, install / "assets/fonts" / filename)
@@ -380,7 +374,7 @@ def main(argv=None):
     if not args.no_path_update:
         files = setup_shell_path(prefix / "bin")
         print("Command path configured in " + ", ".join(map(str, files)))
-    command = "pv" if args.short_name else "proteinview-md"
+    command = "trajcli"
     print(
         f"Installed in {install}\nOpen a new terminal, then run: {command} structure.pdb"
     )
@@ -393,5 +387,5 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
-        print(f"ProteinView installation failed: {error}", file=sys.stderr)
+        print(f"TrajCLI installation failed: {error}", file=sys.stderr)
         sys.exit(1)

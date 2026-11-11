@@ -30,7 +30,7 @@ actual screen refresh or paint rate.
 - `--render octant` uses solid 2×4 subcells. The `m` cycle includes it after FineDots,
   followed by Quadrant (2×2), shaded text and ASCII. Octants require a font
   supporting those newer characters; the bundled Geometry font includes them.
-- **ProteinView Geometry** is built entirely from geometry: circles for Braille,
+- **TrajCLI Geometry** is built entirely from geometry: circles for Braille,
   rectangles for octants, an original 5×7 text grid and rectangular UI borders.
   No source font is loaded. All advances are equal and all 256 Braille and octant
   patterns are covered. The font specimen shows uniform spacing, but the final
@@ -89,5 +89,5 @@ cargo test --release --locked benchmark_real_pipeline -- --ignored --nocapture
 ```
 
 Generate the font locally with `python scripts/build_cell_font.py` (FontTools).
-Install its TTF via Font Book and select ProteinView Geometry in Terminal's
+Install its TTF via Font Book and select TrajCLI Geometry in Terminal's
 profile text/font settings. The font is drawn on the Mac, not on the remote host.

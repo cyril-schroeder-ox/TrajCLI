@@ -10,13 +10,7 @@ pub struct Fetched {
     pub metadata: serde_json::Value,
 }
 pub fn fetch_structure(identifier: &str, python: &str) -> Result<Fetched> {
-    let cache = std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache")
-        })
-        .join("proteinview/structures");
+    let cache = crate::branding::directory("XDG_CACHE_HOME", ".cache").join("structures");
     let output = Command::new(python)
         .arg("-c")
         .arg(include_str!("../structure_fetch.py"))

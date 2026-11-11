@@ -659,8 +659,7 @@ impl Recorder {
                     && ffmpeg().is_none()
                 {
                     *error =
-                        "MP4 needs FFmpeg on this machine. Use .gif or set PROTEINVIEW_FFMPEG."
-                            .into();
+                        "MP4 needs FFmpeg on this machine. Use .gif or set TRAJCLI_FFMPEG.".into();
                     return true;
                 }
                 let State::Naming { clip, .. } = std::mem::replace(&mut self.state, State::Idle)
@@ -1196,7 +1195,7 @@ fn output_path(text: &str, directory: Option<&Path>) -> Result<PathBuf> {
     Ok(path)
 }
 fn ffmpeg() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("PROTEINVIEW_FFMPEG")
+    if let Some(path) = crate::branding::var_os("TRAJCLI_FFMPEG")
         .map(PathBuf::from)
         .filter(|p| p.is_file())
     {
@@ -1224,31 +1223,30 @@ fn save(clip: &Clip, path: &Path, replace: bool) -> Result<()> {
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("mp4"))
     {
-        let result = Command::new(
-            ffmpeg().context("MP4 requires FFmpeg; use .gif or set PROTEINVIEW_FFMPEG")?,
-        )
-        .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i"])
-        .arg(clip.file.path())
-        .args([
-            "-vf",
-            "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-            "-c:v",
-            "libx264",
-            "-threads",
-            "2",
-            "-preset",
-            "fast",
-            "-pix_fmt",
-            "yuv420p",
-            "-movflags",
-            "+faststart",
-            "-f",
-            "mp4",
-        ])
-        .arg(output.path())
-        .stdin(Stdio::null())
-        .output()
-        .context("Start FFmpeg")?;
+        let result =
+            Command::new(ffmpeg().context("MP4 requires FFmpeg; use .gif or set TRAJCLI_FFMPEG")?)
+                .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i"])
+                .arg(clip.file.path())
+                .args([
+                    "-vf",
+                    "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                    "-c:v",
+                    "libx264",
+                    "-threads",
+                    "2",
+                    "-preset",
+                    "fast",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-movflags",
+                    "+faststart",
+                    "-f",
+                    "mp4",
+                ])
+                .arg(output.path())
+                .stdin(Stdio::null())
+                .output()
+                .context("Start FFmpeg")?;
         if !result.status.success() {
             bail!("FFmpeg: {}", String::from_utf8_lossy(&result.stderr));
         }
@@ -1558,7 +1556,7 @@ mod tests {
         for path in [
             "",
             "   ",
-            "/definitely/missing/proteinview/clip.gif",
+            "/definitely/missing/trajcli/clip.gif",
             "clip.txt",
         ] {
             assert!(output_path(path, None).is_err());

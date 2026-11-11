@@ -315,7 +315,7 @@ impl Menu {
                         Kind::Export
                     },
                     text: if key.code == KeyCode::Char('s') {
-                        "proteinview-keys.json".into()
+                        "trajcli-keys.json".into()
                     } else {
                         String::new()
                     },

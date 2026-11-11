@@ -13,8 +13,8 @@ def main():
     f.ReaderTests.setUpClass();folder=f.ReaderTests.root;previous=Path.cwd();os.chdir(folder);session=None;checks=[]
     def see(text):session.wait(text)
     def save(name):
-        session.send('S\x0e'+name+'\r');see('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        return json.loads(gzip.decompress((folder/('proteinview-views/'+name+'.pvstate.json.gz')).read_bytes()))
+        session.send('S\x0e'+name+'\r');see('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        return json.loads(gzip.decompress((folder/('trajcli-views/'+name+'.pvstate.json.gz')).read_bytes()))
     def click(x,y,drag=False):session.send(f'\x1b[<{32 if drag else 0};{x+1};{y+1}M')
     try:
         session=tui.Session(binary,f.ReaderTests.top,f.ReaderTests.xtc);session.resize(207,54);session.pump(.4)
@@ -57,7 +57,7 @@ def main():
         session.send(END+'\rviridis_r\r');see('Colour map: viridis_r');session.send(ESC)
         state=save('mapped');assert state['colors']['colormap']=='viridis_r';assert state['colors']['scheme_type']=='Rainbow'
         session.send('t8\r');see('8/16');session.send('E');see('Colour map: viridis_r');session.send(END+'\x12');see('Colour map: Native colours');session.send(ESC)
-        session.send('S\x0f'+str(folder/'proteinview-views/mapped.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC)
+        session.send('S\x0f'+str(folder/'trajcli-views/mapped.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC)
         restored=save('restored');assert restored['colors']['colormap']=='viridis_r'
         checks.append('mouse RGB/2D selection leaves camera unchanged; 182 maps, reversal, scheme switching, frames and saved-view restore')
         session.send('L\x0eprotein'+DOWN+'Named layer'+DOWN*4+'\r');see('Colour picker')
@@ -68,7 +68,7 @@ def main():
         checks.append('layers share the named/RGB/2D picker; commit and nested cancellation preserve the layer selection and colour')
         session.send('E\r');session.resize(50,8);session.pump(.4);see('Colour picker');session.send('\r');see('Named colours');session.send('no-such-colour');session.send('\r');session.send(ESC);session.send(ESC);session.send(ESC)
         session.resize(207,54);session.pump(.4);session.send('D');see('Viewer settings');session.send(ESC)
-        session.send('E\r\r'+'\x03');session.wait('Quit ProteinView?');session.send('\x18');session.pump(.3);assert session.child.wait(timeout=5)==0
+        session.send('E\r\r'+'\x03');session.wait('Quit TrajCLI?');session.send('\x18');session.pump(.3);assert session.child.wait(timeout=5)==0
         checks.append('small terminals and empty searches remain escapable; Ctrl+C prompts and Ctrl+X exits inside the nested palette')
         print(json.dumps(dict(status='passed',checks=checks)))
     finally:

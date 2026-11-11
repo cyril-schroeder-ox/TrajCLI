@@ -17,7 +17,8 @@ from pathlib import Path
 
 # Also support source-loader tools which do not add the script directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from proteinview_inputs import resolve_trajectories
+from trajcli_inputs import resolve_trajectories
+from trajcli_compat import application_directory, environment
 
 
 def option_value(args, flag):
@@ -70,7 +71,7 @@ def topology_for(trajectory):
     if len(choices) == 1:
         return choices[0]
     raise ValueError(
-        "Cannot choose a unique full topology. Use: pv topology.tpr --trajectory trajectory.xtc"
+        "Cannot choose a unique full topology. Use: trajcli topology.tpr --trajectory trajectory.xtc"
     )
 
 
@@ -79,7 +80,7 @@ def resolve_input(args):
     if backup_requested:
         state_home = os.environ.get("XDG_STATE_HOME", "")
         state_home = Path(state_home) if state_home and Path(state_home).is_absolute() else Path.home()/".local/state"
-        args = ["--load-state", str(state_home/"proteinview/latest-session.pvstate.json.gz"), *args[1:]]
+        args = ["--load-state", str(application_directory(state_home)/"latest-session.pvstate.json.gz"), *args[1:]]
     if args and args[0].split("=")[0] == "--fetch":
         identifier = option_value(args, "--fetch")
         if not identifier:
@@ -201,7 +202,7 @@ def launch_summary(plan, viewer):
     else:
         source = Path(plan["trajectory"] or plan["topology"] or option_value(viewer, "--fetch") or "structure").name
         subject = "{} | {:,} atoms{}".format(source, plan["atoms"], " (resource estimate)" if plan["atoms_estimated"] else "")
-    return "ProteinView: {}; requesting {} CPUs, {}, {}. Files remain here.".format(subject, plan["cpus"], plan["memory"], plan["time"])
+    return "TrajCLI: {}; requesting {} CPUs, {}, {}. Files remain here.".format(subject, plan["cpus"], plan["memory"], plan["time"])
 
 
 def make_plan(args, options, install_dir, environ=None):
@@ -277,7 +278,7 @@ def make_plan(args, options, install_dir, environ=None):
     ):
         clean.extend(["--render", "braille"])
     clean.extend(["--threads", str(cpus)])
-    command = [str(install_dir / "bin/proteinview")]
+    command = [str(install_dir / "bin/trajcli")]
     if option_value(clean, "--python") is None:
         command += ["--python", str(install_dir / ".venv/bin/python")]
     command += clean
@@ -287,7 +288,7 @@ def make_plan(args, options, install_dir, environ=None):
     )
     scheduler = [
         "srun",
-        "--job-name=proteinview",
+        "--job-name=trajcli",
         "--partition=" + options["partition"],
         "--ntasks=1",
         "--cpus-per-task=" + str(cpus),
@@ -339,7 +340,7 @@ def run_managed(plan, viewer, options, install_dir):
     state_home = Path(os.environ.get("XDG_STATE_HOME", ""))
     if not state_home.is_absolute():
         state_home = Path.home()/".local/state"
-    folder = state_home/"proteinview"
+    folder = application_directory(state_home)
     folder.mkdir(parents=True, exist_ok=True)
     recovery = Path(tempfile.mkdtemp(prefix="memory-recovery-", dir=folder))
     request = recovery/"request.json"
@@ -350,8 +351,8 @@ def run_managed(plan, viewer, options, install_dir):
             # Precreate the channel: a compute node's later rename must not hit
             # a login node's negative directory-entry cache on shared storage.
             request.write_text("")
-            env = dict(os.environ, PROTEINVIEW_RELAUNCH_FILE=str(request),
-                       PROTEINVIEW_ALLOCATION_MIB=str(memory_mib(plan["memory"])))
+            env = dict(os.environ, TRAJCLI_RELAUNCH_FILE=str(request),
+                       TRAJCLI_ALLOCATION_MIB=str(memory_mib(plan["memory"])))
             result = subprocess.call(plan["command"], env=env)
             payload_bytes = b""
             for attempt in range(21 if result != 0 else 1):
@@ -366,8 +367,8 @@ def run_managed(plan, viewer, options, install_dir):
             if not payload_bytes:
                 keep = result != 0 and resume.is_file()
                 if keep:
-                    print("ProteinView: saved recovery view retained at " + str(resume), file=sys.stderr)
-                    print("Retry from a login shell: " + shlex.join(["pv", "--mem", plan["memory"], "--load-state", str(resume)]), file=sys.stderr)
+                    print("TrajCLI: saved recovery view retained at " + str(resume), file=sys.stderr)
+                    print("Retry from a login shell: " + shlex.join(["trajcli", "--mem", plan["memory"], "--load-state", str(resume)]), file=sys.stderr)
                 return result
             keep = resume.is_file()
             if len(payload_bytes) > 4096:
@@ -389,11 +390,11 @@ def run_managed(plan, viewer, options, install_dir):
             plan = make_plan(["--load-state", str(resume), *extra], new_options, install_dir)
             if plan["mode"] != "new-allocation":
                 raise ValueError("Restart must run from a login shell; saved view: " + str(resume))
-            print("ProteinView: session saved; previous allocation released. Requesting " + plan["memory"] + "; waiting for the scheduler…", file=sys.stderr, flush=True)
+            print("TrajCLI: session saved; previous allocation released. Requesting " + plan["memory"] + "; waiting for the scheduler…", file=sys.stderr, flush=True)
     except BaseException:
         if resume.is_file():
             keep = True
-            print("ProteinView: recovery view retained at " + str(resume), file=sys.stderr)
+            print("TrajCLI: recovery view retained at " + str(resume), file=sys.stderr)
         raise
     finally:
         if not keep:
@@ -404,7 +405,7 @@ def main(args=None):
     args = sys.argv[1:] if args is None else args
     install_dir = Path(__file__).resolve().parent.parent
     options, viewer = split_options(args)
-    binary = install_dir / "bin/proteinview"
+    binary = install_dir / "bin/trajcli"
     headless = any(
         arg.split("=")[0]
         in (
@@ -422,12 +423,12 @@ def main(args=None):
     if (
         (install_dir / "use-terminal-font").is_file()
         and os.environ.get("TERM_PROGRAM") == "Apple_Terminal"
-        and not os.environ.get("PROTEINVIEW_FONT_ACTIVE")
+        and not environment("TRAJCLI_FONT_ACTIVE")
         and not headless
         and sys.stdin.isatty()
         and sys.stdout.isatty()
     ):
-        helper = install_dir / "bin/pv-terminal"
+        helper = install_dir / "bin/trajcli-terminal"
         os.execv(
             sys.executable,
             [
@@ -439,31 +440,31 @@ def main(args=None):
                 *args,
             ],
         )
-    if not os.environ.get("PROTEINVIEW_FFMPEG") and not shutil.which("ffmpeg"):
+    if not environment("TRAJCLI_FFMPEG") and not shutil.which("ffmpeg"):
         for candidate in sorted(
             (install_dir / ".venv/lib").glob(
                 "python*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*"
             )
         ):
             if candidate.is_file() and os.access(candidate, os.X_OK):
-                os.environ["PROTEINVIEW_FFMPEG"] = str(candidate)
+                os.environ["TRAJCLI_FFMPEG"] = str(candidate)
                 break
 
     if any(arg in ("--help", "-h", "--version", "-V") for arg in viewer):
         if "--help" in viewer or "-h" in viewer:
             print(
-                "Usage: pv trajectory.xtc [viewer options]\n       pv simulation_directory/\n       pv structure.pdb\n       pv topology.tpr\n       pv topology.tpr trajectory.xtc\n       pv topology.pdb --trajectory trajectory.xtc\n       pv --backup\n       pv --fetch P69905\n"
+                "Usage: trajcli trajectory.xtc [viewer options]\n       trajcli simulation_directory/\n       trajcli structure.pdb\n       trajcli topology.tpr\n       trajcli topology.tpr trajectory.xtc\n       trajcli topology.pdb --trajectory trajectory.xtc\n       trajcli --backup\n       trajcli --fetch P69905\n"
                 "Allocation options: --cpus N --mem 2G --time 01:00:00 --partition cpu\n"
                 "--plan: print sizing/command without allocating; --local: explicitly bypass Slurm.\n",
                 flush=True,
             )
         os.execv(str(binary), [str(binary)] + viewer)
-    if not os.environ.get("PROTEINVIEW_FFMPEG") and not shutil.which("ffmpeg"):
+    if not environment("TRAJCLI_FFMPEG") and not shutil.which("ffmpeg"):
         for candidate in sorted(
             (install_dir / "video-tools/imageio_ffmpeg/binaries").glob("ffmpeg-*")
         ):
             if candidate.is_file() and os.access(candidate, os.X_OK):
-                os.environ["PROTEINVIEW_FFMPEG"] = str(candidate)
+                os.environ["TRAJCLI_FFMPEG"] = str(candidate)
                 break
     plan = make_plan(viewer, options, install_dir)
     if options["plan"]:
@@ -487,7 +488,7 @@ def main(args=None):
         )
     elif plan["mode"].startswith("existing-allocation"):
         print(
-            "ProteinView: using existing allocation " + os.environ["SLURM_JOB_ID"],
+            "TrajCLI: using existing allocation " + os.environ["SLURM_JOB_ID"],
             file=sys.stderr,
             flush=True,
         )
@@ -497,6 +498,7 @@ def main(args=None):
         raise SystemExit(run_managed(plan, viewer, options, install_dir))
     # Existing allocations/local launches cannot be resized by this parent.
     # Do not accidentally inherit another viewer's private handoff channel.
+    os.environ.pop("TRAJCLI_RELAUNCH_FILE", None)
     os.environ.pop("PROTEINVIEW_RELAUNCH_FILE", None)
     os.execvp(plan["command"][0], plan["command"])
 
@@ -505,5 +507,5 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
-        print("ProteinView: " + str(error), file=sys.stderr)
+        print("TrajCLI: " + str(error), file=sys.stderr)
         sys.exit(2)

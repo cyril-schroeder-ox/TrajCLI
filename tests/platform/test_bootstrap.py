@@ -14,12 +14,12 @@ ROOT=Path(__file__).resolve().parents[2]
 
 class BootstrapTests(unittest.TestCase):
     def run_bootstrap(self, corrupt=False, bundled=False):
-        with tempfile.TemporaryDirectory(prefix='pv bootstrap ') as folder:
+        with tempfile.TemporaryDirectory(prefix='trajcli bootstrap ') as folder:
             root=Path(folder);checkout=root/'checkout';checkout.mkdir();(checkout/'scripts').mkdir()
             shutil.copyfile(ROOT/'install.sh',checkout/'install.sh')
             (checkout/'Cargo.toml').write_text('[package]\nversion="0.8.16"\n')
             (checkout/'scripts/install.py').write_text('import json, pathlib, sys; pathlib.Path(sys.argv[sys.argv.index("--prefix")+1],"arguments.json").write_text(json.dumps(sys.argv[1:]))')
-            prefix=root/'prefix with spaces';uv=prefix/'lib/proteinview-runtime/uv';uv.mkdir(parents=True)
+            prefix=root/'prefix with spaces';uv=prefix/'lib/trajcli-runtime/uv';uv.mkdir(parents=True)
             interpreter=shlex.quote(sys.executable)
             fake=uv/'uv';fake.write_text('#!/bin/sh\nif [ "$2" = find ]; then printf "%s\\n" '+interpreter+'; fi\n');fake.chmod(0o755)
             tools=root/'tools';tools.mkdir()
@@ -30,10 +30,10 @@ class BootstrapTests(unittest.TestCase):
             native_digest=hashlib.sha256(b'fixture native library').hexdigest()
             if bundled:
                 (checkout/'bin').mkdir()
-                (checkout/'bin/proteinview-x86_64-unknown-linux-gnu').write_bytes(b'fixture binary')
-                (checkout/'bin/SHA256SUMS').write_text(digest+'  proteinview-x86_64-unknown-linux-gnu\n'+native_digest+'  libproteinview_native.so\n')
-                (checkout/'bin/libproteinview_native.so').write_bytes(b'fixture native library')
-            curl=tools/'curl';curl.write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\ncase "$2" in *SHA256SUMS) printf "%s  %s\\n%s  %s\\n" '+shlex.quote(digest)+' proteinview-x86_64-unknown-linux-gnu '+shlex.quote(native_digest)+' libproteinview_native.so > "$2" ;; *libproteinview_native.so) printf "fixture native library" > "$2" ;; *) printf "fixture binary" > "$2" ;; esac\n');curl.chmod(0o755)
+                (checkout/'bin/trajcli-x86_64-unknown-linux-gnu').write_bytes(b'fixture binary')
+                (checkout/'bin/SHA256SUMS').write_text(digest+'  trajcli-x86_64-unknown-linux-gnu\n'+native_digest+'  libtrajcli_native.so\n')
+                (checkout/'bin/libtrajcli_native.so').write_bytes(b'fixture native library')
+            curl=tools/'curl';curl.write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\ncase "$2" in *SHA256SUMS) printf "%s  %s\\n%s  %s\\n" '+shlex.quote(digest)+' trajcli-x86_64-unknown-linux-gnu '+shlex.quote(native_digest)+' libtrajcli_native.so > "$2" ;; *libtrajcli_native.so) printf "fixture native library" > "$2" ;; *) printf "fixture binary" > "$2" ;; esac\n');curl.chmod(0o755)
             if bundled:curl.write_text('#!/bin/sh\necho Unexpected GitHub request >&2\nexit 97\n')
             env=dict(os.environ,PATH=str(tools),HOME=str(root))
             self.assertIsNone(shutil.which('python3',path=str(tools)))
@@ -66,7 +66,7 @@ class BootstrapTests(unittest.TestCase):
         sys.path.insert(0,str(ROOT/'scripts'))
         spec=importlib.util.spec_from_file_location('bootstrap_installer',ROOT/'scripts/install.py')
         install=importlib.util.module_from_spec(spec);spec.loader.exec_module(install)
-        with tempfile.TemporaryDirectory(prefix='pv launcher ') as folder:
+        with tempfile.TemporaryDirectory(prefix='trajcli launcher ') as folder:
             root=Path(folder);source=root/'source.py';source.write_text('import sys; print(sys.argv[1])')
             command=root/'command with spaces';install.copy_python_command(source,command,sys.executable)
             value='literal $() and `quotes` ; / path'

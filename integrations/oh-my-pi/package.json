@@ -1,9 +1,9 @@
 {
-	"name": "@proteinview/oh-my-pi",
+	"name": "@trajcli/oh-my-pi",
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"description": "Render and control ProteinView FullHD panels in Oh My Pi",
+	"description": "Render and control TrajCLI FullHD panels in Oh My Pi",
 	"scripts": {
 		"test": "bun test"
 	},

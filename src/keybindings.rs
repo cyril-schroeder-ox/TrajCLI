@@ -260,11 +260,8 @@ fn parse_code(name: &str) -> Result<KeyCode> {
 
 impl KeyBindings {
     pub fn default_path() -> Option<PathBuf> {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")))
-            .map(|p| p.join("proteinview/keys.json"))
+        (std::env::var_os("XDG_CONFIG_HOME").is_some() || std::env::var_os("HOME").is_some())
+            .then(|| crate::branding::directory("XDG_CONFIG_HOME", ".config").join("keys.json"))
     }
 
     #[cfg(test)]

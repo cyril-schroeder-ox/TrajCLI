@@ -35,7 +35,7 @@ def main():
         # Menu/editor Escape belongs to that context, never to viewport picks.
         s.send('D');s.wait('Viewer settings');s.send('\x1b');s.wait('Select: Residue');assert count()==before
         s.send('t');s.wait('Go to frame');s.send('\x1b');s.wait('Select: Residue');assert count()==before
-        s.send('\x14');s.wait('Welcome to ProteinView');s.send('\r'*3);s.wait('4/9')
+        s.send('\x14');s.wait('Welcome to TrajCLI');s.send('\r'*3);s.wait('4/9')
         s.wait('Tab / Shift+Tab');s.wait('keep accumulated picks');s.wait('clear all picks');s.send('\x1b');s.wait('Select: Residue');assert count()==before
         s.send('\x05');s.wait('Mouse selection');s.send('\x1b');s.wait('Pick: Residue');assert count()==before
         # Closed panel can leave picks in rotation mode; Escape clears those too.
@@ -73,8 +73,8 @@ def main():
         x,y=second;s.send(f'\x1b[<0;{x+1};{y+1}M\x1b[<0;{x+1};{y+1}m');assert count()==1
         s.send('\x05');s.wait('Mouse selection')
         s.send('\x1b[H'+'\x1b[B'*4+'\r');s.wait('Visual selection');s.send('\x15Picked atom\r');s.wait('Custom: Picked atom');s.send('\x1b')
-        s.send('S');s.wait('Saved visualization versions');s.send('\x0epicked-proof\r');s.wait('Saved proteinview-views/picked-proof.pvstate.json.gz');s.send('\x1b')
-        saved=json.loads(gzip.decompress(Path('proteinview-views/picked-proof.pvstate.json.gz').read_bytes()))
+        s.send('S');s.wait('Saved visualization versions');s.send('\x0epicked-proof\r');s.wait('Saved trajcli-views/picked-proof.pvstate.json.gz');s.send('\x1b')
+        saved=json.loads(gzip.decompress(Path('trajcli-views/picked-proof.pvstate.json.gz').read_bytes()))
         group=saved['reader']['custom_groups']['Picked atom'];assert re.fullmatch(r'index [0-9]+',group['expression']) and not group['recompute'],group
 
         # Picks remain available for both appearance workflows.

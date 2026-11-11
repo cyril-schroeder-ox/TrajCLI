@@ -250,7 +250,7 @@ class ReaderTests(unittest.TestCase):
                 np.testing.assert_allclose(actual['display_box'],expected['display_box'],atol=1e-5,rtol=0)
         finally:
             r.u.trajectory.close();r.original_u.trajectory.close();baseline.u.trajectory.close()
-        self.assertFalse(list((folder/'.proteinview-cache').glob('proteinview-cache-*.xtc')))
+        self.assertFalse(list((folder/'.proteinview-cache').glob('trajcli-cache-*.xtc')))
 
     def test_cancel_during_deferred_encoding_removes_partial_cache(self):
         import shutil, threading

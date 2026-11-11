@@ -19,7 +19,7 @@ canvas = Image.new('RGB', (1600, 660), (24, 18, 38))
 draw = ImageDraw.Draw(canvas)
 fonts = [Path('/System/Library/Fonts/Menlo.ttc'), Path('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf')]
 font = next((ImageFont.truetype(str(p), 24) for p in fonts if p.exists()), ImageFont.load_default())
-with tempfile.TemporaryDirectory(prefix='proteinview-glow-') as temporary:
+with tempfile.TemporaryDirectory(prefix='trajcli-glow-') as temporary:
     folder = Path(temporary)
     for panel, (name, material) in enumerate(zip(['Matte', 'Neon · glow 0.70'], materials)):
         library = dict(version=1, active={target:material for target in ['protein','ligands','ions','surface']}, selected=['Matte']*4, helix_width=1, sheet_width=1, surface_spacing=2, custom={})

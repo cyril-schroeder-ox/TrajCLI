@@ -1,4 +1,4 @@
-ProteinView Geometry
+TrajCLI Geometry
 
 Every glyph is constructed from circles and rectangles; no source font is used.
 FineDots has a 3 x 5 dot grid; Braille uses 2 x 4; Octant uses 2 x 4 solid

@@ -10,13 +10,13 @@ Historical implementation note. For current workflows, use these task guides:
 [ascii-fold's engine](https://github.com/mitsenkov/ascii-fold/blob/main/src/engine.js)
 uses a compact sphere-splat approximation for text rendering rather than a
 depth-tested ribbon triangle mesh. Its timing cannot establish a speedup for
-ProteinView's different geometry and depth handling. ProteinView already uses
+TrajCLI's different geometry and depth handling. TrajCLI already uses
 packed coordinates, reusable framebuffers and cached geometry. Replacing the
 current renderer would trade appearance and occlusion accuracy for speed and
 requires a separate benchmark and an explicit fast-preview option.
 
 Its exact angular sampling and shared GIF palette are useful design ideas;
-the full-turn exporter implements those ideas independently with ProteinView's
+the full-turn exporter implements those ideas independently with TrajCLI's
 existing renderer. No ascii-fold source code or new runtime package was added.
 
 Primary service documentation:

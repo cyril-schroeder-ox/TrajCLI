@@ -4,7 +4,7 @@ import struct
 from fontTools.ttLib import TTFont
 from fontTools.pens.pointInsidePen import PointInsidePen
 root=Path(__file__).resolve().parents[1]
-font=TTFont(root/'assets/fonts/ProteinViewGeometry-Regular.ttf')
+font=TTFont(root/'assets/fonts/TrajCLIGeometry-Regular.ttf')
 glyphs=font.getGlyphSet();data=bytearray(b'PVGF\x01\x08\x10\x00')
 for code,name in sorted(font.getBestCmap().items()):
  rows=[]

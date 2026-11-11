@@ -32,7 +32,7 @@ def main():
     bundled_font = Path(__file__).resolve().parents[1] / "assets/fonts" / font_file
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not args.check_font and not args.install_font and not command:
-        parser.error("Supply a command after --, e.g. -- pv structure.pdb")
+        parser.error("Supply a command after --, e.g. -- trajcli structure.pdb")
     if args.font_size is not None and not 1 <= args.font_size <= 200:
         parser.error("--font-size must be between 1 and 200 points")
     if (
@@ -73,9 +73,9 @@ def main():
         signal.signal(sig, terminate)
     try:
         selected = terminal(tty, font_name, str(args.font_size or int(old_size)))
-        if not selected.replace(" ", "").lower().startswith("proteinviewgeometry"):
+        if not selected.replace(" ", "").lower().startswith("trajcligeometry"):
             raise RuntimeError("Terminal did not select the requested font.")
-        child_env = dict(os.environ, PROTEINVIEW_FONT_ACTIVE="1")
+        child_env = dict(os.environ, TRAJCLI_FONT_ACTIVE="1")
         child = subprocess.Popen(command, env=child_env)
         try:
             return child.wait()
@@ -96,5 +96,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
-        print(f"pv-terminal: {error}", file=sys.stderr)
+        print(f"trajcli-terminal: {error}", file=sys.stderr)
         sys.exit(1)

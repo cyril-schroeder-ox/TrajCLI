@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch or copy one structure and render a persistent ProteinView FullHD PNG."""
+"""Fetch or copy one structure and render a persistent TrajCLI FullHD PNG."""
 
 from __future__ import annotations
 
@@ -45,8 +45,8 @@ CACHE_FILENAME = re.compile(
     r")-1920x1080\.png"
     r")$"
 )
-LIVE_SIDECAR_SUFFIX = ".proteinview.json"
-LIVE_SIDECAR_SCHEMA = "proteinview-live-v1"
+LIVE_SIDECAR_SUFFIX = ".trajcli.json"
+LIVE_SIDECAR_SCHEMA = "trajcli-live-v1"
 
 
 class RenderError(RuntimeError):
@@ -149,21 +149,21 @@ def residue_color_argument(residue: dict[str, object]) -> str:
 
 
 def cache_directory() -> Path:
-    configured = os.environ.get("PROTEINVIEW_CACHE_DIR")
+    configured = os.environ.get("TRAJCLI_CACHE_DIR", os.environ.get("PROTEINVIEW_CACHE_DIR"))
     if configured:
         cache = (
             Path(configured).expanduser()
-            / "proteinview"
+            / "trajcli"
             / "fullhd-v1"
         )
     else:
         user_id = getattr(os, "getuid", lambda: 0)()
-        cache = Path(tempfile.gettempdir()) / f"proteinview-codex-{user_id}" / "fullhd-v1"
+        cache = Path(tempfile.gettempdir()) / f"trajcli-codex-{user_id}" / "fullhd-v1"
     if cache.is_symlink():
-        raise RenderError(f"ProteinView cache path cannot be a symlink: {cache}")
+        raise RenderError(f"TrajCLI cache path cannot be a symlink: {cache}")
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     if hasattr(os, "getuid") and cache.stat().st_uid != os.getuid():
-        raise RenderError(f"ProteinView cache is not owned by the current user: {cache}")
+        raise RenderError(f"TrajCLI cache is not owned by the current user: {cache}")
     try:
         cache.chmod(0o700)
     except OSError:
@@ -206,20 +206,20 @@ def valid_cached_structure(path: Path) -> bool:
 
 
 def resolve_binary() -> str:
-    configured = os.environ.get("PROTEINVIEW_BIN")
+    configured = os.environ.get("TRAJCLI_BIN", os.environ.get("PROTEINVIEW_BIN"))
     if configured:
         binary = Path(configured).expanduser().resolve(strict=True)
         if not binary.is_file() or not os.access(binary, os.X_OK):
-            raise RenderError(f"PROTEINVIEW_BIN is not executable: {binary}")
+            raise RenderError(f"TRAJCLI_BIN is not executable: {binary}")
         return str(binary)
-    discovered = shutil.which("proteinview")
+    discovered = shutil.which("trajcli")
     if discovered:
         binary = Path(discovered).resolve(strict=True)
         if binary.is_file() and os.access(binary, os.X_OK):
             return str(binary)
     raise RenderError(
-        "ProteinView was not found. Install a build with --snapshot support or "
-        "set PROTEINVIEW_BIN to that executable."
+        "TrajCLI was not found. Install a build with --snapshot support or "
+        "set TRAJCLI_BIN to that executable."
     )
 
 
@@ -267,7 +267,7 @@ def fetch_structure(pdb_id: str, cache: Path) -> Path:
             f"/download/{pdb_id}.cif",
             headers={
                 "Accept": "chemical/x-mmcif,text/plain;q=0.9",
-                "User-Agent": "ProteinView-Codex/0.1",
+                "User-Agent": "TrajCLI-Codex/0.1",
             },
         )
         remaining = deadline - time.monotonic()
@@ -393,10 +393,10 @@ def validate_png(path: Path) -> None:
     try:
         metadata = os.fstat(descriptor)
         if not stat.S_ISREG(metadata.st_mode):
-            raise RenderError("ProteinView output is not a regular PNG file")
+            raise RenderError("TrajCLI output is not a regular PNG file")
         if metadata.st_size < 57 or metadata.st_size > MAX_PNG_BYTES:
             raise RenderError(
-                f"ProteinView produced an invalid PNG size: {metadata.st_size} bytes"
+                f"TrajCLI produced an invalid PNG size: {metadata.st_size} bytes"
             )
         with os.fdopen(descriptor, "rb") as image_file:
             descriptor = None
@@ -406,7 +406,7 @@ def validate_png(path: Path) -> None:
             os.close(descriptor)
 
     if len(encoded) > MAX_PNG_BYTES or not encoded.startswith(PNG_SIGNATURE):
-        raise RenderError("ProteinView output is not a valid PNG")
+        raise RenderError("TrajCLI output is not a valid PNG")
 
     offset = len(PNG_SIGNATURE)
     width = height = None
@@ -417,23 +417,23 @@ def validate_png(path: Path) -> None:
         length = struct.unpack(">I", encoded[offset : offset + 4])[0]
         chunk_end = offset + 12 + length
         if chunk_end > len(encoded):
-            raise RenderError("ProteinView output contains a truncated PNG chunk")
+            raise RenderError("TrajCLI output contains a truncated PNG chunk")
         chunk_type = encoded[offset + 4 : offset + 8]
         chunk_data = encoded[offset + 8 : offset + 8 + length]
         expected_crc = struct.unpack(">I", encoded[offset + 8 + length : chunk_end])[0]
         actual_crc = zlib.crc32(chunk_type)
         actual_crc = zlib.crc32(chunk_data, actual_crc) & 0xFFFFFFFF
         if actual_crc != expected_crc:
-            raise RenderError("ProteinView output contains an invalid PNG checksum")
+            raise RenderError("TrajCLI output contains an invalid PNG checksum")
         if chunk_index == 0:
             if chunk_type != b"IHDR" or length != 13:
-                raise RenderError("ProteinView output is missing a valid PNG IHDR")
+                raise RenderError("TrajCLI output is missing a valid PNG IHDR")
             width, height = struct.unpack(">II", chunk_data[:8])
         elif chunk_type == b"IDAT":
             saw_idat = True
         elif chunk_type == b"IEND":
             if length != 0 or chunk_end != len(encoded):
-                raise RenderError("ProteinView output contains an invalid PNG ending")
+                raise RenderError("TrajCLI output contains an invalid PNG ending")
             saw_iend = True
             offset = chunk_end
             break
@@ -441,10 +441,10 @@ def validate_png(path: Path) -> None:
         chunk_index += 1
 
     if not saw_idat or not saw_iend or offset != len(encoded):
-        raise RenderError("ProteinView output is missing complete PNG image data")
+        raise RenderError("TrajCLI output is missing complete PNG image data")
     if (width, height) != (WIDTH, HEIGHT):
         raise RenderError(
-            f"ProteinView output is {width}x{height}; expected {WIDTH}x{HEIGHT}"
+            f"TrajCLI output is {width}x{height}; expected {WIDTH}x{HEIGHT}"
         )
 
 
@@ -501,17 +501,17 @@ def render(
             detail = completed.stderr.strip()[-2000:] or completed.stdout.strip()[-2000:]
             if "snapshot" in detail.lower() and "unexpected" in detail.lower():
                 detail += (
-                    "\nInstall a newer ProteinView build with --snapshot support or "
-                    "set PROTEINVIEW_BIN."
+                    "\nInstall a newer TrajCLI build with --snapshot support or "
+                    "set TRAJCLI_BIN."
                 )
             raise RenderError(
-                f"ProteinView exited with status {completed.returncode}: {detail}"
+                f"TrajCLI exited with status {completed.returncode}: {detail}"
             )
         validate_png(temporary)
         os.replace(temporary, destination)
     except subprocess.TimeoutExpired as error:
         raise RenderError(
-            f"ProteinView exceeded the {RENDER_TIMEOUT_SECONDS}-second render timeout"
+            f"TrajCLI exceeded the {RENDER_TIMEOUT_SECONDS}-second render timeout"
         ) from error
     finally:
         temporary.unlink(missing_ok=True)
@@ -596,7 +596,7 @@ def prune_cache(cache: Path, keep: set[Path]) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Render one ProteinView FullHD 1920x1080 PNG"
+        description="Render one TrajCLI FullHD 1920x1080 PNG"
     )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--pdb", help="four-character RCSB PDB identifier")
@@ -604,7 +604,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--mode",
         choices=("cartoon", "backbone", "wireframe"),
-        help="visualization mode; omit to let ProteinView auto-select for large structures",
+        help="visualization mode; omit to let TrajCLI auto-select for large structures",
     )
     parser.add_argument(
         "--color",
@@ -728,14 +728,14 @@ def main() -> int:
                     "ligands": not args.hide_ligands,
                     "residue_colors": args.residue_color,
                     "live_sidecar": str(sidecar.resolve()),
-                    "renderer": "ProteinView FullHD",
+                    "renderer": "TrajCLI FullHD",
                 },
                 sort_keys=True,
             )
         )
         return 0
     except (OSError, RenderError) as error:
-        print(f"proteinview-render: {error}", file=sys.stderr)
+        print(f"trajcli-render: {error}", file=sys.stderr)
         return 1
 
 

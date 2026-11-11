@@ -7,41 +7,41 @@ const MIN_EXPANDED_COLUMNS = 44;
 const EDITOR_RESERVE_ROWS = 10;
 const PANEL_HEIGHT_FRACTION = 0.45;
 const PANEL_CHROME_ROWS = 2;
-const IMAGE_KEY = "proteinview-live-panel";
+const IMAGE_KEY = "trajcli-live-panel";
 // biome-ignore lint/complexity/useRegexLiterals: Constructor strings avoid literal control escapes rejected by noControlCharactersInRegex.
 const ANSI_ESCAPE = new RegExp("\\x1b(?:\\[[0-?]*[ -/]*[@-~]|\\][^\\x07]*(?:\\x07|\\x1b\\\\))", "g");
 // biome-ignore lint/complexity/useRegexLiterals: Constructor strings avoid literal control escapes rejected by noControlCharactersInRegex.
 const DISPLAY_CONTROL_CHARACTERS = new RegExp("[\\u0000-\\u001f\\u007f-\\u009f]", "g");
 
-export interface ProteinViewPanelTheme {
+export interface TrajCLIPanelTheme {
 	fg(color: "accent" | "dim" | "muted" | "error", text: string): string;
 	bold(text: string): string;
 }
 
-export interface ProteinViewPanelWidgetOptions {
-	client: ProteinViewPanelWidgetClient;
+export interface TrajCLIPanelWidgetOptions {
+	client: TrajCLIPanelWidgetClient;
 	identifier: string;
 	tui: TUI;
-	theme: ProteinViewPanelTheme;
-	imageFactory?: ProteinViewPanelImageFactory;
+	theme: TrajCLIPanelTheme;
+	imageFactory?: TrajCLIPanelImageFactory;
 }
 
-export interface ProteinViewPanelWidgetClient {
+export interface TrajCLIPanelWidgetClient {
 	readonly snapshot: PanelSnapshot | undefined;
 	subscribe(listener: (snapshot: PanelSnapshot) => void): () => void;
 }
 
-export interface ProteinViewPanelImage extends Component {
+export interface TrajCLIPanelImage extends Component {
 	setData(base64Data: string, mimeType: string, dimensions?: ImageDimensions): void;
 }
 
-export type ProteinViewPanelImageFactory = (
+export type TrajCLIPanelImageFactory = (
 	base64Data: string,
 	mimeType: string,
 	theme: ImageTheme,
 	options: ImageOptions,
 	dimensions: ImageDimensions,
-) => ProteinViewPanelImage;
+) => TrajCLIPanelImage;
 
 function fitLine(line: string, width: number): string {
 	if (width <= 0) return "";
@@ -59,14 +59,14 @@ function safeLabel(value: string, fallback: string): string {
 	return cleaned || fallback;
 }
 
-export class ProteinViewPanelWidget implements Component {
-	#client: ProteinViewPanelWidgetClient;
+export class TrajCLIPanelWidget implements Component {
+	#client: TrajCLIPanelWidgetClient;
 	#identifier: string;
 	#tui: TUI;
-	#theme: ProteinViewPanelTheme;
-	#imageFactory: ProteinViewPanelImageFactory;
+	#theme: TrajCLIPanelTheme;
+	#imageFactory: TrajCLIPanelImageFactory;
 	#snapshot: PanelSnapshot;
-	#image: ProteinViewPanelImage | undefined;
+	#image: TrajCLIPanelImage | undefined;
 	#imageHeight = 0;
 	#focused = false;
 	#error: string | undefined;
@@ -79,10 +79,10 @@ export class ProteinViewPanelWidget implements Component {
 	#cachedError: string | undefined;
 	#cachedLines: readonly string[] | undefined;
 
-	constructor(options: ProteinViewPanelWidgetOptions) {
+	constructor(options: TrajCLIPanelWidgetOptions) {
 		const snapshot = options.client.snapshot;
 		if (snapshot === undefined) {
-			throw new Error("ProteinView panel widget requires a ready frame");
+			throw new Error("TrajCLI panel widget requires a ready frame");
 		}
 		this.#client = options.client;
 		this.#identifier = safeLabel(options.identifier, "structure");
@@ -192,7 +192,7 @@ export class ProteinViewPanelWidget implements Component {
 		const focus = this.#focused ? " · focused" : "";
 		const collapsedLabel = collapsed ? " · compact" : "";
 		const label =
-			` ProteinView · ${this.#identifier} · FullHD source 1920×1080 · ` +
+			` TrajCLI · ${this.#identifier} · FullHD source 1920×1080 · ` +
 			`${state.presentation.viz_mode}/${state.presentation.effective_color} · chain ${chain}` +
 			`${focus}${collapsedLabel}`;
 		if (this.#error !== undefined) {

@@ -120,7 +120,7 @@ def main():
             session.wait('Viewer settings')
             session.wait('Silhouette outlines: [x]');session.wait('Flat colours: [x]')
             session.send(ESC)
-            session.send('\x03');session.wait('Quit ProteinView?');session.send('\x18');session.child.wait(timeout=3)
+            session.send('\x03');session.wait('Quit TrajCLI?');session.send('\x18');session.child.wait(timeout=3)
             assert session.child.returncode == 0
             session.close(); session = None
         checks.append('silent/text terminals time out cleanly; delayed replies cannot trigger commands; no false FullHD label and all keys still work')

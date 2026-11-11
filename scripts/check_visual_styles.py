@@ -44,13 +44,13 @@ def main():
         if restore:argv=[str(binary),'--backup','--python',sys.executable,'--materials',str(folder/'materials.json'),'--export-dir',str(folder)]
         return original(argv,**kw)
     tui.subprocess.Popen=launch
-    backup=folder/'state/proteinview/latest-session.pvstate.json.gz'
+    backup=folder/'state/trajcli/latest-session.pvstate.json.gz'
     def start():
         s=tui.Session(binary,f.ReaderTests.top,f.ReaderTests.xtc);s.resize(207,54);s.pump(.3);return s
     def see(text):session.wait(text)
     def save(name):
-        session.send('S\x0e'+name+'\r');see('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        return json.loads(gzip.decompress((folder/('proteinview-views/'+name+'.pvstate.json.gz')).read_bytes()))
+        session.send('S\x0e'+name+'\r');see('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        return json.loads(gzip.decompress((folder/('trajcli-views/'+name+'.pvstate.json.gz')).read_bytes()))
     def backup_now():
         session.send('D\x06Back up now\r\r');see('Latest session backup saved');session.send(ESC)
     checks=check_pbc(binary)
@@ -75,7 +75,7 @@ def main():
             session.send('bUD');see('Silhouette outlines: [ ]');see('Flat colours: [ ]')
             session.send('\x13'+DOWN*2+RIGHT+ESC)
         checks.append('b borders and U unlit toggle live options in both layouts; text input, camera, frame and persisted materials stay correct')
-        for path in (folder/'proteinview-views').glob('quick-*.pvstate.json.gz'):path.unlink()
+        for path in (folder/'trajcli-views').glob('quick-*.pvstate.json.gz'):path.unlink()
         for style in ['Wireframe','Surface','Backbone','Tube','Cartoon','NewCartoon']:
             session.send('v');see(style)
         session.send('D\x06Silhouette outlines\r '+DOWN+RIGHT);see('Outline width: 2 px')
@@ -90,7 +90,7 @@ def main():
         assert len(list(backup.parent.iterdir()))==1
         session.send('S'+DOWN+'\x0f');see('Exact view restored at its saved frame');see('Ctrl+O: load view');session.send(ESC)
         session.send('D\x06Automatic backup\r ');see('Automatic backup: [x]');session.send(ESC)
-        assert json.loads((folder/'config/proteinview/backup.json').read_text())==dict(enabled=True,minutes=5)
+        assert json.loads((folder/'config/trajcli/backup.json').read_text())==dict(enabled=True,minutes=5)
         session.close();restore=True;session=start();see('3/16');see('NewCartoon')
         state=save('restored');assert state['layers']==data['layers'];assert state['camera']==data['camera']
         checks.append('all style cycles, silhouette persistence, one overwritten compressed backup, same-session and --backup cross-session restore, persistent five-minute opt-in')

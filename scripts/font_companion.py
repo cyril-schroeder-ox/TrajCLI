@@ -18,14 +18,15 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from trajcli_compat import application_directory, environment
 
 from macos_terminal import MANAGED_FONT_NAMES, font_for_size, font_available, terminal, terminal_tabs
 from terminal_font import FONT_FILES, install_terminal_fonts
 
-LABEL = "org.proteinview.font-companion"
+LABEL = "org.proteinview.font-companion"  # Stable upgrade identity; one owner per terminal.
 # Terminal can surround the application title with its own profile/TTY labels.
 PRESENCE = re.compile(
-    r"ProteinView · (ASCII|Braille|FineDots|Octant|Quadrant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
+    r"(?:TrajCLI|ProteinView) · (ASCII|Braille|FineDots|Octant|Quadrant|Blocks|Shaded|FullHD|Starting) · ([0-9]{2,12}):([0-5][0-9])(?:\D|$)"
 )
 LEASE_SECONDS = 6.0
 RETRY_SECONDS = 5.0
@@ -206,7 +207,7 @@ def change_font(saved, name, size, recover=False):
 
 def locations(home):
     home = Path(home)
-    root = home / "Library/Application Support/ProteinView/terminal-helper"
+    root = application_directory(home / "Library/Application Support", "TrajCLI", "ProteinView") / "terminal-helper"
     return root, home / "Library/LaunchAgents" / (LABEL + ".plist")
 
 
@@ -258,11 +259,12 @@ def install(source, home=None, python=None, run=subprocess.run, font_size=None):
     # Preflight all files before touching an existing installation.
     script_dir = source / "scripts" if (source / "scripts").is_dir() else source / "bin"
     names = (
-        "pv-font-companion",
+        "trajcli-font-companion",
         "font_companion.py",
         "macos_terminal.py",
         "terminal_font.py",
-        "pv_sync.py",
+        "trajcli_sync.py",
+        "trajcli_compat.py",
         "download_setup.py",
     )
     for name in names:
@@ -302,7 +304,7 @@ def install(source, home=None, python=None, run=subprocess.run, font_size=None):
             staging = Path(stage.name)
         try:
             shutil.copyfile(script_dir / name, staging)
-            staging.chmod(0o755 if name == "pv-font-companion" else 0o644)
+            staging.chmod(0o755 if name == "trajcli-font-companion" else 0o644)
             staging.replace(destination)
         finally:
             staging.unlink(missing_ok=True)
@@ -325,7 +327,7 @@ def install(source, home=None, python=None, run=subprocess.run, font_size=None):
         "Label": LABEL,
         "ProgramArguments": [
             str(Path(python or sys.executable).resolve()),
-            str(root / "bin/pv-font-companion"),
+            str(root / "bin/trajcli-font-companion"),
             "--run",
         ],
         "RunAtLoad": True,
@@ -371,8 +373,8 @@ def main(argv=None):
         print(
             "Installed the Mac font companion. Allow Terminal automation if macOS asks."
         )
-        print("Keep working in your existing HPC SSH session: pv YOUR_INPUT")
-        print("Status: python3 " + str(root / "bin/pv-font-companion") + " --status")
+        print("Keep working in your existing HPC SSH session: trajcli YOUR_INPUT")
+        print("Status: python3 " + str(root / "bin/trajcli-font-companion") + " --status")
         return 0
     if args.status:
         result = subprocess.run(
@@ -422,7 +424,7 @@ def main(argv=None):
                         font_ready = font_available(companion.font_name)
                         if not font_ready:
                             raise RuntimeError(
-                                "Waiting for the installed ProteinView font to become available"
+                                "Waiting for the installed TrajCLI font to become available"
                             )
                     if not recovered:
                         companion.recover()

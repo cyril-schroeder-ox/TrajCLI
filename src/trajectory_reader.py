@@ -31,9 +31,9 @@ MOLECULE_NAMES = globals().get("MOLECULE_NAMES") or json.loads(
 
 def _native_forest_kernel():
     """Optional local Rust library; never import/build/install software."""
-    if os.environ.get("PROTEINVIEW_DISABLE_NATIVE"):
+    if os.environ.get("TRAJCLI_DISABLE_NATIVE", os.environ.get("PROTEINVIEW_DISABLE_NATIVE")):
         return None
-    library = os.environ.get("PROTEINVIEW_NATIVE_PBC")
+    library = os.environ.get("TRAJCLI_NATIVE_PBC", os.environ.get("PROTEINVIEW_NATIVE_PBC"))
     if not library:
         return None
     import ctypes as c
@@ -48,7 +48,7 @@ def _native_forest_kernel():
         kernel._library = loaded
         return kernel
     except (OSError, AttributeError) as error:
-        print(f"ProteinView: native PBC unavailable ({error}); using NumPy", file=sys.stderr, flush=True)
+        print(f"TrajCLI: native PBC unavailable ({error}); using NumPy", file=sys.stderr, flush=True)
         return None
 
 import MDAnalysis as mda
@@ -58,15 +58,15 @@ from MDAnalysis.lib.mdamath import make_whole, find_fragments
 
 
 try:
-    from proteinview_inputs import resolve_trajectories, selection_expression
+    from trajcli_inputs import resolve_trajectories, selection_expression
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-    from proteinview_inputs import resolve_trajectories, selection_expression
+    from trajcli_inputs import resolve_trajectories, selection_expression
 
 
 def loading_progress(done, total, path=""):
     filled = 20 * done // max(1, total)
-    print(f"ProteinView: loading frames [{'#' * filled}{'.' * (20 - filled)}] {done}/{total} {path}", file=sys.stderr, flush=True)
+    print(f"TrajCLI: loading frames [{'#' * filled}{'.' * (20 - filled)}] {done}/{total} {path}", file=sys.stderr, flush=True)
 
 
 def check_cancel(path):
@@ -326,7 +326,7 @@ class Reader:
                 format=mda.coordinates.memory.MemoryReader, to_guess=())
             self.u.dimensions = original.dimensions
         elif _source is None and Path(topology).suffix.lower() in (".cif", ".mmcif"):
-            from proteinview_cif import read_universe
+            from trajcli_cif import read_universe
             self.u = read_universe(topology, lambda: check_cancel(_cancel))
             if not static_scene:
                 self.u = mda.Universe(self.u._topology, trajectory, convert_units=True, to_guess=())
@@ -671,9 +671,9 @@ class Reader:
                             self.cache_source_identity.append((str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
                         return
                     if not valid:
-                        print(f"ProteinView: preparing selection cache ({len(keep)}/{len(self.u.atoms)} atoms); original files preserved",file=sys.stderr,flush=True)
+                        print(f"TrajCLI: preparing selection cache ({len(keep)}/{len(self.u.atoms)} atoms); original files preserved",file=sys.stderr,flush=True)
                         journal = getattr(self, "cache_journal", None)
-                        prefix = (Path(journal).parent.name + "-") if journal else "proteinview-cache-"
+                        prefix = (Path(journal).parent.name + "-") if journal else "trajcli-cache-"
                         if journal:
                             temporary = str(directory / (prefix + key + ".partial.xtc"))
                             # Register ownership before file creation, so forced
@@ -727,13 +727,13 @@ class Reader:
             self.cache_path = caches[0]
             self.cache_paths = caches
             print(
-                f"ProteinView: using selection cache ({len(keep)}/{self.original_count} atoms)",
+                f"TrajCLI: using selection cache ({len(keep)}/{self.original_count} atoms)",
                 file=sys.stderr,
                 flush=True,
             )
         except OSError as error:
             print(
-                f"ProteinView: cache unavailable ({error}); streaming original XTC",
+                f"TrajCLI: cache unavailable ({error}); streaming original XTC",
                 file=sys.stderr,
                 flush=True,
             )
@@ -767,7 +767,7 @@ class Reader:
         except InterruptedError:
             pass
         except Exception as error:
-            print(f"ProteinView: deferred cache unavailable ({error}); streaming original inputs", file=sys.stderr, flush=True)
+            print(f"TrajCLI: deferred cache unavailable ({error}); streaming original inputs", file=sys.stderr, flush=True)
         finally:
             builder.u.trajectory.close()
 
@@ -822,7 +822,7 @@ class Reader:
         self._fragment_source = None
         self._fragment_indices = None
         self._release_connectivity_scratch()
-        print(f"ProteinView: using selection cache ({len(dependencies)}/{self.original_count} atoms)", file=sys.stderr, flush=True)
+        print(f"TrajCLI: using selection cache ({len(dependencies)}/{self.original_count} atoms)", file=sys.stderr, flush=True)
         return True
 
     def _atom_metadata(self, group=None, original=False, compact=False):
@@ -1763,17 +1763,17 @@ def main():
             trajectory = args.topology
         elif trajectory == "-":
             directory = resources.enter_context(
-                tempfile.TemporaryDirectory(prefix="proteinview-tpr-")
+                tempfile.TemporaryDirectory(prefix="trajcli-tpr-")
             )
             trajectory = str(Path(directory) / "topology.pdb")
-            gmx = os.environ.get("PROTEINVIEW_GMX") or shutil.which("gmx")
+            gmx = os.environ.get("TRAJCLI_GMX", os.environ.get("PROTEINVIEW_GMX")) or shutil.which("gmx")
             if not gmx:
                 candidate = Path.home() / "software/gromacs-2026.3/bin/gmx"
                 if candidate.is_file():
                     gmx = str(candidate)
             if not gmx:
                 raise ValueError(
-                    "Static TPR requires GROMACS: activate it or set PROTEINVIEW_GMX"
+                    "Static TPR requires GROMACS: activate it or set TRAJCLI_GMX"
                 )
             subprocess.run(
                 [gmx, "editconf", "-f", args.topology, "-o", trajectory],
@@ -1835,7 +1835,7 @@ def serve(reader, binary=False, initial=None, workspace=None):
         stop.set()
         # The writer checks cancellation between frames and while acquiring locks.
         for thread in threading.enumerate():
-            if thread.name == "proteinview-cache":
+            if thread.name == "trajcli-cache":
                 thread.join()
 
 
@@ -1911,7 +1911,7 @@ def _serve(reader, binary, initial, stop):
             if not cache_started and reader.pending_cache is not None:
                 cache_started = True
                 threading.Thread(target=reader.prepare_pending_cache, args=(stop,),
-                                 name="proteinview-cache", daemon=True).start()
+                                 name="trajcli-cache", daemon=True).start()
         except Exception as error:
             emit(dict(type="error", error=str(error)))
 

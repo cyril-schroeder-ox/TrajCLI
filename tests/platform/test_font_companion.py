@@ -27,7 +27,7 @@ def record(
         "size": 14,
         "title": title
         if title is not None
-        else f"shell — ProteinView · Braille · {second // 60:02}:{second % 60:02} — 180x40",
+        else f"shell — TrajCLI · Braille · {second // 60:02}:{second % 60:02} — 180x40",
     }
 
 
@@ -60,7 +60,7 @@ class FontPresenceTests(unittest.TestCase):
                     record(
                         second,
                         font=FONT_NAME,
-                        title=f"ProteinView · {mode} · 00:{second:02}",
+                        title=f"TrajCLI · {mode} · 00:{second:02}",
                     )
                 ],
                 second,
@@ -193,15 +193,15 @@ class FontPresenceTests(unittest.TestCase):
 
     def test_remote_titles_are_data_and_cannot_choose_fonts_or_execute_commands(self):
         for text in (
-            "pv path",
-            "ProteinView · stopped",
+            "trajcli path",
+            "TrajCLI · stopped",
             "$(osascript injected)",
-            "ProteinView · Braille · 00:99",
-            "ProteinView · EvilFont · 00:01",
+            "TrajCLI · Braille · 00:99",
+            "TrajCLI · EvilFont · 00:01",
         ):
             self.assertIsNone(fonts.presence(text))
         self.assertEqual(fonts.presence(record(61)["title"]), ("Braille", 61))
-        self.assertEqual(fonts.presence("ProteinView · Shaded · 00:02"), ("Shaded", 2))
+        self.assertEqual(fonts.presence("TrajCLI · Shaded · 00:02"), ("Shaded", 2))
 
     def test_original_font_is_journalled_before_the_change_and_recovered(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -283,9 +283,9 @@ class FontPresenceTests(unittest.TestCase):
             self.assertEqual(config["ProgramArguments"][-1], "--run")
             self.assertTrue((root / "bin/macos_terminal.py").is_file())
             self.assertTrue(
-                (Path(temp) / "Library/Fonts/ProteinViewGeometry-Regular.ttf").is_file()
+                (Path(temp) / "Library/Fonts/TrajCLIGeometry-Regular.ttf").is_file()
             )
-            self.assertFalse((root / "bin/proteinview").exists())
+            self.assertFalse((root / "bin/trajcli").exists())
             self.assertEqual(run.call_args.args[0][:2], ["launchctl", "bootstrap"])
             # Updating from the installed bundle also works; no repository needed.
             fonts.install(root, Path(temp), python=sys.executable, run=run)

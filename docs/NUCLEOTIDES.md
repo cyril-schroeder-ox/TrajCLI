@@ -26,8 +26,8 @@ Base shapes align with the ring plane and remain aligned during trajectory
 updates and rotations. No atom coordinates or selections are changed.
 
 ```sh
-pv structure.pdb --nucleotide-style tube-ellipsoid --color nucleotide
-pv structure.cif --nucleotide-style filled --color element
+trajcli structure.pdb --nucleotide-style tube-ellipsoid --color nucleotide
+trajcli structure.cif --nucleotide-style filled --color element
 ```
 
 In **L**, choose a **Nucleotides: …** representation to style an individual chain

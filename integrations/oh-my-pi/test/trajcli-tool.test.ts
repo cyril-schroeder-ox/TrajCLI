@@ -5,14 +5,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { deflateSync } from "node:zlib";
 import type { AgentToolResult, CustomToolAPI, CustomToolContext } from "@oh-my-pi/pi-coding-agent";
-import { type ProteinViewLiveOpenRequest, registerProteinViewLiveOpenHandler } from "../live/open-bridge.ts";
+import { type TrajCLILiveOpenRequest, registerTrajCLILiveOpenHandler } from "../live/open-bridge.ts";
 import {
-	createProteinViewTool,
+	createTrajCLITool,
 	FULLHD_HEIGHT,
 	FULLHD_WIDTH,
 	MAX_SOURCE_BYTES,
-	type ProteinViewDetails,
-	type ProteinViewParams,
+	type TrajCLIDetails,
+	type TrajCLIParams,
 	RENDER_TIMEOUT_MS,
 	validateFullHdPng,
 } from "../tools/index.ts";
@@ -50,7 +50,7 @@ const fakeZod = {
 };
 
 async function workspace(): Promise<string> {
-	const path = await mkdtemp(join(tmpdir(), "proteinview-plugin-test-"));
+	const path = await mkdtemp(join(tmpdir(), "trajcli-plugin-test-"));
 	workspaces.push(path);
 	return path;
 }
@@ -115,44 +115,44 @@ function makePng(width = FULLHD_WIDTH, height = FULLHD_HEIGHT): Buffer {
 	return Buffer.concat([signature, pngChunk("IHDR", ihdr), pngChunk("IDAT", idat), pngChunk("IEND", Buffer.alloc(0))]);
 }
 
-interface ProteinViewToolExecutable {
+interface TrajCLIToolExecutable {
 	execute(
 		toolCallId: string,
-		params: ProteinViewParams,
+		params: TrajCLIParams,
 		onUpdate: unknown,
 		ctx: CustomToolContext,
 		signal?: AbortSignal,
-	): Promise<AgentToolResult<ProteinViewDetails>>;
+	): Promise<AgentToolResult<TrajCLIDetails>>;
 }
 
 async function execute(
-	tool: ProteinViewToolExecutable,
-	params: ProteinViewParams,
+	tool: TrajCLIToolExecutable,
+	params: TrajCLIParams,
 	ctx: CustomToolContext,
 	signal?: AbortSignal,
 ) {
 	const result = await tool.execute("call-1", params, undefined, ctx, signal);
 	if (result.details === undefined) {
-		throw new Error("ProteinView test tool result is missing details");
+		throw new Error("TrajCLI test tool result is missing details");
 	}
 	const content = result.content.map(block => {
 		if (block.type !== "text") {
-			throw new Error("ProteinView test tool result unexpectedly contains image content");
+			throw new Error("TrajCLI test tool result unexpectedly contains image content");
 		}
 		return block;
 	});
 	return { content, details: result.details };
 }
 
-describe("ProteinView Oh My Pi tool", () => {
+describe("TrajCLI Oh My Pi tool", () => {
 	it("is strict, exec-approved, essential, and named for natural protein rendering requests", async () => {
 		const cwd = await workspace();
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => ({ stdout: "", stderr: "", code: 0, killed: false })),
 		);
 
 		expect(tool.name).toBe("render_protein");
-		expect(tool.label).toBe("ProteinView");
+		expect(tool.label).toBe("TrajCLI");
 		expect(tool.strict).toBe(true);
 		expect(tool.approval).toBe("exec");
 		expect(tool.loadMode).toBe("essential");
@@ -189,7 +189,7 @@ describe("ProteinView Oh My Pi tool", () => {
 			captured = { command, args, options, input };
 			return { stdout: "", stderr: "Rendered FullHD PNG", code: 0, killed: false };
 		});
-		const tool = createProteinViewTool(api);
+		const tool = createTrajCLITool(api);
 
 		const result = await execute(
 			tool,
@@ -211,7 +211,7 @@ describe("ProteinView Oh My Pi tool", () => {
 
 		expect(fetchedUrl).toBe("https://files.rcsb.org/download/1UBQ.cif");
 		expect(fetchSignal).toBeInstanceOf(AbortSignal);
-		expect(captured?.command).toBe("proteinview");
+		expect(captured?.command).toBe("trajcli");
 		const inputPath = captured?.args[0] as string;
 		const outputPath = captured?.args[2] as string;
 		expect(captured?.args).toEqual([
@@ -242,7 +242,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		expect(result.content).toEqual([
 			{
 				type: "text",
-				text: "Rendered PDB 1UBQ with ProteinView at 1920x1080 (cartoon, interface, interface chain A with interactions, ligands hidden, 2 exact residue colors).",
+				text: "Rendered PDB 1UBQ with TrajCLI at 1920x1080 (cartoon, interface, interface chain A with interactions, ligands hidden, 2 exact residue colors).",
 			},
 		]);
 		expect(result.details.images).toHaveLength(1);
@@ -264,16 +264,16 @@ describe("ProteinView Oh My Pi tool", () => {
 		const cwd = await workspace();
 		const source = join(cwd, "input.pdb");
 		await writeFile(source, "HEADER LIVE\nATOM\n");
-		let liveRequest: ProteinViewLiveOpenRequest | undefined;
+		let liveRequest: TrajCLILiveOpenRequest | undefined;
 		let inputExistedDuringOpen = false;
 		let execCalls = 0;
 		liveHandlerCleanups.push(
-			registerProteinViewLiveOpenHandler(async request => {
+			registerTrajCLILiveOpenHandler(async request => {
 				liveRequest = request;
 				inputExistedDuringOpen = existsSync(request.inputPath);
 			}),
 		);
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => {
 				execCalls += 1;
 				throw new Error("snapshot execution is forbidden after a successful live open");
@@ -297,7 +297,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		expect(execCalls).toBe(0);
 		expect(result.details.live).toBe(true);
 		expect(result.details.images).toHaveLength(0);
-		expect(result.content[0]?.text).toContain("persistent ProteinView panel above the editor");
+		expect(result.content[0]?.text).toContain("persistent TrajCLI panel above the editor");
 		expect(result.content[0]?.text).not.toContain("Rendered");
 	});
 
@@ -307,11 +307,11 @@ describe("ProteinView Oh My Pi tool", () => {
 		await writeFile(source, "HEADER FALLBACK\nATOM\n");
 		let execCalls = 0;
 		liveHandlerCleanups.push(
-			registerProteinViewLiveOpenHandler(async () => {
+			registerTrajCLILiveOpenHandler(async () => {
 				throw new Error("panel unavailable");
 			}),
 		);
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async (_command, args) => {
 				execCalls += 1;
 				await writeFile(args[2] as string, makePng());
@@ -330,11 +330,11 @@ describe("ProteinView Oh My Pi tool", () => {
 		);
 	});
 
-	it("reports and renders ProteinView XYZ defaults consistently", async () => {
+	it("reports and renders TrajCLI XYZ defaults consistently", async () => {
 		const cwd = await workspace();
 		await writeFile(join(cwd, "molecule.xyz"), "1\nmolecule\nC 0 0 0\n");
 		let renderedArgs: string[] = [];
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async (_command, args) => {
 				renderedArgs = args;
 				await writeFile(args[2] as string, makePng());
@@ -360,7 +360,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		let privateDir = "";
 		let renderedArgs: string[] = [];
 
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async (_command, args) => {
 				renderedArgs = args;
 				privateInput = args[0] as string;
@@ -388,13 +388,13 @@ describe("ProteinView Oh My Pi tool", () => {
 		const cwd = await workspace();
 		const unsafeName = "evil\u001b]0;owned\u0007\n.pdb";
 		await writeFile(join(cwd, unsafeName), "HEADER TEST\n");
-		let opened: ProteinViewLiveOpenRequest | undefined;
+		let opened: TrajCLILiveOpenRequest | undefined;
 		liveHandlerCleanups.push(
-			registerProteinViewLiveOpenHandler(async request => {
+			registerTrajCLILiveOpenHandler(async request => {
 				opened = request;
 			}),
 		);
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => {
 				throw new Error("live success must not invoke snapshot rendering");
 			}),
@@ -412,7 +412,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		const cwd = await workspace();
 		let fetched = false;
 		let executed = false;
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => {
 				executed = true;
 				return { stdout: "", stderr: "", code: 0, killed: false };
@@ -438,7 +438,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		const source = join(cwd, "input.pdb");
 		await writeFile(source, "HEADER TEST\n");
 		let executions = 0;
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => {
 				executions += 1;
 				return { stdout: "", stderr: "", code: 0, killed: false };
@@ -480,7 +480,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		await writeFile(outsideFile, "HEADER OUTSIDE\n");
 		await symlink(outsideFile, join(cwd, "escape.pdb"));
 		let executions = 0;
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => {
 				executions += 1;
 				return { stdout: "", stderr: "", code: 0, killed: false };
@@ -499,7 +499,7 @@ describe("ProteinView Oh My Pi tool", () => {
 	it("rejects an oversized declared RCSB response before execution", async () => {
 		const cwd = await workspace();
 		let executions = 0;
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async () => {
 				executions += 1;
 				return { stdout: "", stderr: "", code: 0, killed: false };
@@ -530,7 +530,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		let privateDir = "";
 		let forwardedSignal: AbortSignal | undefined;
 		const cancellation = new Error("cancelled by test");
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async (_command, args, options) => {
 				privateDir = dirname(args[2] as string);
 				forwardedSignal = options?.signal;
@@ -551,7 +551,7 @@ describe("ProteinView Oh My Pi tool", () => {
 		const source = join(cwd, "input.pdb");
 		await writeFile(source, "HEADER TEST\n");
 		let privateDir = "";
-		const tool = createProteinViewTool(
+		const tool = createTrajCLITool(
 			mockApi(cwd, async (_command, args) => {
 				privateDir = dirname(args[2] as string);
 				await writeFile(args[2] as string, makePng(800, 600));
@@ -577,14 +577,14 @@ describe("ProteinView Oh My Pi tool", () => {
 		const cwd = await workspace();
 		const source = join(cwd, "input.pdb");
 		await writeFile(source, "HEADER TEST\n");
-		const timedOutTool = createProteinViewTool(
+		const timedOutTool = createTrajCLITool(
 			mockApi(cwd, async () => ({ stdout: "", stderr: "", code: 0, killed: true })),
 		);
 		await expect(execute(timedOutTool, { source: "file", path: "input.pdb" }, mockContext(cwd))).rejects.toThrow(
 			"exceeded 60 seconds",
 		);
 
-		const oldBinaryTool = createProteinViewTool(
+		const oldBinaryTool = createTrajCLITool(
 			mockApi(cwd, async () => ({
 				stdout: "",
 				stderr: "unexpected argument '--snapshot'",

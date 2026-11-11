@@ -17,6 +17,7 @@ __pycache__/
 # Keep local exports, validation inputs and environment details outside Git.
 /.private/
 /local-validation/
+/trajcli-exports/
 /proteinview-exports/
 *.xtc
 *.trr

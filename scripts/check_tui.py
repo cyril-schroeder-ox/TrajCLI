@@ -56,7 +56,7 @@ class Session:
                      XDG_CACHE_HOME=str(Path(topology).parent / "cache")),
         )
         os.close(slave)
-        self.wait("ProteinView")  # Static structures have no trajectory/stride header.
+        self.wait("TrajCLI")  # Static structures have no trajectory/stride header.
         self.wait("quit")  # Wait for the complete first paint, including the footer.
         assert self.screen.display[-1].startswith("  "), "Controls should align with Chain text"
 
@@ -95,7 +95,7 @@ class Session:
         self.pump(0.2)
 
     def chrome(self):
-        assert "ProteinView" in self.screen.display[0], self.screen.display[0]
+        assert "TrajCLI" in self.screen.display[0], self.screen.display[0]
         assert "quit" in self.screen.display[-1], self.screen.display[-1]
 
     def close(self):
@@ -151,7 +151,7 @@ def main():
         session.send("A B L\x1b[BMy atoms\r")
         session.wait("Custom: My atoms")
         session.pump(0.3)
-        assert b"\nProteinView:" not in session.raw, "Child stderr escaped into the TUI"
+        assert b"\nTrajCLI:" not in session.raw, "Child stderr escaped into the TUI"
         session.send("\x1b")
         session.wait("quit")
         session.chrome()
@@ -180,9 +180,9 @@ def main():
         # A tightly framed synthetic surface can fill every glyph cell in both
         # poses. Compare the saved camera, not a saturated character mask.
         import gzip
-        folder=fixture.ReaderTests.root/'proteinview-views'
+        folder=fixture.ReaderTests.root/'trajcli-views'
         def camera_state(name):
-            session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send('\x1b')
+            session.send('S\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send('\x1b')
             return json.loads(gzip.decompress((folder/(name+'.pvstate.json.gz')).read_bytes()))['camera']
         before=camera_state('mouse-before')
         for gesture in ("\x1b[<0;20;10M", "\x1b[<32;35;16M", "\x1b[<0;35;16m", "\x1b[<64;35;16M"):

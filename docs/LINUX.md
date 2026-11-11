@@ -16,18 +16,18 @@ not need Python, Rust, Git, administrator access, Homebrew or a distro package
 manager. Prebuilt executables are provided for **Apple Silicon macOS** and
 **Linux x86-64**; Linux builds target glibc (not Alpine/musl).
 
-1. Open [the latest release](https://github.com/cyril-schroeder-ox/ProteinView-light/releases/latest)
+1. Open [the latest release](https://github.com/cyril-schroeder-ox/TrajCLI/releases/latest)
    while signed in to an account with repository access.
-2. Download `ProteinView-light-VERSION-aarch64-apple-darwin.tar.gz` on Apple
-   Silicon macOS, or `ProteinView-light-VERSION-x86_64-unknown-linux-gnu.tar.gz`
+2. Download `TrajCLI-VERSION-aarch64-apple-darwin.tar.gz` on Apple
+   Silicon macOS, or `TrajCLI-VERSION-x86_64-unknown-linux-gnu.tar.gz`
    on Linux x86-64. Extract the archive and open its folder in a terminal.
 3. Run:
 
 ```sh
 sh install.sh
 # Open a new terminal after installation.
-pv structure.pdb
-pv topology.tpr trajectory.xtc --render braille
+trajcli structure.pdb
+trajcli topology.tpr trajectory.xtc --render braille
 ```
 
 The executable and source are bundled, so setup does not require GitHub credentials,
@@ -38,7 +38,7 @@ The bootstrap verifies the bundled executable's SHA-256 before installing it.
 From an unbundled public checkout it downloads the versioned release instead. It reuses a working Python 3.12, or installs
 [uv](https://docs.astral.sh/uv/reference/installer/) and a
 [managed Python 3.12](https://docs.astral.sh/uv/guides/install-python/) under
-`~/.local/lib/proteinview-runtime`. System Python and global packages are left
+`~/.local/lib/trajcli-runtime`. System Python and global packages are left
 alone. Installed launchers remember the interpreter, even when `python3` is
 absent from PATH. Network access to Astral, GitHub (uv/Python distributions) and PyPI is required.
 
@@ -53,7 +53,7 @@ For a local terminal used with a remote HPC installation, use
 ```sh
 sh install.sh --source
 # Advanced / offline installation from an existing checkout and Python:
-python3 scripts/install.py --binary /path/to/proteinview --with-trajectories --with-video
+python3 scripts/install.py --binary /path/to/trajcli --with-trajectories --with-video
 ```
 
 The source route installs a private stable Rust toolchain using rustup if Cargo
@@ -64,14 +64,14 @@ may restrict downloads or compilation; install on a permitted node or use the
 prebuilt route. GROMACS is needed for topology-only TPR conversion; ordinary
 TPR trajectories use MDAnalysis.
 
-The installer creates `~/.local/lib/proteinview` and command links under
+The installer creates `~/.local/lib/trajcli` and command links under
 `~/.local/bin`. `--prefix PATH` changes the destination. With the advanced Python installer, omit
 `--with-trajectories` for static structures. GIF recording is built in;
 `--with-video` installs an optional pinned FFmpeg package in the dedicated
 virtual environment. An existing FFmpeg on PATH works without that option.
-The installer creates `pv` by default and adds its directory to your bash/zsh
-startup files. Open a new terminal to use it. Existing `pv` commands are preserved;
-use `--no-short-name` in that case, then run `proteinview-md`.
+The installer creates `trajcli` by default and adds its directory to your bash/zsh
+startup files. Open a new terminal to use it. Existing `trajcli` commands are preserved;
+choose another installation prefix in that case. No short alias is installed.
 `--no-path-update` leaves shell startup files unchanged. No symlink or PATH edit
 is needed by hand. Custom prefixes and paths with spaces are supported.
 
@@ -81,9 +81,9 @@ bypasses the scheduler and runs in the current terminal session, including over
 SSH. It requires no Slurm installation and creates no job:
 
 ```sh
-pv topology.tpr trajectory.xtc --local
-pv topology.tpr trajectory.xtc --local --cpus 2
-pv structure.pdb --local
+trajcli topology.tpr trajectory.xtc --local
+trajcli topology.tpr trajectory.xtc --local --cpus 2
+trajcli structure.pdb --local
 ```
 
 CPU affinity and existing Slurm CPU limits still bound the render thread count.
@@ -138,11 +138,11 @@ after the last visible viewer exits. No root access or distro package manager
 is used. See [GNOME dependencies and validation limits](TERMINAL_FONT.md#gnome-console-linux).
 
 On a Mac it installs the optional Terminal companion. Allow Terminal automation
-when macOS asks. In both cases keep running `pv` directly in the existing HPC
+when macOS asks. In both cases keep running `trajcli` directly in the existing HPC
 SSH session. No local Rust build or trajectory environment is needed.
 
 `--with-terminal-font` includes the same setup with a full local installation.
-The older `pv-terminal -- COMMAND` wrapper remains available for explicit local
+The older `trajcli-terminal -- COMMAND` wrapper remains available for explicit local
 commands. See [setup and troubleshooting](TERMINAL_FONT.md).
 
 ## Validation

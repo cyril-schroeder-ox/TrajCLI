@@ -4,15 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-fn directory(variable: &str, fallback: &str) -> PathBuf {
-    std::env::var_os(variable)
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback)
-        })
-        .join("proteinview")
-}
+use crate::branding::directory;
 pub fn state_path() -> PathBuf {
     directory("XDG_STATE_HOME", ".local/state").join("latest-session.pvstate.json.gz")
 }

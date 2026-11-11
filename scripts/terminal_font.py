@@ -12,12 +12,12 @@ import shutil
 import sys
 import tempfile
 
-FONT_FILE = "ProteinViewGeometry-Regular.ttf"
-FINE_FONT_FILE = "ProteinViewGeometryFineDots-Regular.ttf"
-FINE_12_FONT_FILE = "ProteinViewGeometryFineDots12-Regular.ttf"
+FONT_FILE = "TrajCLIGeometry-Regular.ttf"
+FINE_FONT_FILE = "TrajCLIGeometryFineDots-Regular.ttf"
+FINE_12_FONT_FILE = "TrajCLIGeometryFineDots12-Regular.ttf"
 FITTED_SIZES = (6, 8, 12, 14, 16, 18)
 FONT_FILES = (FONT_FILE, FINE_FONT_FILE) + tuple(
-    f"ProteinViewGeometryFineDots{size}-Regular.ttf" for size in FITTED_SIZES
+    f"TrajCLIGeometryFineDots{size}-Regular.ttf" for size in FITTED_SIZES
 )
 # Only a known shipped asset can be upgraded automatically. Unknown user fonts
 # remain protected; the previous owned font is kept outside the TTF extension.
@@ -41,7 +41,7 @@ def user_font_directory(home=None, environ=None):
         data = Path(environ.get("XDG_DATA_HOME") or "")
         if not data.is_absolute():
             data = home / ".local/share"
-        return data / "fonts/ProteinView"
+        return data / "fonts/TrajCLI"
     raise RuntimeError("Terminal font setup supports macOS and Linux")
 
 
@@ -49,7 +49,7 @@ def install_terminal_fonts(source, directory=None):
     source = Path(source)
     for filename in FONT_FILES:
         if not (source / "assets/fonts" / filename).is_file():
-            raise RuntimeError("Bundled ProteinView font is missing: " + filename)
+            raise RuntimeError("Bundled TrajCLI font is missing: " + filename)
     installed = [install_terminal_font(source / "assets/fonts" / name, directory, filename=name) for name in FONT_FILES]
     # Isolated test destinations must never enter the user's font catalogue.
     if sys.platform == "darwin" and installed[0].parent == user_font_directory():
@@ -69,7 +69,7 @@ def install_terminal_font(source, directory=None, filename=FONT_FILE):
     source = Path(source)
     directory = Path(directory) if directory is not None else user_font_directory()
     if filename not in FONT_FILES:
-        raise RuntimeError("Unknown bundled ProteinView font")
+        raise RuntimeError("Unknown bundled TrajCLI font")
     destination = directory / filename
     upgrade = False
     previous_digest = None
@@ -88,7 +88,7 @@ def install_terminal_font(source, directory=None, filename=FONT_FILE):
         else:
             return destination
     directory.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(prefix=".proteinview-font-", dir=directory)
+    fd, name = tempfile.mkstemp(prefix=".trajcli-font-", dir=directory)
     staging = Path(name)
     try:
         os.close(fd)

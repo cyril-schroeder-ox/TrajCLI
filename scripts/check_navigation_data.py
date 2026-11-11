@@ -15,13 +15,13 @@ def main():
     def see(text):session.wait(text)
     def screen():return '\n'.join(session.screen.display)
     def save(name):
-        session.send('S\x0e'+name+'\r');see('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        return json.loads(gzip.decompress((folder/('proteinview-views/'+name+'.pvstate.json.gz')).read_bytes()))
+        session.send('S\x0e'+name+'\r');see('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        return json.loads(gzip.decompress((folder/('trajcli-views/'+name+'.pvstate.json.gz')).read_bytes()))
     try:
         session=tui.Session(binary,f.ReaderTests.top,f.ReaderTests.xtc);session.resize(207,54);session.pump(.4)
-        session.send('\x07');see('ProteinView guide - topics')
+        session.send('\x07');see('TrajCLI guide - topics')
         assert screen().index('Camera framing')<screen().index('Download AlphaFold')
-        assert 'pv --fetch P69905' not in screen()
+        assert 'trajcli --fetch P69905' not in screen()
         session.send('\r');see('Topics > Camera framing');see('Rotate left')
         session.send(ESC);see('Enter: details')
         session.send('\x06alphafold');see('matches');see('AlphaFold');session.send('\r');see('Topics >');see('AlphaFold')
@@ -51,7 +51,7 @@ def main():
         after=save('after-append');assert after['camera']==before['camera'];assert len(after['source']['additional_trajectories'])==1
         assert after['layers']==before['layers'] and after['reader']['custom_groups']==before['reader']['custom_groups']
         session.send('S\x06aftr-appnd');see('Find saved views');session.send('\r');see('after-append.pvstate.json.gz');session.send(ESC)
-        session.send('t1\r');see('1/32');session.send('S\x0f'+str(folder/'proteinview-views/after-append.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC);see('17/32');see('replicate-2.xtc:1')
+        session.send('t1\r');see('1/32');session.send('S\x0f'+str(folder/'trajcli-views/after-append.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC);see('17/32');see('replicate-2.xtc:1')
         checks.append('resolved input review precedes append; cancellation keeps 16 frames; confirmation appends 16 frames; source/local-frame header, camera/layers and complete ordered sources survive saved-view restore')
         session.send('\x0f'+RIGHT+DOWN*2+'no-such*.xtc\r');see('No trajectory files match');session.send(ESC);see('17/32')
         # Invalid replacement must leave the existing 32-frame view intact.
@@ -73,7 +73,7 @@ def main():
         native=save('native-replacement');assert Path(native['source']['topology']).name=='1UBQ.pdb'
         session.send('\x0f'+ESC);see('76 res')
         checks.append('failed replacement preserves the current system; successful trajectory/native replacements reset source, frames and layers without restarting the viewer')
-        session.send('\x0f'+'\x03');see('Quit ProteinView?');session.send(ESC);session.send('\x18');session.pump(.2);assert session.child.wait(timeout=5)==0
+        session.send('\x0f'+'\x03');see('Quit TrajCLI?');session.send(ESC);session.send('\x18');session.pump(.2);assert session.child.wait(timeout=5)==0
         checks.append('unmatched patterns keep the current system usable; Esc returns from inputs; Ctrl+C prompts and Ctrl+X exits')
         # Metadata-only review runs before the reader is started. Rejected/non-TTY
         # batches can therefore safely include an incompatible trajectory.

@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import download_setup as setup
-import pv_sync
+import trajcli_sync
 
 
 class DownloadSetupTests(unittest.TestCase):
@@ -66,10 +66,10 @@ class DownloadSetupTests(unittest.TestCase):
     def test_first_use_only_needs_a_folder_when_the_connection_is_identified(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "sync.json"
-            folder = Path(temp) / "Pictures/ProteinView"
+            folder = Path(temp) / "Pictures/TrajCLI"
             ask = Mock(return_value=str(folder))
             with (
-                patch.object(pv_sync, "config_path", return_value=path),
+                patch.object(trajcli_sync, "config_path", return_value=path),
                 patch.object(
                     setup,
                     "infer_route",
@@ -80,7 +80,7 @@ class DownloadSetupTests(unittest.TestCase):
             self.assertEqual(ask.call_count, 1)
             self.assertTrue(folder.is_dir())
             values = json.loads(path.read_text())
-            self.assertEqual(values["remote_dir"], "~/proteinview-exports")
+            self.assertEqual(values["remote_dir"], "~/trajcli-exports")
             self.assertEqual(values["local_dir"], str(folder.resolve()))
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
@@ -88,10 +88,10 @@ class DownloadSetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "sync.json"
             values = {"host": "cluster", "remote_dir": "~/exports", "local_dir": temp}
-            pv_sync.save_config(values, path)
+            trajcli_sync.save_config(values, path)
             before = path.read_bytes()
             with (
-                patch.object(pv_sync, "config_path", return_value=path),
+                patch.object(trajcli_sync, "config_path", return_value=path),
                 patch.object(setup, "infer_route", return_value=None),
                 self.assertRaises(setup.Cancelled),
             ):
@@ -102,7 +102,7 @@ class DownloadSetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             path = root / "sync.json"
-            pv_sync.save_config(
+            trajcli_sync.save_config(
                 {"host": "cluster", "remote_dir": "~/exports", "local_dir": temp}, path
             )
             worker = setup.Downloads(root)
@@ -115,12 +115,12 @@ class DownloadSetupTests(unittest.TestCase):
                     {
                         "window": 1,
                         "tty": "/dev/ttys001",
-                        "title": f"ProteinView · ASCII · 00:{second:02}{suffix}",
+                        "title": f"TrajCLI · ASCII · 00:{second:02}{suffix}",
                     }
                 ]
 
             with (
-                patch.object(pv_sync, "config_path", return_value=path),
+                patch.object(trajcli_sync, "config_path", return_value=path),
                 patch.object(setup, "infer_route", return_value=None),
             ):
                 for second in range(5):

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-path = Path(__file__).resolve().parents[2] / "scripts/proteinview-md"
+path = Path(__file__).resolve().parents[2] / "scripts/trajcli-md"
 spec = importlib.util.spec_from_loader(
     "launcher", importlib.machinery.SourceFileLoader("launcher", str(path))
 )
@@ -23,10 +23,10 @@ class LauncherTests(unittest.TestCase):
         calls = []
         def run(command, env):
             calls.append(command)
-            request = Path(env['PROTEINVIEW_RELAUNCH_FILE'])
+            request = Path(env['TRAJCLI_RELAUNCH_FILE'])
             resume = request.parent/'resume.pvstate.json.gz'
             if len(calls) == 1:
-                self.assertEqual(env['PROTEINVIEW_ALLOCATION_MIB'], '1024')
+                self.assertEqual(env['TRAJCLI_ALLOCATION_MIB'], '1024')
                 resume.write_text(json.dumps(dict(version=1, source=dict(topology=str(self.tpr), trajectory=str(self.xtc)))))
                 request.write_text(json.dumps(dict(version=1, memory_gib=3)))
                 return 1  # Site srun may remap the task's special exit code.
@@ -46,12 +46,12 @@ class LauncherTests(unittest.TestCase):
         with patch.dict(os.environ, {'XDG_STATE_HOME': str(self.root/'state')}, clear=True), patch.object(launcher.subprocess, 'call', return_value=0) as run:
             self.assertEqual(launcher.run_managed(self.plan(), [], self.options, self.root), 0)
         run.assert_called_once()
-        self.assertFalse(list((self.root/'state/proteinview').iterdir()))
+        self.assertFalse(list((self.root/'state/trajcli').iterdir()))
 
     def test_restart_request_cannot_supply_a_command_or_unbounded_memory(self):
         import os, json
         def run(command, env):
-            request = Path(env['PROTEINVIEW_RELAUNCH_FILE'])
+            request = Path(env['TRAJCLI_RELAUNCH_FILE'])
             (request.parent/'resume.pvstate.json.gz').touch()
             request.write_text(json.dumps(dict(version=1, memory_gib=2, command='untrusted')))
             return 75
@@ -61,7 +61,7 @@ class LauncherTests(unittest.TestCase):
         call.assert_called_once()
 
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="pv test ")
+        self.temp = tempfile.TemporaryDirectory(prefix="trajcli test ")
         self.root = Path(self.temp.name).resolve()
         self.tpr = self.root / "production.tpr"
         self.tpr.write_bytes(b"topology remains unparsed until compute allocation")
@@ -125,7 +125,7 @@ class LauncherTests(unittest.TestCase):
 
     def test_backup_reopens_latest_source_pair_without_a_load_state_conflict(self):
         import gzip, json, os
-        folder=self.root/"state/proteinview";folder.mkdir(parents=True)
+        folder=self.root/"state/trajcli";folder.mkdir(parents=True)
         (folder/"latest-session.pvstate.json.gz").write_bytes(gzip.compress(json.dumps(dict(version=1,source=dict(topology=str(self.tpr),trajectory=str(self.xtc)))).encode()))
         with patch.dict(os.environ,{"XDG_STATE_HOME":str(folder.parent)}):
             plan=self.plan(["--backup"],local=True)
@@ -267,7 +267,7 @@ class LauncherTests(unittest.TestCase):
             launcher.main([str(self.xtc), "--local"])
         scheduler.assert_not_called()
         self.assertEqual(
-            execute.call_args.args[0], str(path.parent.parent / "bin/proteinview")
+            execute.call_args.args[0], str(path.parent.parent / "bin/trajcli")
         )
         self.assertNotIn("srun", execute.call_args.args[1])
 

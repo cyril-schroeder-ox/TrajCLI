@@ -42,7 +42,7 @@ impl Menu {
         self.message.clear();
     }
     fn managed() -> Option<PathBuf> {
-        std::env::var_os("PROTEINVIEW_RELAUNCH_FILE")
+        crate::branding::var_os("TRAJCLI_RELAUNCH_FILE")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .and_then(|p| p.parent().map(|p| p.join("resume.pvstate.json.gz")))
@@ -89,7 +89,7 @@ impl Menu {
         self.waiting = false;
         self.saving = false;
         if Self::managed().is_some() {
-            let path = PathBuf::from(std::env::var_os("PROTEINVIEW_RELAUNCH_FILE").unwrap());
+            let path = PathBuf::from(crate::branding::var_os("TRAJCLI_RELAUNCH_FILE").unwrap());
             let temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
             std::fs::write(
                 temp.path(),

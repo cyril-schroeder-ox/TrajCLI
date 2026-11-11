@@ -18,7 +18,7 @@ state lives in modules so loading, rendering and menu code have distinct owners:
   replacement loading. Candidate readers validate before committing; cancellation
   leaves the existing app/reader in place.
 - `fuzzy.rs`: shared Unicode-aware, bounded-query subsequence matching and a
-  modal finder; `proteinview_inputs.py` resolves ordered paths without MDAnalysis.
+  modal finder; `trajcli_inputs.py` resolves ordered paths without MDAnalysis.
 - `periodic.rs`: cell parsing/drawing and a shared minimum-image metric. The
   triclinic nearest-image search uses reciprocal-vector bounds rather than
   assuming that independently rounded fractional coordinates are always nearest.
@@ -43,14 +43,14 @@ state lives in modules so loading, rendering and menu code have distinct owners:
   local viewer build; remote SSH setup is rejected before writing files.
 - `scripts/terminal_font.py`: opt-in local font installation using macOS or XDG
   Linux user directories. Fontconfig refresh is independent of distribution.
-- `macos_terminal.py` contains the local appearance API shared by `pv-terminal` and the optional
+- `macos_terminal.py` contains the local appearance API shared by `trajcli-terminal` and the optional
   `font_companion.py` background process. The companion observes tab
   titles, scopes changes to window ID plus TTY, journals the original appearance
   and expires frozen signals. It has no network listener or MD dependencies.
 
 - `settings.rs`: export settings, requesting local setup through a fixed title token.
 - `scripts/download_setup.py`: local folder onboarding and SSH route discovery.
-  Fixed completed-export counters launch a bounded, one-shot `pv_sync.py` child.
+  Fixed completed-export counters launch a bounded, one-shot `trajcli_sync.py` child.
   There is no remote polling or transfer work in the renderer.
 
 - `render/sphere.rs`: analytic, shaded sphere surfaces in the same projected
@@ -225,7 +225,7 @@ index or hover stream is created in normal default viewing.
 
 `resources.rs` reports conservative Linux memory refusals through a bounded
 one-entry notice. `memory_recovery.rs` offers an explicit normal-state save.
-Only a login-side `scripts/proteinview-md` supervisor may consume its fixed,
+Only a login-side `scripts/trajcli-md` supervisor may consume its fixed,
 private JSON handoff and request a new allocation after the old srun ends.
 The handoff accepts a bounded integer memory request, never a command. Direct
 launches retain the live viewer and show a recovery command instead.

@@ -3,7 +3,7 @@
 
 Requires Pillow and pyte only for development. Text captures use the bundled FineDots TTF at exact cell pitch,
 with a system font for UI symbols absent from that font.
-No desktop automation or installed ProteinView font is needed.
+No desktop automation or installed TrajCLI font is needed.
 """
 
 import argparse
@@ -82,7 +82,7 @@ class GlyphAtlas(dict):
 
     def __init__(self):
         super().__init__()
-        self.font = ImageFont.truetype(str(ROOT / 'assets/fonts/ProteinViewGeometryFineDots-Regular.ttf'), 20)
+        self.font = ImageFont.truetype(str(ROOT / 'assets/fonts/TrajCLIGeometryFineDots-Regular.ttf'), 20)
         for name in ('/System/Library/Fonts/Menlo.ttc', 'DejaVuSansMono.ttf'):
             try:
                 self.fallback = ImageFont.truetype(name, 20)
@@ -122,7 +122,7 @@ class TerminalCapture:
         rows=50,
         extra=(),
     ):
-        self.temporary = tempfile.TemporaryDirectory(prefix="proteinview-gallery-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="trajcli-gallery-")
         self.master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
         self.screen = pyte.Screen(columns, rows)
@@ -290,7 +290,7 @@ UP, DOWN, LEFT, RIGHT, ESC, END = '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x1b'
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--binary', type=Path, default=ROOT / 'target/release/proteinview')
+    parser.add_argument('--binary', type=Path, default=ROOT / 'target/release/trajcli')
     parser.add_argument('--python', default='python3', help='Python with MDAnalysis')
     parser.add_argument('--output', type=Path, default=ROOT / 'assets/showcase')
     parser.add_argument('--section', choices=('all', 'scenes', 'menus', 'exports'), default='all')
@@ -340,7 +340,7 @@ def main():
     def render(name, structure, *options):
         target = args.output / (name + '.png')
         target.unlink(missing_ok=True)
-        with tempfile.TemporaryDirectory(prefix='proteinview-snapshot-') as temporary:
+        with tempfile.TemporaryDirectory(prefix='trajcli-snapshot-') as temporary:
             command = [str(args.binary), str(ROOT / 'examples' / structure),
                        '--snapshot', str(target), '--snapshot-width', '1280',
                        '--snapshot-height', '900', '--quality', 'high', '--no-box',
@@ -449,7 +449,7 @@ def main():
             capture('axes-terminal',session)
             session.send('D\x06Axes position\r');session.wait('Axes position: Bottom right')
             capture('axes-settings',session)
-            session.send(ESC);session.send('\x03');session.wait('Quit ProteinView?')
+            session.send(ESC);session.send('\x03');session.wait('Quit TrajCLI?')
             capture('quit-options',session)
         finally:
             session.close()
@@ -497,7 +497,7 @@ def main():
             capture('materials', session)
             session.send(ESC)
             session.resize(112, 28)
-            session.send('\x07'); session.wait('ProteinView guide - topics')
+            session.send('\x07'); session.wait('TrajCLI guide - topics')
             capture('help', session)
             session.send('\r'); session.wait('Topics > Camera framing')
             capture('guide-camera', session)

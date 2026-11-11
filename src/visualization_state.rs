@@ -849,7 +849,7 @@ impl Manager {
         Ok(())
     }
     fn refresh(&mut self) {
-        self.files = std::fs::read_dir("proteinview-views")
+        self.files = std::fs::read_dir(crate::branding::views_directory())
             .into_iter()
             .flatten()
             .filter_map(|e| e.ok().map(|e| e.path()))
@@ -943,7 +943,7 @@ impl Manager {
                     if path.components().count() == 1
                         && (matches!(self.edit_action, 0 | 4) || !path.exists())
                     {
-                        path = Path::new("proteinview-views").join(path);
+                        path = crate::branding::views_directory().join(path);
                     }
                     if !path.to_string_lossy().ends_with(SUFFIX)
                         && (matches!(self.edit_action, 0 | 4) || !path.exists())
@@ -1011,7 +1011,7 @@ impl Manager {
                     .or_else(|| file.strip_suffix(LEGACY_SUFFIX))
                     .unwrap_or(&file);
                 let name = crate::ui::copy_name(base, |name| {
-                    Path::new("proteinview-views")
+                    crate::branding::views_directory()
                         .join(format!("{name}{SUFFIX}"))
                         .exists()
                 });

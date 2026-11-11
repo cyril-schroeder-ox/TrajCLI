@@ -1,6 +1,6 @@
 # Gallery provenance
 
-These images were generated with **ProteinView-light 0.8.18** from public,
+These images were generated with **TrajCLI 0.8.18** from public,
 unchanged bundled inputs. No work trajectories or unpublished structures appear.
 The [manifest](manifest.json) records the exact binary SHA-256, input hashes,
 render settings, key sequences, image hashes and GIF frame counts.
@@ -16,7 +16,7 @@ render settings, key sequences, image hashes and GIF frame counts.
 The last input's legacy filename is misleading. Its PDB header identifies an
 **AlphaFold monomer v2.0 prediction of TNF alpha-induced protein 8-like 3**,
 rather than an AlphaFold3 model of TNFα. These inputs match the public upstream
-[ProteinView examples](https://github.com/001TMF/ProteinView/tree/9b9a0790bc78f1d2a7c0923905049d27c67c05e2/examples)
+[Original ProteinView examples](https://github.com/001TMF/ProteinView/tree/9b9a0790bc78f1d2a7c0923905049d27c67c05e2/examples)
 by Git blob hash.
 
 ## Published examples and capture inventory
@@ -57,7 +57,7 @@ do not change the user's terminal font, saved views or material library.
 Rebuild with Pillow, pyte and a Python environment containing MDAnalysis:
 
 ```sh
-python scripts/build_showcase.py --binary /path/to/proteinview --python /path/to/python
+python scripts/build_showcase.py --binary /path/to/trajcli --python /path/to/python
 ```
 
 ## Neon glow comparison

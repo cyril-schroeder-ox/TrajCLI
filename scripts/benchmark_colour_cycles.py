@@ -11,7 +11,7 @@ import pyte
 def measure(binary, topology, trajectory, select_atoms, folder, repeats):
     master,slave=pty.openpty();fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',36,120,0,0))
     screen=pyte.Screen(120,36);stream=pyte.Stream(screen);decoder=codecs.getincrementaldecoder('utf8')()
-    env=dict(os.environ,TERM='xterm-256color',PROTEINVIEW_NO_TUTORIAL='1',XDG_CONFIG_HOME=str(folder/'config'),XDG_STATE_HOME=str(folder/'state'),XDG_CACHE_HOME=str(folder/'cache'),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
+    env=dict(os.environ,TERM='xterm-256color',TRAJCLI_NO_TUTORIAL='1',XDG_CONFIG_HOME=str(folder/'config'),XDG_STATE_HOME=str(folder/'state'),XDG_CACHE_HOME=str(folder/'cache'),OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
     env.pop('NO_COLOR',None)
     cmd=[str(binary),str(topology),'--python',sys.executable,'--threads','2','--color','electrostatic','--materials',str(folder/'materials.json'),'--export-dir',str(folder)]
     if trajectory:cmd+=['--trajectory',str(trajectory),'--no-water-cache']
@@ -58,7 +58,7 @@ def measure(binary, topology, trajectory, select_atoms, folder, repeats):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--baseline',required=True,type=Path);p.add_argument('--binary',required=True,type=Path);p.add_argument('--topology',required=True,type=Path);p.add_argument('--trajectory',type=Path);p.add_argument('--select');p.add_argument('--rounds',type=int,default=3);p.add_argument('--repeats',type=int,default=3);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
     binaries={'baseline':a.baseline.resolve(),'current':a.binary.resolve()};samples={k:[] for k in binaries}
-    with tempfile.TemporaryDirectory(prefix='pv-colour-benchmark-') as temp:
+    with tempfile.TemporaryDirectory(prefix='trajcli-colour-benchmark-') as temp:
         for round in range(a.rounds):
             for kind in (('baseline','current') if round%2==0 else ('current','baseline')):
                 folder=Path(temp)/f'{round}-{kind}';folder.mkdir()

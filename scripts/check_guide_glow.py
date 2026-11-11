@@ -17,15 +17,15 @@ def main():
         assert ya<yb,(a,b,ya,yb)
         assert any('│' in line and not line.split('│')[-2].strip() for line in lines[ya+1:yb]),(a,b,'No blank row')
     def save(name):
-        session.send('S\x0e'+name+'\r');see('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        return json.loads(gzip.decompress((folder/('proteinview-views/'+name+'.pvstate.json.gz')).read_bytes()))
+        session.send('S\x0e'+name+'\r');see('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        return json.loads(gzip.decompress((folder/('trajcli-views/'+name+'.pvstate.json.gz')).read_bytes()))
     try:
         session=tui.Session(binary,f.ReaderTests.top,f.ReaderTests.xtc);session.resize(207,54);session.pump(.3)
-        session.send('\x07');see('ProteinView guide - topics');see('Camera framing and orientation')
-        assert 'pv --fetch P69905' not in '\n'.join(session.screen.display)
+        session.send('\x07');see('TrajCLI guide - topics');see('Camera framing and orientation')
+        assert 'trajcli --fetch P69905' not in '\n'.join(session.screen.display)
         session.send('\r');see('Topics > Camera framing');session.send(LEFT);see('Topics > All functionalities');session.send(RIGHT);see('Topics > Camera framing');session.send(ESC)
         session.send('\x06')
-        for query,expected in [('alphafold','pv --fetch P69905 --local'),('rcsb','pv --fetch 1UBQ --local'),('glow','Glow strength'),('backup','Automatic backup'),('matplotlib','182 Matplotlib')]:
+        for query,expected in [('alphafold','trajcli --fetch P69905 --local'),('rcsb','trajcli --fetch 1UBQ --local'),('glow','Glow strength'),('backup','Automatic backup'),('matplotlib','182 Matplotlib')]:
             session.send('\x15'+query);see(expected)
         session.resize(50,8);session.pump(.3);see('Find: matplotlib');session.send(ESC);session.send(ESC)
         session.resize(207,54);session.pump(.3)
@@ -36,7 +36,7 @@ def main():
         session.send(DOWN+RIGHT*5);see('Preset: Neon');see('Glow strength');assert '0.70' in next(line for line in session.screen.display if 'Glow strength' in line);session.send('\x13');see('Saved rendering choices');session.send(ESC)
         state=save('neon');assert state['render_options']['materials']['protein']['glow']==.7
         session.send('M\x1b[F\r'+DOWN*7+LEFT);see('Glow strength');assert '0.65' in next(line for line in session.screen.display if 'Glow strength' in line);session.send('\x12');see('Glow strength');assert '0.00' in next(line for line in session.screen.display if 'Glow strength' in line);session.send(ESC)
-        session.send('S\x0f'+str(folder/'proteinview-views/neon.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC);session.send('M\x1b[F\r');see('Glow strength');assert '0.70' in next(line for line in session.screen.display if 'Glow strength' in line);session.send(ESC)
+        session.send('S\x0f'+str(folder/'trajcli-views/neon.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC);session.send('M\x1b[F\r');see('Glow strength');assert '0.70' in next(line for line in session.screen.display if 'Glow strength' in line);session.send(ESC)
         checks.append('M separates shading, opacity, glow and geometry; Neon/strength/reset work and saved views retain exact per-target glow')
         session.send('H');gap('PNG path:','Resolution:');gap('Mesh quality:','Appearance:');gap('Transparent:','White/light');gap('White/light','Up/Down:');session.send(ESC)
         session.send('V');gap('Mesh quality:','Capture:');gap('Capture:','Turn axis:');session.send(ESC)

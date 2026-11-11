@@ -9,7 +9,7 @@ fn snapshot_cli_is_terminal_independent_and_writes_exact_dimensions() {
     let output_path = output_dir.path().join("1ubq-fullhd.png");
     let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
 
-    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .args([
             &fixture,
             "--snapshot",
@@ -43,7 +43,7 @@ fn snapshot_cli_accepts_repeatable_exact_residue_colors() {
     let output_path = output_dir.path().join("1ubq-residues.png");
     let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
 
-    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .args([
             &fixture,
             "--snapshot",
@@ -78,7 +78,7 @@ fn snapshot_cli_rejects_unknown_residue_before_writing_output() {
     let output_path = output_dir.path().join("unknown.png");
     let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
 
-    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .args([
             &fixture,
             "--snapshot",
@@ -104,7 +104,7 @@ fn snapshot_cli_rejects_unknown_residue_before_writing_output() {
 fn surface_snapshot_keeps_partial_alpha_and_accepts_geometry_controls() {
     let output_dir = tempdir().unwrap();
     let path = output_dir.path().join("surface.png");
-    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .args([
             "examples/1UBQ.pdb",
             "--snapshot",
@@ -146,7 +146,7 @@ fn matplotlib_map_changes_pixels_and_unknown_maps_fail_before_creating_files() {
     let mut images = Vec::new();
     for (name, expected) in [("viridis", [68, 1, 84]), ("viridis_r", [253, 231, 36])] {
         let path = folder.path().join(format!("{name}.png"));
-        let output = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+        let output = Command::new(env!("CARGO_BIN_EXE_trajcli"))
             .args([
                 "examples/1UBQ.pdb",
                 "--snapshot",
@@ -181,7 +181,7 @@ fn matplotlib_map_changes_pixels_and_unknown_maps_fail_before_creating_files() {
     }
     assert_ne!(images[0], images[1]);
     let path = folder.path().join("invalid.png");
-    let output = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let output = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .args([
             "examples/1UBQ.pdb",
             "--snapshot",
@@ -203,7 +203,7 @@ fn molecular_property_snapshots_are_coloured_and_distinct() {
     let mut outputs = Vec::new();
     for scheme in ["hydrophobicity", "charge", "electrostatic"] {
         let path = directory.path().join(format!("{scheme}.png"));
-        let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+        let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
             .args([
                 &fixture,
                 "--snapshot",
@@ -246,13 +246,13 @@ fn molecular_property_snapshots_are_coloured_and_distinct() {
 #[test]
 fn saved_element_palette_reaches_headless_pixels() {
     let folder = tempdir().unwrap();
-    let config = folder.path().join("proteinview");
+    let config = folder.path().join("trajcli");
     std::fs::create_dir(&config).unwrap();
     std::fs::write(config.join("elements.json"), r#"{"C":[18,52,86]}"#).unwrap();
     let xyz = folder.path().join("carbon.xyz");
     std::fs::write(&xyz, "1\ncarbon\nC 0 0 0\n").unwrap();
     let output = folder.path().join("carbon.png");
-    let result = Command::new(env!("CARGO_BIN_EXE_proteinview"))
+    let result = Command::new(env!("CARGO_BIN_EXE_trajcli"))
         .arg(&xyz)
         .arg("--snapshot")
         .arg(&output)

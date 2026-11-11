@@ -10,16 +10,16 @@ import json
 import subprocess
 import sys
 
-FONT_NAME = "ProteinViewGeometryFineDots-Regular"
+FONT_NAME = "TrajCLIGeometryFineDots-Regular"
 FITTED_SIZES = (6, 8, 12, 14, 16, 18)
-FONT_NAME_12 = "ProteinViewGeometryFineDots12-Regular"
-MANAGED_FONT_NAMES = ("ProteinViewGeometry-Regular", FONT_NAME) + tuple(
-    f"ProteinViewGeometryFineDots{size}-Regular" for size in FITTED_SIZES
+FONT_NAME_12 = "TrajCLIGeometryFineDots12-Regular"
+MANAGED_FONT_NAMES = ("TrajCLIGeometry-Regular", FONT_NAME) + tuple(
+    f"TrajCLIGeometryFineDots{size}-Regular" for size in FITTED_SIZES
 )
 
 
 def font_for_size(size):
-    return f"ProteinViewGeometryFineDots{size}-Regular" if size in FITTED_SIZES else FONT_NAME
+    return f"TrajCLIGeometryFineDots{size}-Regular" if size in FITTED_SIZES else FONT_NAME
 
 SCRIPT = r"""
 on run argv
@@ -91,7 +91,7 @@ SCRIPT = SCRIPT.replace("__MANAGED_FONTS__", "{" + ", ".join(json.dumps(name) fo
 def font_available(font_name=FONT_NAME):
     if sys.platform != "darwin":
         raise RuntimeError(
-            "This optional helper is for macOS; run proteinview-md normally on Linux."
+            "This optional helper is for macOS; run trajcli-md normally on Linux."
         )
     cf = C.CDLL(ctypes.util.find_library("CoreFoundation"))
     ct = C.CDLL(ctypes.util.find_library("CoreText"))

@@ -17,7 +17,7 @@ import gnome_console as console
 
 
 def title(second, mode="Braille"):
-    return f"ProteinView · {mode} · 00:{second:02}"
+    return f"TrajCLI · {mode} · 00:{second:02}"
 
 
 class Settings:
@@ -29,7 +29,7 @@ class Settings:
         return self.values.copy()
 
     def font_settings(self):
-        return {"custom-font": "ProteinView Geometry 12", "use-system-font": False}
+        return {"custom-font": "TrajCLI Geometry 12", "use-system-font": False}
 
     def write(self, values):
         self.values = values.copy()
@@ -50,10 +50,10 @@ class ConsoleTests(unittest.TestCase):
 
     def test_fontconfig_must_resolve_our_font_instead_of_a_silent_fallback(self):
         run = Mock(
-            return_value=Mock(returncode=0, stdout="ProteinViewGeometryFineDots-Regular")
+            return_value=Mock(returncode=0, stdout="TrajCLIGeometryFineDots-Regular")
         )
         console.verify_font(run=run, which=lambda _: "/usr/bin/fc-match")
-        self.assertEqual(run.call_args.args[0][-1], "ProteinView Geometry Fine Dots")
+        self.assertEqual(run.call_args.args[0][-1], "TrajCLI Geometry Fine Dots")
         run.return_value.stdout = "DejaVuSansMono"
         with self.assertRaisesRegex(RuntimeError, "not selected by Fontconfig"):
             console.verify_font(run=run, which=lambda _: "/usr/bin/fc-match")
@@ -190,7 +190,7 @@ class ConsoleTests(unittest.TestCase):
         run = Mock()
         root, unit = console.install(ROOT, home, env, run, desktop_factory=Mock())
         self.assertTrue((root / "bin/gnome_console.py").exists())
-        self.assertIn('"' + str(root / "bin/pv-font-companion") + '"', unit.read_text())
+        self.assertIn('"' + str(root / "bin/trajcli-font-companion") + '"', unit.read_text())
         self.assertIn("PartOf=graphical-session.target", unit.read_text())
         self.assertEqual(
             run.call_args.args[0],
@@ -299,17 +299,17 @@ class ShellPathTests(unittest.TestCase):
                 patch.dict(installer.os.environ, {"SHELL": "/bin/bash"}),
             ):
                 installer.main(["--binary", str(binary)])
-            self.assertTrue((home / ".local/bin/pv").is_symlink())
+            self.assertTrue((home / ".local/bin/trajcli").is_symlink())
             env = {"PATH": "/usr/bin:/bin", "HOME": str(home)}
             startup = (home / ".bashrc").read_text()
             result = subprocess.run(
-                ["/bin/sh", "-c", startup + "\ncommand -v pv"],
+                ["/bin/sh", "-c", startup + "\ncommand -v trajcli"],
                 env=env,
                 text=True,
                 capture_output=True,
                 check=True,
             )
-            self.assertEqual(result.stdout.strip(), str(home / ".local/bin/pv"))
+            self.assertEqual(result.stdout.strip(), str(home / ".local/bin/trajcli"))
 
     def test_zsh_setup_is_idempotent_and_literal_even_with_shell_metacharacters(self):
         from test_terminal_setup import installer

@@ -238,7 +238,7 @@ impl Guide {
         }
         frame.render_widget(Clear, whole);
         frame.render_widget(
-            Paragraph::new("ProteinView guide - topics").style(Style::default().fg(Color::Cyan)),
+            Paragraph::new("TrajCLI guide - topics").style(Style::default().fg(Color::Cyan)),
             Rect::new(whole.x, whole.y, whole.width, 1),
         );
         let body = Rect::new(
@@ -504,12 +504,12 @@ mod tests {
         assert!(
             hits(&bindings, "alphafold")
                 .iter()
-                .any(|h| h.text.contains("pv --fetch P69905 --local"))
+                .any(|h| h.text.contains("trajcli --fetch P69905 --local"))
         );
         assert!(
             hits(&bindings, "rcsb")
                 .iter()
-                .any(|h| h.text.contains("pv --fetch 1UBQ --local"))
+                .any(|h| h.text.contains("trajcli --fetch 1UBQ --local"))
         );
         let mut guide = Guide::default();
         let size = Size::new(80, 24);

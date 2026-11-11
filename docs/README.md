@@ -1,4 +1,4 @@
-# ProteinView guide
+# TrajCLI guide
 
 [Project home](../README.md) · [Getting started](GETTING_STARTED.md) · [Keyboard reference](KEYBOARD.md) · [Gallery](GALLERY.md)
 

@@ -1,13 +1,13 @@
-# ProteinView for Oh My Pi
+# TrajCLI for Oh My Pi
 
 This plugin adds an essential `render_protein` tool and a read-approved
-`proteinview_control` tool to Oh My Pi. A request such as:
+`trajcli_control` tool to Oh My Pi. A request such as:
 
 ```text
 show me 1UBQ PDB protein
 ```
 
-downloads the structure from RCSB and opens a persistent live ProteinView panel
+downloads the structure from RCSB and opens a persistent live TrajCLI panel
 directly above the editor. The panel remains part of Oh My Pi's layout while
 messages scroll and updates its mounted image in place instead of adding a new
 transcript image per frame. An exact 1920×1080 FullHD snapshot is rendered only
@@ -18,25 +18,25 @@ when the live panel is unavailable or fails to start.
 - Oh My Pi 17 or newer.
 - Bun 1.3.14 or newer.
 - An Oh My Pi TUI build with mutable `Image.setData(...)` support.
-- A ProteinView build that supports the snapshot flags and the v1
+- A TrajCLI build that supports the snapshot flags and the v1
   `--panel-server` NDJSON protocol.
 
-Install ProteinView from this checkout:
+Install TrajCLI from this checkout:
 
 ```bash
 cargo install --path .
 ```
 
-The plugin invokes `proteinview` from `PATH`. To select another executable,
-set `PROTEINVIEW_BIN` to its absolute path.
+The plugin invokes `trajcli` from `PATH`. To select another executable,
+set `TRAJCLI_BIN` to its absolute path.
 
-ProteinView's optional Cargo `fetch` feature is not required. The plugin
+TrajCLI's optional Cargo `fetch` feature is not required. The plugin
 downloads PDB entries itself so it can validate IDs, enforce a response-size
 limit and timeout, and forward Oh My Pi cancellation.
 
 ## Install
 
-From the ProteinView repository:
+From the TrajCLI repository:
 
 ```bash
 omp plugin link ./integrations/oh-my-pi
@@ -54,21 +54,21 @@ The tool accepts either:
 
 Local files are resolved through `realpath`, required to remain within the
 workspace, size-capped, and copied into a private temporary directory before
-ProteinView runs. PDB downloads use a fixed RCSB URL, a strict ID grammar,
+TrajCLI runs. PDB downloads use a fixed RCSB URL, a strict ID grammar,
 redirect rejection, a 30-second timeout, and a 64 MiB cap.
 
 The model may choose `cartoon`, `backbone`, or `wireframe` rendering and any
-ProteinView color scheme exposed by the tool. When no mode is requested,
-ProteinView uses cartoon for ordinary structures and automatically falls back
+TrajCLI color scheme exposed by the tool. When no mode is requested,
+TrajCLI uses cartoon for ordinary structures and automatically falls back
 to backbone for very large structures. Snapshot dimensions are fixed at
 1920×1080 and are not model-controlled. Because the plugin runs the
-ProteinView executable, Oh My Pi classifies it as an `exec`-approval tool.
-XYZ inputs preserve ProteinView's Element/Wireframe defaults unless the request
+TrajCLI executable, Oh My Pi classifies it as an `exec`-approval tool.
+XYZ inputs preserve TrajCLI's Element/Wireframe defaults unless the request
 explicitly selects another scheme or mode.
 
 Biological view controls are conversational too. The tool can color by chain,
 show pLDDT or B-factor confidence, focus the interface for a named chain,
-overlay ProteinView's classified hydrogen-bond/salt-bridge/hydrophobic contact
+overlay TrajCLI's classified hydrogen-bond/salt-bridge/hydrophobic contact
 lines, show or hide ligands and ions, and assign exact RGB colors to polymer
 residues. For example, “show the interface for chain A with interactions, hide
 ligands, and color residue A:42 red” maps to `interface_chain: "A"`,
@@ -86,7 +86,7 @@ Insertion-coded residues are exact: residue `42[A]` uses
 `{"chain":"A","residue_number":42,"insertion_code":"A","color":"FF0000"}`;
 omitting `insertion_code` selects only the blank insertion code, never every
 residue numbered 42. Up to 256 unique residue colors can be supplied. Colors
-are six hexadecimal RGB digits and ProteinView applies them above every
+are six hexadecimal RGB digits and TrajCLI applies them above every
 regular, element, pLDDT, and interface palette. Ligands are intentionally not
 selected by this polymer-residue API.
 Interface highlighting uses its own green/orange palette, so it is intentionally
@@ -95,8 +95,8 @@ be layered over an interface view.
 
 ## Live panel
 
-The extension starts one persistent ProteinView process before any fallback
-snapshot is attempted. ProteinView parses the private input before the render
+The extension starts one persistent TrajCLI process before any fallback
+snapshot is attempted. TrajCLI parses the private input before the render
 tool removes it, then owns molecular state and atomically replaces a separate
 private `frame.png`. Commands use request IDs, strict size-capped NDJSON v1
 records, timeouts, serialized writes, bounded stderr, and a validated PNG read
@@ -118,7 +118,7 @@ Press `F8` to focus or release the viewer. While focused:
 - `a` toggles auto-rotation.
 - `Esc` or `Tab` returns to chat; `q` closes the panel.
 
-The agent uses `proteinview_control` for the same operations, plus pan, exact
+The agent uses `trajcli_control` for the same operations, plus pan, exact
 color/mode selection, explicit boolean settings, state inspection, and atomic
 `set_residue_colors` / `clear_residue_colors` commands. Presentation commands
 are classified as `read` approval because they only change the private live
@@ -140,7 +140,7 @@ image settings still apply:
 
 When inline graphics are unavailable or disabled, Oh My Pi shows the textual
 render summary and its normal image placeholder. The plugin never launches
-ProteinView's alternate-screen TUI and never emits raw terminal graphics
+TrajCLI's alternate-screen TUI and never emits raw terminal graphics
 escapes; all graphics go through Oh My Pi's image component and budget.
 
 ## Test
@@ -152,4 +152,4 @@ bun test
 
 The tests mock Oh My Pi's custom-tool API, panel process/transport, TUI, and
 network access; they do not need a running Oh My Pi session or installed
-ProteinView binary.
+TrajCLI binary.

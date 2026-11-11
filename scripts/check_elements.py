@@ -17,17 +17,17 @@ def main():
   def choose(symbol):
    session.send('\x06'+symbol+'\r');session.wait(symbol)
   def save(name):
-   session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC);return json.loads(gzip.decompress(Path('proteinview-views',name+'.pvstate.json.gz').read_bytes()))
+   session.send('S\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC);return json.loads(gzip.decompress(Path('trajcli-views',name+'.pvstate.json.gz').read_bytes()))
   session=start();session.resize(207,54);session.pump(.4)
   element_menu();choose('Carbon');session.send('\r'+DOWN+'123456\r');session.wait('Element colours');session.wait('#123456');session.wait('saved for future sessions')
-  path=Path('config/proteinview/elements.json');assert json.loads(path.read_text())=={'C':[18,52,86]}
+  path=Path('config/trajcli/elements.json');assert json.loads(path.read_text())=={'C':[18,52,86]}
   # A second picker preview is reversible; the stored default is never changed by Escape.
   session.send('\r'+DOWN+'ABCDEF'+ESC);session.wait('#123456');assert json.loads(path.read_text())['C']==[18,52,86]
   session.send(ESC);session.send(ESC);state=save('element-custom');assert state['appearance']['entities']['elements']['C']==[18,52,86];assert state['colors']['entity_colors']['elements']['C']==[18,52,86]
   checks.append('E finds all elements; shared picker previews, applies and persists custom colours; Esc cancels without changing the default')
   session.close();session=start();session.pump(.3);state=save('element-reopened');assert state['colors']['entity_colors']['elements']['C']==[18,52,86]
   element_menu();choose('Carbon');session.send('\x12');session.wait('#909090');assert json.loads(path.read_text())=={}
-  session.send(ESC);session.send(ESC);session.send('S\x0f'+str(Path('proteinview-views/element-custom.pvstate.json.gz').resolve())+'\r');session.wait('Exact view restored');session.send(ESC)
+  session.send(ESC);session.send(ESC);session.send('S\x0f'+str(Path('trajcli-views/element-custom.pvstate.json.gz').resolve())+'\r');session.wait('Exact view restored');session.send(ESC)
   state=save('element-restored');assert state['colors']['entity_colors']['elements']['C']==[18,52,86];assert json.loads(path.read_text())=={}
   checks.append('fresh sessions inherit saved element defaults; reset restores the factory colour; exact-view restore keeps its palette without overwriting preferences')
   element_menu();session.send(END);session.wait('Oganesson');session.send(DOWN);session.wait('Hydrogen');session.resize(90,16);session.pump(.3);session.send('\r');session.send(ESC);session.send(ESC);session.send(ESC);session.chrome()

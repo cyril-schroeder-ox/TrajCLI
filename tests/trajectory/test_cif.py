@@ -9,7 +9,7 @@ import MDAnalysis as mda
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-from proteinview_cif import read_universe, tokens
+from trajcli_cif import read_universe, tokens
 spec = importlib.util.spec_from_file_location("reader_cif", ROOT / "src/trajectory_reader.py")
 reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)

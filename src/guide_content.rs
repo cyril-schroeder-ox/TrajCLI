@@ -264,7 +264,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("p chooses relative/absolute input paths. State files reference trajectories; they do not embed the trajectory.");
     c.gap();
     c.text("D → Automatic backup: enable a rolling backup (default off); initial interval 5 minutes. Back up now writes immediately.");
-    c.text("Restore the latest backup: pv --backup --local, or S → Latest automatic backup → Ctrl+O: load view.");
+    c.text("Restore the latest backup: trajcli --backup --local, or S → Latest automatic backup → Ctrl+O: load view.");
 
     c.heading("Molecular coordinates, PNG images and GIF / MP4");
     c.text("H → Ctrl+Y: export a PDB/GRO frame or XTC/TRR/DCD trajectory. Choose displayed groups or a selection, first/last frame and stride.");
@@ -282,18 +282,18 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.gap();
     c.text("Seamless rotation: V → Capture: One full turn → axis / frame count / frame rate → Enter → save .gif or .mp4.");
     c.text("One full turn freezes the current geometry, includes no duplicate end frame, and preserves the live camera. Esc cancels rendering or discards an unsaved clip.");
-    c.text("GIF works without external software; MP4 requires optional FFmpeg. Files are saved on the machine running pv.");
+    c.text("GIF works without external software; MP4 requires optional FFmpeg. Files are saved on the machine running trajcli.");
 
     c.heading("Open local files and trajectories");
     c.text("Ctrl+O: open a local molecule, fetch an RCSB/AlphaFold model, or append trajectories without leaving the viewer.");
-    c.text("Start empty with pv --local, or load a topology alone. Ctrl+O reviews the exact file order before loading; Esc goes back. Replacement offers Save latest backup / Discard / Cancel. Save or load failures preserve the current session.");
+    c.text("Start empty with trajcli --local, or load a topology alone. Ctrl+O reviews the exact file order before loading; Esc goes back. Replacement offers Save latest backup / Discard / Cancel. Save or load failures preserve the current session.");
     c.text("Append trajectories keeps the current topology, view, groups and layers. Frames are prepared in the background with a progress bar, then appended as one transaction.");
     c.text("Wildcards work here and in the shell: traj?.xtc, *.xtc, **/*.xtc (quote patterns on the command line). Each pattern is naturally sorted; argument order is preserved and duplicate paths are removed.");
     c.text("The header shows each frame's source file and local frame number. Coordinate-only XTC files cannot prove atom identity/order; supply the matching full topology.");
     c.gap();
-    c.text("Open a file: pv structure.pdb --local");
-    c.text("Open a trajectory: pv topology.tpr trajectory.xtc --local");
-    c.text("Start in Braille; a valid periodic cell is shown automatically. Files stay on the host running pv.");
+    c.text("Open a file: trajcli structure.pdb --local");
+    c.text("Open a trajectory: trajcli topology.tpr trajectory.xtc --local");
+    c.text("Start in Braille; a valid periodic cell is shown automatically. Files stay on the host running trajcli.");
     c.gap();
     c.key(
         "help",
@@ -304,15 +304,15 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Ctrl+T opens/closes the beginner tutorial. At startup it introduces the main workflows using your active bindings. Space toggles Don't show again and remembers the choice on this host. --tutorial forces it open; --no-tutorial skips only this launch.");
 
     c.heading("Download AlphaFold / RCSB structures");
-    c.text("AlphaFold DB — UniProt accession: pv --fetch P69905 --local");
-    c.text("AlphaFold DB — exact fragment/model ID: pv --fetch AF-P69905-F1 --local");
+    c.text("AlphaFold DB — UniProt accession: trajcli --fetch P69905 --local");
+    c.text("AlphaFold DB — exact fragment/model ID: trajcli --fetch AF-P69905-F1 --local");
     c.text("Bare UniProt accessions select the canonical sequence; isoforms: P78369-2 or AF-P78369-2-F1. Available AlphaFold DB models only.");
-    c.text("RCSB PDB — four-character PDB ID: pv --fetch 1UBQ --local");
+    c.text("RCSB PDB — four-character PDB ID: trajcli --fetch 1UBQ --local");
     c.gap();
     c.text("In the viewer: Ctrl+O → Topology / ID → enter 1UBQ or P69905 → Enter → review → Enter to load. Keep Operation on Replace system.");
     c.text("The same download commands also work from the shell. The fetched cache path is shown before the new system is loaded.");
     c.text("AlphaFold models start coloured by pLDDT confidence; RCSB models start coloured by chain. --color overrides this.");
-    c.text("For a local predicted model: pv model.cif --color plddt --local");
+    c.text("For a local predicted model: trajcli model.cif --color plddt --local");
     c.text("pLDDT is confidence (0–100), not a measured B-factor or evidence of binding.");
     c.text("Downloaded structures are cached on the viewer host; saved views reference that cached file.");
 
@@ -343,7 +343,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         "Close the guide (Esc in search clears the search first)",
     );
     c.key("quit", "Quit viewer from any window");
-    c.text("Repository documentation: github.com/cyril-schroeder-ox/ProteinView-light — README and docs/README.md");
+    c.text("Repository documentation: github.com/cyril-schroeder-ox/TrajCLI — README and docs/README.md");
     c.heading("All keyboard shortcuts");
     c.text("Complete reference. Viewport keys below follow the active layout and custom bindings. Shared menu/text controls retain their standard meanings. Uppercase means Shift+letter. D → Keyboard bindings edits/imports the viewport map.");
     for section in &crate::guide_reference::catalogue().shortcuts {

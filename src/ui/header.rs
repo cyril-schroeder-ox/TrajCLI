@@ -59,7 +59,7 @@ pub fn render_header(frame: &mut Frame, area: Rect, protein_name: &str) {
     let border = Paragraph::new(Line::from(vec![
         Span::styled("╭─── ", Style::default().fg(Color::DarkGray)),
         Span::styled(
-            "ProteinView",
+            "TrajCLI",
             Style::default()
                 .fg(Color::Cyan)
                 .add_modifier(Modifier::BOLD),

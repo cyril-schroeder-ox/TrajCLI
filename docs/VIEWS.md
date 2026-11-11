@@ -1,7 +1,7 @@
 # Saved visualization versions
 
 Press **S** to save or restore named views. The default folder is
-`proteinview-views/` in the working directory. Each name creates a separate
+`trajcli-views/` in the working directory. Each name creates a separate
 `.pvstate.json.gz` file, so `overview`, `binding-site` and `presentation-v2` remain
 independent versions.
 
@@ -23,14 +23,14 @@ existing version requires pressing Enter again after the overwrite message.
 Writes are atomic; an incomplete write does not replace an existing state file.
 
 ```sh
-pv --load-state proteinview-views/binding-site.pvstate.json.gz --local
-pv production.tpr production.xtc --apply-state proteinview-views/overview.pvstate.json.gz --local
+trajcli --load-state trajcli-views/binding-site.pvstate.json.gz --local
+trajcli production.tpr production.xtc --apply-state trajcli-views/overview.pvstate.json.gz --local
 ```
 
 The first command reopens the saved inputs and frame. The second retains the
 specified files and current frame (`--frame N` may choose it), resolves saved
 selection expressions against them, then applies the saved camera and appearance.
-The same flags work on the `proteinview` binary directly. The launcher resolves
+The same flags work on the `trajcli` binary directly. The launcher resolves
 saved paths before choosing its Slurm resources.
 
 ## Contents and portability
@@ -73,8 +73,8 @@ use **H** to export the restored view; the separate headless `--snapshot` and
 
 Named copies created with **Ctrl+D** in the **M** menu are saved automatically.
 Press **Ctrl+S** in that menu to persist later parameter/preset changes. The library is
-loaded automatically from `$XDG_CONFIG_HOME/proteinview/materials.json`, or
-`~/.config/proteinview/materials.json` when XDG_CONFIG_HOME is unset/not absolute.
+loaded automatically from `$XDG_CONFIG_HOME/trajcli/materials.json`, or
+`~/.config/trajcli/materials.json` when XDG_CONFIG_HOME is unset/not absolute.
 `--materials PATH` selects a different library.
 
 The library lives on the viewer host: a Tokyo library is separate from a Mac

@@ -6,9 +6,9 @@ from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
 
 ROOT=Path(__file__).resolve().parents[2]
-BASE=ROOT/'assets/fonts/ProteinViewGeometry-Regular.ttf'
-FINE=ROOT/'assets/fonts/ProteinViewGeometryFineDots-Regular.ttf'
-FITTED=ROOT/'assets/fonts/ProteinViewGeometryFineDots12-Regular.ttf'
+BASE=ROOT/'assets/fonts/TrajCLIGeometry-Regular.ttf'
+FINE=ROOT/'assets/fonts/TrajCLIGeometryFineDots-Regular.ttf'
+FITTED=ROOT/'assets/fonts/TrajCLIGeometryFineDots12-Regular.ttf'
 START=0xF0000
 
 
@@ -31,7 +31,7 @@ class FineDotFontTests(unittest.TestCase):
     def test_every_even_face_fits_its_rounded_cell_and_preserves_text(self):
         with TTFont(FINE) as original:
             for size in range(6, 21, 2):
-                path=FINE if size in (10,20) else ROOT/f'assets/fonts/ProteinViewGeometryFineDots{size}-Regular.ttf'
+                path=FINE if size in (10,20) else ROOT/f'assets/fonts/TrajCLIGeometryFineDots{size}-Regular.ttf'
                 with TTFont(path,checkChecksums=2) as fitted:
                     cmap=fitted.getBestCmap()
                     width=math.ceil(size*.6);height=width*2

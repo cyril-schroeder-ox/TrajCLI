@@ -30,14 +30,14 @@ impl Job {
             .unwrap_or(std::path::Path::new("."));
         std::fs::create_dir_all(parent)?;
         let workspace = tempfile::Builder::new()
-            .prefix(".proteinview-export-")
+            .prefix(".trajcli-export-")
             .tempdir_in(parent)?;
         request["temporary_directory"] = json!(workspace.path());
         request["cancel"] = json!(workspace.path().join("cancel"));
         // Staged data stays beside the destination, for atomic publication.
-        let inputs = serde_json::to_string(include_str!("../scripts/proteinview_inputs.py"))?;
+        let inputs = serde_json::to_string(include_str!("../scripts/trajcli_inputs.py"))?;
         let code = format!(
-            "import sys,types\nm=types.ModuleType('proteinview_inputs')\nexec({inputs},m.__dict__)\nsys.modules['proteinview_inputs']=m\n{}",
+            "import sys,types\nm=types.ModuleType('trajcli_inputs')\nexec({inputs},m.__dict__)\nsys.modules['trajcli_inputs']=m\n{}",
             include_str!("coordinate_export.py")
         );
         let mut child = Command::new(python)

@@ -10,7 +10,7 @@ headless snapshots support the same polymer styles:
 | Tube | A smooth circular tube through protein C-alpha or nucleic C4-prime positions | `--mode tube` |
 
 NewCartoon is the startup representation. Secondary structure is assigned by
-ProteinView; these VMD-style geometries do not invoke VMD or STRIDE. Older saved
+TrajCLI; these VMD-style geometries do not invoke VMD or STRIDE. Older saved
 views retain their original ribbon geometry when loaded.
 
 Tube and Cartoon stop at missing backbone atoms or broken chains. Geometry is
@@ -44,9 +44,9 @@ exports can draw precise black outlines. No terminal character encoding can
 supply a different foreground colour for every dot in one cell.
 
 ```sh
-pv topology.tpr trajectory.xtc --local --mode cartoon --silhouette
-pv structure.pdb --mode tube --tube-radius-scale 1.5
-proteinview structure.pdb --snapshot cartoon.png --mode cartoon --silhouette --silhouette-width 2
+trajcli topology.tpr trajectory.xtc --local --mode cartoon --silhouette
+trajcli structure.pdb --mode tube --tube-radius-scale 1.5
+trajcli structure.pdb --snapshot cartoon.png --mode cartoon --silhouette --silhouette-width 2
 ```
 
 ## Flat colours

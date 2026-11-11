@@ -1,52 +1,52 @@
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { matchesKey, replaceTabs } from "@oh-my-pi/pi-tui";
 import {
-	type ProteinViewLiveOpenRequest,
-	type ProteinViewLiveResidueColor,
-	registerProteinViewLiveOpenHandler,
+	type TrajCLILiveOpenRequest,
+	type TrajCLILiveResidueColor,
+	registerTrajCLILiveOpenHandler,
 } from "../live/open-bridge.ts";
 import {
 	type PanelClientOptions,
 	type PanelCommand,
 	type PanelCommandResult,
 	type PanelState,
-	ProteinViewPanelClient,
+	TrajCLIPanelClient,
 } from "../live/panel-client.ts";
-import { ProteinViewPanelWidget } from "../live/panel-widget.ts";
+import { TrajCLIPanelWidget } from "../live/panel-widget.ts";
 
-const WIDGET_KEY = "proteinview-live";
-const STATUS_KEY = "proteinview-live-focus";
+const WIDGET_KEY = "trajcli-live";
+const STATUS_KEY = "trajcli-live-focus";
 const ROTATION_STEP = 0.12;
 const AUTO_ROTATE_INTERVAL_MS = 100;
 const MAX_RESIDUE_COLORS = 256;
 // biome-ignore lint/complexity/useRegexLiterals: Constructor strings avoid literal control escapes rejected by noControlCharactersInRegex.
 const VISIBLE_CONTROL_CHARACTERS = new RegExp("[\\u0000-\\u001f\\u007f-\\u009f]", "g");
 
-export interface ProteinViewPanelClientLike {
-	readonly snapshot: ProteinViewPanelClient["snapshot"];
+export interface TrajCLIPanelClientLike {
+	readonly snapshot: TrajCLIPanelClient["snapshot"];
 	readonly state: PanelState | undefined;
 	readonly closed: boolean;
 	readonly failure: Error | undefined;
-	subscribe(listener: Parameters<ProteinViewPanelClient["subscribe"]>[0]): () => void;
-	subscribeFailure(listener: Parameters<ProteinViewPanelClient["subscribeFailure"]>[0]): () => void;
+	subscribe(listener: Parameters<TrajCLIPanelClient["subscribe"]>[0]): () => void;
+	subscribeFailure(listener: Parameters<TrajCLIPanelClient["subscribeFailure"]>[0]): () => void;
 	command(command: PanelCommand): Promise<PanelCommandResult>;
 	close(): Promise<void>;
 	abort(error?: Error): Promise<void>;
 }
 
-export interface ProteinViewExtensionDependencies {
-	startClient(options: PanelClientOptions): Promise<ProteinViewPanelClientLike>;
+export interface TrajCLIExtensionDependencies {
+	startClient(options: PanelClientOptions): Promise<TrajCLIPanelClientLike>;
 }
 
-export type ProteinViewControlDetails = { closed: true } | PanelCommandResult;
+export type TrajCLIControlDetails = { closed: true } | PanelCommandResult;
 
-const DEFAULT_DEPENDENCIES: ProteinViewExtensionDependencies = {
-	startClient: options => ProteinViewPanelClient.start(options),
+const DEFAULT_DEPENDENCIES: TrajCLIExtensionDependencies = {
+	startClient: options => TrajCLIPanelClient.start(options),
 };
 
 function cancelled(signal: AbortSignal | undefined): Error | undefined {
 	if (!signal?.aborted) return undefined;
-	return signal.reason instanceof Error ? signal.reason : new Error("ProteinView control cancelled");
+	return signal.reason instanceof Error ? signal.reason : new Error("TrajCLI control cancelled");
 }
 
 function visibleError(error: unknown): string {
@@ -59,18 +59,18 @@ function requireField<T>(value: T | undefined, label: string): T {
 	return value;
 }
 
-export class ProteinViewPanelHost {
-	#dependencies: ProteinViewExtensionDependencies;
-	#client: ProteinViewPanelClientLike | undefined;
+export class TrajCLIPanelHost {
+	#dependencies: TrajCLIExtensionDependencies;
+	#client: TrajCLIPanelClientLike | undefined;
 	#context: ExtensionContext | undefined;
-	#widget: ProteinViewPanelWidget | undefined;
+	#widget: TrajCLIPanelWidget | undefined;
 	#inputUnsubscribe: (() => void) | undefined;
 	#failureUnsubscribe: (() => void) | undefined;
 	#focused = false;
 	#autoRotateInFlight = false;
 	#lifecycle: Promise<void> = Promise.resolve();
 
-	constructor(dependencies: ProteinViewExtensionDependencies = DEFAULT_DEPENDENCIES) {
+	constructor(dependencies: TrajCLIExtensionDependencies = DEFAULT_DEPENDENCIES) {
 		this.#dependencies = dependencies;
 	}
 
@@ -82,7 +82,7 @@ export class ProteinViewPanelHost {
 		return this.#client?.state;
 	}
 
-	open(request: ProteinViewLiveOpenRequest, context: ExtensionContext): Promise<void> {
+	open(request: TrajCLILiveOpenRequest, context: ExtensionContext): Promise<void> {
 		const next = this.#lifecycle.then(() => this.#open(request, context));
 		this.#lifecycle = next.then(
 			() => undefined,
@@ -103,7 +103,7 @@ export class ProteinViewPanelHost {
 	toggleFocus(context?: ExtensionContext): void {
 		const uiContext = context ?? this.#context;
 		if (!this.active || uiContext === undefined) {
-			uiContext?.ui.notify("No live ProteinView panel is open", "info");
+			uiContext?.ui.notify("No live TrajCLI panel is open", "info");
 			return;
 		}
 		this.#setFocused(!this.#focused);
@@ -180,10 +180,10 @@ export class ProteinViewPanelHost {
 		if (cancellation !== undefined) throw cancellation;
 		const client = this.#client;
 		if (client === undefined || client.closed) {
-			throw new Error("No live ProteinView panel is open");
+			throw new Error("No live TrajCLI panel is open");
 		}
 		const onAbort = (): void => {
-			void client.abort(cancelled(signal) ?? new Error("ProteinView control cancelled"));
+			void client.abort(cancelled(signal) ?? new Error("TrajCLI control cancelled"));
 		};
 		signal?.addEventListener("abort", onAbort, { once: true });
 		try {
@@ -216,7 +216,7 @@ export class ProteinViewPanelHost {
 			});
 	}
 
-	async #open(request: ProteinViewLiveOpenRequest, context: ExtensionContext): Promise<void> {
+	async #open(request: TrajCLILiveOpenRequest, context: ExtensionContext): Promise<void> {
 		await this.#close();
 		const client = await this.#dependencies.startClient({
 			binary: request.binary,
@@ -225,7 +225,7 @@ export class ProteinViewPanelHost {
 			request,
 		});
 		const onAbort = (): void => {
-			void client.abort(cancelled(request.signal) ?? new Error("ProteinView panel launch cancelled"));
+			void client.abort(cancelled(request.signal) ?? new Error("TrajCLI panel launch cancelled"));
 		};
 		request.signal?.addEventListener("abort", onAbort, { once: true });
 		try {
@@ -264,12 +264,12 @@ export class ProteinViewPanelHost {
 			this.#widget = undefined;
 			context.ui.setStatus(STATUS_KEY, undefined);
 			context.ui.setWidget(WIDGET_KEY, undefined, { placement: "aboveEditor" });
-			context.ui.notify(`ProteinView live panel stopped: ${visibleError(error)}`, "error");
+			context.ui.notify(`TrajCLI live panel stopped: ${visibleError(error)}`, "error");
 		});
 		context.ui.setWidget(
 			WIDGET_KEY,
 			(tui, theme) => {
-				const widget = new ProteinViewPanelWidget({
+				const widget = new TrajCLIPanelWidget({
 					client,
 					identifier: request.identifier,
 					tui,
@@ -285,15 +285,15 @@ export class ProteinViewPanelHost {
 	}
 
 	async #applyInitialPresentation(
-		client: ProteinViewPanelClientLike,
-		request: ProteinViewLiveOpenRequest,
+		client: TrajCLIPanelClientLike,
+		request: TrajCLILiveOpenRequest,
 	): Promise<void> {
 		if (!request.showLigands) {
 			await client.command({ command: "set_ligands", enabled: false });
 		}
 		if (request.interfaceChain === undefined) {
 			if (request.showInteractions) {
-				throw new Error("ProteinView interactions require an interface chain");
+				throw new Error("TrajCLI interactions require an interface chain");
 			}
 			return;
 		}
@@ -325,7 +325,7 @@ export class ProteinViewPanelHost {
 	#setFocused(focused: boolean): void {
 		this.#focused = focused;
 		this.#widget?.setFocused(focused);
-		this.#context?.ui.setStatus(STATUS_KEY, focused ? "ProteinView focused · Esc/Tab returns to chat" : undefined);
+		this.#context?.ui.setStatus(STATUS_KEY, focused ? "TrajCLI focused · Esc/Tab returns to chat" : undefined);
 	}
 
 	#dispatch(command: PanelCommand): void {
@@ -335,11 +335,11 @@ export class ProteinViewPanelHost {
 	}
 }
 
-export function installProteinViewExtension(
+export function installTrajCLIExtension(
 	pi: ExtensionAPI,
-	dependencies: ProteinViewExtensionDependencies = DEFAULT_DEPENDENCIES,
-): ProteinViewPanelHost {
-	const host = new ProteinViewPanelHost(dependencies);
+	dependencies: TrajCLIExtensionDependencies = DEFAULT_DEPENDENCIES,
+): TrajCLIPanelHost {
+	const host = new TrajCLIPanelHost(dependencies);
 	let unregisterOpenHandler: (() => void) | undefined;
 	let autoRotateTimer: Timer | undefined;
 	let timerContext: ExtensionContext | undefined;
@@ -358,12 +358,12 @@ export function installProteinViewExtension(
 	const activate = async (context: ExtensionContext): Promise<void> => {
 		await deactivate();
 		if (!context.hasUI) return;
-		unregisterOpenHandler = registerProteinViewLiveOpenHandler(request => host.open(request, context));
+		unregisterOpenHandler = registerTrajCLILiveOpenHandler(request => host.open(request, context));
 		timerContext = context;
 		autoRotateTimer = context.setInterval(() => host.autoRotateTick(), AUTO_ROTATE_INTERVAL_MS);
 	};
 
-	pi.setLabel("ProteinView Live");
+	pi.setLabel("TrajCLI Live");
 	pi.on("session_start", (_event, context) => activate(context));
 	pi.on("session_switch", (_event, context) => activate(context));
 	pi.on("session_branch", (_event, context) => activate(context));
@@ -371,7 +371,7 @@ export function installProteinViewExtension(
 	pi.on("session_shutdown", () => deactivate());
 
 	pi.registerShortcut("f8", {
-		description: "Focus or release the live ProteinView panel",
+		description: "Focus or release the live TrajCLI panel",
 		handler: context => host.toggleFocus(context),
 	});
 
@@ -435,11 +435,11 @@ export function installProteinViewExtension(
 			.optional(),
 	});
 
-	pi.registerTool<typeof parameters, ProteinViewControlDetails>({
-		name: "proteinview_control",
-		label: "ProteinView control",
+	pi.registerTool<typeof parameters, TrajCLIControlDetails>({
+		name: "trajcli_control",
+		label: "TrajCLI control",
 		description:
-			"Control the currently open live ProteinView panel. Use exact chain/residue identifiers and uppercase RRGGBB colors for residue overrides.",
+			"Control the currently open live TrajCLI panel. Use exact chain/residue identifiers and uppercase RRGGBB colors for residue overrides.",
 		parameters,
 		strict: true,
 		approval: "read",
@@ -450,7 +450,7 @@ export function installProteinViewExtension(
 			if (params.action === "close") {
 				await host.close();
 				return {
-					content: [{ type: "text", text: "Closed the live ProteinView panel." }],
+					content: [{ type: "text", text: "Closed the live TrajCLI panel." }],
 					details: { closed: true },
 				};
 			}
@@ -550,7 +550,7 @@ export function installProteinViewExtension(
 					command = {
 						command: "set_residue_colors",
 						residues: residues.map(
-							(residue): ProteinViewLiveResidueColor => ({
+							(residue): TrajCLILiveResidueColor => ({
 								chain: residue.chain,
 								residue_number: residue.residue_number,
 								...(residue.insertion_code === undefined ? {} : { insertion_code: residue.insertion_code }),
@@ -573,7 +573,7 @@ export function installProteinViewExtension(
 					{
 						type: "text",
 						text:
-							`ProteinView ${params.action} complete at revision ${result.revision}. ` +
+							`TrajCLI ${params.action} complete at revision ${result.revision}. ` +
 							`Mode ${result.state.presentation.viz_mode}, color ${result.state.presentation.effective_color}.`,
 					},
 				],
@@ -585,6 +585,6 @@ export function installProteinViewExtension(
 	return host;
 }
 
-export default function proteinViewExtension(pi: ExtensionAPI): void {
-	installProteinViewExtension(pi);
+export default function trajcliExtension(pi: ExtensionAPI): void {
+	installTrajCLIExtension(pi);
 }

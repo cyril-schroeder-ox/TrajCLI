@@ -1,11 +1,11 @@
-export interface ProteinViewLiveResidueColor {
+export interface TrajCLILiveResidueColor {
 	chain: string;
 	residue_number: number;
 	insertion_code?: string;
 	color: string;
 }
 
-export interface ProteinViewLiveOpenRequest {
+export interface TrajCLILiveOpenRequest {
 	inputPath: string;
 	identifier: string;
 	cwd: string;
@@ -18,19 +18,19 @@ export interface ProteinViewLiveOpenRequest {
 	interfaceChain?: string;
 	showInteractions: boolean;
 	showLigands: boolean;
-	residueColors: ProteinViewLiveResidueColor[];
+	residueColors: TrajCLILiveResidueColor[];
 }
 
-export type ProteinViewLiveOpenHandler = (request: ProteinViewLiveOpenRequest) => Promise<void>;
+export type TrajCLILiveOpenHandler = (request: TrajCLILiveOpenRequest) => Promise<void>;
 
-let activeHandler: ProteinViewLiveOpenHandler | undefined;
+let activeHandler: TrajCLILiveOpenHandler | undefined;
 
 /**
  * Connect the snapshot tool to the interactive extension without coupling
  * either module to the other's lifecycle. Only the active OMP session owns a
  * handler, and replacing it cleanly detaches the previous session.
  */
-export function registerProteinViewLiveOpenHandler(handler: ProteinViewLiveOpenHandler): () => void {
+export function registerTrajCLILiveOpenHandler(handler: TrajCLILiveOpenHandler): () => void {
 	activeHandler = handler;
 	return () => {
 		if (activeHandler === handler) activeHandler = undefined;
@@ -43,7 +43,7 @@ export function registerProteinViewLiveOpenHandler(handler: ProteinViewLiveOpenH
  * Returns false in print/RPC/headless modes, where no extension handler is
  * attached and the caller should keep the exact FullHD snapshot as fallback.
  */
-export async function requestProteinViewLiveOpen(request: ProteinViewLiveOpenRequest): Promise<boolean> {
+export async function requestTrajCLILiveOpen(request: TrajCLILiveOpenRequest): Promise<boolean> {
 	const handler = activeHandler;
 	if (handler === undefined) return false;
 	await handler(request);

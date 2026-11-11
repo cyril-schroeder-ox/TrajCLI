@@ -12,7 +12,7 @@ import zlib
 
 SCRIPT = (
     Path(__file__).parents[1]
-    / "proteinview"
+    / "trajcli"
     / "skills"
     / "render-protein"
     / "scripts"
@@ -126,10 +126,10 @@ class RenderProteinTests(unittest.TestCase):
             unrelated = root / "notes.txt"
             unrelated.write_text("keep", encoding="utf-8")
             with mock.patch.dict(
-                os.environ, {"PROTEINVIEW_CACHE_DIR": str(root)}, clear=False
+                os.environ, {"TRAJCLI_CACHE_DIR": str(root)}, clear=False
             ):
                 cache = RENDER_PROTEIN.cache_directory()
-            self.assertEqual(cache, root / "proteinview" / "fullhd-v1")
+            self.assertEqual(cache, root / "trajcli" / "fullhd-v1")
             RENDER_PROTEIN.prune_cache(cache, set())
             self.assertEqual(unrelated.read_text(encoding="utf-8"), "keep")
 
@@ -226,7 +226,7 @@ class RenderProteinTests(unittest.TestCase):
             def run(command, **options):
                 output = Path(command[command.index("--snapshot") + 1])
                 output.write_bytes(valid_png())
-                self.assertEqual(command[0], "/fixed/proteinview")
+                self.assertEqual(command[0], "/fixed/trajcli")
                 self.assertEqual(command[1], str(structure))
                 self.assertNotIn("--mode", command)
                 self.assertNotIn("--color", command)
@@ -236,7 +236,7 @@ class RenderProteinTests(unittest.TestCase):
 
             with mock.patch.object(RENDER_PROTEIN.subprocess, "run", side_effect=run):
                 RENDER_PROTEIN.render(
-                    "/fixed/proteinview",
+                    "/fixed/trajcli",
                     structure,
                     destination,
                     None,
@@ -270,7 +270,7 @@ class RenderProteinTests(unittest.TestCase):
 
             with mock.patch.object(RENDER_PROTEIN.subprocess, "run", side_effect=run):
                 RENDER_PROTEIN.render(
-                    "/fixed/proteinview",
+                    "/fixed/trajcli",
                     structure,
                     destination,
                     None,
@@ -304,7 +304,7 @@ class RenderProteinTests(unittest.TestCase):
             self.assertEqual(
                 json.loads(sidecar.read_text(encoding="utf-8")),
                 {
-                    "schema": "proteinview-live-v1",
+                    "schema": "trajcli-live-v1",
                     "structure_path": str(structure.resolve()),
                     "source": "PDB 1UBQ",
                     "mode": "cartoon",
@@ -350,7 +350,7 @@ class RenderProteinTests(unittest.TestCase):
             cache.mkdir()
             structure = cache / "1UBQ.cif"
             structure.write_text("data_1UBQ\n", encoding="utf-8")
-            binary = root / "proteinview"
+            binary = root / "trajcli"
             binary.write_text("#!/bin/sh\n", encoding="utf-8")
             binary.chmod(0o700)
 
@@ -386,7 +386,7 @@ class RenderProteinTests(unittest.TestCase):
             self.assertEqual(
                 json.loads(sidecar.read_text(encoding="utf-8")),
                 {
-                    "schema": "proteinview-live-v1",
+                    "schema": "trajcli-live-v1",
                     "structure_path": str(structure.resolve()),
                     "source": "PDB 1UBQ",
                     "mode": "auto",
@@ -405,7 +405,7 @@ class RenderProteinTests(unittest.TestCase):
             cache.mkdir()
             structure = cache / "1UBQ.cif"
             structure.write_text("data_1UBQ\n", encoding="utf-8")
-            binary = root / "proteinview"
+            binary = root / "trajcli"
             binary.write_text("#!/bin/sh\n", encoding="utf-8")
             binary.chmod(0o700)
 
@@ -489,7 +489,7 @@ class RenderProteinTests(unittest.TestCase):
                     RENDER_PROTEIN, "fetch_structure", return_value=structure
                 ),
                 mock.patch.object(
-                    RENDER_PROTEIN, "resolve_binary", return_value="/fixed/proteinview"
+                    RENDER_PROTEIN, "resolve_binary", return_value="/fixed/trajcli"
                 ),
                 mock.patch.object(
                     RENDER_PROTEIN,

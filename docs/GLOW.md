@@ -5,7 +5,7 @@
 Glow adds a soft coloured halo around emitting molecular shapes. Its visual
 reference is the bright core and layered shadows of
 [SynthWave ’84](https://marketplace.visualstudio.com/items?itemName=RobbOwen.synthwave-vscode).
-ProteinView implements its own bloom in the molecular renderer.
+TrajCLI implements its own bloom in the molecular renderer.
 
 See the [Matte/Neon comparison](GALLERY.md#materials-and-glow) with the same
 structure, camera and colour.

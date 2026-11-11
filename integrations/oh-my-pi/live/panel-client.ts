@@ -2,9 +2,9 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { FULLHD_HEIGHT, FULLHD_WIDTH, MAX_PNG_BYTES, validateFullHdPng } from "../tools/index.ts";
-import type { ProteinViewLiveOpenRequest, ProteinViewLiveResidueColor } from "./open-bridge.ts";
+import type { TrajCLILiveOpenRequest, TrajCLILiveResidueColor } from "./open-bridge.ts";
 
-export const PANEL_PROTOCOL = "proteinview-panel";
+export const PANEL_PROTOCOL = "trajcli-panel";
 export const PANEL_PROTOCOL_VERSION = 1;
 export const PANEL_REQUEST_LIMIT_BYTES = 64 * 1024;
 export const PANEL_RESPONSE_LIMIT_BYTES = 256 * 1024;
@@ -41,7 +41,7 @@ export type PanelCommand =
 	| { command: "set_interactions"; enabled: boolean }
 	| { command: "set_ligands"; enabled: boolean }
 	| { command: "set_auto_rotate"; enabled: boolean }
-	| { command: "set_residue_colors"; residues: ProteinViewLiveResidueColor[] }
+	| { command: "set_residue_colors"; residues: TrajCLILiveResidueColor[] }
 	| { command: "get_state" };
 
 type InternalPanelCommand = PanelCommand | { command: "shutdown" };
@@ -70,7 +70,7 @@ export interface PanelViewportState {
 	height: number;
 }
 
-export interface PanelResidueColorState extends ProteinViewLiveResidueColor {
+export interface PanelResidueColorState extends TrajCLILiveResidueColor {
 	insertion_code?: string;
 	residue_name: string;
 }
@@ -138,7 +138,7 @@ export interface PanelClientOptions {
 	binary?: string;
 	cwd: string;
 	signal?: AbortSignal;
-	request: ProteinViewLiveOpenRequest;
+	request: TrajCLILiveOpenRequest;
 	runtime?: PanelRuntime;
 	readyTimeoutMs?: number;
 	commandTimeoutMs?: number;
@@ -552,7 +552,7 @@ export class PanelProtocolError extends Error {
 	}
 }
 
-export class ProteinViewPanelClient {
+export class TrajCLIPanelClient {
 	#transport: PanelTransport;
 	#runtime: PanelRuntime;
 	#privateDir: string;
@@ -576,16 +576,16 @@ export class ProteinViewPanelClient {
 	#expectedExit = false;
 	#cleanupPromise: Promise<void> | undefined;
 
-	static async start(options: PanelClientOptions): Promise<ProteinViewPanelClient> {
+	static async start(options: PanelClientOptions): Promise<TrajCLIPanelClient> {
 		if (options.signal?.aborted) {
 			throw options.signal.reason instanceof Error
 				? options.signal.reason
-				: new Error("ProteinView panel launch cancelled");
+				: new Error("TrajCLI panel launch cancelled");
 		}
 		const runtime = options.runtime ?? createDefaultPanelRuntime();
 		const privateDir = await runtime.createPrivateDir();
 		const outputPath = path.join(privateDir, "frame.png");
-		const binary = options.binary ?? options.request.binary ?? (Bun.env.PROTEINVIEW_BIN?.trim() || "proteinview");
+		const binary = options.binary ?? options.request.binary ?? (Bun.env.TRAJCLI_BIN?.trim() || "trajcli");
 		const argv = buildPanelArgv(binary, outputPath, options.request);
 		let transport: PanelTransport;
 		try {
@@ -593,11 +593,11 @@ export class ProteinViewPanelClient {
 		} catch (error) {
 			await runtime.removePrivateDir(privateDir);
 			throw processError(
-				`unable to launch ProteinView panel server: ${error instanceof Error ? error.message : String(error)}`,
+				`unable to launch TrajCLI panel server: ${error instanceof Error ? error.message : String(error)}`,
 				"",
 			);
 		}
-		const client = new ProteinViewPanelClient(
+		const client = new TrajCLIPanelClient(
 			transport,
 			runtime,
 			privateDir,
@@ -611,7 +611,7 @@ export class ProteinViewPanelClient {
 				const error =
 					options.signal?.reason instanceof Error
 						? options.signal.reason
-						: new Error("ProteinView panel launch cancelled");
+						: new Error("TrajCLI panel launch cancelled");
 				client.#fail(error, true);
 				cancelled.reject(error);
 			};
@@ -621,8 +621,8 @@ export class ProteinViewPanelClient {
 				ready = await deadline(
 					Promise.race([client.#ready.promise, cancelled.promise]),
 					options.readyTimeoutMs ?? PANEL_READY_TIMEOUT_MS,
-					() => client.#fail(new Error("ProteinView panel ready handshake timed out"), true),
-					"ProteinView panel ready handshake timed out",
+					() => client.#fail(new Error("TrajCLI panel ready handshake timed out"), true),
+					"TrajCLI panel ready handshake timed out",
 				);
 				await client.#acceptFrame(ready.revision, ready.state, ready.frame);
 			} finally {
@@ -654,7 +654,7 @@ export class ProteinViewPanelClient {
 		void transport.exited.then(exitCode => {
 			if (this.#expectedExit || this.#closing || this.#closed) return;
 			this.#fail(
-				processError(`ProteinView panel server exited unexpectedly with code ${exitCode}`, this.#stderr.text()),
+				processError(`TrajCLI panel server exited unexpectedly with code ${exitCode}`, this.#stderr.text()),
 				false,
 			);
 		});
@@ -699,7 +699,7 @@ export class ProteinViewPanelClient {
 			return Promise.reject(this.#fault);
 		}
 		if (this.#closing || this.#closed) {
-			return Promise.reject(new Error("ProteinView panel is closed"));
+			return Promise.reject(new Error("TrajCLI panel is closed"));
 		}
 		return this.#enqueue(command, false);
 	}
@@ -710,7 +710,7 @@ export class ProteinViewPanelClient {
 		return this.#cleanupPromise;
 	}
 
-	abort(error: Error = new Error("ProteinView panel cancelled")): Promise<void> {
+	abort(error: Error = new Error("TrajCLI panel cancelled")): Promise<void> {
 		this.#fail(error, true);
 		return this.close();
 	}
@@ -720,7 +720,7 @@ export class ProteinViewPanelClient {
 		this.#closing = true;
 		try {
 			if (this.#fault === undefined && this.#revision > 0) {
-				const shutdownTimeoutMessage = "ProteinView panel shutdown timed out";
+				const shutdownTimeoutMessage = "TrajCLI panel shutdown timed out";
 				try {
 					await deadline(
 						(async () => {
@@ -745,7 +745,7 @@ export class ProteinViewPanelClient {
 				this.#transport.exited.then(() => undefined),
 				this.#shutdownTimeoutMs,
 				() => this.#transport.kill(),
-				"ProteinView panel process did not exit",
+				"TrajCLI panel process did not exit",
 			).catch(() => {});
 			await Promise.allSettled([this.#stdoutLoop, this.#stderrLoop]);
 		} finally {
@@ -768,17 +768,17 @@ export class ProteinViewPanelClient {
 	async #send(command: InternalPanelCommand, allowClosing: boolean): Promise<PanelCommandResult> {
 		if (this.#fault !== undefined) throw this.#fault;
 		if (this.#closed || (this.#closing && !allowClosing)) {
-			throw new Error("ProteinView panel is closed");
+			throw new Error("TrajCLI panel is closed");
 		}
 		if (this.#pending !== undefined) {
-			throw new Error("ProteinView panel attempted concurrent protocol requests");
+			throw new Error("TrajCLI panel attempted concurrent protocol requests");
 		}
 		const id = `omp-${this.#nextId}`;
 		this.#nextId += 1;
 		const response = Promise.withResolvers<PanelCommandResult>();
 		const timer = setTimeout(() => {
 			const error = new Error(
-				`ProteinView panel command ${command.command} timed out after ${this.#commandTimeoutMs}ms`,
+				`TrajCLI panel command ${command.command} timed out after ${this.#commandTimeoutMs}ms`,
 			);
 			this.#fail(error, true);
 		}, this.#commandTimeoutMs);
@@ -793,7 +793,7 @@ export class ProteinViewPanelClient {
 			await this.#transport.write(requestLine(id, command));
 		} catch (error) {
 			const writeError = processError(
-				`failed to write ProteinView panel command: ${error instanceof Error ? error.message : String(error)}`,
+				`failed to write TrajCLI panel command: ${error instanceof Error ? error.message : String(error)}`,
 				this.#stderr.text(),
 			);
 			this.#fail(writeError, true);
@@ -809,7 +809,7 @@ export class ProteinViewPanelClient {
 					value = JSON.parse(line);
 				} catch (error) {
 					throw new Error(
-						`ProteinView panel emitted invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
+						`TrajCLI panel emitted invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
 					);
 				}
 				if (this.#revision === 0) {
@@ -820,11 +820,11 @@ export class ProteinViewPanelClient {
 				}
 				const pending = this.#pending;
 				if (pending === undefined) {
-					throw new Error("ProteinView panel emitted an unsolicited response");
+					throw new Error("TrajCLI panel emitted an unsolicited response");
 				}
 				const response = parseResponse(value, this.#outputPath);
 				if (response.id !== pending.id) {
-					throw new Error(`ProteinView panel response id ${response.id} did not match ${pending.id}`);
+					throw new Error(`TrajCLI panel response id ${response.id} did not match ${pending.id}`);
 				}
 				if (isErrorResponse(response)) {
 					if (response.revision !== this.#revision) {
@@ -838,7 +838,7 @@ export class ProteinViewPanelClient {
 				const expectedRevision = commandRenders(pending.command) ? this.#revision + 1 : this.#revision;
 				if (response.revision !== expectedRevision) {
 					throw new Error(
-						`ProteinView panel revision ${response.revision} did not match expected ${expectedRevision}`,
+						`TrajCLI panel revision ${response.revision} did not match expected ${expectedRevision}`,
 					);
 				}
 				if (response.revision > this.#revision) {
@@ -851,7 +851,7 @@ export class ProteinViewPanelClient {
 					};
 				}
 				if (this.#pending !== pending || this.#fault !== undefined) {
-					throw this.#fault ?? new Error("ProteinView panel command was cancelled");
+					throw this.#fault ?? new Error("TrajCLI panel command was cancelled");
 				}
 				clearTimeout(pending.timer);
 				this.#pending = undefined;
@@ -862,7 +862,7 @@ export class ProteinViewPanelClient {
 				});
 			});
 			if (!this.#closing && !this.#closed) {
-				throw processError("ProteinView panel stdout closed unexpectedly", this.#stderr.text());
+				throw processError("TrajCLI panel stdout closed unexpectedly", this.#stderr.text());
 			}
 		} catch (error) {
 			if (!this.#closing && !this.#closed) {
@@ -879,11 +879,11 @@ export class ProteinViewPanelClient {
 	): Promise<void> {
 		const bytes = await this.#runtime.readFile(this.#outputPath);
 		if (bytes.byteLength > MAX_PNG_BYTES) {
-			throw new Error(`ProteinView panel PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
+			throw new Error(`TrajCLI panel PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
 		}
 		validateFullHdPng(bytes);
 		if (this.#fault !== undefined || (pending !== undefined && this.#pending !== pending)) {
-			throw this.#fault ?? new Error("ProteinView panel command was cancelled");
+			throw this.#fault ?? new Error("TrajCLI panel command was cancelled");
 		}
 		this.#revision = revision;
 		const snapshot = { revision, state, frame, png: bytes };
@@ -917,7 +917,7 @@ export class ProteinViewPanelClient {
 	}
 }
 
-export function buildPanelArgv(binary: string, outputPath: string, request: ProteinViewLiveOpenRequest): string[] {
+export function buildPanelArgv(binary: string, outputPath: string, request: TrajCLILiveOpenRequest): string[] {
 	const xyzDefault = path.extname(request.inputPath).toLowerCase() === ".xyz" && request.explicitColor !== true;
 	const color = xyzDefault ? "element" : request.color;
 	const args = [
@@ -943,12 +943,12 @@ export function buildPanelArgv(binary: string, outputPath: string, request: Prot
 
 export function createDefaultPanelRuntime(): PanelRuntime {
 	return {
-		createPrivateDir: () => fs.mkdtemp(path.join(os.tmpdir(), "omp-proteinview-live-")),
+		createPrivateDir: () => fs.mkdtemp(path.join(os.tmpdir(), "omp-trajcli-live-")),
 		removePrivateDir: directory => fs.rm(directory, { recursive: true, force: true }),
 		readFile: async filePath => {
 			const file = Bun.file(filePath);
 			if (file.size > MAX_PNG_BYTES) {
-				throw new Error(`ProteinView panel PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
+				throw new Error(`TrajCLI panel PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
 			}
 			return Buffer.from(await file.arrayBuffer());
 		},

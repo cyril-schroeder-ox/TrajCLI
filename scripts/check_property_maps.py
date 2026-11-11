@@ -12,13 +12,13 @@ def main():
     try:
         s=tui.Session(binary,fixture.ReaderTests.top,fixture.ReaderTests.xtc)
         def save(name):
-            s.send('S');s.wait('Saved visualization versions');s.send('\x0e'+name+'\r');s.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');s.send('\x1b')
-            return json.loads(gzip.decompress(Path('proteinview-views',name+'.pvstate.json.gz').read_bytes()))
+            s.send('S');s.wait('Saved visualization versions');s.send('\x0e'+name+'\r');s.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');s.send('\x1b')
+            return json.loads(gzip.decompress(Path('trajcli-views',name+'.pvstate.json.gz').read_bytes()))
         def palette(name):
             s.send('E\x1b[F\r');s.wait('Matplotlib colour maps');s.send(name+'\r');s.wait('Colours - live preview');s.send('\x1b')
         s.send('ccc');s.wait('Hydrophobicity');palette('viridis')
         before=save('hydro-map');assert before['colors']['scheme_type']=='Hydrophobicity' and before['colors']['colormap']=='viridis'
-        defaults=Path('config/proteinview/colour-defaults.json');assert not defaults.exists()
+        defaults=Path('config/trajcli/colour-defaults.json');assert not defaults.exists()
         s.send('cc');s.wait('Potential (formal approximation)');assert save('potential-standard')['colors']['colormap'] is None
         palette('plasma');assert save('potential-map')['colors']['scheme_type']=='Electrostatic'
         s.send('ccccccc');s.wait('Hydrophobicity');restored=save('hydro-restored');assert restored['colors']['colormap']=='viridis'

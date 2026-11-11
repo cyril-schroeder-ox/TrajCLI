@@ -1,7 +1,7 @@
 {
-  "font": "ProteinViewGeometryFineDots-Regular.ttf",
-  "sha256": "10fbd4788863a9ada016d7c8415fa542047859f91e5487222bd6629afbbf466d",
-  "base_sha256": "0abff81b160bd61f0e5b79f44fdea9caf8f5a4fb401fc55f742771f32b0ec5d8",
+  "font": "TrajCLIGeometryFineDots-Regular.ttf",
+  "sha256": "dfc876f9f1610b808d364fd6483800108d5af6f1d3693ec41dfe62170ee192af",
+  "base_sha256": "4e5c8a8df1d7221e6d7e945b6aba1e95f7924bcf4625e74911356ab4a4e58947",
   "unchanged_original_glyphs": 618,
   "grid": [
     3,

@@ -23,9 +23,9 @@ library and HTTPS certificate verification. No optional Rust HTTP runtime is
 needed.
 
 ```sh
-pv --fetch 1UBQ --local
-pv --fetch P69905 --local
-pv --fetch AF-P69905-F1 --color plddt --local
+trajcli --fetch 1UBQ --local
+trajcli --fetch P69905 --local
+trajcli --fetch AF-P69905-F1 --color plddt --local
 ```
 
 ## Confidence colours
@@ -51,8 +51,8 @@ experimental temperature factor or proof of accuracy.
 ## Cache and saved views
 
 Downloads are bounded to 64 MiB and retained as content-addressed mmCIF files
-in `$XDG_CACHE_HOME/proteinview/structures` (normally
-`~/.cache/proteinview/structures`). Saved visualizations refer to that persistent
+in `$XDG_CACHE_HOME/trajcli/structures` (normally
+`~/.cache/trajcli/structures`). Saved visualizations refer to that persistent
 snapshot. Deleting the cache breaks those references. Network errors leave
 previously downloaded models intact. Launcher `--plan` does not download;
 its atom count for an unfetched model is explicitly labelled as an estimate.

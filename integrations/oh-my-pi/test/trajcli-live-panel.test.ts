@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { deflateSync } from "node:zlib";
 import type { ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import type { Component, ImageDimensions, ImageOptions, ImageTheme, TUI } from "@oh-my-pi/pi-tui";
-import { ProteinViewPanelHost } from "../extensions/index.ts";
-import type { ProteinViewLiveOpenRequest } from "../live/open-bridge.ts";
+import { TrajCLIPanelHost } from "../extensions/index.ts";
+import type { TrajCLILiveOpenRequest } from "../live/open-bridge.ts";
 import {
 	buildPanelArgv,
 	PANEL_PROTOCOL,
@@ -13,12 +13,12 @@ import {
 	type PanelSnapshot,
 	type PanelState,
 	type PanelTransport,
-	ProteinViewPanelClient,
+	TrajCLIPanelClient,
 } from "../live/panel-client.ts";
 import {
-	type ProteinViewPanelImage,
-	type ProteinViewPanelImageFactory,
-	ProteinViewPanelWidget,
+	type TrajCLIPanelImage,
+	type TrajCLIPanelImageFactory,
+	TrajCLIPanelWidget,
 } from "../live/panel-widget.ts";
 import { FULLHD_HEIGHT, FULLHD_WIDTH } from "../tools/index.ts";
 
@@ -100,7 +100,7 @@ function initialState(): PanelState {
 	};
 }
 
-function request(): ProteinViewLiveOpenRequest {
+function request(): TrajCLILiveOpenRequest {
 	return {
 		inputPath: "/workspace/input.pdb",
 		identifier: "input.pdb",
@@ -260,7 +260,7 @@ class FakeRuntime implements PanelRuntime {
 	png = fullHdPng();
 
 	async createPrivateDir(): Promise<string> {
-		return "/private/omp-proteinview-live-test";
+		return "/private/omp-trajcli-live-test";
 	}
 
 	async removePrivateDir(directory: string): Promise<void> {
@@ -285,11 +285,11 @@ class FakeRuntime implements PanelRuntime {
 }
 
 async function startFakeClient(runtime = new FakeRuntime()): Promise<{
-	client: ProteinViewPanelClient;
+	client: TrajCLIPanelClient;
 	runtime: FakeRuntime;
 	process: FakePanelProcess;
 }> {
-	const client = await ProteinViewPanelClient.start({
+	const client = await TrajCLIPanelClient.start({
 		cwd: "/workspace",
 		request: request(),
 		runtime,
@@ -303,16 +303,16 @@ async function startFakeClient(runtime = new FakeRuntime()): Promise<{
 	return { client, runtime, process };
 }
 
-describe("ProteinView live panel client", () => {
+describe("TrajCLI live panel client", () => {
 	it("launches strict FullHD panel argv and reads the ready frame", async () => {
 		const { client, runtime } = await startFakeClient();
 
 		expect(runtime.argv).toEqual([
-			"proteinview",
+			"trajcli",
 			"/workspace/input.pdb",
 			"--panel-server",
 			"--output",
-			"/private/omp-proteinview-live-test/frame.png",
+			"/private/omp-trajcli-live-test/frame.png",
 			"--panel-width",
 			"1920",
 			"--panel-height",
@@ -362,12 +362,12 @@ describe("ProteinView live panel client", () => {
 		expect(process.requests.at(-1)?.command).toBe("shutdown");
 		expect(process.killed).toBe(false);
 		expect(process.closeInputCalled).toBe(true);
-		expect(runtime.removed).toEqual(["/private/omp-proteinview-live-test"]);
+		expect(runtime.removed).toEqual(["/private/omp-trajcli-live-test"]);
 	});
 
 	it("applies the shutdown timeout while the shutdown response is still pending", async () => {
 		const runtime = new FakeRuntime();
-		const client = await ProteinViewPanelClient.start({
+		const client = await TrajCLIPanelClient.start({
 			cwd: "/workspace",
 			request: request(),
 			runtime,
@@ -388,12 +388,12 @@ describe("ProteinView live panel client", () => {
 		expect(process.requests.at(-1)?.command).toBe("shutdown");
 		expect(process.killed).toBe(true);
 		expect(process.closeInputCalled).toBe(true);
-		expect(runtime.removed).toEqual(["/private/omp-proteinview-live-test"]);
+		expect(runtime.removed).toEqual(["/private/omp-trajcli-live-test"]);
 	});
 
 	it("preempts a pending user command when close reaches its shutdown deadline", async () => {
 		const runtime = new FakeRuntime();
-		const client = await ProteinViewPanelClient.start({
+		const client = await TrajCLIPanelClient.start({
 			cwd: "/workspace",
 			request: request(),
 			runtime,
@@ -419,7 +419,7 @@ describe("ProteinView live panel client", () => {
 		expect(process.requests.map(entry => entry.command)).toEqual(["cycle_viz"]);
 		expect(process.killed).toBe(true);
 		expect(process.closeInputCalled).toBe(true);
-		expect(runtime.removed).toEqual(["/private/omp-proteinview-live-test"]);
+		expect(runtime.removed).toEqual(["/private/omp-trajcli-live-test"]);
 	});
 
 	it("aborts promptly after ready while initial presentation is rendering", async () => {
@@ -429,7 +429,7 @@ describe("ProteinView live panel client", () => {
 		const openRequest = request();
 		openRequest.showLigands = false;
 		openRequest.signal = controller.signal;
-		const host = new ProteinViewPanelHost({
+		const host = new TrajCLIPanelHost({
 			startClient: async () => client,
 		});
 
@@ -462,7 +462,7 @@ describe("ProteinView live panel client", () => {
 
 	it("sets an exact initial interface chain without cycling through intermediate chains", async () => {
 		const { client, process } = await startFakeClient();
-		const host = new ProteinViewPanelHost({
+		const host = new TrajCLIPanelHost({
 			startClient: async () => client,
 		});
 		const openRequest = request();
@@ -484,7 +484,7 @@ describe("ProteinView live panel client", () => {
 	it("deactivates and unmounts after an unexpected exit without queuing auto-rotate work", async () => {
 		const { client, process } = await startFakeClient();
 		await client.command({ command: "set_auto_rotate", enabled: true });
-		const host = new ProteinViewPanelHost({
+		const host = new TrajCLIPanelHost({
 			startClient: async () => client,
 		});
 		const widgets: unknown[] = [];
@@ -510,7 +510,7 @@ describe("ProteinView live panel client", () => {
 		expect(client.closed).toBe(true);
 		expect(widgets.at(-1)).toBeUndefined();
 		expect(notices).toEqual([
-			"ProteinView live panel stopped: ProteinView panel server exited unexpectedly with code 9: render failed next line",
+			"TrajCLI live panel stopped: TrajCLI panel server exited unexpectedly with code 9: render failed next line",
 		]);
 		expect(process.requests).toHaveLength(requestsBeforeExit);
 		await host.close();
@@ -527,19 +527,19 @@ describe("ProteinView live panel client", () => {
 				color: "FF00AA",
 			},
 		];
-		const argv = buildPanelArgv("pv", "/tmp/frame.png", autoRequest);
+		const argv = buildPanelArgv("trajcli", "/tmp/frame.png", autoRequest);
 
 		expect(argv).not.toContain("--mode");
 		expect(argv.slice(-2)).toEqual(["--residue-color", "A:42[B]=FF00AA"]);
 	});
 
-	it("preserves ProteinView XYZ defaults when color and mode were not explicit", () => {
+	it("preserves TrajCLI XYZ defaults when color and mode were not explicit", () => {
 		const xyzRequest = request();
 		xyzRequest.inputPath = "/private/input.xyz";
 		xyzRequest.mode = undefined;
 		xyzRequest.color = "structure";
 		xyzRequest.explicitColor = false;
-		const argv = buildPanelArgv("pv", "/tmp/frame.png", xyzRequest);
+		const argv = buildPanelArgv("trajcli", "/tmp/frame.png", xyzRequest);
 
 		expect(argv).not.toContain("--mode");
 		expect(argv.slice(-2)).toEqual(["--color", "element"]);
@@ -568,7 +568,7 @@ class FakeWidgetClient {
 	}
 }
 
-class FakeImage implements ProteinViewPanelImage {
+class FakeImage implements TrajCLIPanelImage {
 	setDataCalls = 0;
 	lastData = "";
 
@@ -598,7 +598,7 @@ function snapshot(revision: number, state = initialState()): PanelSnapshot {
 	};
 }
 
-describe("ProteinView live panel widget", () => {
+describe("TrajCLI live panel widget", () => {
 	it("updates pixels in place and recreates the same-key image only when height constraints change", () => {
 		const client = new FakeWidgetClient(snapshot(1));
 		const fakeTerminal = { rows: 40 };
@@ -608,18 +608,18 @@ describe("ProteinView live panel widget", () => {
 			requestRender: () => {},
 		} as unknown as TUI;
 		const images: Array<{ image: FakeImage; options: ImageOptions }> = [];
-		const imageFactory: ProteinViewPanelImageFactory = (
+		const imageFactory: TrajCLIPanelImageFactory = (
 			_base64Data: string,
 			_mimeType: string,
 			_theme: ImageTheme,
 			options: ImageOptions,
 			_dimensions: ImageDimensions,
-		): Component & ProteinViewPanelImage => {
+		): Component & TrajCLIPanelImage => {
 			const image = new FakeImage();
 			images.push({ image, options });
 			return image;
 		};
-		const widget = new ProteinViewPanelWidget({
+		const widget = new TrajCLIPanelWidget({
 			client,
 			identifier: "4HHB",
 			tui: fakeTui,
@@ -632,7 +632,7 @@ describe("ProteinView live panel widget", () => {
 
 		expect(widget.render(100).length).toBeGreaterThan(2);
 		expect(images).toHaveLength(1);
-		expect(images[0]?.options.imageKey).toBe("proteinview-live-panel");
+		expect(images[0]?.options.imageKey).toBe("trajcli-live-panel");
 		client.publish(snapshot(2));
 		widget.render(100);
 		expect(images).toHaveLength(1);
@@ -641,7 +641,7 @@ describe("ProteinView live panel widget", () => {
 		fakeTerminal.rows = 50;
 		widget.render(100);
 		expect(images).toHaveLength(2);
-		expect(images[1]?.options.imageKey).toBe("proteinview-live-panel");
+		expect(images[1]?.options.imageKey).toBe("trajcli-live-panel");
 		widget.dispose();
 	});
 
@@ -652,7 +652,7 @@ describe("ProteinView live panel widget", () => {
 			imageBudget: {},
 			requestRender: () => {},
 		} as unknown as TUI;
-		const widget = new ProteinViewPanelWidget({
+		const widget = new TrajCLIPanelWidget({
 			client,
 			identifier: "4HHB",
 			tui: fakeTui,
@@ -679,7 +679,7 @@ describe("ProteinView live panel widget", () => {
 			imageBudget: {},
 			requestRender: () => {},
 		} as unknown as TUI;
-		const widget = new ProteinViewPanelWidget({
+		const widget = new TrajCLIPanelWidget({
 			client,
 			identifier: "\u001b[31mevil\u001b[0m\nstructure",
 			tui: fakeTui,

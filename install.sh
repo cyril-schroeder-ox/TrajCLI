@@ -1,8 +1,8 @@
 #!/bin/sh
 # Account-local bootstrap: no Git, Python, Rust or administrator access needed.
 set -eu
-version=0.9.0
-repository=https://github.com/cyril-schroeder-ox/ProteinView-light
+version=0.9.1
+repository=https://github.com/cyril-schroeder-ox/TrajCLI
 prefix=${HOME}/.local
 source_build=0
 minimal=0
@@ -12,7 +12,7 @@ short_name=1
 font=0
 usage() {
     cat <<'EOF'
-Install ProteinView for this account on macOS or Linux.
+Install TrajCLI for this account on macOS or Linux.
   sh install.sh [--prefix PATH] [--minimal] [--source]
   sh install.sh --terminal-only [--prefix PATH]
 
@@ -20,7 +20,7 @@ Default: prebuilt viewer, private Python 3.12, trajectories and MP4 support.
 --minimal omits trajectory/video packages. --source builds with Rust (installed
 if missing); a C linker is required for this optional source-build route.
 --with-terminal-font also configures supported local terminals.
---no-path-update leaves shell profiles unchanged. --no-short-name preserves pv.
+--no-path-update leaves shell profiles unchanged. The command is trajcli.
 No sudo, Homebrew or changes to the system Python are used.
 EOF
 }
@@ -43,7 +43,7 @@ case "$(uname -m)" in arm64|aarch64) architecture=aarch64 ;; x86_64|amd64) archi
 if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
     echo 'A downloader is needed: install curl or wget, then rerun.' >&2; exit 1
 fi
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/proteinview-install.XXXXXXXX")
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/trajcli-install.XXXXXXXX")
 trap 'status=$?; trap - EXIT; rm -rf "$scratch"; exit "$status"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' HUP TERM
@@ -54,8 +54,11 @@ fetch() {
         wget --https-only --timeout=300 --tries=3 -q "$1" -O "$2"
     fi
 }
-printf 'Installing ProteinView %s in %s\n' "$version" "$prefix"
-runtime=$prefix/lib/proteinview-runtime
+printf 'Installing TrajCLI %s in %s\n' "$version" "$prefix"
+runtime=$prefix/lib/trajcli-runtime
+if [ ! -d "$runtime" ] && [ -d "$prefix/lib/proteinview-runtime" ]; then
+    runtime=$prefix/lib/proteinview-runtime
+fi
 mkdir -p "$runtime"
 python_command=
 if command -v python3 >/dev/null 2>&1 && python3 -c 'import ssl,venv,ensurepip,sys; assert sys.version_info[:2]==(3,12)' 2>/dev/null; then
@@ -79,7 +82,7 @@ if [ -f "$script_dir/Cargo.toml" ] && [ -f "$script_dir/scripts/install.py" ]; t
 else
     fetch "$repository/archive/refs/tags/v$version.tar.gz" "$scratch/source.tar.gz"
     tar -xzf "$scratch/source.tar.gz" -C "$scratch"
-    checkout=$scratch/ProteinView-light-$version
+    checkout=$scratch/TrajCLI-$version
 fi
 set -- --prefix "$prefix" --python "$python_command"
 [ "$update_path" -eq 1 ] || set -- "$@" --no-path-update
@@ -101,7 +104,7 @@ else
         fi
     else
         target=$architecture-$platform
-        asset=proteinview-$target
+        asset=trajcli-$target
         echo "Installing prebuilt executable for $target..."
         if [ -f "$checkout/bin/$asset" ] && [ -f "$checkout/bin/SHA256SUMS" ]; then
             cp "$checkout/bin/$asset" "$scratch/$asset"
@@ -122,7 +125,7 @@ if expected is None or actual != expected:
     raise SystemExit('Executable checksum verification failed; nothing installed.')
 (root/name).chmod(0o755)
 PY
-        case "$platform" in apple-darwin) native=libproteinview_native.dylib ;; *) native=libproteinview_native.so ;; esac
+        case "$platform" in apple-darwin) native=libtrajcli_native.dylib ;; *) native=libtrajcli_native.so ;; esac
         if [ -f "$checkout/bin/$native" ]; then
             cp "$checkout/bin/$native" "$scratch/$native"
         elif [ ! -f "$checkout/bin/$asset" ]; then

@@ -4,7 +4,7 @@ import { mkdtemp, open, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { CustomToolAPI, CustomToolContext, CustomToolFactory, ExecResult } from "@oh-my-pi/pi-coding-agent";
-import { requestProteinViewLiveOpen } from "../live/open-bridge.ts";
+import { requestTrajCLILiveOpen } from "../live/open-bridge.ts";
 
 export const FULLHD_WIDTH = 1920;
 export const FULLHD_HEIGHT = 1080;
@@ -38,7 +38,7 @@ const DISPLAY_CONTROL_CHARACTERS = new RegExp("[\\u0000-\\u001f\\u007f-\\u009f]"
 type RenderMode = (typeof MODES)[number];
 type ColorScheme = (typeof COLORS)[number];
 
-export interface ProteinViewResidueColor {
+export interface TrajCLIResidueColor {
 	chain: string;
 	residue_number: number;
 	insertion_code?: string;
@@ -53,7 +53,7 @@ export interface PdbParams {
 	interface_chain?: string;
 	show_interactions?: boolean;
 	show_ligands?: boolean;
-	residue_colors?: ProteinViewResidueColor[];
+	residue_colors?: TrajCLIResidueColor[];
 }
 
 export interface FileParams {
@@ -64,17 +64,17 @@ export interface FileParams {
 	interface_chain?: string;
 	show_interactions?: boolean;
 	show_ligands?: boolean;
-	residue_colors?: ProteinViewResidueColor[];
+	residue_colors?: TrajCLIResidueColor[];
 }
 
-export type ProteinViewParams = PdbParams | FileParams;
+export type TrajCLIParams = PdbParams | FileParams;
 
 interface InlineImage {
 	data: string;
 	mimeType: "image/png";
 }
 
-export interface ProteinViewDetails {
+export interface TrajCLIDetails {
 	source: "pdb" | "file";
 	identifier: string;
 	width: number;
@@ -84,7 +84,7 @@ export interface ProteinViewDetails {
 	interfaceChain?: string;
 	showInteractions: boolean;
 	showLigands: boolean;
-	residueColors: ProteinViewResidueColor[];
+	residueColors: TrajCLIResidueColor[];
 	live: boolean;
 	liveError?: string;
 	images: InlineImage[];
@@ -149,25 +149,25 @@ function normalizePdbId(value: unknown): string {
 function normalizeChoice<T extends string>(value: unknown, allowed: readonly T[], fallback: T, label: string): T {
 	if (value === undefined) return fallback;
 	if (typeof value === "string" && allowed.includes(value as T)) return value as T;
-	throw new Error(`Unsupported ProteinView ${label}: ${String(value)}`);
+	throw new Error(`Unsupported TrajCLI ${label}: ${String(value)}`);
 }
 
 function normalizeInterfaceChain(value: unknown): string | undefined {
 	if (value === undefined) return undefined;
-	if (typeof value !== "string") throw new Error("ProteinView interface chain must be a string");
+	if (typeof value !== "string") throw new Error("TrajCLI interface chain must be a string");
 	const candidate = value.trim();
 	const hasControlCharacter = [...candidate].some(character => {
 		const codePoint = character.codePointAt(0) ?? 0;
 		return codePoint <= 0x1f || codePoint === 0x7f;
 	});
 	if (!candidate || candidate.length > 32 || hasControlCharacter) {
-		throw new Error("ProteinView interface chain must contain 1-32 printable characters");
+		throw new Error("TrajCLI interface chain must contain 1-32 printable characters");
 	}
 	return candidate;
 }
 
 function normalizeResidueIdentifier(value: unknown, label: string): string {
-	if (typeof value !== "string") throw new Error(`ProteinView residue ${label} must be a string`);
+	if (typeof value !== "string") throw new Error(`TrajCLI residue ${label} must be a string`);
 	const candidate = value.trim();
 	if (
 		!candidate ||
@@ -177,22 +177,22 @@ function normalizeResidueIdentifier(value: unknown, label: string): string {
 			return codePoint >= 0x21 && codePoint <= 0x7e;
 		})
 	) {
-		throw new Error(`ProteinView residue ${label} must contain 1-32 printable non-whitespace ASCII bytes`);
+		throw new Error(`TrajCLI residue ${label} must contain 1-32 printable non-whitespace ASCII bytes`);
 	}
 	return candidate;
 }
 
-function normalizeResidueColors(value: unknown): ProteinViewResidueColor[] {
+function normalizeResidueColors(value: unknown): TrajCLIResidueColor[] {
 	if (value === undefined) return [];
-	if (!Array.isArray(value)) throw new Error("ProteinView residue_colors must be an array");
+	if (!Array.isArray(value)) throw new Error("TrajCLI residue_colors must be an array");
 	if (value.length > MAX_RESIDUE_COLORS) {
-		throw new Error(`ProteinView supports at most ${MAX_RESIDUE_COLORS} exact residue colors`);
+		throw new Error(`TrajCLI supports at most ${MAX_RESIDUE_COLORS} exact residue colors`);
 	}
 
 	const seen = new Set<string>();
 	return value.map((entry, index) => {
 		if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
-			throw new Error(`ProteinView residue_colors[${index}] must be an object`);
+			throw new Error(`TrajCLI residue_colors[${index}] must be an object`);
 		}
 		const record = entry as Record<string, unknown>;
 		const chain = normalizeResidueIdentifier(record.chain, "chain");
@@ -203,19 +203,19 @@ function normalizeResidueColors(value: unknown): ProteinViewResidueColor[] {
 			residueNumber < -2_147_483_648 ||
 			residueNumber > 2_147_483_647
 		) {
-			throw new Error(`ProteinView residue_colors[${index}].residue_number must be a signed 32-bit integer`);
+			throw new Error(`TrajCLI residue_colors[${index}].residue_number must be a signed 32-bit integer`);
 		}
 		const insertionCode =
 			record.insertion_code === undefined
 				? undefined
 				: normalizeResidueIdentifier(record.insertion_code, "insertion code").toUpperCase();
 		if (typeof record.color !== "string" || !/^[0-9A-Fa-f]{6}$/.test(record.color)) {
-			throw new Error(`ProteinView residue_colors[${index}].color must be exactly six hexadecimal digits`);
+			throw new Error(`TrajCLI residue_colors[${index}].color must be exactly six hexadecimal digits`);
 		}
 		const duplicateKey = JSON.stringify([chain, residueNumber, insertionCode ?? null]);
 		if (seen.has(duplicateKey)) {
 			throw new Error(
-				`ProteinView residue_colors contains duplicate target ${chain}:${residueNumber}${insertionCode ?? ""}`,
+				`TrajCLI residue_colors contains duplicate target ${chain}:${residueNumber}${insertionCode ?? ""}`,
 			);
 		}
 		seen.add(duplicateKey);
@@ -228,7 +228,7 @@ function normalizeResidueColors(value: unknown): ProteinViewResidueColor[] {
 	});
 }
 
-function residueColorArg(residue: ProteinViewResidueColor): string {
+function residueColorArg(residue: TrajCLIResidueColor): string {
 	const insertion = residue.insertion_code ? `[${residue.insertion_code}]` : "";
 	return `${residue.chain}:${residue.residue_number}${insertion}=${residue.color}`;
 }
@@ -236,7 +236,7 @@ function residueColorArg(residue: ProteinViewResidueColor): string {
 function normalizeBoolean(value: unknown, fallback: boolean, label: string): boolean {
 	if (value === undefined) return fallback;
 	if (typeof value === "boolean") return value;
-	throw new Error(`ProteinView ${label} must be true or false`);
+	throw new Error(`TrajCLI ${label} must be true or false`);
 }
 
 function isWithinWorkspace(workspace: string, candidate: string): boolean {
@@ -401,10 +401,10 @@ function crc32(bytes: Buffer): number {
 
 export function validateFullHdPng(bytes: Buffer): void {
 	if (bytes.length > MAX_PNG_BYTES) {
-		throw new Error(`ProteinView PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
+		throw new Error(`TrajCLI PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
 	}
 	if (bytes.length < 57 || !bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
-		throw new Error("ProteinView did not produce a valid PNG signature");
+		throw new Error("TrajCLI did not produce a valid PNG signature");
 	}
 
 	let offset = PNG_SIGNATURE.length;
@@ -417,7 +417,7 @@ export function validateFullHdPng(bytes: Buffer): void {
 		const length = bytes.readUInt32BE(offset);
 		const chunkEnd = offset + 12 + length;
 		if (chunkEnd > bytes.length) {
-			throw new Error("ProteinView PNG contains a truncated chunk");
+			throw new Error("TrajCLI PNG contains a truncated chunk");
 		}
 		const typeStart = offset + 4;
 		const dataStart = offset + 8;
@@ -425,12 +425,12 @@ export function validateFullHdPng(bytes: Buffer): void {
 		const chunkType = bytes.toString("ascii", typeStart, dataStart);
 		const expectedCrc = bytes.readUInt32BE(dataEnd);
 		if (crc32(bytes.subarray(typeStart, dataEnd)) !== expectedCrc) {
-			throw new Error("ProteinView PNG contains an invalid checksum");
+			throw new Error("TrajCLI PNG contains an invalid checksum");
 		}
 
 		if (chunkIndex === 0) {
 			if (chunkType !== "IHDR" || length !== 13) {
-				throw new Error("ProteinView PNG is missing a valid IHDR chunk");
+				throw new Error("TrajCLI PNG is missing a valid IHDR chunk");
 			}
 			width = bytes.readUInt32BE(dataStart);
 			height = bytes.readUInt32BE(dataStart + 4);
@@ -438,7 +438,7 @@ export function validateFullHdPng(bytes: Buffer): void {
 			sawImageData ||= length > 0;
 		} else if (chunkType === "IEND") {
 			if (length !== 0 || chunkEnd !== bytes.length) {
-				throw new Error("ProteinView PNG contains an invalid ending");
+				throw new Error("TrajCLI PNG contains an invalid ending");
 			}
 			sawEnd = true;
 			offset = chunkEnd;
@@ -449,10 +449,10 @@ export function validateFullHdPng(bytes: Buffer): void {
 	}
 
 	if (!sawImageData || !sawEnd || offset !== bytes.length) {
-		throw new Error("ProteinView PNG is missing complete image data");
+		throw new Error("TrajCLI PNG is missing complete image data");
 	}
 	if (width !== FULLHD_WIDTH || height !== FULLHD_HEIGHT) {
-		throw new Error(`ProteinView PNG dimensions were ${width}x${height}; expected ${FULLHD_WIDTH}x${FULLHD_HEIGHT}`);
+		throw new Error(`TrajCLI PNG dimensions were ${width}x${height}; expected ${FULLHD_WIDTH}x${FULLHD_HEIGHT}`);
 	}
 }
 
@@ -462,15 +462,15 @@ async function readAndValidatePng(outputPath: string): Promise<Buffer> {
 	try {
 		handle = await open(outputPath, fsConstants.O_RDONLY | noFollow);
 	} catch {
-		throw new Error("ProteinView exited successfully but did not create a snapshot");
+		throw new Error("TrajCLI exited successfully but did not create a snapshot");
 	}
 
 	try {
 		const outputStat = await handle.stat();
-		if (!outputStat.isFile()) throw new Error("ProteinView snapshot output is not a regular file");
-		if (outputStat.size <= 0) throw new Error("ProteinView produced an empty PNG");
+		if (!outputStat.isFile()) throw new Error("TrajCLI snapshot output is not a regular file");
+		if (outputStat.size <= 0) throw new Error("TrajCLI produced an empty PNG");
 		if (outputStat.size > MAX_PNG_BYTES) {
-			throw new Error(`ProteinView PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
+			throw new Error(`TrajCLI PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit`);
 		}
 		const bytes = await handle.readFile();
 		validateFullHdPng(bytes);
@@ -482,11 +482,11 @@ async function readAndValidatePng(outputPath: string): Promise<Buffer> {
 
 function missingBinaryError(): Error {
 	return new Error(
-		"ProteinView binary not found. Install the live-panel/snapshot-capable ProteinView build or set PROTEINVIEW_BIN to its executable path.",
+		"TrajCLI binary not found. Install the live-panel/snapshot-capable TrajCLI build or set TRAJCLI_BIN to its executable path.",
 	);
 }
 
-export function createProteinViewTool(api: CustomToolAPI) {
+export function createTrajCLITool(api: CustomToolAPI) {
 	const z = api.zod;
 	const styleFields = {
 		mode: z.enum(MODES).optional().describe("Protein visualization style; omit to auto-select for large structures"),
@@ -538,16 +538,16 @@ export function createProteinViewTool(api: CustomToolAPI) {
 
 	return {
 		name: "render_protein",
-		label: "ProteinView",
+		label: "TrajCLI",
 		strict: true,
 		loadMode: "essential" as const,
 		approval: "exec" as const,
 		description:
-			'Open a 3D protein structure in ProteinView\'s persistent FullHD live panel, with an inline FullHD snapshot fallback when the panel is unavailable. Use this whenever the user asks to show, view, visualize, render, or inspect a PDB/Protein Data Bank ID or a local PDB, mmCIF, CIF, or XYZ structure. For example, “show me 1UBQ PDB protein” means source="pdb" and pdb_id="1UBQ".',
+			'Open a 3D protein structure in TrajCLI\'s persistent FullHD live panel, with an inline FullHD snapshot fallback when the panel is unavailable. Use this whenever the user asks to show, view, visualize, render, or inspect a PDB/Protein Data Bank ID or a local PDB, mmCIF, CIF, or XYZ structure. For example, “show me 1UBQ PDB protein” means source="pdb" and pdb_id="1UBQ".',
 		parameters,
 		async execute(
 			_toolCallId: string,
-			rawParams: ProteinViewParams,
+			rawParams: TrajCLIParams,
 			_onUpdate: unknown,
 			ctx: CustomToolContext,
 			signal?: AbortSignal,
@@ -561,10 +561,10 @@ export function createProteinViewTool(api: CustomToolAPI) {
 			const showLigands = normalizeBoolean(rawParams.show_ligands, true, "show_ligands");
 			const residueColors = normalizeResidueColors(rawParams.residue_colors);
 			if (showInteractions && interfaceChain === undefined) {
-				throw new Error("ProteinView show_interactions requires interface_chain");
+				throw new Error("TrajCLI show_interactions requires interface_chain");
 			}
 			if (interfaceChain !== undefined && rawParams.color !== undefined) {
-				throw new Error("ProteinView interface_chain uses the interface palette and cannot use color");
+				throw new Error("TrajCLI interface_chain uses the interface palette and cannot use color");
 			}
 			let pdbId: string | undefined;
 			if (rawParams.source === "pdb") {
@@ -574,7 +574,7 @@ export function createProteinViewTool(api: CustomToolAPI) {
 			}
 
 			const cwd = ctx.sessionManager.getCwd() || api.cwd;
-			const privateDir = await mkdtemp(join(tmpdir(), "omp-proteinview-"));
+			const privateDir = await mkdtemp(join(tmpdir(), "omp-trajcli-"));
 			try {
 				throwIfAborted(signal);
 				let sourceBytes: Buffer;
@@ -602,11 +602,11 @@ export function createProteinViewTool(api: CustomToolAPI) {
 				await writeFile(privateInput, sourceBytes, { flag: "wx", mode: 0o600 });
 				throwIfAborted(signal);
 
-				const command = process.env.PROTEINVIEW_BIN?.trim() || "proteinview";
+				const command = (process.env.TRAJCLI_BIN ?? process.env.PROTEINVIEW_BIN)?.trim() || "trajcli";
 				let live = false;
 				let liveError: string | undefined;
 				try {
-					live = await requestProteinViewLiveOpen({
+					live = await requestTrajCLILiveOpen({
 						inputPath: privateInput,
 						identifier,
 						cwd,
@@ -629,7 +629,7 @@ export function createProteinViewTool(api: CustomToolAPI) {
 
 				const images: InlineImage[] = [];
 				if (!live) {
-					const privateOutput = join(privateDir, "proteinview-fullhd.png");
+					const privateOutput = join(privateDir, "trajcli-fullhd.png");
 					const args = [
 						privateInput,
 						"--snapshot",
@@ -668,13 +668,13 @@ export function createProteinViewTool(api: CustomToolAPI) {
 							throw missingBinaryError();
 						}
 						throw new Error(
-							`Unable to start ProteinView: ${error instanceof Error ? error.message : String(error)}`,
+							`Unable to start TrajCLI: ${error instanceof Error ? error.message : String(error)}`,
 						);
 					}
 
 					if (execution.killed) {
 						if (signal?.aborted) throwIfAborted(signal);
-						throw new Error(`ProteinView snapshot exceeded ${RENDER_TIMEOUT_MS / 1000} seconds`);
+						throw new Error(`TrajCLI snapshot exceeded ${RENDER_TIMEOUT_MS / 1000} seconds`);
 					}
 					throwIfAborted(signal);
 					if (execution.code !== 0) {
@@ -683,7 +683,7 @@ export function createProteinViewTool(api: CustomToolAPI) {
 							sanitizeProcessOutput(execution.stdout) ||
 							`exit code ${execution.code}`;
 						throw new Error(
-							`ProteinView snapshot failed: ${diagnostic}. Ensure the installed ProteinView supports --snapshot.`,
+							`TrajCLI snapshot failed: ${diagnostic}. Ensure the installed TrajCLI supports --snapshot.`,
 						);
 					}
 
@@ -695,7 +695,7 @@ export function createProteinViewTool(api: CustomToolAPI) {
 					});
 				}
 
-				const details: ProteinViewDetails = {
+				const details: TrajCLIDetails = {
 					source: rawParams.source,
 					identifier,
 					width: FULLHD_WIDTH,
@@ -712,9 +712,9 @@ export function createProteinViewTool(api: CustomToolAPI) {
 				};
 				const subject = rawParams.source === "pdb" ? `PDB ${identifier}` : identifier;
 				const presentation = `${resolvedMode}, ${effectiveColor}${interfaceChain ? `, interface chain ${interfaceChain}${showInteractions ? " with interactions" : ""}` : ""}${showLigands ? ", ligands shown" : ", ligands hidden"}${residueColors.length > 0 ? `, ${residueColors.length} exact residue color${residueColors.length === 1 ? "" : "s"}` : ""}`;
-				const snapshotSummary = `Rendered ${subject} with ProteinView at ${FULLHD_WIDTH}x${FULLHD_HEIGHT} (${presentation}).`;
+				const snapshotSummary = `Rendered ${subject} with TrajCLI at ${FULLHD_WIDTH}x${FULLHD_HEIGHT} (${presentation}).`;
 				const text = live
-					? `Opened ${subject} in the persistent ProteinView panel above the editor at FullHD ${FULLHD_WIDTH}x${FULLHD_HEIGHT} (${presentation}).`
+					? `Opened ${subject} in the persistent TrajCLI panel above the editor at FullHD ${FULLHD_WIDTH}x${FULLHD_HEIGHT} (${presentation}).`
 					: liveError === undefined
 						? snapshotSummary
 						: `${snapshotSummary} Live panel unavailable (${liveError}); showing the FullHD snapshot.`;
@@ -735,6 +735,6 @@ export function createProteinViewTool(api: CustomToolAPI) {
 	};
 }
 
-const factory: CustomToolFactory = api => createProteinViewTool(api);
+const factory: CustomToolFactory = api => createTrajCLITool(api);
 
 export default factory;

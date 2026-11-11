@@ -12,7 +12,7 @@ import MDAnalysis as mda
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--library',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--rounds',type=int,default=9);a=p.parse_args()
     if a.rounds<3:p.error('Use at least three rounds')
-    os.environ['PROTEINVIEW_NATIVE_PBC']=str(a.library.resolve());os.environ.pop('PROTEINVIEW_DISABLE_NATIVE',None)
+    os.environ['TRAJCLI_NATIVE_PBC']=str(a.library.resolve());os.environ.pop('TRAJCLI_DISABLE_NATIVE',None)
     root=Path(__file__).resolve().parents[1];spec=importlib.util.spec_from_file_location('reader',root/'src/trajectory_reader.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     results=[]
     for n in (8_000,80_000,1_000_002):

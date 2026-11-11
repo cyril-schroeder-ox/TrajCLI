@@ -69,7 +69,7 @@ pub enum RenderMode {
     Ascii,
     /// Standard Unicode Braille dots: 2x4 positions per terminal cell.
     Braille,
-    /// A 3x5 dotted grid; requires the ProteinView Geometry Fine Dots font.
+    /// A 3x5 dotted grid; requires the TrajCLI Geometry Fine Dots font.
     FineDots,
     /// Solid 2x4 octants; requires a font supporting Unicode 16 octants.
     Octant,

@@ -112,7 +112,7 @@ pub fn render(
             if selected == 9 { ">" } else { " " }
         )),
         Line::raw(backups.status.as_str()),
-        Line::raw("One latest backup; S / Ctrl+O: load view; pv --backup: restore"),
+        Line::raw("One latest backup; S / Ctrl+O: load view; trajcli --backup: restore"),
         Line::raw(""),
         Line::raw("Orientation widget"),
         Line::raw(format!(

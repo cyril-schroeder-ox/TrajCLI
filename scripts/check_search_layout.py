@@ -111,7 +111,7 @@ def main():
         session.wait('> Search wildcards: on')
         session.send(LEFT)
         session.wait('> Search wildcards: literal')
-        assert json.loads((folder/'config/proteinview/search.json').read_text()) == {'wildcards': False}
+        assert json.loads((folder/'config/trajcli/search.json').read_text()) == {'wildcards': False}
         session.send(ESC)
         session.send('\x0f'+DOWN+'\x06literal*')
         session.wait('wildcards literal')

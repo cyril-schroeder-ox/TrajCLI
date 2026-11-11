@@ -20,12 +20,12 @@ def module(name, path):
 
 
 install = module("pv_installer", ROOT / "scripts/install.py")
-font = module("pv_terminal", ROOT / "scripts/pv-terminal")
+font = module("pv_terminal", ROOT / "scripts/trajcli-terminal")
 
 
 class InstallationTests(unittest.TestCase):
     def setUp(self):
-        # A machine's unrelated pv utility must not affect isolated prefix tests.
+        # A machine's unrelated trajcli utility must not affect isolated prefix tests.
         finder = patch.object(install.shutil, "which", return_value=None)
         finder.start()
         self.addCleanup(finder.stop)
@@ -35,7 +35,7 @@ class InstallationTests(unittest.TestCase):
             root = Path(directory)
             binary = root / "compiled viewer"
             binary.write_bytes(b"fixture executable")
-            native = root / "libproteinview_native.so"
+            native = root / "libtrajcli_native.so"
             native.write_bytes(b"fixture native library")
             prefix = root / "install with spaces"
             install.main(
@@ -49,13 +49,13 @@ class InstallationTests(unittest.TestCase):
                 ]
             )
             self.assertEqual(
-                (prefix / "bin/pv").resolve(),
-                (prefix / "lib/proteinview/bin/proteinview-md").resolve(),
+                (prefix / "bin/trajcli").resolve(),
+                (prefix / "lib/trajcli/bin/trajcli-md").resolve(),
             )
             self.assertEqual(
-                (prefix / "bin/proteinview").read_bytes(), binary.read_bytes()
+                (prefix / "lib/trajcli/bin/trajcli").read_bytes(), binary.read_bytes()
             )
-            self.assertEqual((prefix / "lib/proteinview/bin/libproteinview_native.so").read_bytes(), native.read_bytes())
+            self.assertEqual((prefix / "lib/trajcli/bin/libtrajcli_native.so").read_bytes(), native.read_bytes())
             install.main(
                 [
                     "--prefix",
@@ -69,20 +69,20 @@ class InstallationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "bin").mkdir()
-            pv = root / "bin/pv"
-            pv.write_text("existing community utility")
+            trajcli = root / "bin/trajcli"
+            trajcli.write_text("existing community utility")
             with self.assertRaises(SystemExit):
                 install.main(
                     [
                         "--prefix",
                         str(root),
                         "--binary",
-                        str(pv),
+                        str(trajcli),
                         "--short-name",
                         "--no-path-update",
                     ]
                 )
-            self.assertEqual(pv.read_text(), "existing community utility")
+            self.assertEqual(trajcli.read_text(), "existing community utility")
 
 
 class FontWrapperTests(unittest.TestCase):
@@ -93,7 +93,7 @@ class FontWrapperTests(unittest.TestCase):
             patch.object(
                 font.sys,
                 "argv",
-                ["pv-terminal", "--", "literal command", "$(not a shell)"],
+                ["trajcli-terminal", "--", "literal command", "$(not a shell)"],
             ),
             patch.dict(os.environ, {"TERM_PROGRAM": "Apple_Terminal"}),
             patch.object(font.sys.stdin, "isatty", return_value=True),
@@ -104,7 +104,7 @@ class FontWrapperTests(unittest.TestCase):
                 "terminal",
                 side_effect=[
                     "Menlo-Regular\n14",
-                    "ProteinViewGeometry-Regular",
+                    "TrajCLIGeometry-Regular",
                     "Menlo-Regular",
                 ],
             ) as terminal,
@@ -122,7 +122,7 @@ class FontWrapperTests(unittest.TestCase):
                     popen.call_args.args[0], ["literal command", "$(not a shell)"]
                 )
                 self.assertEqual(
-                    popen.call_args.kwargs["env"]["PROTEINVIEW_FONT_ACTIVE"], "1"
+                    popen.call_args.kwargs["env"]["TRAJCLI_FONT_ACTIVE"], "1"
                 )
             self.assertEqual(
                 terminal.call_args_list[-1].args,

@@ -15,11 +15,12 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from trajcli_compat import application_directory, environment
 from terminal_font import FONT_FILES
 
 SCHEMA = "org.gnome.Console"
-SERVICE = "proteinview-font-companion.service"
-FONT_FAMILY = "ProteinView Geometry Fine Dots"
+SERVICE = "proteinview-font-companion.service"  # Stable upgrade identity.
+FONT_FAMILY = "TrajCLI Geometry Fine Dots"
 KEYS = ("custom-font", "use-system-font")
 
 
@@ -35,9 +36,9 @@ def locations(home=None, environ=None):
     config = xdg_path("XDG_CONFIG_HOME", ".config", home, environ)
     state = xdg_path("XDG_STATE_HOME", ".local/state", home, environ)
     return (
-        data / "proteinview/terminal-helper",
+        application_directory(data) / "terminal-helper",
         config / "systemd/user" / SERVICE,
-        state / "proteinview/gnome-console",
+        application_directory(state) / "gnome-console",
     )
 
 
@@ -72,10 +73,10 @@ def verify_font(run=subprocess.run, which=shutil.which):
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise RuntimeError("Cannot verify the installed ProteinView font") from error
-    if result.returncode or result.stdout.strip() != "ProteinViewGeometryFineDots-Regular":
+        raise RuntimeError("Cannot verify the installed TrajCLI font") from error
+    if result.returncode or result.stdout.strip() != "TrajCLIGeometryFineDots-Regular":
         raise RuntimeError(
-            "ProteinView Geometry is not selected by Fontconfig; rerun --terminal-only setup"
+            "TrajCLI Geometry is not selected by Fontconfig; rerun --terminal-only setup"
         )
 
 
@@ -266,25 +267,26 @@ def install(
     root, unit, _ = locations(home, environ)
     script_dir = source / "scripts" if (source / "scripts").is_dir() else source / "bin"
     names = (
-        "pv-font-companion",
+        "trajcli-font-companion",
         "gnome_console.py",
         "font_companion.py",
         "macos_terminal.py",
         "terminal_font.py",
         "install.py",
-        "pv_sync.py",
+        "trajcli_sync.py",
+        "trajcli_compat.py",
         "download_setup.py",
     )
     for name in names:
         if not (script_dir / name).is_file():
             raise RuntimeError("Incomplete font companion package: " + name)
-    if unit.exists() and "# ProteinView managed service" not in unit.read_text():
+    if unit.exists() and not any(marker in unit.read_text() for marker in ("# TrajCLI managed service", "# ProteinView managed service")):
         raise RuntimeError("The GNOME Console service path belongs to another service")
     if unit.exists():
         run(["systemctl", "--user", "stop", SERVICE], check=True, capture_output=True)
     (root / "bin").mkdir(parents=True, exist_ok=True)
     for name in names:
-        copy_atomic(script_dir / name, root / "bin" / name, name == "pv-font-companion")
+        copy_atomic(script_dir / name, root / "bin" / name, name == "trajcli-font-companion")
     assets = root / "assets/fonts"
     assets.mkdir(parents=True, exist_ok=True)
     for filename in FONT_FILES:
@@ -294,10 +296,10 @@ def install(
     unit.parent.mkdir(parents=True, exist_ok=True)
     command = " ".join(
         systemd_quote(v)
-        for v in (sys.executable, root / "bin/pv-font-companion", "--run")
+        for v in (sys.executable, root / "bin/trajcli-font-companion", "--run")
     )
     unit.write_text(
-        "# ProteinView managed service\n[Unit]\nDescription=ProteinView GNOME Console font companion\n"
+        "# TrajCLI managed service\n[Unit]\nDescription=TrajCLI GNOME Console font companion\n"
         "After=graphical-session.target\nPartOf=graphical-session.target\n\n[Service]\n"
         f"ExecStart={command}\nRestart=on-failure\nRestartSec=3\nTimeoutStopSec=10\n"
         "\n[Install]\nWantedBy=graphical-session.target\n"

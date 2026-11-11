@@ -9,5 +9,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
-        print("pv-font-companion: " + str(error), file=sys.stderr)
+        print("trajcli-font-companion: " + str(error), file=sys.stderr)
         sys.exit(1)

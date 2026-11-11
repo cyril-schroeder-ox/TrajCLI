@@ -4,7 +4,7 @@ import CoreText
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 var report: [[String: Any]] = []
-for name in ["ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular"] {
+for name in ["TrajCLIGeometry-Regular", "TrajCLIGeometryFineDots-Regular"] {
     let url = root.appendingPathComponent("assets/fonts/\(name).ttf")
     precondition(CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil))
     for size in [10.0, 20.0, 30.0] {
@@ -19,7 +19,7 @@ for name in ["ProteinViewGeometry-Regular", "ProteinViewGeometryFineDots-Regular
     }
 }
 for size in stride(from: 6, through: 20, by: 2) {
-    let name = (size == 10 || size == 20) ? "ProteinViewGeometryFineDots-Regular" : "ProteinViewGeometryFineDots\(size)-Regular"
+    let name = (size == 10 || size == 20) ? "TrajCLIGeometryFineDots-Regular" : "TrajCLIGeometryFineDots\(size)-Regular"
     if size != 10 && size != 20 {
         let url = root.appendingPathComponent("assets/fonts/\(name).ttf")
         precondition(CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil))

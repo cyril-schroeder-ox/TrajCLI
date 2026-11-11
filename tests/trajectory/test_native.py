@@ -13,12 +13,12 @@ reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
 
 class NativeTests(unittest.TestCase):
     def test_missing_or_disabled_library_keeps_numpy_available(self):
-        with patch.dict(os.environ,{'PROTEINVIEW_NATIVE_PBC':'/nonexistent/proteinview-native'}):
+        with patch.dict(os.environ,{'TRAJCLI_NATIVE_PBC':'/nonexistent/trajcli-native'}):
             self.assertIsNone(reader._native_forest_kernel())
-        with patch.dict(os.environ,{'PROTEINVIEW_DISABLE_NATIVE':'1'}):
+        with patch.dict(os.environ,{'TRAJCLI_DISABLE_NATIVE':'1'}):
             self.assertIsNone(reader._native_forest_kernel())
 
-    @unittest.skipUnless(os.environ.get('PROTEINVIEW_NATIVE_PBC') and not os.environ.get('PROTEINVIEW_DISABLE_NATIVE'), 'set PROTEINVIEW_NATIVE_PBC to the built library')
+    @unittest.skipUnless(os.environ.get('TRAJCLI_NATIVE_PBC') and not os.environ.get('TRAJCLI_DISABLE_NATIVE'), 'set TRAJCLI_NATIVE_PBC to the built library')
     def test_random_forests_triclinic_full_and_interleaved_exact(self):
         rng=np.random.default_rng(412)
         for n in [1,2,17,1025]:
@@ -38,7 +38,7 @@ class NativeTests(unittest.TestCase):
                     np.testing.assert_array_equal(native,u.atoms.positions)
                     np.testing.assert_array_equal(centers,expected)
 
-    @unittest.skipUnless(os.environ.get('PROTEINVIEW_NATIVE_PBC') and not os.environ.get('PROTEINVIEW_DISABLE_NATIVE'), 'set PROTEINVIEW_NATIVE_PBC to the built library')
+    @unittest.skipUnless(os.environ.get('TRAJCLI_NATIVE_PBC') and not os.environ.get('TRAJCLI_DISABLE_NATIVE'), 'set TRAJCLI_NATIVE_PBC to the built library')
     def test_invalid_indices_are_rejected_before_writes(self):
         kernel=reader._native_forest_kernel();self.assertIsNotNone(kernel)
         c=ctypes;pointer=c.POINTER(c.c_size_t)
@@ -48,7 +48,7 @@ class NativeTests(unittest.TestCase):
         status=kernel(2,1,vectors.ctypes.data_as(c.POINTER(c.c_double)),pointers,raw.ctypes.data_as(c.POINTER(c.c_double)),roots.ctypes.data_as(pointer),output.ctypes.data_as(c.POINTER(c.c_float)))
         self.assertEqual(status,-2);np.testing.assert_array_equal(vectors,np.ones((2,3)));self.assertTrue((output==87).all())
 
-    @unittest.skipUnless(os.environ.get('PROTEINVIEW_NATIVE_PBC') and not os.environ.get('PROTEINVIEW_DISABLE_NATIVE'), 'set PROTEINVIEW_NATIVE_PBC to the built library')
+    @unittest.skipUnless(os.environ.get('TRAJCLI_NATIVE_PBC') and not os.environ.get('TRAJCLI_DISABLE_NATIVE'), 'set TRAJCLI_NATIVE_PBC to the built library')
     def test_fortran_ordered_timestep_is_canonicalised_without_numerical_changes(self):
         u=mda.Universe.empty(6);u.add_TopologyAttr('bonds',[(i,i+1) for i in range(5)])
         raw=np.arange(18,dtype=np.float32).reshape(6,3)

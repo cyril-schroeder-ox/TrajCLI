@@ -1,20 +1,20 @@
 {
-  "name": "proteinview",
+  "name": "trajcli",
   "version": "0.2.0",
-  "description": "Render and interact with PDB and mmCIF protein structures in a ProteinView FullHD Codex pane.",
+  "description": "Render and interact with PDB and mmCIF protein structures in a TrajCLI FullHD Codex pane.",
   "author": {
     "name": "Tristan Farmer",
     "url": "https://github.com/tristanfarmer"
   },
-  "homepage": "https://github.com/tristanfarmer/proteinview",
-  "repository": "https://github.com/tristanfarmer/proteinview",
+  "homepage": "https://github.com/cyril-schroeder-ox/TrajCLI",
+  "repository": "https://github.com/cyril-schroeder-ox/TrajCLI",
   "license": "MIT",
   "keywords": ["protein", "pdb", "mmcif", "fullhd", "terminal"],
   "skills": "./skills/",
   "interface": {
-    "displayName": "ProteinView",
+    "displayName": "TrajCLI",
     "shortDescription": "Explore PDB proteins in terminal-native FullHD.",
-    "longDescription": "Fetch or open protein structures, render an exact 1920×1080 ProteinView snapshot, and open a persistent interactive molecular pane in compatible Codex terminals.",
+    "longDescription": "Fetch or open protein structures, render an exact 1920×1080 TrajCLI snapshot, and open a persistent interactive molecular pane in compatible Codex terminals.",
     "developerName": "Tristan Farmer",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Read"],

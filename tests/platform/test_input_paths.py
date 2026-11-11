@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('inputs', ROOT/'scripts/proteinview_inputs.py')
+spec = importlib.util.spec_from_file_location('inputs', ROOT/'scripts/trajcli_inputs.py')
 inputs = importlib.util.module_from_spec(spec); spec.loader.exec_module(inputs)
 
 class InputPathTests(unittest.TestCase):

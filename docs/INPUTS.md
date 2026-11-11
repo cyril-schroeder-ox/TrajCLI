@@ -4,8 +4,8 @@
 
 ## Start empty or with a topology only
 
-`pv --local` opens an empty viewer. **Ctrl+O** loads a molecule when ready.
-`pv structure.pdb --local` (also mmCIF/XYZ/TPR) loads a static topology without
+`trajcli --local` opens an empty viewer. **Ctrl+O** loads a molecule when ready.
+`trajcli structure.pdb --local` (also mmCIF/XYZ/TPR) loads a static topology without
 requiring a trajectory. Static TPR coordinates require GROMACS.
 
 ## While viewing
@@ -49,13 +49,13 @@ already loaded are skipped. Files on the HPC remain on the HPC.
 Supply a topology followed by one or more trajectory files or patterns:
 
 ```sh
-pv topology.tpr traj1.xtc traj2.xtc --local
-pv topology.tpr 'replicate_*/production?.xtc' --local
-pv topology.tpr '**/*.xtc' --local
-pv topology.tpr '**/**' --local
+trajcli topology.tpr traj1.xtc traj2.xtc --local
+trajcli topology.tpr 'replicate_*/production?.xtc' --local
+trajcli topology.tpr '**/*.xtc' --local
+trajcli topology.tpr '**/**' --local
 ```
 
-Quote patterns so **pv** expands them; an unquoted shell-expanded list keeps the
+Quote patterns so **trajcli** expands them; an unquoted shell-expanded list keeps the
 shell's order. `?` matches one character, `*` matches within a path component,
 and `**` recurses into directories. Repeated recursive components are accepted.
 Broad wildcard matches keep supported trajectory extensions and skip directories
@@ -76,7 +76,7 @@ accepted. A single explicit trajectory retains the usual direct start.
 ## Load only every Nth frame
 
 ```sh
-pv topology.tpr trajectory.xtc --load-stride 5 --local
+trajcli topology.tpr trajectory.xtc --load-stride 5 --local
 ```
 
 In **Ctrl+O**, set **Load every Nth frame** before reviewing the files. The

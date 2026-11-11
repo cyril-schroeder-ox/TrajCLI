@@ -1145,8 +1145,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "proteinview"
-version = "0.9.0"
+name = "trajcli"
+version = "0.9.1"
 dependencies = [
  "anyhow",
  "base64",

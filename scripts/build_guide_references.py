@@ -40,7 +40,7 @@ def pages():
         'Unspecified actions use the current layout’s defaults. **Ctrl+S** exports the',
         'complete active map for sharing; replacing an existing export requires confirmation.', '',
         'Applied edits/imports take effect immediately and are remembered in',
-        '`$XDG_CONFIG_HOME/proteinview/keys.json` (normally `~/.config/proteinview/keys.json`).',
+        '`$XDG_CONFIG_HOME/trajcli/keys.json` (normally `~/.config/trajcli/keys.json`).',
         'Explicit `--keys FILE` or `--bind action=key` options take precedence at the next',
         'launch. Shared menu and text-editing controls stay fixed.', '',
         'Choose English/Swiss German in **D → Keyboard layout** or `--keyboard-layout`.',

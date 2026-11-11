@@ -36,9 +36,9 @@ def main():
                                ('N', 'Nucleotide styles'), ('V', 'Recording options'),
                                ('\x0f', 'Open molecule / append trajectories')]:
                 session.send(key); session.wait(title); session.send(key); absent(title)
-            session.send('\x07'); session.wait('ProteinView guide'); session.send('\x07'); absent('ProteinView guide')
-            session.send('\x03'); session.wait('Quit'); session.send('\x03'); absent('Quit ProteinView?')
-            session.send('\x14'); session.wait('Welcome to ProteinView'); session.send('\x14'); absent('Welcome to ProteinView')
+            session.send('\x07'); session.wait('TrajCLI guide'); session.send('\x07'); absent('TrajCLI guide')
+            session.send('\x03'); session.wait('Quit'); session.send('\x03'); absent('Quit TrajCLI?')
+            session.send('\x14'); session.wait('Welcome to TrajCLI'); session.send('\x14'); absent('Welcome to TrajCLI')
             session.send('\x0b'); session.wait('Show every'); session.send(ESC)
             session.send('G\x06'); session.wait('Find'); session.send('\x06'); session.wait('Species and atom selection'); session.send('G')
             session.send('H'); session.wait('High-resolution screenshot')

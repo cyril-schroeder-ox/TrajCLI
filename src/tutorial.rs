@@ -111,7 +111,7 @@ impl Tutorial {
         let block = Block::default()
             .borders(Borders::ALL)
             .title(format!(
-                " Welcome to ProteinView — {}/{} ",
+                " Welcome to TrajCLI — {}/{} ",
                 self.page + 1,
                 PAGES
             ))

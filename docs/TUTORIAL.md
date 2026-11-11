@@ -11,16 +11,16 @@ Shortcuts use the active keyboard layout and custom bindings.
 - **Esc**: start viewing without changing the startup preference.
 - **G**: open the full guide. **Ctrl+T from any window** opens/closes the tutorial.
 
-The preference is stored atomically in `proteinview/tutorial.json` in the viewer
+The preference is stored atomically in `trajcli/tutorial.json` in the viewer
 host's configuration folder (`$XDG_CONFIG_HOME`, otherwise `~/.config`). It is
 separate from keyboard, font, autosave and saved-view settings. On an HPC host it
 is remembered on that host. A failed write stays visible and leaves the checkbox
 unchanged. Reopen the tutorial and clear the checkbox to enable startup again.
 
-`pv --tutorial` opens it even after opting out; `pv --no-tutorial` skips it for
+`trajcli --tutorial` opens it even after opting out; `trajcli --no-tutorial` skips it for
 one launch without changing the remembered choice. Headless exports, metadata,
 help/version and panel-server requests do not open it or write its preference.
-Developer PTY runs use `PROTEINVIEW_NO_TUTORIAL=1`; the dedicated tutorial suite
+Developer PTY runs use `TRAJCLI_NO_TUTORIAL=1`; the dedicated tutorial suite
 explicitly tests normal startup and persistence in isolated configuration folders.
 
 The walkthrough does not install anything. Playback and spin wait while it is

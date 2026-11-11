@@ -27,7 +27,7 @@ def main():
   s.send(HOME);assert underlined('a'), ([(c.data,c.underscore) for row in s.screen.buffer.values() for c in row.values() if c.underscore],screen());s.send(SHIFT_BACKSPACE);assert 'alpha beta' not in screen();s.send('Group A\r');see('Custom: Group A');s.send(ESC)
   s.send('L\x0eprotein'+HOME+DELETE+'p'+DOWN+'Trace typo\x17copy\r');see('Trace copy | Sidechains');s.send(ESC)
   s.send('M\x1b[F\r\x04\x15glow tempp'+END+'\x7f'+HOME+'X\r');see('Saved material: Xglow temp');s.send(ESC)
-  s.send('S\x0estate typo\x17one\r');see('Saved proteinview-views/state one.pvstate.json.gz');s.send(ESC)
+  s.send('S\x0estate typo\x17one\r');see('Saved trajcli-views/state one.pvstate.json.gz');s.send(ESC)
   s.send('Hbad.png'+HOME+DELETE+'g');see('PNG path: gad.png');assert underlined('a');s.send(SHIFT_BACKSPACE+'ok.png');see('PNG path: ok.png_');s.send(ESC)
   checks.append('middle insertion, Home/End, forward Delete, Ctrl+Backspace/word deletion, Shift+Backspace/whole-field deletion and underlined caret across group/layer/material/view/export fields')
   s.send('E\r'+DOWN+'112233'+HOME+DELETE+'A');see('Hex: #A12233');assert underlined('1');s.send(END+'\r');see('#A12233');s.send(ESC)

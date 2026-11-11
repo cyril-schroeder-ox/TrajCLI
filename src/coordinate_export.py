@@ -71,7 +71,7 @@ def export(request):
             if not isinstance(expression, str) or len(expression) > 65536:
                 raise ValueError('Invalid export selection')
             # Reuse the viewer selection syntax without importing the reader.
-            from proteinview_inputs import selection_expression
+            from trajcli_inputs import selection_expression
             if paths and re.search(r'\b(within|around|sphzone|sphlayer|cyzone|cylayer|point)\b',expression):
                 box=u.trajectory.ts.triclinic_dimensions
                 if box is None or not np.isfinite(box).all() or np.linalg.det(box)<=1e-6:
@@ -101,7 +101,7 @@ def export(request):
         output_dir = destination.parent
         output_dir.mkdir(parents=True, exist_ok=True)
         directory = request.get('temporary_directory')
-        with tempfile.TemporaryDirectory(prefix='.proteinview-coordinates-', dir=directory or output_dir) as temporary:
+        with tempfile.TemporaryDirectory(prefix='.trajcli-coordinates-', dir=directory or output_dir) as temporary:
             temporary = Path(temporary)
             staged = temporary / destination.name
             start_ts = u.trajectory[source_frame(first)]

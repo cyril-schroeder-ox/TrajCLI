@@ -25,7 +25,7 @@ import time
 def launch(binary, topology, trajectory, folder, mode, extra):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 36, 120, 0, 0))
-    env = dict(os.environ, TERM='xterm-256color', PROTEINVIEW_NO_TUTORIAL='1',
+    env = dict(os.environ, TERM='xterm-256color', TRAJCLI_NO_TUTORIAL='1',
                XDG_CONFIG_HOME=str(folder/'config'), XDG_STATE_HOME=str(folder/'state'),
                XDG_CACHE_HOME=str(folder/'cache'), OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')
     cmd = [str(binary), str(topology), '--python', sys.executable,
@@ -97,7 +97,7 @@ def main():
     if a.rounds < 3: p.error('Use at least three rounds')
     bins = dict(baseline=a.baseline.resolve(), current=a.binary.resolve())
     samples = {key: [] for key in bins}
-    with tempfile.TemporaryDirectory(prefix='pv-startup-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='trajcli-startup-') as tmp:
         for round in range(a.rounds + 1):
             for key in (('baseline','current') if round % 2 == 0 else ('current','baseline')):
                 folder = Path(tmp)/f'{round}-{key}'; folder.mkdir()

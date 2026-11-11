@@ -17,15 +17,15 @@ def package(binary,target,output):
         raise SystemExit('Commit source changes before packaging an installer.')
     import tomllib
     version=tomllib.loads((ROOT/'Cargo.toml').read_text())['package']['version']
-    prefix=f'ProteinView-light-{version}-{target}'
+    prefix=f'TrajCLI-{version}-{target}'
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     path=output/(prefix+'.tar.gz')
     binary=Path(binary);digest=hashlib.sha256(binary.read_bytes()).hexdigest()
-    native_name='libproteinview_native.dylib' if 'apple' in target else 'libproteinview_native.so'
+    native_name='libtrajcli_native.dylib' if 'apple' in target else 'libtrajcli_native.so'
     native=binary.parent/native_name
     if not native.is_file(): raise SystemExit('Build the native library beside the release binary before packaging.')
     native_digest=hashlib.sha256(native.read_bytes()).hexdigest()
-    asset='proteinview-'+target
+    asset='trajcli-'+target
     source=subprocess.check_output(['git','archive','--format=tar','HEAD'],cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(source)) as repo,tarfile.open(path,'w:gz') as archive:
         for member in repo:

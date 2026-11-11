@@ -1,4 +1,4 @@
-# Comparison with ProteinView
+# TrajCLI compared with upstream ProteinView
 
 Checked on 8 November 2026 against upstream `master`, commit
 [`9b9a079`](https://github.com/001TMF/ProteinView/commit/9b9a0790bc78f1d2a7c0923905049d27c67c05e2).
@@ -6,7 +6,7 @@ That is also this adaptation's upstream foundation. The comparison uses that fix
 features remain; the adaptation now adds the MD reader, session workflows and
 terminal styling described in the [current guide](README.md).
 
-| Feature | ProteinView-light |
+| Feature | TrajCLI |
 |---|---|
 | Molecular representations | NewCartoon ribbons, Cartoon helix cylinders, Tube, backbone, wireframe and Gaussian surfaces; independent atom/sidechain layers |
 | DNA/RNA and base-type colours | Retained; use a selection containing `nucleic`; structure colouring shows base types |

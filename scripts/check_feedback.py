@@ -17,7 +17,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 SUITES=('looping','bindings','tui','menu_navigation','shortcuts','properties_materials',
         'nucleotides_layers','elements','colours','visual_styles','states','view_controls',
-        'loading_workflows','navigation_data','graphics','guide_glow','text_editing','coordinate_exports','tutorial_molecules','menu_consistency','property_maps','picking','periodic_images','search_layout')
+        'loading_workflows','navigation_data','graphics','guide_glow','text_editing','coordinate_exports','tutorial_molecules','menu_consistency','property_maps','picking','periodic_images','search_layout','rename')
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -33,7 +33,7 @@ def main():
         start=time.monotonic();script='check_'+name+'.py'
         try:
             run=subprocess.run([sys.executable,str(ROOT/'scripts'/script),'--binary',str(binary)],capture_output=True,text=True,
-                               env=dict(os.environ,OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONWARNINGS='ignore',PROTEINVIEW_NO_TUTORIAL='1'),timeout=420)
+                               env=dict(os.environ,OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONWARNINGS='ignore',TRAJCLI_NO_TUTORIAL='1'),timeout=420)
             (logs/(script+'.log')).write_text(run.stdout+run.stderr)
             result=dict(suite=name,status='passed' if run.returncode==0 else 'failed',seconds=round(time.monotonic()-start,2))
             if run.returncode==0:result['details']=json.loads(run.stdout.strip().splitlines()[-1])

@@ -20,7 +20,7 @@ moves between word boundaries. Tab still completes selection expressions.
 
 ## Terminal encoding
 
-ProteinView requests unambiguous modified-key reporting from terminals that
+TrajCLI requests unambiguous modified-key reporting from terminals that
 support it, and restores the previous reporting mode on exit. CSI-u and xterm
 modified Delete sequences are covered by real PTY tests. Over SSH, keys are sent
 as bytes: a terminal that sends identical bytes for Backspace and Shift+Backspace

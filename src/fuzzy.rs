@@ -10,13 +10,7 @@ struct Preferences {
 }
 
 fn preferences_path() -> std::path::PathBuf {
-    std::env::var_os("XDG_CONFIG_HOME")
-        .map(std::path::PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| {
-            std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config")
-        })
-        .join("proteinview/search.json")
+    crate::branding::directory("XDG_CONFIG_HOME", ".config").join("search.json")
 }
 
 pub fn wildcards() -> bool {

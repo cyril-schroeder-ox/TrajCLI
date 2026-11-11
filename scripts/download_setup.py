@@ -10,8 +10,9 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
+from trajcli_compat import application_directory
 
-import pv_sync
+import trajcli_sync
 
 
 class Cancelled(Exception):
@@ -141,7 +142,7 @@ def infer_route(tty=None, pid=None, run=subprocess.run):
 MAC_ENTRY = r"""
 on run argv
     try
-        set result to display dialog (item 1 of argv) default answer (item 2 of argv) with title "ProteinView downloads" buttons {"Cancel", "Save"} default button "Save"
+        set result to display dialog (item 1 of argv) default answer (item 2 of argv) with title "TrajCLI downloads" buttons {"Cancel", "Save"} default button "Save"
         return text returned of result
     on error number -128
         error "Cancelled" number -128
@@ -170,11 +171,11 @@ def ask_gui(prompt, default):
         from gi.repository import GLib, Gtk
     except (ImportError, ValueError) as error:
         raise RuntimeError(
-            "Folder setup needs GTK 4 Python bindings; alternatively run pv-sync --configure in a local terminal"
+            "Folder setup needs GTK 4 Python bindings; alternatively run trajcli-sync --configure in a local terminal"
         ) from error
     Gtk.init()
     loop = GLib.MainLoop()
-    dialog = Gtk.Dialog(title="ProteinView downloads", modal=True)
+    dialog = Gtk.Dialog(title="TrajCLI downloads", modal=True)
     dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
     dialog.add_button("Save", Gtk.ResponseType.OK)
     content = dialog.get_content_area()
@@ -216,14 +217,14 @@ def configure(values=None, *, gui=False, tty=None, pid=None, ask=None):
             )
         else:
             raise RuntimeError(
-                "Run pv-sync --configure in a local terminal, or use --gui"
+                "Run trajcli-sync --configure in a local terminal, or use --gui"
             )
     if not values.get("host"):
         values["host"] = ask(
             "SSH host or existing SSH alias for your viewer", ""
         ).strip()
-    values.setdefault("remote_dir", "~/proteinview-exports")
-    default = values.get("local_dir", str(Path.home() / "Pictures/ProteinView"))
+    values.setdefault("remote_dir", "~/trajcli-exports")
+    default = values.get("local_dir", str(application_directory(Path.home() / "Pictures", "TrajCLI", "ProteinView")))
     values["local_dir"] = str(
         Path(
             ask(
@@ -235,7 +236,7 @@ def configure(values=None, *, gui=False, tty=None, pid=None, ask=None):
         .resolve()
     )
     # Validate the exact transport before saving; no network access occurs here.
-    pv_sync.command(
+    trajcli_sync.command(
         **{
             k: values[k]
             for k in ("host", "remote_dir", "local_dir", "ssh_config", "ssh_args")
@@ -243,7 +244,7 @@ def configure(values=None, *, gui=False, tty=None, pid=None, ask=None):
         }
     )
     Path(values["local_dir"]).mkdir(parents=True, exist_ok=True)
-    pv_sync.save_config(values)
+    trajcli_sync.save_config(values)
     return values
 
 
@@ -315,7 +316,7 @@ class Downloads:
             self.requests.clear()
         if self.dialog and self.dialog.poll() is not None:
             self.dialog = None
-        path = pv_sync.config_path()
+        path = trajcli_sync.config_path()
         configured = path.is_file()
         # A fresh remote viewer can offer setup. Local viewers need no downloader.
         self.prompted.intersection_update(current)
@@ -329,7 +330,7 @@ class Downloads:
                     request = record
                     break
         if request and self.dialog is None:
-            argv = [sys.executable, str(Path(pv_sync.__file__)), "--configure", "--gui"]
+            argv = [sys.executable, str(Path(trajcli_sync.__file__)), "--configure", "--gui"]
             if request.get("tty"):
                 argv += ["--tty", request["tty"]]
             elif request.get("pid"):
@@ -354,8 +355,8 @@ class Downloads:
                     and values.get("ssh_args") != route["ssh_args"]
                 ):
                     values.update(route)
-                    pv_sync.save_config(values)
-            self.transfer = self.spawn([sys.executable, str(Path(pv_sync.__file__))])
+                    trajcli_sync.save_config(values)
+            self.transfer = self.spawn([sys.executable, str(Path(trajcli_sync.__file__))])
 
     def close(self):
         # A completed export may still be copying when the viewer/helper exits.

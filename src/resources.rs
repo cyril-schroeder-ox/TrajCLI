@@ -116,7 +116,9 @@ pub fn require_bytes(additional: u64, operation: &str) -> anyhow::Result<()> {
                 needed.saturating_sub(additional).div_ceil(MIB),
                 available / MIB
             );
-            let current = std::env::var("PROTEINVIEW_ALLOCATION_MIB")
+            let current = crate::branding::var_os("TRAJCLI_ALLOCATION_MIB")
+                .and_then(|v| v.into_string().ok())
+                .ok_or(std::env::VarError::NotPresent)
                 .ok()
                 .or_else(|| std::env::var("SLURM_MEM_PER_NODE").ok())
                 .and_then(|s| s.parse().ok())
@@ -132,7 +134,7 @@ pub fn require_bytes(additional: u64, operation: &str) -> anyhow::Result<()> {
                 }
             }
             anyhow::bail!(
-                "{message} Relaunch from a login shell with more memory, for example pv --mem {}G.",
+                "{message} Relaunch from a login shell with more memory, for example trajcli --mem {}G.",
                 suggested_gib(current, additional, available)
             );
         }

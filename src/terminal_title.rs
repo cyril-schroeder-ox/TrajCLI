@@ -71,11 +71,7 @@ impl<W: Write> Session<W> {
             }
             self.pushed = true;
         }
-        let title = format!(
-            "ProteinView · {name} · {:02}:{:02}",
-            seconds / 60,
-            seconds % 60
-        );
+        let title = format!("TrajCLI · {name} · {:02}:{:02}", seconds / 60, seconds % 60);
         let title = if self.download_request > 0 {
             format!("{title} · downloads {}", self.download_request)
         } else {
@@ -97,7 +93,7 @@ impl<W: Write> Drop for Session<W> {
             // The explicit end title releases the lease even on a terminal that
             // ignores the title stack. Supporting terminals restore the shell's
             // own title without reporting it to the remote application.
-            let _ = execute!(self.output, SetTitle("ProteinView · stopped"));
+            let _ = execute!(self.output, SetTitle("TrajCLI · stopped"));
             let _ = self.output.write_all(b"\x1b[23;0t");
             let _ = self.output.flush();
         }
@@ -180,8 +176,8 @@ mod tests {
         }
         let text = String::from_utf8(output).unwrap();
         assert_eq!(text.matches("\x1b[22;0t").count(), 1);
-        assert!(text.contains("ProteinView · Braille · 00:00"));
-        assert!(text.contains("ProteinView · Octant · 00:01"));
+        assert!(text.contains("TrajCLI · Braille · 00:00"));
+        assert!(text.contains("TrajCLI · Octant · 00:01"));
         assert!(text.ends_with("\x1b[23;0t"));
     }
     #[test]

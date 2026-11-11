@@ -65,14 +65,14 @@ ligand/ion spheres and surface triangles; backbone/wireframe lines and ligand
 bonds retain their existing line shading.
 
 Choices and custom materials are stored in
-`$XDG_CONFIG_HOME/proteinview/materials.json` (normally
-`~/.config/proteinview/materials.json`). Nothing is written until you save.
+`$XDG_CONFIG_HOME/trajcli/materials.json` (normally
+`~/.config/trajcli/materials.json`). Nothing is written until you save.
 A library can be shared or selected explicitly:
 
 ```sh
-pv structure.pdb --materials my-materials.json
-pv structure.pdb --helix-width 0.7 --sheet-width 0.8
-pv structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
+trajcli structure.pdb --materials my-materials.json
+trajcli structure.pdb --helix-width 0.7 --sheet-width 0.8
+trajcli structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 ```
 
 ![Current material editor with Neon and glow controls](../assets/showcase/materials.png)
@@ -101,7 +101,7 @@ connectivity, selections or analysis distances. Old saved files retain the
 previous sizes when these fields are absent.
 
 ```sh
-pv structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
+trajcli structure.pdb --ion-radius-scale 2 --ligand-radius-scale 1.3 --bond-scale 1
 ```
 
 ## Gaussian surface

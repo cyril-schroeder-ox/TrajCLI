@@ -17,8 +17,8 @@ def main():
         session.send(DOWN+'\x15'+str(top)+DOWN+'\x15'+str(traj)+DOWN+'\x15'+str(step)+'\r')
         session.wait('Review files — loading order');session.wait('Load every '+str(step)+' source frame')
     def saved(name):
-        session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        return json.loads(gzip.decompress((Path(session.temporary.name)/'proteinview-views'/(name+'.pvstate.json.gz')).read_bytes()))
+        session.send('S\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        return json.loads(gzip.decompress((Path(session.temporary.name)/'trajcli-views'/(name+'.pvstate.json.gz')).read_bytes()))
     try:
         session=gallery.TerminalCapture(binary,None,'braille',python=os.sys.executable,columns=207,rows=54)
         session.wait('Ctrl+O: open topology');session.send('S\x0eempty\r');session.wait('Missing topology');session.send(ESC);session.send(ESC)
@@ -39,9 +39,9 @@ def main():
         after=saved('cancelled');assert after['source']==appended['source'];assert after['reader']==appended['reader']
         # Save and replace. The rolling backup must be complete before a new session is committed.
         open_menu(top);session.send('\r');session.wait('Save the current complete session');session.send('\r');session.wait('DNA/RNA: Tube/Slab')
-        backup=Path(session.temporary.name)/'state/proteinview/latest-session.pvstate.json.gz'
+        backup=Path(session.temporary.name)/'state/trajcli/latest-session.pvstate.json.gz'
         backup_state=json.loads(gzip.decompress(backup.read_bytes()));assert backup_state['reader']==appended['reader'];assert backup_state['camera']==appended['camera']
-        fresh=saved('replacement');assert fresh['reader'] is None;assert fresh['layers']==[];assert fresh['render_options']['base_visible'];assert (Path(session.temporary.name)/'proteinview-views'/fresh['source']['topology']).resolve()==top.resolve()
+        fresh=saved('replacement');assert fresh['reader'] is None;assert fresh['layers']==[];assert fresh['render_options']['base_visible'];assert (Path(session.temporary.name)/'trajcli-views'/fresh['source']['topology']).resolve()==top.resolve()
         checks.append('Cancel preserves exact session; Save writes complete rolling backup before topology-only replacement with fresh selections')
         # Invalid inputs fail transactionally after discard approval.
         bad=fixtures.root/'invalid.pdb';bad.write_text('not a structure\n')

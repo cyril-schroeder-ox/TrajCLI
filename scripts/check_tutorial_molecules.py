@@ -11,15 +11,15 @@ def module(name,path):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--binary',required=True,type=Path);args=p.parse_args();binary=args.binary.resolve()
     gallery=module('gallery',ROOT/'scripts/build_showcase.py');checks=[]
-    with tempfile.TemporaryDirectory(prefix='pv-first-run-') as temp:
+    with tempfile.TemporaryDirectory(prefix='trajcli-first-run-') as temp:
         folder=Path(temp)
         class Tour(gallery.TerminalCapture):
             def __init__(self,extra=(),welcome=True):
                 self.master,slave=pty.openpty();fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',30,100,0,0))
                 self.screen=pyte.Screen(100,30);self.stream=pyte.Stream(self.screen);self.decoder=codecs.getincrementaldecoder('utf8')();self.history=[];self.pending=''
-                env=dict(os.environ,TERM='xterm-256color',XDG_CONFIG_HOME=str(folder/'config'),XDG_STATE_HOME=str(folder/'state'),XDG_CACHE_HOME=str(folder/'cache'));env.pop('PROTEINVIEW_NO_TUTORIAL',None)
+                env=dict(os.environ,TERM='xterm-256color',XDG_CONFIG_HOME=str(folder/'config'),XDG_STATE_HOME=str(folder/'state'),XDG_CACHE_HOME=str(folder/'cache'));env.pop('TRAJCLI_NO_TUTORIAL',None)
                 self.process=subprocess.Popen([str(binary),str(ROOT/'examples/1UBQ.pdb'),'--export-dir',str(folder),'--materials',str(folder/'materials.json'),'--keyboard-layout','swiss','--bind','zoom_in=F2',*extra],stdin=slave,stdout=slave,stderr=slave,env=env,cwd=folder,start_new_session=True)
-                os.close(slave);self.wait('Welcome to ProteinView' if welcome else 'Ctrl+O:open')
+                os.close(slave);self.wait('Welcome to TrajCLI' if welcome else 'Ctrl+O:open')
             def close(self):
                 if self.process.poll() is None:self.send('\x18');self.process.wait(timeout=5)
                 os.close(self.master)
@@ -41,16 +41,16 @@ def main():
             assert 'Pick: Chain' in '\n'.join(s.screen.display)
             s.send('\x0f');s.wait('Open molecule / append trajectories');s.send(ESC)
             s.close();s=None
-            pref=folder/'config/proteinview/tutorial.json';assert not pref.exists()
+            pref=folder/'config/trajcli/tutorial.json';assert not pref.exists()
             s=Tour();s.send(' ');s.wait('[x]');assert json.loads(pref.read_text())['dont_show_again']
-            s.send('\x03');s.wait('Quit ProteinView?');s.send(ESC);s.wait('Welcome to ProteinView');s.close();s=None
-            s=Tour(welcome=False);assert 'Welcome to ProteinView' not in '\n'.join(s.screen.display)
-            s.send('\x07');s.wait('ProteinView guide');s.send('\x14');s.wait('Welcome to ProteinView');s.wait('[x]')
-            s.send(' ');assert not json.loads(pref.read_text())['dont_show_again'];s.send(ESC);s.wait('ProteinView guide');s.close();s=None
+            s.send('\x03');s.wait('Quit TrajCLI?');s.send(ESC);s.wait('Welcome to TrajCLI');s.close();s=None
+            s=Tour(welcome=False);assert 'Welcome to TrajCLI' not in '\n'.join(s.screen.display)
+            s.send('\x07');s.wait('TrajCLI guide');s.send('\x14');s.wait('Welcome to TrajCLI');s.wait('[x]')
+            s.send(' ');assert not json.loads(pref.read_text())['dont_show_again'];s.send(ESC);s.wait('TrajCLI guide');s.close();s=None
             s=Tour();s.send(ESC);s.wait('Ctrl+O:open');s.close();s=None
             s=Tour(('--no-tutorial',),welcome=False);s.close();s=None
             assert not json.loads(pref.read_text())['dont_show_again']
-            s=Tour(('--tutorial',));s.send('G');s.wait('ProteinView guide');s.send(ESC);s.wait('Ctrl+O:open');s.close();s=None
+            s=Tour(('--tutorial',));s.send('G');s.wait('TrajCLI guide');s.send(ESC);s.wait('Ctrl+O:open');s.close();s=None
             checks.append('normal startup, identical border geometry on all nine pages, nine-page tutorial navigation, remapped/Swiss keys, small terminals, Esc without preference changes, atomic remembered opt-out across launches, reversible guide reopening, explicit CLI overrides and visible quit/cancel')
         finally:
             if s:s.close()
@@ -60,8 +60,8 @@ def main():
         for expression,name,style in [('resname NAG BMA FUC SIA XYL','Glycans','Sugars: SNFG symbols'),('resname POV','Membrane','Lipids: Heads and tails')]:
             s.send('L\x0e'+expression+DOWN+name+DOWN+'\x06'+style+'\r');s.wait('Representation: '+style)
             s.send(DOWN+'\r');s.wait(name+' | '+style);s.send(ESC)
-        s.send('L'+HOME+' '+ESC);s.send('S\x0emolecules\r');s.wait('Saved proteinview-views/molecules.pvstate.json.gz');s.send(ESC)
-        path=Path(s.temporary.name)/'proteinview-views/molecules.pvstate.json.gz';state=json.loads(gzip.decompress(path.read_bytes()));assert [l['style'] for l in state['layers']]==['GlycanSymbols','LipidCartoon']
+        s.send('L'+HOME+' '+ESC);s.send('S\x0emolecules\r');s.wait('Saved trajcli-views/molecules.pvstate.json.gz');s.send(ESC)
+        path=Path(s.temporary.name)/'trajcli-views/molecules.pvstate.json.gz';state=json.loads(gzip.decompress(path.read_bytes()));assert [l['style'] for l in state['layers']]==['GlycanSymbols','LipidCartoon']
         output=Path(s.temporary.name)/'molecules.png'
         s.send('H\x15'+str(output)+'\r')
         deadline=time.monotonic()+30

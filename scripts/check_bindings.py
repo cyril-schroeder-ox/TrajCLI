@@ -18,7 +18,7 @@ def main():
     def choose(action):
         session.send('\x06'+action+'\r');session.wait('> '+action.replace('_',' '))
     def close(): session.send(ESC);session.send(ESC)
-    path=fixtures.root/'config/proteinview/keys.json';shared=fixtures.root/'shared.json';export=fixtures.root/'export.json'
+    path=fixtures.root/'config/trajcli/keys.json';shared=fixtures.root/'shared.json';export=fixtures.root/'export.json'
     shared.write_text(json.dumps({'selection':'G','layers':'e'}))
     try:
         session=start();editor();choose('selection');session.send('\r\x15e\r');session.wait('Bindings applied and remembered.');assert json.loads(path.read_text())['selection']=='e'

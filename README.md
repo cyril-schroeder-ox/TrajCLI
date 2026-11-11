@@ -1,4 +1,6 @@
-# ProteinView-light
+# TrajCLI
+
+Formerly ProteinView-light. The command is **`trajcli`**.
 
 **Explore molecular structures and trajectories in your terminal.**
 View proteins, DNA/RNA, ligands and ions locally or over SSH, with simulation
@@ -10,7 +12,7 @@ files staying on the machine that holds them.
 
 ## Install
 
-[Download the latest installer bundle](https://github.com/cyril-schroeder-ox/ProteinView-light/releases/latest),
+[Download the latest installer bundle](https://github.com/cyril-schroeder-ox/TrajCLI/releases/latest),
 choose **aarch64-apple-darwin** for Apple Silicon macOS or
 **x86_64-unknown-linux-gnu** for Linux x86-64, and extract it. In that folder run:
 
@@ -20,7 +22,7 @@ sh install.sh
 
 No preinstalled Rust, Python or Git is needed. The installer sets up the
 executable and a private Python environment for your account, without sudo.
-Open a new terminal to use `pv`. The repository is currently private; sign in
+Open a new terminal to use `trajcli`. The repository is currently private; sign in
 to GitHub to download the bundle.
 
 For HPC installation, minimal installs, source builds and the optional local
@@ -29,11 +31,11 @@ font/download helper, see [installation options](docs/LINUX.md).
 ## Open and explore
 
 ```sh
-pv --local                              # start empty, then Ctrl+O to open
-pv structure.pdb --local                 # a static structure
-pv topology.tpr trajectory.xtc --local   # a trajectory
-pv --fetch 1UBQ --local                  # RCSB PDB
-pv --fetch P69905 --local                # AlphaFold DB / UniProt accession
+trajcli --local                              # start empty, then Ctrl+O to open
+trajcli structure.pdb --local                 # a static structure
+trajcli topology.tpr trajectory.xtc --local   # a trajectory
+trajcli --fetch 1UBQ --local                  # RCSB PDB
+trajcli --fetch P69905 --local                # AlphaFold DB / UniProt accession
 ```
 
 On Slurm, omit `--local` to request a CPU allocation or reuse your current one.
@@ -72,7 +74,7 @@ terminal renderer are independent.
 materials in a compressed view file. **S → Ctrl+O** loads it, or **a** applies
 its settings to other inputs. Trajectories are referenced rather than copied.
 Optional **D → Automatic backup** keeps one rolling session backup; restore it
-with `pv --backup --local`.
+with `trajcli --backup --local`.
 
 **H** exports PNG; **V** records GIF/MP4 or makes a seamless full-turn rotation.
 Choose **Terminal view** to preserve dots/blocks or **Smooth render** for pixels.
@@ -85,7 +87,8 @@ The [guide index](docs/README.md) links to the full reference.
 
 ## Credits and licence
 
-Based on [ProteinView](https://github.com/001TMF/ProteinView) by Tristan Farmer.
+TrajCLI adds trajectory playback, molecular analysis and terminal workflows to the
+original static viewer. Based on [ProteinView](https://github.com/001TMF/ProteinView) by Tristan Farmer.
 Upstream history and the [MIT licence](LICENSE) are preserved. Examples use
 public structures; see [image provenance](assets/showcase/SOURCES.md).
 Matplotlib colour tables retain their [attribution and licence](assets/colours/README.md).

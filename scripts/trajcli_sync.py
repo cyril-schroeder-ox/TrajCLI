@@ -1,4 +1,4 @@
-"""Opt-in local pull of finished viewer exports; no transfer runs inside pv."""
+"""Opt-in local pull of finished viewer exports; no transfer runs inside trajcli."""
 
 import argparse
 import base64
@@ -12,13 +12,14 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from trajcli_compat import application_directory, environment
 
 
 def config_path():
     root = Path(os.environ.get("XDG_CONFIG_HOME") or "")
     if not root.is_absolute():
         root = Path.home() / ".config"
-    return root / "proteinview/sync.json"
+    return application_directory(root) / "sync.json"
 
 
 def ssh_transport(encoded, argv):
@@ -89,7 +90,7 @@ def command(
         rsync,
         "-rt",
         "--update",
-        "--partial-dir=.pv-sync-partial",
+        "--partial-dir=.trajcli-sync-partial",
         "--include=*.png",
         "--include=*.gif",
         "--include=*.mp4",
@@ -139,7 +140,7 @@ def main(argv=None):
         "--remote-dir", help="Dedicated export folder on the viewer host"
     )
     parser.add_argument(
-        "--local-dir", type=Path, help="Local destination, e.g. ~/Pictures/ProteinView"
+        "--local-dir", type=Path, help="Local destination, e.g. ~/Pictures/TrajCLI"
     )
     parser.add_argument(
         "--ssh-config", type=Path, help="Optional existing SSH config file"
@@ -238,5 +239,5 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         sys.exit(0)
     except (OSError, ValueError, RuntimeError) as error:
-        print("pv-sync: " + str(error), file=sys.stderr)
+        print("trajcli-sync: " + str(error), file=sys.stderr)
         sys.exit(1)

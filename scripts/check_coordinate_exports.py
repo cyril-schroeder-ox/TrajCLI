@@ -59,7 +59,7 @@ def main():
         root=Path(session.temporary.name)
         session.send('cancelled.trr'+DOWN*6+'\r');session.send(ESC);session.wait('Coordinate export cancelled')
         assert not list(root.glob('cancelled.trr*'))
-        assert not list(root.glob('.proteinview-export-*'))
+        assert not list(root.glob('.trajcli-export-*'))
         checks.append('Escape cancels an in-flight worker and removes its workspace without publishing files')
         print(json.dumps(dict(status='passed',checks=checks)))
     finally:

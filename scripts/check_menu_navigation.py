@@ -158,9 +158,9 @@ def main():
         session.send(ESC);session.send('S');session.wait('Saved visualization versions')
         assert wraps()==1
         for name in ('First','Second'):
-            session.send('\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz')
+            session.send('\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz')
         counts['views']=wraps();assert counts['views']==3
-        saved=json.loads(gzip.decompress((folder/'proteinview-views/First.pvstate.json.gz').read_bytes()))
+        saved=json.loads(gzip.decompress((folder/'trajcli-views/First.pvstate.json.gz').read_bytes()))
         assert saved['layers'][0]['colour']==[18,171,52]
         assert saved['layers'][0]['element_colours'] is False
         assert saved['render_options']['quality']=='Medium'
@@ -168,8 +168,8 @@ def main():
         assert saved['reader']['custom_groups']['Edited group']['recompute'] is False
         assert saved['layers'][1]['name']=='Layer copy edited', [l['name'] for l in saved['layers']]
         assert saved['layers'][1]['colour']==saved['layers'][0]['colour']
-        session.send(DOWN+'\x04\r');session.wait('Saved proteinview-views/First copy.pvstate.json.gz')
-        copied=json.loads(gzip.decompress((folder/'proteinview-views/First copy.pvstate.json.gz').read_bytes()))
+        session.send(DOWN+'\x04\r');session.wait('Saved trajcli-views/First copy.pvstate.json.gz')
+        copied=json.loads(gzip.decompress((folder/'trajcli-views/First copy.pvstate.json.gz').read_bytes()))
         assert copied['reader']==saved['reader'] and copied['camera']==saved['camera']
         session.send(ESC);session.send('H');session.wait('Mesh quality: Medium')
         session.send('\x11');session.wait('Mesh quality: High')

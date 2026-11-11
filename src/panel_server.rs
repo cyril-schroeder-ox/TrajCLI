@@ -2,7 +2,7 @@
 //!
 //! The server owns parsed molecular data and camera/presentation state, but it
 //! never owns the terminal. Requests arrive as size-capped NDJSON on stdin.
-//! Each successful state mutation renders through ProteinView's FullHD software
+//! Each successful state mutation renders through TrajCLI's FullHD software
 //! framebuffer, atomically replaces one caller-owned PNG path, and only then
 //! acknowledges the new revision on stdout.
 
@@ -30,7 +30,7 @@ use crate::render::snapshot::{
     write_png_atomically,
 };
 
-const PROTOCOL_NAME: &str = "proteinview-panel";
+const PROTOCOL_NAME: &str = "trajcli-panel";
 const PROTOCOL_VERSION: u8 = 1;
 pub const MAX_REQUEST_BYTES: usize = 64 * 1024;
 pub const MAX_RESPONSE_BYTES: usize = 64 * 1024;

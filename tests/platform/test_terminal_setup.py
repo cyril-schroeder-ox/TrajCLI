@@ -64,13 +64,13 @@ class TerminalSetupTests(unittest.TestCase):
                 env = {} if value is None else {"XDG_DATA_HOME": value}
                 self.assertEqual(
                     terminal_font.user_font_directory(home, env),
-                    home / ".local/share/fonts/ProteinView",
+                    home / ".local/share/fonts/TrajCLI",
                 )
             self.assertEqual(
                 terminal_font.user_font_directory(
                     home, {"XDG_DATA_HOME": "/data/user fonts"}
                 ),
-                Path("/data/user fonts/fonts/ProteinView"),
+                Path("/data/user fonts/fonts/TrajCLI"),
             )
 
     def test_linux_setup_installs_only_the_bundled_font_and_refreshes_that_directory(
@@ -90,17 +90,17 @@ class TerminalSetupTests(unittest.TestCase):
                 run,
                 lambda name: "/usr/bin/fc-cache" if name == "fc-cache" else None,
             )
-            destination = data / "fonts/ProteinView/ProteinViewGeometry-Regular.ttf"
+            destination = data / "fonts/TrajCLI/TrajCLIGeometry-Regular.ttf"
             self.assertEqual(
                 destination.read_bytes(),
-                (ROOT / "assets/fonts/ProteinViewGeometry-Regular.ttf").read_bytes(),
+                (ROOT / "assets/fonts/TrajCLIGeometry-Regular.ttf").read_bytes(),
             )
             run.assert_called_once_with(
                 ["/usr/bin/fc-cache", "-f", str(destination.parent)],
                 capture_output=True,
                 text=True,
             )
-            self.assertFalse((home / ".local/lib/proteinview/bin/proteinview").exists())
+            self.assertFalse((home / ".local/lib/trajcli/bin/trajcli").exists())
             self.assertFalse((home / "Library").exists())
 
     def test_linux_without_fontconfig_reports_the_manual_step(self):

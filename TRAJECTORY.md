@@ -9,8 +9,8 @@ For a first session, see [Getting started](docs/GETTING_STARTED.md).
 ## Open a trajectory
 
 ```sh
-pv simulation.tpr simulation.xtc
-pv simulation.tpr simulation.xtc --local  # workstation or existing compute step
+trajcli simulation.tpr simulation.xtc
+trajcli simulation.tpr simulation.xtc --local  # workstation or existing compute step
 ```
 
 Without `--local`, the launcher requests or reuses a Slurm CPU allocation.
@@ -26,7 +26,7 @@ Default rendering selection is `protein or nucleic`; this hides water, ions and
 nonpolymer ligands. Use `--select` to include the molecules needed for your system:
 
 ```bash
-proteinview-md simulation.tpr --trajectory simulation.xtc \
+trajcli-md simulation.tpr --trajectory simulation.xtc \
   --select 'protein or nucleic or resname ATP' --color chain
 ```
 
@@ -37,7 +37,7 @@ full topology**. Hiding solvent never renumbers the trajectory.
 Inspect the topology's real segment labels and original atom indices first:
 
 ```bash
-proteinview-md simulation.tpr --trajectory simulation.xtc --trajectory-info
+trajcli-md simulation.tpr --trajectory simulation.xtc --trajectory-info
 ```
 
 TPR is preferred: it supplies names, molecule identities, masses and bonds in
@@ -104,7 +104,7 @@ For a stable reference frame, supply a fit selection, typically C-alpha atoms
 from a single protein or a stable structural domain:
 
 ```bash
-proteinview-md simulation.tpr --trajectory simulation.xtc \
+trajcli-md simulation.tpr --trajectory simulation.xtc \
   --align 'segid YOUR_SEGMENT and name CA'
 ```
 
@@ -138,7 +138,7 @@ The initial molecule images come from frame zero. If a complex is already split
 between periodic images at frame zero, explicitly request initial image placement:
 
 ```bash
-proteinview-md simulation.tpr --trajectory simulation.xtc \
+trajcli-md simulation.tpr --trajectory simulation.xtc \
   --image-reference 'segid YOUR_REFERENCE'
 ```
 
@@ -153,7 +153,7 @@ the stored images or view a specific assembly with `--select`.
 Any two disjoint selections can be monitored, independently of what is rendered:
 
 ```bash
-proteinview-md simulation.tpr --trajectory simulation.xtc \
+trajcli-md simulation.tpr --trajectory simulation.xtc \
   --contact-a 'segid FIRST and not name H*' \
   --contact-b 'segid SECOND and not name H*' --contact-cutoff 4.5
 ```
@@ -171,19 +171,19 @@ element heuristics, not angular hydrogen-bond validation.
 
 ## Automatic Slurm launcher
 
-The installer provides `pv` for interactive use on a workstation or Slurm cluster:
+The installer provides `trajcli` for interactive use on a workstation or Slurm cluster:
 
 ```bash
-pv /path/to/simulation.xtc
-pv /path/to/simulation_directory/
-pv /path/to/structure.pdb
-pv /path/to/simulation.tpr
-pv /path/to/simulation.tpr /path/to/simulation.xtc
-pv /path/to/topology.pdb /path/to/simulation.xtc
-pv /path/to/topology.pdb --trajectory /path/to/simulation.xtc
+trajcli /path/to/simulation.xtc
+trajcli /path/to/simulation_directory/
+trajcli /path/to/structure.pdb
+trajcli /path/to/simulation.tpr
+trajcli /path/to/simulation.tpr /path/to/simulation.xtc
+trajcli /path/to/topology.pdb /path/to/simulation.xtc
+trajcli /path/to/topology.pdb --trajectory /path/to/simulation.xtc
 ```
 
-A topology file alone opens a static structure, even when a neighboring XTC exists. Static TPR coordinates are extracted with local GROMACS (`PROTEINVIEW_GMX` overrides its executable); PDB uses the native reader.
+A topology file alone opens a static structure, even when a neighboring XTC exists. Static TPR coordinates are extracted with local GROMACS (`TRAJCLI_GMX` overrides its executable); PDB uses the native reader.
 
 For directories, a matching `production.xtc` / `production.tpr` pair takes precedence over equilibration files. Otherwise, the launcher accepts a single XTC, or a unique XTC/TPR pair with matching basenames when processed trajectory copies are also present. Multiple matching pairs require an explicit filename. For an XTC filename it first looks for a TPR with the same basename, then accepts a unique TPR in the same directory.
 Ambiguity stops before any allocation; no campaign/chain identities are hardcoded.
@@ -205,9 +205,9 @@ Interactive sessions default to **one hour**; simulation length does not predict
 how long a person will use the viewer.
 
 ```bash
-pv simulation.xtc --plan               # inspect sizing and command, no job
-pv simulation.xtc --cpus 4 --mem 3G --time 02:00:00
-pv simulation.xtc --align 'segid YOUR_SEGMENT and name CA'
+trajcli simulation.xtc --plan               # inspect sizing and command, no job
+trajcli simulation.xtc --cpus 4 --mem 3G --time 02:00:00
+trajcli simulation.xtc --align 'segid YOUR_SEGMENT and name CA'
 ```
 
 Inside an existing `srun`/batch compute step, the launcher reuses that allocation
@@ -226,12 +226,12 @@ and [font guide](docs/TERMINAL_FONT.md).
 
 ## Automatic water-free cache
 
-On a compute node, trajectories create/reuse `.proteinview-cache/<fingerprint>.xtc` beside the original XTC. The cache retains selected atoms, full bonded fragments needed for PBC, alignment/measurement/image-reference atoms, and candidate ions when nearby ions are enabled. Hidden waters, lipids and other unrelated solutes are not decoded on subsequent playback. This speeds subsequent decoding rather than merely hiding water. The first launch makes one pass through the original trajectory, with a status message. Original topology and trajectory files are never modified. Cache identity includes source paths, sizes, nanosecond modification/change times, decoder version and retained atom indices; creation is locked and installed atomically. Selections and displayed identities continue to use original indices. Cached coordinates retain raw periodic images; whole-molecule and continuous reconstruction still run during playback.
+On a compute node, trajectories create/reuse `.trajcli-cache/<fingerprint>.xtc` beside the original XTC. The cache retains selected atoms, full bonded fragments needed for PBC, alignment/measurement/image-reference atoms, and candidate ions when nearby ions are enabled. Hidden waters, lipids and other unrelated solutes are not decoded on subsequent playback. This speeds subsequent decoding rather than merely hiding water. The first launch makes one pass through the original trajectory, with a status message. Original topology and trajectory files are never modified. Cache identity includes source paths, sizes, nanosecond modification/change times, decoder version and retained atom indices; creation is locked and installed atomically. Selections and displayed identities continue to use original indices. Cached coordinates retain raw periodic images; whole-molecule and continuous reconstruction still run during playback.
 
 Explicitly requested waters (including fit/contact groups and required bonded fragments) disable stripping. `--no-water-cache` streams the original file. A non-writable cache directory falls back to original streaming. This is a rebuildable cache and uses extra remote disk space. It does not change the default protein/nucleic rendering selection; include ligands with `--select` when needed.
 
 ```bash
-pv simulation.tpr simulation.xtc --speed 8 --stride 4
+trajcli simulation.tpr simulation.xtc --speed 8 --stride 4
 ```
 
 ## Configurable keys
@@ -243,8 +243,8 @@ For per-action overrides, key-file locations and examples, see the
 ## Nearby ions (off by default)
 
 ```bash
-pv topology.tpr trajectory.xtc --ions-cutoff 6
-pv topology.tpr trajectory.xtc --ions-cutoff 6 --ions-around 'protein and segid YOUR_SEGMENT'
+trajcli topology.tpr trajectory.xtc --ions-cutoff 6
+trajcli topology.tpr trajectory.xtc --ions-cutoff 6 --ions-around 'protein and segid YOUR_SEGMENT'
 ```
 
 The cutoff is in **angstroms** (6 A = 0.6 nm). The reference defaults to `--select`;

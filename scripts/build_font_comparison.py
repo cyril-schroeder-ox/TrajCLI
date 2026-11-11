@@ -18,12 +18,12 @@ def main():
     capture = TerminalCapture(args.binary.resolve(), "4HHB.pdb", "braille", columns=90, rows=36)
     try:
         capture.pump(.3)
-        fonts = [("Braille: 2 x 4 dots per cell", "ProteinViewGeometry-Regular.ttf"),
-                 ("FineDots: 3 x 5 dots per cell", "ProteinViewGeometryFineDots-Regular.ttf")]
+        fonts = [("Braille: 2 x 4 dots per cell", "TrajCLIGeometry-Regular.ttf"),
+                 ("FineDots: 3 x 5 dots per cell", "TrajCLIGeometryFineDots-Regular.ttf")]
         width, height = 90 * 12, 36 * 24
         canvas = Image.new("RGB", (2 * width + 60, height + 130), BACKGROUND)
         draw = ImageDraw.Draw(canvas)
-        caption = ImageFont.truetype(str(ROOT / "assets/fonts/ProteinViewGeometry-Regular.ttf"), 20)
+        caption = ImageFont.truetype(str(ROOT / "assets/fonts/TrajCLIGeometry-Regular.ttf"), 20)
         fallback = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 20) if Path("/System/Library/Fonts/Menlo.ttc").exists() else caption
         import copy
         screens = [copy.deepcopy(capture.screen)]

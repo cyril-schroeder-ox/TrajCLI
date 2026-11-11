@@ -15,9 +15,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.pointInsidePen import PointInsidePen
 
 ROOT = Path(__file__).resolve().parents[1]
-FILE = 'ProteinViewGeometryFineDots-Regular.ttf'
-FAMILY = 'ProteinView Geometry Fine Dots'
-POSTSCRIPT = 'ProteinViewGeometryFineDots-Regular'
+FILE = 'TrajCLIGeometryFineDots-Regular.ttf'
+FAMILY = 'TrajCLI Geometry Fine Dots'
+POSTSCRIPT = 'TrajCLIGeometryFineDots-Regular'
 START = 0xF0000
 
 
@@ -98,4 +98,4 @@ if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'assets/fonts'/FILE)
     args=parser.parse_args()
-    print(json.dumps(build(ROOT/'assets/fonts/ProteinViewGeometry-Regular.ttf',args.output)))
+    print(json.dumps(build(ROOT/'assets/fonts/TrajCLIGeometry-Regular.ttf',args.output)))

@@ -3,6 +3,7 @@ mod app;
 mod appearance;
 mod backup;
 mod binding_menu;
+mod branding;
 mod colour_picker;
 mod colours;
 mod completion;
@@ -80,7 +81,11 @@ macro_rules! log {
 
 /// Terminal protein structure viewer
 #[derive(Parser)]
-#[command(name = "proteinview", version, about = "TUI protein structure viewer")]
+#[command(
+    name = "trajcli",
+    version,
+    about = "Molecular structures and trajectories in your terminal"
+)]
 struct Cli {
     /// Open the beginner walkthrough, even after choosing Don't show again
     #[arg(long, conflicts_with = "no_tutorial")]
@@ -189,7 +194,7 @@ struct Cli {
     #[arg(long)]
     no_water_cache: bool,
 
-    /// Key bindings JSON; defaults to $XDG_CONFIG_HOME/proteinview/keys.json
+    /// Key bindings JSON; defaults to $XDG_CONFIG_HOME/trajcli/keys.json
     #[arg(long)]
     keys: Option<PathBuf>,
 
@@ -523,7 +528,15 @@ fn run() -> Result<()> {
         && cli.snapshot.is_none()
         && !cli.trajectory_info
         && cli.export_coordinates.is_none())
-    .then(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join("proteinview-exports")))
+    .then(|| {
+        std::env::var_os("HOME").map(|home| {
+            crate::branding::compatible_directory(
+                &PathBuf::from(home),
+                "trajcli-exports",
+                "proteinview-exports",
+            )
+        })
+    })
     .flatten();
     let export_dir =
         exports::directory(cli.export_dir.as_deref().or(default_export_dir.as_deref()))?;
@@ -1011,7 +1024,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
 
-    // A snapshot is the non-interactive form of ProteinView's FullHD pixel
+    // A snapshot is the non-interactive form of TrajCLI's FullHD pixel
     // renderer. Exit before raw mode, terminal probing, or alternate-screen
     // setup so it is safe to call from an agent tool running inside a TUI.
     if let Some(snapshot_name) = cli.snapshot.as_deref() {
@@ -1019,7 +1032,7 @@ fn run() -> Result<()> {
         if cli.snapshot_interface_chain.is_some() && (user_explicit_color || cli.colormap.is_some())
         {
             anyhow::bail!(
-                "--snapshot-interface-chain uses ProteinView's interface palette and cannot be combined with --color / --colormap"
+                "--snapshot-interface-chain uses TrajCLI's interface palette and cannot be combined with --color / --colormap"
             );
         }
         render::snapshot::save_png(
@@ -1254,7 +1267,7 @@ fn run() -> Result<()> {
     let mut guide = ui::help_overlay::Guide::default();
     if cli.tutorial
         || (!cli.no_tutorial
-            && std::env::var_os("PROTEINVIEW_NO_TUTORIAL").is_none()
+            && crate::branding::var_os("TRAJCLI_NO_TUTORIAL").is_none()
             && tutorial::should_show())
     {
         guide.start_tutorial(true);
@@ -2993,7 +3006,7 @@ fn run() -> Result<()> {
             .arg("--python")
             .arg(&cli.python)
             .status()?;
-        if status.code() == Some(75) && std::env::var_os("PROTEINVIEW_RELAUNCH_FILE").is_some() {
+        if status.code() == Some(75) && crate::branding::var_os("TRAJCLI_RELAUNCH_FILE").is_some() {
             memory_recovery::relay_restart();
         } else {
             anyhow::ensure!(status.success(), "Reopen saved visualization failed");

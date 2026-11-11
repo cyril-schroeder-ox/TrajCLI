@@ -236,13 +236,7 @@ pub fn presets() -> Vec<(String, Material)> {
     ]
 }
 pub fn config_path() -> PathBuf {
-    let xdg = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute());
-    xdg.unwrap_or_else(|| {
-        PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config")
-    })
-    .join("proteinview/materials.json")
+    crate::branding::directory("XDG_CONFIG_HOME", ".config").join("materials.json")
 }
 pub fn default_scale() -> f64 {
     1.0

@@ -36,12 +36,12 @@ def main():
         def absent(text):
             assert text not in '\n'.join(session.screen.display), text
         # FineDots adds independent subcells without changing saved framing.
-        session.send('S\x0efine-before\r');see('Saved proteinview-views/fine-before.pvstate.json.gz')
+        session.send('S\x0efine-before\r');see('Saved trajcli-views/fine-before.pvstate.json.gz')
         session.send(ESC);session.send('m');see('FineDots')
         assert any(0xf0000 <= ord(c) < 0xf8000 for line in session.screen.display for c in line)
-        session.send('S\x0efine-after\r');see('Saved proteinview-views/fine-after.pvstate.json.gz')
+        session.send('S\x0efine-after\r');see('Saved trajcli-views/fine-after.pvstate.json.gz')
         import gzip
-        views=fixture.ReaderTests.root/'proteinview-views'
+        views=fixture.ReaderTests.root/'trajcli-views'
         before=json.loads(gzip.decompress((views/'fine-before.pvstate.json.gz').read_bytes()))
         after=json.loads(gzip.decompress((views/'fine-after.pvstate.json.gz').read_bytes()))
         assert before['camera']==after['camera'] and after['render_mode']=='FineDots'
@@ -56,7 +56,7 @@ def main():
         session.send('seg'+TAB+'A'+DOWN+'Shortcut group'+DOWN+' '+DOWN+RIGHT)
         see('Operation: Add');see('Recompute each frame: [x]')
         session.send(UP);see('Recompute each frame: [x]')
-        session.send(HELP);see('ProteinView guide - topics')
+        session.send(HELP);see('TrajCLI guide - topics')
         absent('Species and atom selection')
         session.send('\x06mesh qlty');see('Find: mesh qlty_')
         see('Ctrl+Q mesh Quality')
@@ -89,7 +89,7 @@ def main():
         session.send(DOWN);see('> Preset:')
         session.send(UP);see('> Target: Ion spheres')
         session.send('\x04');see('Copy name:')
-        session.send('\x15nedsorq'+HELP);see('ProteinView guide - topics')
+        session.send('\x15nedsorq'+HELP);see('TrajCLI guide - topics')
         session.send(ESC);see('Copy name: nedsorq')
         session.send('\r');see('Saved material: nedsorq')
         session.send('\x1b[F\r\x152\r\x13');see('Saved rendering choices and custom material')
@@ -115,9 +115,9 @@ def main():
         checks.append('Ctrl+Q in live scene/materials/PNG/video; focused values and typed q remain independent')
         session.send('S\x0e');see('Name / path:')
         session.send('nedsorq');see('nedsorq_')
-        session.send('\r');see('Saved proteinview-views/nedsorq.pvstate.json.gz')
+        session.send('\r');see('Saved trajcli-views/nedsorq.pvstate.json.gz')
         import gzip
-        state = json.loads(gzip.decompress((fixture.ReaderTests.root/'proteinview-views/nedsorq.pvstate.json.gz').read_bytes()))
+        state = json.loads(gzip.decompress((fixture.ReaderTests.root/'trajcli-views/nedsorq.pvstate.json.gz').read_bytes()))
         assert state['render_options']['ion_radius_scale'] == 2.0
         assert state['layers'][0]['radius_scale'] == 2.2 and state['layers'][0]['bond_scale'] == 1.6
         session.send(DOWN+'\x13');see('Save current view over this version')
@@ -134,17 +134,17 @@ def main():
         session.send('D')
         session.send(DOWN+DOWN);see('> Keyboard layout: English')
         session.send(RIGHT);see('> Keyboard layout: Swiss German')
-        assert json.loads((fixture.ReaderTests.root/'config/proteinview/keyboard.json').read_text())['layout']=='swiss'
+        assert json.loads((fixture.ReaderTests.root/'config/trajcli/keyboard.json').read_text())['layout']=='swiss'
         session.send(ESC)
-        session.send('S\x0elayout-before\r');see('Saved proteinview-views/layout-before.pvstate.json.gz')
-        session.send(ESC);session.send('y');session.send('S\x0elayout-after\r');see('Saved proteinview-views/layout-after.pvstate.json.gz')
+        session.send('S\x0elayout-before\r');see('Saved trajcli-views/layout-before.pvstate.json.gz')
+        session.send(ESC);session.send('y');session.send('S\x0elayout-after\r');see('Saved trajcli-views/layout-after.pvstate.json.gz')
         def saved_view(name):
-            return json.loads(gzip.decompress((fixture.ReaderTests.root/f'proteinview-views/{name}.pvstate.json.gz').read_bytes()))
+            return json.loads(gzip.decompress((fixture.ReaderTests.root/f'trajcli-views/{name}.pvstate.json.gz').read_bytes()))
         assert saved_view('layout-after')['camera']['zoom'] > saved_view('layout-before')['camera']['zoom']
         session.send(ESC);session.send('G\x0eprotein'+DOWN+'Profile chains\r');see('Custom: Profile chains');session.send(ESC);session.send('\x1b[1;5D');see('Chain B')
         session.send('\x1b[1;5C');see('Chain A')
-        session.send('\x1bOP');absent('ProteinView guide - topics')
-        session.send(HELP);see('ProteinView guide - topics')
+        session.send('\x1bOP');absent('TrajCLI guide - topics')
+        session.send(HELP);see('TrajCLI guide - topics')
         session.send('\x06previous chain');see('> Ctrl+Left: Previous chain')
         session.send(ESC)
         session.send(ESC)
@@ -156,7 +156,7 @@ def main():
         session.send(']');see('Chain A')
         checks.append('Ctrl+G help replaces F1; Swiss Ctrl+Left/Right and y/x work, settings switch live and persist across sessions')
         for old in ('K', 'T', '?', 'q'):
-            session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('ProteinView guide - topics')
+            session.send(old);absent('materials and geometry');absent('Representation layers');absent('Saved visualization versions');absent('TrajCLI guide - topics')
             assert session.child.poll() is None, old
         session.send('G');see('Species and atom selection')
         for old in ('n', 'e', 'd', '\x1bOQ', '\x05'):
@@ -168,7 +168,7 @@ def main():
         for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 't', '\x0b',
                        'G\x0e', 'L\x0e', 'M\x1b[F\r\x04', 'M\x1b[F\r'+DOWN+DOWN+'\r',
                        'E\r', 'S\x0e', 'S\x0f', 'Hinvalid.txt\r', 'G\x0ethis_is_invalid\r'):
-            session.send(opener+HELP);see('ProteinView guide - topics')
+            session.send(opener+HELP);see('TrajCLI guide - topics')
             session.send(ESC)
             for _ in range(3):session.send(ESC)
             session.send('D');see('> Download folder')
@@ -194,7 +194,7 @@ def main():
         # Ctrl+C must offer quit choices from every modal, including file-name text inputs.
         for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 'G\x0e', 'L\x0e', 'M\x1b[F\r\x04'):
             session.send(opener)
-            session.send('\x03');see('Quit ProteinView?')
+            session.send('\x03');see('Quit TrajCLI?')
             session.send(ESC);session.send('\x18')
             session.child.wait(timeout=8)
             assert session.child.returncode == 0, (opener, session.child.returncode)

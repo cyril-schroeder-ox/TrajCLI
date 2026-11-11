@@ -13,8 +13,8 @@ def main():
     session=None
     def start(structure):return gallery.TerminalCapture(args.binary.resolve(),structure,'braille',python=os.sys.executable,columns=207,rows=54)
     def save(name):
-        session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send(ESC)
-        path=Path(session.temporary.name)/'proteinview-views'/(name+'.pvstate.json.gz')
+        session.send('S\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send(ESC)
+        path=Path(session.temporary.name)/'trajcli-views'/(name+'.pvstate.json.gz')
         return json.loads(gzip.decompress(path.read_bytes())),path
     try:
         session=start('1BNA.pdb');session.wait('DNA/RNA: Tube/Slab')

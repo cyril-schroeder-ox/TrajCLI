@@ -49,9 +49,9 @@ def main():
                 session.pump(.1)
             else: raise AssertionError('Saved-view menu remained busy')
             session.send('\x0e' + name + '\r')
-            see('Saved proteinview-views/' + name + '.pvstate.json.gz')
+            see('Saved trajcli-views/' + name + '.pvstate.json.gz')
             session.send(ESC)
-            return json.loads(gzip.decompress(Path('proteinview-views', name + '.pvstate.json.gz').read_bytes()))
+            return json.loads(gzip.decompress(Path('trajcli-views', name + '.pvstate.json.gz').read_bytes()))
 
         # CLI fixtures have no partial charges; the potential must say so explicitly.
         session.send('ccc')
@@ -67,7 +67,7 @@ def main():
         assert 'field' not in state['colors']
         session.send('t2\r')
         see('2/16')
-        session.send('S\x0f' + str(Path('proteinview-views/potential.pvstate.json.gz').resolve()) + '\r')
+        session.send('S\x0f' + str(Path('trajcli-views/potential.pvstate.json.gz').resolve()) + '\r')
         see('Exact view restored')
         session.send(ESC)
         see('Potential (formal approximation)')

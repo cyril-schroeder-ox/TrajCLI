@@ -15,7 +15,7 @@ Build the viewer and use a developer Python environment with MDAnalysis, NumPy,
 pyte and Pillow to run all maintained terminal regressions:
 
 ```sh
-python scripts/check_feedback.py --binary /absolute/path/to/proteinview --output /tmp/proteinview-regressions.json
+python scripts/check_feedback.py --binary /absolute/path/to/trajcli --output /tmp/trajcli-regressions.json
 ```
 
 The runner uses at most two concurrent sessions, isolates preferences/state in
@@ -27,6 +27,7 @@ combined styles and materials, property/element colours, both keyboard layouts,
 editable bindings, nested help, text editing, loading/appending, saved views,
 backup, export/recording, graphics detection, resizing, wrapping, coordinate export and cancellation, first-run tutorial preferences, and sugar/lipid representations, reversible menu openers and arrow checkboxes,
 independent property palettes/defaults, depth-based mouse picking and hover identity.
+Rename checks verify legacy Swiss preferences, autosave, tutorial opt-out and saved-view paths without rewriting personal files.
 Search/layout checks cover shared wildcard and literal modes, remembered preferences,
 Unicode patterns, literal filenames, transactional file choice and compact/expanded
 panels above the status banner after resizing. Periodic-image checks cover all three axes, saved display settings and unchanged

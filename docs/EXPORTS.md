@@ -29,10 +29,10 @@ work when the on-screen view is text. The normal viewport recording stays cheap.
 GIF has a 256-colour limit; the existing MP4 path converts that recording via FFmpeg.
 
 ```sh
-pv structure.pdb --screenshot-style viewport
-pv structure.pdb --screenshot-style pixels
-pv structure.pdb --record-style viewport
-pv structure.pdb --record-style pixels
+trajcli structure.pdb --screenshot-style viewport
+trajcli structure.pdb --screenshot-style pixels
+trajcli structure.pdb --record-style viewport
+trajcli structure.pdb --record-style pixels
 ```
 
 PNG defaults to Smooth render; recording defaults to Terminal view. Both choices preserve
@@ -46,7 +46,7 @@ chosen in V before capture.
 
 ## Choose an export folder on the viewer host
 
-Interactive exports default to `~/proteinview-exports` on the viewer host.
+Interactive exports default to `~/trajcli-exports` on the viewer host.
 Just enter a filename in the H or V menu. Relative names go into that folder;
 absolute paths select an explicit destination. Files appear under their final
 names only after encoding finishes. Existing paths open a **Replace? Yes / No**
@@ -58,13 +58,13 @@ overwrite existing files.
 Override the viewer-host folder when needed:
 
 ```sh
-pv topology.tpr trajectory.xtc --export-dir "$HOME/my-exports"
+trajcli topology.tpr trajectory.xtc --export-dir "$HOME/my-exports"
 ```
 
 For headless screenshots, specify a destination explicitly:
 
 ```sh
-pv structure.pdb --snapshot figure.png
+trajcli structure.pdb --snapshot figure.png
 ```
 
 ## Automatically copy exports to your computer
@@ -76,7 +76,7 @@ python3 scripts/install.py --terminal-only
 ```
 
 On the first remote viewer session, a local dialog asks where to save images and
-videos (suggested folder: `~/Pictures/ProteinView`). It remembers your choice and
+videos (suggested folder: `~/Pictures/TrajCLI`). It remembers your choice and
 uses the SSH connection already associated with that terminal when it can be
 identified unambiguously. If it cannot, press D then Enter to open setup and
 enter an existing SSH host alias.
@@ -95,7 +95,7 @@ one-shot local process copies completed exports and then exits. There is no
 remote directory polling during playback, rotation or recording. Consecutive
 saves are grouped if a copy is already running. The copy may finish after closing
 the viewer. A failed copy is logged locally; the next save tries again, or run
-`pv-sync` locally to retry immediately.
+`trajcli-sync` locally to retry immediately.
 
 The companion reads fixed counters from the viewer title. No local path, SSH
 command or executable text is accepted from the remote viewer. Transfers require
@@ -109,25 +109,25 @@ A local client without desktop integration needs only Python 3 and rsync:
 
 ```sh
 python3 scripts/install.py --sync-only
-pv-sync --configure
+trajcli-sync --configure
 ```
 
 A one-shot download uses the remembered settings:
 
 ```sh
-pv-sync
+trajcli-sync
 ```
 
 Explicit configuration remains available:
 
 ```sh
-pv-sync --host USER@HPC --remote-dir '~/proteinview-exports' --local-dir "$HOME/Pictures/ProteinView" --save
+trajcli-sync --host USER@HPC --remote-dir '~/trajcli-exports' --local-dir "$HOME/Pictures/TrajCLI" --save
 ```
 
-`--dry-run` previews a transfer. The optional `pv-sync --watch` command explicitly
+`--dry-run` previews a transfer. The optional `trajcli-sync --watch` command explicitly
 opts into polling; the companion never uses it. Preferences are private to your
-user account under `$XDG_CONFIG_HOME/proteinview/sync.json`, normally
-`~/.config/proteinview/sync.json`.
+user account under `$XDG_CONFIG_HOME/trajcli/sync.json`, normally
+`~/.config/trajcli/sync.json`.
 
 The host can be an existing SSH alias, including one with a jump host or access
 proxy. `--ssh-config /path/to/config` selects an existing configuration. SSH
@@ -162,9 +162,9 @@ Molecular data are kept on the viewer host; automatic image/video downloading
 does not transfer coordinate exports.
 
 ```sh
-pv topology.gro run.xtc --export-coordinates frame.pdb --frame 49 --export-select 'protein'
-pv topology.pdb run.dcd --export-coordinates subset.xtc --export-select 'segid A or resname ATP' --export-range 10:100 --export-stride 5
-pv topology.gro run.trr --export-coordinates subset.trr --export-select 'protein' --export-range 1:100
+trajcli topology.gro run.xtc --export-coordinates frame.pdb --frame 49 --export-select 'protein'
+trajcli topology.pdb run.dcd --export-coordinates subset.xtc --export-select 'segid A or resname ATP' --export-range 10:100 --export-stride 5
+trajcli topology.gro run.trr --export-coordinates subset.trr --export-select 'protein' --export-range 1:100
 ```
 
 `--frame` remains zero-based. `--export-range FIRST:LAST` is one-based and

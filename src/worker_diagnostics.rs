@@ -108,7 +108,7 @@ impl Diagnostics {
                             String::from_utf8_lossy(&bytes)
                                 .lines()
                                 .rev()
-                                .find(|line| line.starts_with("ProteinView:"))
+                                .find(|line| line.starts_with("TrajCLI:"))
                                 .unwrap_or("")
                                 .chars()
                                 .filter(|c| !c.is_control())

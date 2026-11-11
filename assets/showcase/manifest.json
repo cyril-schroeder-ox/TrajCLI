@@ -1,5 +1,5 @@
 {
-  "version": "proteinview 0.8.18",
+  "version": "trajcli 0.8.18",
   "binary_sha256": "2481aad1b3cbeba808e1e91d0e8b26c6e76b115938a5f57a76dd1d7810d5bce7",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",

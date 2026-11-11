@@ -16,8 +16,8 @@ def main():
             columns=207,rows=54,extra=('--trajectory',fixtures.xtc,'--no-water-cache'))
         session.wait('1/16')
         def saved(name):
-            session.send('S\x0e'+name+'\r');session.wait('Saved proteinview-views/'+name+'.pvstate.json.gz');session.send('\x1b')
-            return json.loads(gzip.decompress((Path(session.temporary.name)/'proteinview-views'/(name+'.pvstate.json.gz')).read_bytes()))
+            session.send('S\x0e'+name+'\r');session.wait('Saved trajcli-views/'+name+'.pvstate.json.gz');session.send('\x1b')
+            return json.loads(gzip.decompress((Path(session.temporary.name)/'trajcli-views'/(name+'.pvstate.json.gz')).read_bytes()))
         session.send('O');before=saved('before')
         session.send('\x17');session.wait('Periodic images');session.wait('1 cells including the original')
         session.send('\x1b[C');session.wait('3 cells including the original')

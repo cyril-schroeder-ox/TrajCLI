@@ -39,7 +39,7 @@ atom numbers or silently change expressions as you type.
 These are convenient common selectors, not the whole parser.
 [MDAnalysis selection documentation](https://docs.mdanalysis.org/2.10.0/documentation_pages/selections.html)
 describes additional topology attributes, wildcards and selection syntax.
-`atomnr` and `resnr` are ProteinView aliases; `within` is ProteinView's
+`atomnr` and `resnr` are TrajCLI aliases; `within` is TrajCLI's
 unit-aware, reference-inclusive distance expression.
 
 In G and L, **Up / Down** moves to the next / previous field.
