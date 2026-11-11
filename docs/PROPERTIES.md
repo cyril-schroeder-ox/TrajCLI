@@ -40,7 +40,7 @@ inference of protonation or a calculated charge. Unknown residues and nonprotein
 molecules are grey. The native palette remains available independently of any
 chosen Matplotlib map; categorical map changes preserve the classifications.
 
-Use E's scheme selector or `c`; layers can choose `restype` independently, so it
+Use E's scheme selector or `c`: Hydrophobicity → Residue type (VMD) → Residue charge → Potential. Layers can choose `restype` independently, so it
 also works for selected chains, residues, sidechains and atoms, including surfaces.
 Explicit entity colours retain precedence. The continuous Kyte–Doolittle
 hydrophobicity scheme remains available alongside it.

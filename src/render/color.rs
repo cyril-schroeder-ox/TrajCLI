@@ -39,11 +39,11 @@ impl ColorSchemeType {
                 }
             }
             Self::Plddt => Self::Hydrophobicity,
-            Self::Hydrophobicity => Self::ResidueCharge,
+            Self::Hydrophobicity => Self::ResidueType,
             Self::ResidueCharge => Self::Electrostatic,
             Self::Electrostatic => Self::Nucleotide,
-            Self::Nucleotide => Self::ResidueType,
-            Self::ResidueType => Self::Structure,
+            Self::Nucleotide => Self::Structure,
+            Self::ResidueType => Self::ResidueCharge,
             // Interface is toggled separately via 'f' key
             Self::Interface => Self::Structure,
         }
@@ -1157,7 +1157,30 @@ mod tests {
 
     #[test]
     fn test_plddt_next_cycling() {
-        // With pLDDT: Structure -> Element -> Chain -> BFactor -> Rainbow -> Plddt -> Structure
+        for pl in [false, true] {
+            assert_eq!(
+                ColorSchemeType::Hydrophobicity.next(pl),
+                ColorSchemeType::ResidueType
+            );
+            assert_eq!(
+                ColorSchemeType::ResidueType.next(pl),
+                ColorSchemeType::ResidueCharge
+            );
+            assert_eq!(
+                ColorSchemeType::ResidueCharge.next(pl),
+                ColorSchemeType::Electrostatic
+            );
+            assert_eq!(
+                ColorSchemeType::Electrostatic.next(pl),
+                ColorSchemeType::Nucleotide
+            );
+            assert_eq!(
+                ColorSchemeType::Nucleotide.next(pl),
+                ColorSchemeType::Structure
+            );
+        }
+
+        // pLDDT follows Rainbow when confidence data are available.
         assert_eq!(
             ColorSchemeType::Structure.next(true),
             ColorSchemeType::Element

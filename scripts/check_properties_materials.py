@@ -59,6 +59,8 @@ def main():
         state = save('hydrophobic')
         assert state['colors']['scheme_type'] == 'Hydrophobicity'
         session.send('c')
+        see('Residue type (VMD)')
+        session.send('c')
         see('Residue charge')
         session.send('c')
         see('Potential (formal approximation)')

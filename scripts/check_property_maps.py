@@ -19,9 +19,9 @@ def main():
         s.send('ccc');s.wait('Hydrophobicity');palette('viridis')
         before=save('hydro-map');assert before['colors']['scheme_type']=='Hydrophobicity' and before['colors']['colormap']=='viridis'
         defaults=Path('config/trajcli/colour-defaults.json');assert not defaults.exists()
-        s.send('cc');s.wait('Potential (formal approximation)');assert save('potential-standard')['colors']['colormap'] is None
+        s.send('ccc');s.wait('Potential (formal approximation)');assert save('potential-standard')['colors']['colormap'] is None
         palette('plasma');assert save('potential-map')['colors']['scheme_type']=='Electrostatic'
-        s.send('cccccccc');s.wait('Hydrophobicity');restored=save('hydro-restored');assert restored['colors']['colormap']=='viridis'
+        s.send('ccccccc');s.wait('Hydrophobicity');restored=save('hydro-restored');assert restored['colors']['colormap']=='viridis'
         s.send('E\x13');s.wait('Saved Hydrophobicity map as your default');s.send('\x1b');assert json.loads(defaults.read_text())=={'Hydrophobicity':'viridis'}
         s.send('E\x1b[F\x12');s.wait('Colour map: Native colours');s.send('\x1b');standard=save('hydro-standard');assert standard['colors']['scheme_type']=='Hydrophobicity' and standard['colors']['colormap'] is None
         assert json.loads(defaults.read_text())=={'Hydrophobicity':'viridis'}
@@ -29,7 +29,7 @@ def main():
         s=tui.Session(binary,fixture.ReaderTests.top,fixture.ReaderTests.xtc);s.send('ccc');s.wait('Hydrophobicity');assert save('default-new-launch')['colors']['colormap']=='viridis'
         s.send('E\x1b[F\x12\x13');s.wait('Saved Hydrophobicity map as your default');s.send('\x1b');assert json.loads(defaults.read_text())=={}
         # VMD classification is independently selectable, map-safe and restorable.
-        s.send('cccc');s.wait('Residue type (VMD)')
+        s.send('c');s.wait('Residue type (VMD)')
         native=save('vmd-native');assert native['colors']['scheme_type']=='ResidueType' and native['colors']['colormap'] is None
         s.send('E');s.wait('basic blue');s.wait('polar green');s.send('\x1b')
         palette('plasma');mapped=save('vmd-map');assert mapped['colors']['scheme_type']=='ResidueType' and mapped['colors']['colormap']=='plasma'

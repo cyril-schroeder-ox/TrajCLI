@@ -23,10 +23,10 @@ const COLOUR_MODES: &[&str] = &[
     "sequence",
     "plddt",
     "hydrophobicity",
+    "restype",
     "charge",
     "electrostatic",
     "nucleotide",
-    "restype",
 ];
 fn property(name: &str) -> Option<crate::render::color::ColorSchemeType> {
     use crate::render::color::ColorSchemeType as C;
