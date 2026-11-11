@@ -71,7 +71,9 @@ impl Settings {
     pub fn edit(&mut self, key: crossterm::event::KeyEvent, row: usize) {
         use crossterm::event::KeyCode;
         match (row, key.code) {
-            (7, KeyCode::Char(' ')) => self.enabled = !self.enabled,
+            (7, KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')) => {
+                self.enabled = !self.enabled
+            }
             (7, KeyCode::Char('r')) => self.enabled = false,
             (8, KeyCode::Char('r')) => self.minutes = 5,
             (8, KeyCode::Left) => self.minutes = self.minutes.saturating_sub(1).max(1),

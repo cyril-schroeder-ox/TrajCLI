@@ -122,12 +122,12 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("play_forward", "F", Char('F')),
         ("loop", "Ctrl+L", Char('L')),
         ("previous_frame", "comma", Char('b')),
-        ("next_frame", ".", Char('n')),
+        ("next_frame", "period", Char('n')),
         ("seek", "t", Char('t')),
         ("slower", "1", Char('1')),
         ("faster", "2", Char('2')),
         ("stop_playback", "0", Char('0')),
-        ("set_stride", "Ctrl+T", Char('S')),
+        ("set_stride", "Ctrl+K", Char('S')),
         ("stride_down", "3", Char('3')),
         ("stride_up", "4", Char('4')),
         ("alignment", "A", Char('A')),
@@ -156,11 +156,14 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("selection", "G", Char('G')),
         ("layers", "L", Char('T')),
         ("mouse", "Q", Char('Q')),
+        ("pick", "Ctrl+E", Char('‡')),
+        ("pick_mode", "p", Char('¶')),
         ("record", "V", Char('V')),
         ("record_style", "W", Char('W')),
         ("hydrogens", "J", Char('J')),
         ("screenshot", "H", Char('H')),
         ("box", "B", Char('B')),
+        ("periodic_images", "Ctrl+W", Char('¤')),
         ("center_fit", "O", Char('O')),
         ("follow_center", "P", Char('P')),
         ("pan_up", "w", Char('w')),
@@ -182,6 +185,7 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("interface", "f", Char('f')),
         ("interactions", "I", Char('I')),
         ("help", "Ctrl+G", Char('?')),
+        ("tutorial", "Ctrl+T", Char('†')),
         ("close_help", "escape", Esc),
         ("back_ten", "pageup", PageUp),
         ("forward_ten", "pagedown", PageDown),
@@ -217,8 +221,8 @@ fn parse_key(name: &str) -> Result<(KeyCode, KeyModifiers)> {
     // Ctrl+I/M/H are indistinguishable from Tab/Enter/Backspace on SSH terminals.
     ensure!(
         !(modifiers == KeyModifiers::CONTROL
-            && matches!(code, KeyCode::Char('i' | 'm' | 'h' | 'q'))),
-        "Ctrl+I/M/H are terminal aliases; Ctrl+Q is reserved for mesh quality"
+            && matches!(code, KeyCode::Char('i' | 'm' | 'h' | 'j' | 'q'))),
+        "Ctrl+I/M/H/J are terminal aliases; Ctrl+Q is reserved for mesh quality"
     );
     Ok((code, modifiers))
 }
@@ -237,6 +241,7 @@ fn parse_code(name: &str) -> Result<KeyCode> {
     Ok(match name.to_ascii_lowercase().as_str() {
         "space" => KeyCode::Char(' '),
         "comma" => KeyCode::Char(','),
+        "period" => KeyCode::Char('.'),
         "left" => KeyCode::Left,
         "right" => KeyCode::Right,
         "up" => KeyCode::Up,
@@ -327,8 +332,14 @@ impl KeyBindings {
                     "Ctrl+C is reserved for quitting"
                 );
                 ensure!(
-                    !matches!(code, (KeyCode::Char('f' | 'o'), KeyModifiers::CONTROL)),
-                    "Ctrl+F and Ctrl+O are reserved for Find/Open"
+                    !matches!(
+                        code,
+                        (
+                            KeyCode::Char('f' | 'o' | 'n' | 'd' | 's' | 'u' | 'y'),
+                            KeyModifiers::CONTROL
+                        )
+                    ),
+                    "Ctrl+F/O/N/D/S/U/Y are reserved for shared menu and text commands"
                 );
                 if let Some(previous) = owners.insert(code, action) {
                     bail!(
@@ -342,7 +353,10 @@ impl KeyBindings {
     }
 
     pub fn shared(action: &str) -> bool {
-        matches!(action, "quit" | "quit_immediate" | "help" | "close_help")
+        matches!(
+            action,
+            "quit" | "quit_immediate" | "help" | "tutorial" | "close_help"
+        )
     }
     pub fn read_map(path: &Path) -> Result<BTreeMap<String, String>> {
         use std::io::Read;
@@ -350,7 +364,23 @@ impl KeyBindings {
         let mut bytes = Vec::new();
         file.take(65537).read_to_end(&mut bytes)?;
         ensure!(bytes.len() <= 65536, "Bindings file exceeds 64 KiB");
-        serde_json::from_slice(&bytes).context("Keys file must be a JSON object of action: key")
+        let mut map: BTreeMap<String, String> = serde_json::from_slice(&bytes)
+            .context("Keys file must be a JSON object of action: key")?;
+        // Complete maps exported before 0.8.24 used Ctrl+T for stride. Preserve
+        // their defaults on import, without rewriting the user's source file.
+        if !map.contains_key("tutorial")
+            && map
+                .get("set_stride")
+                .is_some_and(|s| s.eq_ignore_ascii_case("Ctrl+T"))
+        {
+            ensure!(
+                !map.iter()
+                    .any(|(a, k)| a != "set_stride" && k.eq_ignore_ascii_case("Ctrl+K")),
+                "Legacy stride shortcut conflicts with customised Ctrl+K; choose another stride key"
+            );
+            map.insert("set_stride".into(), "Ctrl+K".into());
+        }
+        Ok(map)
     }
     pub fn overrides(&self, layout: KeyboardLayout) -> BTreeMap<String, String> {
         defaults(layout)
@@ -443,9 +473,9 @@ impl KeyBindings {
         );
 
         let tiny_hints = format!(
-            "Ctrl+O:open {}:help {}:quit",
-            self.label("help"),
-            self.label("quit")
+            "{}:quit Ctrl+O:open {}:help",
+            self.label("quit"),
+            self.label("help")
         );
         let compact_hints = format!(
             "Ctrl+O:open {}:play  {}:exports  {}:help  {}:quit",
@@ -700,6 +730,28 @@ mod tests {
         );
     }
     #[test]
+    fn legacy_stride_map_migrates_without_stealing_tutorial_or_shared_controls() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), r#"{"set_stride":"Ctrl+T"}"#).unwrap();
+        let map = KeyBindings::read_map(file.path()).unwrap();
+        let b = KeyBindings::from_map(KeyboardLayout::English, map).unwrap();
+        assert_eq!(b.label("tutorial"), "Ctrl+T");
+        assert_eq!(b.label("set_stride"), "Ctrl+K");
+        assert_eq!(
+            std::fs::read_to_string(file.path()).unwrap(),
+            r#"{"set_stride":"Ctrl+T"}"#
+        );
+        for key in [
+            "Ctrl+F", "Ctrl+O", "Ctrl+N", "Ctrl+D", "Ctrl+S", "Ctrl+U", "Ctrl+Y", "Ctrl+J",
+        ] {
+            assert!(
+                KeyBindings::for_layout(KeyboardLayout::English, None, &[format!("zoom_in={key}")])
+                    .is_err(),
+                "{key}"
+            );
+        }
+    }
+    #[test]
     fn defaults_have_one_key_per_action_and_distinguish_control_chords() {
         let file = tempfile::NamedTempFile::new().unwrap();
         std::fs::write(file.path(), "{}").unwrap();
@@ -709,10 +761,12 @@ mod tests {
         }
         for (actual, modifiers, canonical) in [
             ('M', KeyModifiers::NONE, 'K'),
+            ('p', KeyModifiers::NONE, '¶'),
             ('L', KeyModifiers::NONE, 'T'),
             ('S', KeyModifiers::NONE, 'U'),
             ('l', KeyModifiers::CONTROL, 'L'),
-            ('t', KeyModifiers::CONTROL, 'S'),
+            ('k', KeyModifiers::CONTROL, 'S'),
+            ('t', KeyModifiers::CONTROL, '†'),
             ('r', KeyModifiers::CONTROL, 'r'),
         ] {
             assert_eq!(
@@ -723,7 +777,7 @@ mod tests {
                 KeyCode::Char(canonical)
             );
         }
-        for removed in "KT?np:yxhlr".chars() {
+        for removed in "KT?n:yxhlr".chars() {
             assert!(
                 bindings
                     .translate(KeyEvent::new(KeyCode::Char(removed), KeyModifiers::NONE))

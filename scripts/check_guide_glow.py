@@ -24,8 +24,9 @@ def main():
         session.send('\x07');see('ProteinView guide - topics');see('Camera framing and orientation')
         assert 'pv --fetch P69905' not in '\n'.join(session.screen.display)
         session.send('\r');see('Topics > Camera framing');session.send(LEFT);see('Topics > All functionalities');session.send(RIGHT);see('Topics > Camera framing');session.send(ESC)
+        session.send('\x06')
         for query,expected in [('alphafold','pv --fetch P69905 --local'),('rcsb','pv --fetch 1UBQ --local'),('glow','Glow strength'),('backup','Automatic backup'),('matplotlib','182 Matplotlib')]:
-            session.send('\x06\x15'+query);see(expected)
+            session.send('\x15'+query);see(expected)
         session.resize(50,8);session.pump(.3);see('Find: matplotlib');session.send(ESC);session.send(ESC)
         session.resize(207,54);session.pump(.3)
         checks.append('AlphaFold/RCSB shell commands, glow, backup and maps are searchable; guide sections wrap; narrow search and Esc remain usable')

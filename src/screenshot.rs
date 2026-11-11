@@ -1,6 +1,6 @@
 //! Capture a frozen current scene at export resolution without changing the view.
 use crate::{
-    app::{App, RenderMode},
+    app::{App, RenderMode, VizMode},
     render::{hd, snapshot::validate_dimensions},
 };
 use anyhow::{Context, Result, ensure};
@@ -60,6 +60,36 @@ pub(crate) struct Scene {
     bond_cell: Option<crate::periodic::BoxCorners>,
 }
 impl Scene {
+    pub(crate) fn preflight(
+        app: &App,
+        width: u32,
+        height: u32,
+        quality: crate::render::quality::Quality,
+    ) -> anyhow::Result<()> {
+        crate::resources::permit_retry();
+        // Export tessellation can exceed the current terminal mesh, including
+        // after a refused geometry rebuild. Estimate the requested detail,
+        // rather than treating an empty/coarse live mesh as a cheap export.
+        let budget = quality.triangle_budget() as u64;
+        let triangles = if !app.layers.items.is_empty() || app.viz_mode == VizMode::Surface {
+            budget
+        } else if app.viz_mode.uses_mesh() {
+            (app.protein.residue_count() as u64)
+                .saturating_mul(512)
+                .saturating_mul((quality.scale() * quality.scale()) as u64)
+                .min(budget)
+        } else {
+            0
+        };
+        crate::resources::require_bytes(
+            u64::from(width)
+                .saturating_mul(u64::from(height))
+                .saturating_mul(80)
+                .saturating_add((app.protein.atom_count() as u64).saturating_mul(320))
+                .saturating_add(triangles.saturating_mul(320)),
+            "image/video export",
+        )
+    }
     pub(crate) fn capture(app: &App, area: Rect) -> Self {
         let (fw, fh) = app.picker.font_size();
         let graphics = app.render_mode == RenderMode::FullHD
@@ -294,6 +324,13 @@ impl Capture {
         self.menu = None;
         self.finder = None;
     }
+    pub fn text_entry(&self) -> bool {
+        self.finder.is_some()
+            || self
+                .menu
+                .as_ref()
+                .is_some_and(|m| m.row == 0 && m.confirm.is_none() && self.worker.is_none())
+    }
     pub fn poll(&mut self) -> bool {
         let result = match self.worker.as_ref().map(Receiver::try_recv) {
             Some(Ok(result)) => result,
@@ -406,7 +443,7 @@ impl Capture {
                 }
                 _ => menu.transparent = false,
             },
-            KeyCode::Left | KeyCode::Right if (1..=3).contains(&menu.row) => {
+            KeyCode::Left | KeyCode::Right if (1..=4).contains(&menu.row) => {
                 let direction = if key.code == KeyCode::Left { -1 } else { 1 };
                 match menu.row {
                     1 => menu.preset = crate::ui::cycle_selection(menu.preset, 3, direction),
@@ -464,6 +501,10 @@ impl Capture {
                     && u64::from(area.width) * u64::from(area.height) * 128 > 8_388_608
                 {
                     menu.message = "Viewport exceeds the export pixel limit; resize the terminal or choose pixels".into();
+                    return true;
+                }
+                if let Err(error) = Scene::preflight(app, width, height, menu.quality) {
+                    menu.message = error.to_string();
                     return true;
                 }
                 let mut scene = Scene::capture(app, area);
@@ -537,7 +578,7 @@ impl Capture {
         frame.render_widget(Clear, area);
         let resolution = ["1920x1080", "2560x1440", "3840x2160"][menu.preset];
         let text = format!(
-            "Current frame, camera, colours and visible species\n\n{} PNG path: {}_\n\n{} Resolution: {resolution}\n{} Mesh quality: {} (Ctrl+Q)\n\n{} Appearance: {}\n{} Transparent: {}\n\nWhite/light grey geometry becomes black for transparency.\n\nUp/Down: field   Left/Right: choice   Space: checkbox   Ctrl+U: clear path\nEnter: capture   Ctrl+R: reset field   Esc: close\n{}",
+            "Current frame, camera, colours and visible species\n\n{} PNG path: {}_\n\n{} Resolution: {resolution}\n{} Mesh quality: {} (Ctrl+Q)\n\n{} Appearance: {}\n{} Transparent: {}\n\nWhite/light grey geometry becomes black for transparency.\n\nUp/Down: field   Left/Right: choice/checkbox   Space: checkbox   Ctrl+U: clear path\nEnter: capture   Ctrl+R: reset field   Esc: close\n{}",
             if menu.row == 0 { ">" } else { " " },
             menu.path,
             if menu.row == 1 { ">" } else { " " },

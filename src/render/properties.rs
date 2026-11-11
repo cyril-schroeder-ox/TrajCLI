@@ -142,6 +142,8 @@ impl Node {
 #[derive(Debug)]
 pub struct Field {
     pub partial: bool,
+    // Sixteen bounded shards avoid a global lock during parallel colour lookup.
+    samples: [std::sync::Mutex<std::collections::HashMap<[u64; 3], f64>>; 16],
     root: Option<Node>,
 }
 fn position(a: &Atom) -> [f64; 3] {
@@ -203,11 +205,39 @@ impl Field {
         sources.retain(|s| s.p.iter().all(|v| v.is_finite()) && s.q.is_finite());
         Self {
             partial,
+            samples: std::array::from_fn(|_| Default::default()),
             root: (!sources.is_empty()).then(|| Node::new(sources, 0)),
         }
     }
     /// kcal/(mol e), Angstrom, dielectric epsilon=4*r. No PBC sum or PB solvent.
     pub fn value(&self, p: [f64; 3]) -> f64 {
+        if self
+            .root
+            .as_ref()
+            .is_none_or(|n| n.children.is_empty() && n.atoms.len() <= 16)
+        {
+            return self.uncached_value(p);
+        }
+        let key = p.map(f64::to_bits);
+        // Mix all bits, including high exponent/mantissa bits of integer sites.
+        let hash = key.iter().fold(0xcbf29ce484222325u64, |h, &v| {
+            (h ^ v).wrapping_mul(0x100000001b3)
+        });
+        let shard = ((hash ^ (hash >> 32)) as usize) & 15;
+        let samples = &self.samples[shard];
+        if let Some(&value) = samples.lock().expect("potential samples").get(&key) {
+            return value;
+        }
+        let value = self.uncached_value(p);
+        let mut samples = samples.lock().expect("potential samples");
+        // At most 262,144 exact sites (about 16 MiB including table capacity).
+        // A full shard continues calculating missing sites; no work is dropped.
+        if samples.len() < 16_384 {
+            samples.insert(key, value);
+        }
+        value
+    }
+    fn uncached_value(&self, p: [f64; 3]) -> f64 {
         self.root
             .as_ref()
             .map_or(0., |n| 332.06371 / 4. * n.value(p))
@@ -255,6 +285,30 @@ mod tests {
         }
     }
     #[test]
+    fn cached_queries_are_bit_exact_in_parallel_and_have_a_fixed_limit() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let field = Field::new(&protein);
+        use rayon::prelude::*;
+        (0..300_000).into_par_iter().for_each(|i| {
+            let p = [i as f64 * 0.13, 2.4, -3.6];
+            assert_eq!(field.value(p).to_bits(), field.uncached_value(p).to_bits());
+        });
+        assert!(
+            field
+                .samples
+                .iter()
+                .all(|s| s.lock().unwrap().len() <= 16_384)
+        );
+        assert!(
+            field
+                .samples
+                .iter()
+                .map(|s| s.lock().unwrap().len())
+                .sum::<usize>()
+                <= 262_144
+        );
+    }
+    #[test]
     fn partial_charges_and_formal_fallback_are_distinct() {
         let mut protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
         assert!(!Field::new(&protein).partial);
@@ -273,5 +327,66 @@ mod tests {
         a.charge = Some(1.);
         let p = [a.x + 2., a.y, a.z];
         assert!((Field::new(&protein).value(p) - 332.06371 / 16.).abs() < 1e-9);
+    }
+}
+
+#[cfg(test)]
+mod performance {
+    #[test]
+    #[ignore = "opt-in potential build/query timing; synthetic charged atoms"]
+    fn potential_benchmark() {
+        use super::*;
+        use std::time::Instant;
+        let n = std::env::var("PV_BENCH_ATOMS")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(100_000usize);
+        let template = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut residue = template.chains[0].residues[0].clone();
+        let template = residue.atoms[0].clone();
+        residue.atoms = (0..n)
+            .map(|i| {
+                let mut a = template.clone();
+                a.x = (i % 100) as f64 * 2.;
+                a.y = ((i / 100) % 100) as f64 * 2.;
+                a.z = (i / 10_000) as f64 * 2.;
+                a.charge = Some(if i % 2 == 0 { 0.4 } else { -0.3 });
+                a
+            })
+            .collect();
+        let mut protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        protein.ligands.clear();
+        protein.chains.truncate(1);
+        protein.chains[0].residues = vec![residue];
+        let query_count = std::env::var("PV_BENCH_QUERIES")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(2000usize)
+            .min(n)
+            .max(1);
+        let queries: Vec<_> = (0..query_count)
+            .map(|i| {
+                let a = &protein.chains[0].residues[0].atoms[i * (n / query_count)];
+                [a.x + 0.13, a.y - 0.21, a.z + 0.08]
+            })
+            .collect();
+        let begin = Instant::now();
+        let field = Field::new(&protein);
+        let build = begin.elapsed().as_secs_f64();
+        let begin = Instant::now();
+        let first: Vec<_> = queries.iter().map(|&p| field.value(p)).collect();
+        let cold = begin.elapsed().as_secs_f64();
+        let begin = Instant::now();
+        let next: Vec<_> = queries.iter().map(|&p| field.value(p)).collect();
+        let warm = begin.elapsed().as_secs_f64();
+        assert_eq!(
+            first.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            next.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        );
+        println!(
+            "POTENTIAL_BENCH atoms={n} queries={} build_s={build:.6} cold_s={cold:.6} repeat_s={warm:.6} checksum={:.15}",
+            queries.len(),
+            first.iter().sum::<f64>()
+        );
     }
 }

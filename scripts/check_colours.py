@@ -51,7 +51,10 @@ def main():
         mouse_state=save('mouse'); assert mouse_state['appearance']['background']==[255,255,255]; assert mouse_state['camera']==initial['camera']
         session.send('E'+END+'\r');see('Matplotlib colour maps');see('183 matches')
         session.send('viridis_r');see('1 matches');session.send('\r');see('Colour map: viridis_r');see('Colour scheme: Chain')
-        session.send(UP+RIGHT*2);see('Colour scheme: Rainbow');session.send(ESC)
+        session.send(UP+RIGHT*2);see('Colour scheme: Rainbow');see('Colour map: Native colours')
+        # A palette belongs to its property. Select Rainbow's map explicitly;
+        # Chain's existing choice must survive independently.
+        session.send(END+'\rviridis_r\r');see('Colour map: viridis_r');session.send(ESC)
         state=save('mapped');assert state['colors']['colormap']=='viridis_r';assert state['colors']['scheme_type']=='Rainbow'
         session.send('t8\r');see('8/16');session.send('E');see('Colour map: viridis_r');session.send(END+'\x12');see('Colour map: Native colours');session.send(ESC)
         session.send('S\x0f'+str(folder/'proteinview-views/mapped.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC)

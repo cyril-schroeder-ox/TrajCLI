@@ -7,9 +7,12 @@ import math
 import os
 import re
 import shutil
+import shlex
 import struct
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 # Also support source-loader tools which do not add the script directory.
@@ -192,6 +195,15 @@ def xtc_atoms(path):
     return count
 
 
+def launch_summary(plan, viewer):
+    if plan["atoms"] == 0 and not plan["topology"] and not plan["trajectory"]:
+        subject = "empty viewer (no molecule loaded)"
+    else:
+        source = Path(plan["trajectory"] or plan["topology"] or option_value(viewer, "--fetch") or "structure").name
+        subject = "{} | {:,} atoms{}".format(source, plan["atoms"], " (resource estimate)" if plan["atoms_estimated"] else "")
+    return "ProteinView: {}; requesting {} CPUs, {}, {}. Files remain here.".format(subject, plan["cpus"], plan["memory"], plan["time"])
+
+
 def make_plan(args, options, install_dir, environ=None):
     environ = os.environ if environ is None else environ
     viewer, topology, trajectory = resolve_input(args)
@@ -200,7 +212,8 @@ def make_plan(args, options, install_dir, environ=None):
     trajectories = resolve_trajectories(patterns, exclude=[topology] if topology else [])
     counts = [(path,xtc_atoms(Path(path))) for path in trajectories
               if Path(path).suffix.lower()=='.xtc']
-    atoms = counts[0][1] if counts else max(100_000, topology.stat().st_size//50) if topology else 100_000
+    empty = topology is None and not trajectories and option_value(viewer, "--fetch") is None
+    atoms = 0 if empty else counts[0][1] if counts else max(100_000, topology.stat().st_size//50) if topology else 100_000
     for path,count in counts:
         if count != atoms:raise ValueError('Trajectory atom counts differ: '+path)
     requested_threads = option_value(viewer, "--threads")
@@ -299,7 +312,7 @@ def make_plan(args, options, install_dir, environ=None):
         "time": options["time"],
         "partition": options["partition"],
         "topology": str(topology) if topology else None,
-        "atoms_estimated": not counts,
+        "atoms_estimated": not counts and not empty,
         "trajectory": str(trajectory) if trajectory else None,
         "trajectories": trajectories,
         "command": (
@@ -308,6 +321,83 @@ def make_plan(args, options, install_dir, environ=None):
             else command
         ),
     }
+
+
+def memory_mib(value):
+    match = re.fullmatch(r"([1-9][0-9]*)([KMGT]?)", str(value), re.IGNORECASE)
+    if not match:
+        raise ValueError("Invalid allocation memory")
+    return math.ceil(int(match[1]) * {"K": 1/1024, "": 1, "M": 1, "G": 1024, "T": 1024**2}[match[2].upper()])
+
+
+def run_managed(plan, viewer, options, install_dir):
+    """Wait on srun so a viewer can explicitly hand its PTY back for resizing.
+
+    The parent stays on the login node. A new allocation starts only after the
+    previous srun has ended, never from inside an existing allocation.
+    """
+    state_home = Path(os.environ.get("XDG_STATE_HOME", ""))
+    if not state_home.is_absolute():
+        state_home = Path.home()/".local/state"
+    folder = state_home/"proteinview"
+    folder.mkdir(parents=True, exist_ok=True)
+    recovery = Path(tempfile.mkdtemp(prefix="memory-recovery-", dir=folder))
+    request = recovery/"request.json"
+    resume = recovery/"resume.pvstate.json.gz"
+    keep = False
+    try:
+        while True:
+            # Precreate the channel: a compute node's later rename must not hit
+            # a login node's negative directory-entry cache on shared storage.
+            request.write_text("")
+            env = dict(os.environ, PROTEINVIEW_RELAUNCH_FILE=str(request),
+                       PROTEINVIEW_ALLOCATION_MIB=str(memory_mib(plan["memory"])))
+            result = subprocess.call(plan["command"], env=env)
+            payload_bytes = b""
+            for attempt in range(21 if result != 0 else 1):
+                with request.open("rb") as handle:
+                    payload_bytes = handle.read(4097)
+                if payload_bytes:
+                    break
+                if attempt < 20 and result != 0:
+                    time.sleep(.1)
+            # The private, validated handoff is authoritative. Site wrappers
+            # may map a task's exit 75 to another nonzero srun status.
+            if not payload_bytes:
+                keep = result != 0 and resume.is_file()
+                if keep:
+                    print("ProteinView: saved recovery view retained at " + str(resume), file=sys.stderr)
+                    print("Retry from a login shell: " + shlex.join(["pv", "--mem", plan["memory"], "--load-state", str(resume)]), file=sys.stderr)
+                return result
+            keep = resume.is_file()
+            if len(payload_bytes) > 4096:
+                raise ValueError("Invalid memory restart request")
+            payload = json.loads(payload_bytes)
+            gib = payload.get("memory_gib")
+            if (set(payload) != {"version", "memory_gib"} or payload["version"] != 1
+                    or type(gib) is not int or not 1 <= gib <= 4096 or not resume.is_file()):
+                raise ValueError("Invalid memory restart request; recovery view retained at " + str(resume))
+            keep = True
+            new_options = dict(options, mem=str(gib)+"G", cpus=str(plan["cpus"]))
+            extra = []
+            for name in ("--python", "--keyboard-layout", "--materials", "--export-dir",
+                         "--screenshot-style", "--record-style", "--log"):
+                value = option_value(viewer, name)
+                if value is not None:
+                    extra += [name, value]
+            extra += [flag for flag in ("--no-water-cache", "--truecolor", "--no-mouse", "--no-tutorial") if flag in viewer]
+            plan = make_plan(["--load-state", str(resume), *extra], new_options, install_dir)
+            if plan["mode"] != "new-allocation":
+                raise ValueError("Restart must run from a login shell; saved view: " + str(resume))
+            print("ProteinView: session saved; previous allocation released. Requesting " + plan["memory"] + "; waiting for the scheduler…", file=sys.stderr, flush=True)
+    except BaseException:
+        if resume.is_file():
+            keep = True
+            print("ProteinView: recovery view retained at " + str(resume), file=sys.stderr)
+        raise
+    finally:
+        if not keep:
+            shutil.rmtree(recovery)
 
 
 def main(args=None):
@@ -391,13 +481,7 @@ def main(args=None):
                 "Requested CPU partition is not available; no job submitted"
             )
         print(
-            "ProteinView: {} | {:,} atoms; requesting {} CPUs, {}, {}. Files remain here.".format(
-                Path(plan["trajectory"] or plan["topology"] or (option_value(viewer, "--fetch") or "structure")).name,
-                plan["atoms"],
-                plan["cpus"],
-                plan["memory"],
-                plan["time"],
-            ),
+            launch_summary(plan, viewer),
             file=sys.stderr,
             flush=True,
         )
@@ -409,6 +493,11 @@ def main(args=None):
         )
     for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ.setdefault(name, "1")
+    if plan["mode"] == "new-allocation" and not headless:
+        raise SystemExit(run_managed(plan, viewer, options, install_dir))
+    # Existing allocations/local launches cannot be resized by this parent.
+    # Do not accidentally inherit another viewer's private handoff channel.
+    os.environ.pop("PROTEINVIEW_RELAUNCH_FILE", None)
     os.execvp(plan["command"][0], plan["command"])
 
 

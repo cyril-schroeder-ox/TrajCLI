@@ -33,6 +33,8 @@ and text editing follow; guide navigation and quitting are at the end.
 | d | Pan right. |
 | Q | Toggle mouse capture; left-drag rotates, right/middle-drag pans, wheel zooms. |
 | Ctrl+A | Show/hide labelled X/Y/Z axes; position is set in D. |
+| Ctrl+E | Open/close mouse selection: atom/residue/chain granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end. |
+| p | Cycle selection size: Chain → Residue → Side chain → Atom; select by clicking. Current mode stays in the bottom bar; Esc returns to rotation. |
 
 ## Continuous rotation
 
@@ -57,7 +59,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | R | Reverse playback direction. |
 | Ctrl+L | Toggle loop / once. The header shows the active mode; once stops at the endpoint. Saved views retain it. |
 | comma | Previous frame. |
-| . | Next frame. |
+| period | Next frame. |
 | pageup | Back ten frames. |
 | pagedown | Forward ten frames. |
 | home | First frame. |
@@ -66,7 +68,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | 1 | Reduce playback speed. |
 | 2 | Increase playback speed. |
 | 0 | Set playback speed to zero. |
-| Ctrl+T | Enter playback frame stride. |
+| Ctrl+K | Enter playback frame stride. |
 | 3 | Halve playback stride. |
 | 4 | Double playback stride. |
 | A | Toggle alignment when configured. |
@@ -89,6 +91,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | ] (English); Ctrl+Right (Swiss German) | Select the next chain. |
 | f | Analyse/toggle the selected chain's interface. Esc closes the right-hand contacts panel or cancels pending analysis. |
 | I | Toggle classified interaction lines. |
+| Ctrl+W | Show periodic copies along cell vectors X/a, Y/b and Z/c; display only, up to 27 cells. |
 
 ## Open windows and export
 
@@ -259,7 +262,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Home / End | Guide browsing: first/last topic or scroll position. While typing a search query: start/end of the query. |
 | Ctrl+U | Clear a search query. |
 | Esc | Leave search first, then details, then the guide; the underlying editor is preserved. |
-| Ctrl+T | Guide: reopen the beginner tutorial. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide. |
+| Ctrl+T | Open/close the beginner tutorial from any window. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide. |
 
 ## Custom bindings
 

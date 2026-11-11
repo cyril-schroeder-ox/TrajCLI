@@ -116,6 +116,18 @@
           "key": "Ctrl+A",
           "swiss": "Ctrl+A",
           "description": "Show/hide labelled X/Y/Z axes; position is set in D."
+        },
+        {
+          "action": "pick",
+          "key": "Ctrl+E",
+          "swiss": "Ctrl+E",
+          "description": "Open/close mouse selection: atom/residue/chain granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end."
+        },
+        {
+          "action": "pick_mode",
+          "key": "p",
+          "swiss": "p",
+          "description": "Cycle selection size: Chain → Residue → Side chain → Atom; select by clicking. Current mode stays in the bottom bar; Esc returns to rotation."
         }
       ]
     },
@@ -213,8 +225,8 @@
         },
         {
           "action": "next_frame",
-          "key": ".",
-          "swiss": ".",
+          "key": "period",
+          "swiss": "period",
           "description": "Next frame."
         },
         {
@@ -267,8 +279,8 @@
         },
         {
           "action": "set_stride",
-          "key": "Ctrl+T",
-          "swiss": "Ctrl+T",
+          "key": "Ctrl+K",
+          "swiss": "Ctrl+K",
           "description": "Enter playback frame stride."
         },
         {
@@ -377,6 +389,12 @@
           "key": "I",
           "swiss": "I",
           "description": "Toggle classified interaction lines."
+        },
+        {
+          "action": "periodic_images",
+          "key": "Ctrl+W",
+          "swiss": "Ctrl+W",
+          "description": "Show periodic copies along cell vectors X/a, Y/b and Z/c; display only, up to 27 cells."
         }
       ]
     },
@@ -923,7 +941,9 @@
         },
         {
           "key": "Ctrl+T",
-          "description": "Guide: reopen the beginner tutorial. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide."
+          "action": "tutorial",
+          "swiss": "Ctrl+T",
+          "description": "Open/close the beginner tutorial from any window. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide."
         }
       ]
     }
@@ -935,7 +955,7 @@
       "entries": [
         {
           "name": "Beginner tutorial",
-          "description": "Startup walkthrough with active shortcuts, remembered Don't show again and guide Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch."
+          "description": "Startup walkthrough with active shortcuts, remembered Don't show again and Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch."
         },
         {
           "name": "Empty startup",

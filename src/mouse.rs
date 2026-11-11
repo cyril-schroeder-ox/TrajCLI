@@ -1,14 +1,19 @@
-//! Drag-only mouse reporting avoids a stream of hover events over SSH.
+//! Drag reporting by default; hover is enabled only by the explicit picking tool.
 use crate::app::App;
 use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Position, Rect};
 use std::io::{self, Write};
 pub fn capture(enabled: bool) -> io::Result<()> {
+    capture_mode(enabled, false)
+}
+pub fn capture_mode(enabled: bool, hover: bool) -> io::Result<()> {
     let mut output = io::stdout().lock();
-    output.write_all(if enabled {
-        b"\x1b[?1002h\x1b[?1006h"
+    output.write_all(if enabled && hover {
+        b"\x1b[?1002l\x1b[?1003h\x1b[?1006h"
+    } else if enabled {
+        b"\x1b[?1003l\x1b[?1002h\x1b[?1006h"
     } else {
-        b"\x1b[?1002l\x1b[?1006l"
+        b"\x1b[?1003l\x1b[?1002l\x1b[?1006l"
     })?;
     output.flush()
 }

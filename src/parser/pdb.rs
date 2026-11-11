@@ -18,6 +18,7 @@ pub fn load_structure(path: &str) -> Result<Protein> {
 pub fn load_structure_with_cell(
     path: &str,
 ) -> Result<(Protein, Option<crate::periodic::BoxCorners>)> {
+    crate::resources::structure(path)?;
     let lower = path.to_lowercase();
     let header_cell = if lower.ends_with(".cif") || lower.ends_with(".mmcif") {
         None
@@ -43,7 +44,7 @@ pub fn load_structure_with_cell(
         .unit_cell
         .as_ref()
         .map(|cell| {
-            crate::periodic::from_dimensions([
+            crate::periodic::imported_cell([
                 cell.a(),
                 cell.b(),
                 cell.c(),
@@ -53,6 +54,7 @@ pub fn load_structure_with_cell(
             ])
         })
         .transpose()?
+        .flatten()
         .or(header_cell);
     let mut chains = Vec::new();
     let mut ligands: Vec<Ligand> = Vec::new();
@@ -132,6 +134,10 @@ pub fn load_structure_with_cell(
         attach_pdb_ligand_bonds(path, &mut ligands, &ligand_serials)?;
     }
     let name = pdb.identifier.as_deref().unwrap_or("Unknown").to_string();
+    // The native scene owns its atoms now. Release the parser's full topology
+    // and diagnostics before reading secondary-structure annotations.
+    drop(pdb);
+    drop(_errors);
 
     let mut protein = Protein {
         name,
@@ -257,6 +263,53 @@ mod tests {
     use super::*;
     use std::io::Write;
 
+    #[test]
+    fn placeholder_nmr_cell_does_not_change_coordinates_or_enable_periodicity() {
+        use std::io::Write;
+        let reference = load_structure("examples/1UBQ.pdb").unwrap();
+        let original = std::fs::read_to_string("examples/1UBQ.pdb").unwrap();
+        let mut file = tempfile::Builder::new().suffix(".pdb").tempfile().unwrap();
+        for line in original.lines() {
+            writeln!(
+                file,
+                "{}",
+                if line.starts_with("CRYST1") {
+                    "CRYST1    1.000    1.000    1.000  90.00  90.00  90.00 P 1           1"
+                } else {
+                    line
+                }
+            )
+            .unwrap();
+        }
+        let (loaded, cell) = load_structure_with_cell(file.path().to_str().unwrap()).unwrap();
+        assert!(cell.is_none());
+        let positions = |p: &Protein| {
+            p.chains
+                .iter()
+                .flat_map(|c| &c.residues)
+                .flat_map(|r| &r.atoms)
+                .map(|a| {
+                    (
+                        a.name.clone(),
+                        [a.x.to_bits(), a.y.to_bits(), a.z.to_bits()],
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(positions(&loaded), positions(&reference));
+        assert!(
+            crate::periodic::imported_cell([1., 1., 1., 90., 90., 90.])
+                .unwrap()
+                .is_none()
+        );
+        assert!(crate::periodic::from_dimensions([1., 1., 1., 90., 90., 90.]).is_ok());
+        assert!(
+            load_structure_with_cell("examples/1UBQ.pdb")
+                .unwrap()
+                .1
+                .is_some()
+        );
+    }
     #[test]
     fn haem_uses_explicit_connectivity_even_when_oxygens_are_unusually_close() {
         let protein = load_structure("examples/4HHB.pdb").unwrap();

@@ -34,6 +34,11 @@ def main():
   s.send('G\x06proteinn'+END+'\x7f'+HOME+DELETE+'p');see('Find: protein');s.send('\r');s.send(ESC)
   s.send('\x07\x06alphafoldd\x7f'+HOME+RIGHT);assert underlined('l');s.send(SHIFT_BACKSPACE+'quality');see('Find: quality_');s.send(ESC);s.send(ESC)
   s.send('\x0f'+DOWN+'\x15P78369-9'+END+'\x7f2');see('UniProt ID: P78369-2');s.send(LEFT);assert underlined('2');s.send(ESC)
+  # Reliable legacy SSH controls plus actual Meta/Kitty modified key encodings.
+  s.send('\x0f\x15/mnt/foo_bar.ext');see('/mnt/foo_bar.ext')
+  s.send('\x17');see('/mnt/foo_bar.');s.send('\x1b\x7f');see('/mnt/foo_')
+  s.send('\x1b[127;9u');see('UniProt ID: _');s.send('entire line\x15');see('UniProt ID: _');s.send(ESC)
+  checks.append('first-open editing without an extra focus key; Ctrl+W/Option+Backspace remove to punctuation; Super+Backspace and Ctrl+U clear the field')
   s.send('t12'+HOME+DELETE+'1\r');see('12/16')
   checks.append('shared text editing in hex colours, fuzzy finders, help search, UniProt/path inputs and frame seek; option arrows remain available outside text editing')
   s.send('V\r');s.pump(.4);s.send('V');see('Save recording');s.send('bad.gif'+HOME+DELETE+'g');see('gad.gif');assert underlined('a');s.send(SHIFT_BACKSPACE+'edited.gif\r');see('Saved ');assert Path('edited.gif').read_bytes().startswith(b'GIF89a');s.send(ESC)

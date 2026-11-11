@@ -41,11 +41,24 @@ Maps apply to these schemes:
 | Rainbow | Residue sequence position / residue count, clamped to 0–1 |
 | B-Factor | Mean residue/ligand B-factor, fixed range 5–80 Å² |
 | pLDDT | Mean residue confidence, range 0–100; ligand fallback colours stay unchanged |
+| Hydrophobicity | Kyte–Doolittle value, fixed range -4.5 to +4.5 |
+| Residue charge | Formal side-chain charge, fixed range -1 to +1 e |
+| Electrostatics | The existing potential, fixed range -10 to +10 kcal/(mol e) |
+| Structure / Nucleotide / Element | Stable categories within the selected scheme; explicit element palette entries retain priority |
 
-Selecting a map while Structure, Element or Interface is active switches to
-Chain. Choosing one of those schemes later retains the map for the next mapped
-scheme. Explicit entity, residue and layer colours take precedence. Native pLDDT
-keeps the standard AlphaFold confidence bands.
+Selecting a map keeps the current property. Each property remembers its own map
+within the view, so choosing Viridis for Hydrophobicity does not change the
+Electrostatics palette. **E → Colour map → Ctrl+R** restores that property's
+built-in palette. The standard hydrophobicity and charge palettes remain
+available; choosing a map never overwrites them.
+
+**E → Ctrl+S** explicitly saves only the current property's map as your personal
+default, in `proteinview/colour-defaults.json` under the viewer host's config
+folder. Choosing/resetting a map alone does not write defaults. Reset to Native
+colours and explicitly save again to remove a personal override. Defaults apply
+to new interactive views and headless exports; `--colormap` overrides them for
+that invocation. Explicit entity, residue and layer colours keep priority.
+Native pLDDT retains the standard AlphaFold confidence bands.
 
 Maps and exact colours persist in saved views, settings applied to other inputs,
 and automatic backups. Maps are stored by name, not by copying their tables into

@@ -21,6 +21,7 @@ mod layer_menu;
 mod layers;
 mod material_menu;
 mod materials;
+mod memory_recovery;
 mod model;
 mod mouse;
 mod panel_server;
@@ -28,11 +29,14 @@ mod parser;
 #[cfg(test)]
 mod performance_benchmark;
 mod periodic;
+mod periodic_images;
+mod picking;
 #[cfg(test)]
 mod playback_benchmark;
 mod quit_menu;
 mod recording;
 mod render;
+mod resources;
 mod scene_selection;
 mod screenshot;
 mod selection_menu;
@@ -409,6 +413,15 @@ fn parse_colormap(name: &str) -> Result<colours::Map, String> {
 }
 
 fn main() -> Result<()> {
+    run()?;
+    if memory_recovery::restart_requested() {
+        // All viewer/reader owners have dropped before handing back the PTY.
+        std::process::exit(75);
+    }
+    Ok(())
+}
+
+fn run() -> Result<()> {
     let mut cli = Cli::parse();
     if cli.backup {
         cli.load_state = Some(backup::state_path());
@@ -568,6 +581,7 @@ fn main() -> Result<()> {
     }
     material_library.validate()?;
     let render_options = render::hd::RenderOptions {
+        periodic_images: Default::default(),
         nucleotide_style: cli.nucleotide_style.unwrap_or_default(),
         hydrogens: cli.hydrogens,
         bond_scale: material_library.bond_scale,
@@ -1223,11 +1237,15 @@ fn main() -> Result<()> {
     recorder.quality = app.render_options.quality;
     let mut screenshot = screenshot::Capture::new(export_dir.clone(), cli.screenshot_style);
     let mut coordinate_export = coordinate_export::Menu::new(export_dir.clone());
+    let mut picking = picking::Controller::default();
+    let mut images_menu = periodic_images::Menu::default();
+    let mut hover_reporting = false;
     let mut last_viewport = ratatui::layout::Rect::default();
     let mut quit_after_background = false;
     let mut immediate_quit = false;
     let mut quit_menu = quit_menu::Menu::default();
     let mut quit_save_started = false;
+    let mut memory_menu = memory_recovery::Menu::default();
     let mut recording_framebuffer = render::framebuffer::Framebuffer::new(1, 1);
     let mut guide = ui::help_overlay::Guide::default();
     if cli.tutorial
@@ -1291,6 +1309,7 @@ fn main() -> Result<()> {
             match result {
                 Err(error) => data_menu.notice = format!("Load failed: {error:#}"),
                 Ok(loaded) => {
+                    picking = picking::Controller::default();
                     let picker = std::mem::replace(
                         &mut app.picker,
                         ratatui_image::picker::Picker::halfblocks(),
@@ -1366,6 +1385,44 @@ fn main() -> Result<()> {
         }
         recording_changed |= states.poll(&mut trajectory);
         backups.observe(&states);
+        if let Some(refusal) = resources::take_refusal() {
+            memory_menu.show(refusal);
+            recording_changed = true;
+        }
+        if memory_menu.waiting
+            && !states.busy()
+            && !recorder.busy()
+            && !screenshot.busy()
+            && coordinate_export.job.is_none()
+            && !data_menu.replacing()
+            && trajectory.as_ref().is_none_or(|r| !r.is_busy())
+        {
+            if memory_menu.saving {
+                if states.message.starts_with("Saved ") {
+                    match memory_menu.saved() {
+                        Ok(true) => app.should_quit = true,
+                        Ok(false) => {}
+                        Err(error) => memory_menu.fail(format!("Restart failed: {error:#}")),
+                    }
+                } else {
+                    memory_menu.fail(format!("Save failed: {}", states.message));
+                }
+            } else {
+                match states.execute(
+                    visualization_state::Action::Save(memory_menu.path(), true),
+                    &mut app,
+                    &mut material_library,
+                    &mut trajectory,
+                    &state_source,
+                    last_viewport,
+                ) {
+                    Ok(_) => memory_menu.saving = true,
+                    Err(error) => memory_menu.fail(format!("Save failed: {error:#}")),
+                }
+            }
+            recording_changed = true;
+        }
+
         if quit_menu.waiting && !states.busy() && trajectory.as_ref().is_none_or(|r| !r.is_busy()) {
             if quit_save_started {
                 quit_menu.waiting = false;
@@ -1393,7 +1450,7 @@ fn main() -> Result<()> {
                 }
             }
         }
-        if pending_replacement.is_some() && !states.busy() && !quit_menu.open {
+        if pending_replacement.is_some() && !states.busy() && !quit_menu.open && !memory_menu.open {
             let plan = pending_replacement.take().unwrap();
             data_menu.loading = false;
             if data_menu.open && states.message.starts_with("Saved ") {
@@ -1443,10 +1500,12 @@ fn main() -> Result<()> {
                 event::AppEvent::Mouse(mouse) => {
                     if mouse_enabled
                         && !quit_menu.open
+                        && !memory_menu.open
                         && nucleotide_menu.is_none()
                         && !data_menu.open
                         && !app.show_help
                         && !settings_open
+                        && !images_menu.open
                         && !states.open
                         && !states.busy()
                         && !recorder.active()
@@ -1465,10 +1524,12 @@ fn main() -> Result<()> {
                     }
                     if mouse_enabled
                         && !quit_menu.open
+                        && !memory_menu.open
                         && nucleotide_menu.is_none()
                         && !data_menu.open
                         && !app.show_help
                         && !settings_open
+                        && !images_menu.open
                         && !states.open
                         && !states.busy()
                         && !recorder.active()
@@ -1480,6 +1541,31 @@ fn main() -> Result<()> {
                         && !coordinate_export.open
                         && !recorder.modal()
                     {
+                        let whole = Rect::new(0, 0, term_cols, term_rows);
+                        picking.source(&state_source.topology);
+                        let (handled, action) = picking.mouse(
+                            mouse,
+                            whole,
+                            last_viewport,
+                            picking::Scene {
+                                app: &app,
+                                reader: trajectory.as_ref(),
+                                cache: &viewport_cache,
+                                geometry: geometry_version,
+                            },
+                        );
+                        if let Some(action) = action {
+                            selections.open_picked(
+                                action,
+                                &mut trajectory,
+                                &app,
+                                &material_library,
+                            );
+                        }
+                        if handled {
+                            mouse_drag.reset();
+                            continue;
+                        }
                         let (fw, fh) = app.picker.font_size();
                         let graphics = app.render_mode == RenderMode::FullHD
                             && app.picker.protocol_type()
@@ -1501,6 +1587,7 @@ fn main() -> Result<()> {
                     }
                 }
                 event::AppEvent::Key(key) => {
+                    picking.source(&state_source.topology);
                     let key = shortcuts::normalize(key);
                     let command = bindings.translate(key).map(|k| k.code);
                     if command == Some(KeyCode::Char('!')) {
@@ -1509,7 +1596,11 @@ fn main() -> Result<()> {
                         break;
                     }
                     if shortcuts::ctrl(key, 'c') || command == Some(KeyCode::Char('q')) {
-                        quit_menu.show();
+                        if quit_menu.open {
+                            quit_menu.handle(crossterm::event::KeyEvent::from(KeyCode::Esc));
+                        } else {
+                            quit_menu.show();
+                        }
                         if let Some(reader) = trajectory.as_mut() {
                             reader.playing = false;
                         }
@@ -1534,6 +1625,30 @@ fn main() -> Result<()> {
                                     quit_save_started = false;
                                 }
                             }
+                        }
+                        continue;
+                    }
+                    if memory_menu.open {
+                        if memory_menu.handle(key) {
+                            recorder.finish_for_quit();
+                            if let Some(reader) = trajectory.as_mut() {
+                                reader.playing = false;
+                            }
+                        }
+                        continue;
+                    }
+                    if command == Some(KeyCode::Char('†')) {
+                        if app.show_help && guide.tutorial_active() {
+                            if guide.handle(
+                                crossterm::event::KeyEvent::from(KeyCode::Esc),
+                                &bindings,
+                                terminal.size()?,
+                            ) {
+                                app.show_help = false;
+                            }
+                        } else {
+                            guide.start_tutorial(!app.show_help);
+                            app.show_help = true;
                         }
                         continue;
                     }
@@ -1562,6 +1677,11 @@ fn main() -> Result<()> {
                         continue;
                     }
                     if data_menu.open {
+                        let key = if shortcuts::ctrl(key, 'o') {
+                            crossterm::event::KeyEvent::from(KeyCode::Esc)
+                        } else {
+                            key
+                        };
                         if let Some(action) = data_menu.handle(
                             key,
                             &cli.python,
@@ -1618,6 +1738,7 @@ fn main() -> Result<()> {
                     }
                     if shortcuts::ctrl(key, 'o')
                         && !settings_open
+                        && !images_menu.open
                         && !states.open
                         && !states.busy()
                         && !recorder.active()
@@ -1638,6 +1759,7 @@ fn main() -> Result<()> {
                     }
                     if shortcuts::ctrl(key, 'f')
                         && !settings_open
+                        && !images_menu.open
                         && !states.open
                         && !states.busy()
                         && !recorder.active()
@@ -1665,6 +1787,12 @@ fn main() -> Result<()> {
                         continue;
                     }
                     if settings_open {
+                        let key = shortcuts::menu_key(
+                            key,
+                            command,
+                            KeyCode::Char('D'),
+                            settings_finder.is_some(),
+                        );
                         if let Some(finder) = &mut settings_finder {
                             if let Some(choice) = finder.handle(key) {
                                 if let Some(row) = choice {
@@ -1741,7 +1869,9 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            KeyCode::Char(' ') if settings_row == 1 => {
+                            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
+                                if settings_row == 1 =>
+                            {
                                 mouse_enabled = !mouse_enabled;
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
@@ -1806,6 +1936,12 @@ fn main() -> Result<()> {
                         continue;
                     }
                     if states.open {
+                        let key = shortcuts::menu_key(
+                            key,
+                            command,
+                            KeyCode::Char('U'),
+                            states.text_entry(),
+                        );
                         if key.code == KeyCode::Char('c')
                             && key
                                 .modifiers
@@ -1831,8 +1967,13 @@ fn main() -> Result<()> {
                         }
                         continue;
                     }
+                    let coordinate_key = if coordinate_export.open && shortcuts::ctrl(key, 'y') {
+                        crossterm::event::KeyEvent::from(KeyCode::Esc)
+                    } else {
+                        key
+                    };
                     if coordinate_export.handle(
-                        key,
+                        coordinate_key,
                         &cli.python,
                         &state_source,
                         &app,
@@ -1849,14 +1990,32 @@ fn main() -> Result<()> {
                         coordinate_export.show(trajectory.as_ref().map_or(0, |r| r.frame));
                         continue;
                     }
-                    if screenshot.handle(key, &app, last_viewport, &viewport_cache) {
+                    let screenshot_key = shortcuts::menu_key(
+                        key,
+                        command,
+                        KeyCode::Char('H'),
+                        screenshot.text_entry(),
+                    );
+                    if screenshot.handle(screenshot_key, &app, last_viewport, &viewport_cache) {
                         continue;
                     }
-                    if recorder.handle(key, last_viewport) {
+                    let recorder_key = shortcuts::menu_key(
+                        key,
+                        command,
+                        KeyCode::Char('V'),
+                        recorder.text_entry(),
+                    );
+                    if recorder.handle(recorder_key, last_viewport) {
                         recorder.start_requested(&app, last_viewport);
                         continue;
                     }
                     if let Some(menu) = nucleotide_menu.as_mut() {
+                        let key = shortcuts::menu_key(
+                            key,
+                            command,
+                            KeyCode::Char('~'),
+                            menu.text_entry(),
+                        );
                         if let Some(choice) = menu.handle(key) {
                             if let Some(i) = choice {
                                 app.set_nucleotide_style(render::nucleotides::Style::ALL[i]);
@@ -1867,6 +2026,12 @@ fn main() -> Result<()> {
                     }
                     if let Some(menu) = material_menu.as_mut() {
                         menu.refresh(trajectory.as_ref(), &app);
+                        let key = shortcuts::menu_key(
+                            key,
+                            command,
+                            KeyCode::Char('K'),
+                            menu.text_entry(),
+                        );
                         menu.handle(key, &mut material_library, &mut app);
                         if let Some(state) = menu.pending.take() {
                             pending_group_materials = Some(state);
@@ -1876,15 +2041,42 @@ fn main() -> Result<()> {
                         }
                         continue;
                     }
-                    if let Some(menu) = appearance_menu.as_mut()
-                        && menu.handle(key, &mut app)
-                    {
+                    if let Some(menu) = appearance_menu.as_mut() {
+                        let key = shortcuts::menu_key(
+                            key,
+                            command,
+                            KeyCode::Char('E'),
+                            menu.text_entry(),
+                        );
+                        menu.handle(key, &mut app);
                         if !menu.open {
                             appearance_menu = None;
                         }
                         continue;
                     }
-                    if selections.handle(key, &mut trajectory, &mut app, &material_library) {
+                    if images_menu.open {
+                        let key = shortcuts::menu_key(key, command, KeyCode::Char('¤'), false);
+                        images_menu.key(key, &mut app);
+                        recording_changed = true;
+                        continue;
+                    }
+                    let selection_key = selections.menu_key(key, command);
+                    if selections.handle(
+                        selection_key,
+                        &mut trajectory,
+                        &mut app,
+                        &material_library,
+                    ) {
+                        continue;
+                    }
+                    if picking.navigate_key(key, &app, trajectory.as_ref()) {
+                        continue;
+                    }
+                    let (handled, action) = picking.key(key);
+                    if let Some(action) = action {
+                        selections.open_picked(action, &mut trajectory, &app, &material_library);
+                    }
+                    if handled {
                         continue;
                     }
                     if key.code == KeyCode::Esc && recorder.active() && seek_input.is_none() {
@@ -2098,6 +2290,28 @@ fn main() -> Result<()> {
                         KeyCode::Char('J') => {
                             app.render_options.hydrogens = !app.render_options.hydrogens
                         }
+                        KeyCode::Char('¤') => {
+                            images_menu.open = true;
+                            if let Some(reader) = trajectory.as_mut() {
+                                reader.playing = false;
+                            }
+                        }
+                        KeyCode::Char('¶') => {
+                            picking.cycle_mode();
+                            selections.ensure_backend(&mut trajectory);
+                            if let Some(reader) = trajectory.as_mut() {
+                                reader.playing = false;
+                            }
+                        }
+                        KeyCode::Char('‡') => {
+                            picking.toggle();
+                            if picking.open {
+                                selections.ensure_backend(&mut trajectory);
+                                if let Some(reader) = trajectory.as_mut() {
+                                    reader.playing = false;
+                                }
+                            }
+                        }
                         KeyCode::Char('W') => recorder.toggle_style(),
                         KeyCode::Char('V') => recorder.toggle(),
                         KeyCode::Char('H') => screenshot.open(app.render_options.quality),
@@ -2282,7 +2496,8 @@ fn main() -> Result<()> {
                 Instant::now(),
                 !states.open && !states.busy() && !selections.is_open(),
             );
-            if let Some(frame) = reader.poll(!hold && !guide.tutorial_active()) {
+            if let Some(frame) = reader.poll(!hold && !guide.tutorial_active() && !memory_menu.open)
+            {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
                 let mut frame = frame;
@@ -2297,6 +2512,9 @@ fn main() -> Result<()> {
                         .map(|p| PathBuf::from(&p.path))
                         .collect();
                     app.trajectory_mode = true;
+                }
+                if frame.topology.is_some() {
+                    picking.membership_changed();
                 }
                 let applied = states.on_frame(&mut app, &mut material_library, reader, &mut frame);
                 let result = match applied {
@@ -2342,6 +2560,7 @@ fn main() -> Result<()> {
             && !app.should_quit
             && !quit_after_background
             && !quit_menu.open
+            && !memory_menu.open
             && !states.open
             && !states.busy()
             && last_viewport.width > 0
@@ -2376,6 +2595,7 @@ fn main() -> Result<()> {
             app.update_geometry_center();
         }
         if !quit_menu.open
+            && !memory_menu.open
             && !states.open
             && !guide.tutorial_active()
             && (!states.busy() || backups.active())
@@ -2469,11 +2689,32 @@ fn main() -> Result<()> {
             app.needs_clear = false;
         }
 
+        let want_hover = mouse_enabled
+            && picking.hover
+            && !app.show_help
+            && !settings_open
+            && !images_menu.open
+            && !selections.is_open()
+            && appearance_menu.is_none()
+            && material_menu.is_none()
+            && nucleotide_menu.is_none()
+            && !data_menu.open
+            && !states.open
+            && !screenshot.is_open()
+            && !coordinate_export.open
+            && !recorder.modal()
+            && !quit_menu.open
+            && !memory_menu.open;
+        if want_hover != hover_reporting {
+            mouse::capture_mode(mouse_enabled, want_hover)?;
+            hover_reporting = want_hover;
+        }
         let draw_start = Instant::now();
         viewport_cache.capture_requested = recorder.due();
         terminal.draw(|frame| {
             if app.show_help && !recorder.active() {
                 guide.render(frame, &bindings);
+                memory_menu.render(frame);
                 quit_menu.render(frame, bindings.label("quit_immediate"));
                 return;
             }
@@ -2535,6 +2776,16 @@ fn main() -> Result<()> {
                 controls.width - inset,
                 controls.height,
             );
+            let pick_status = picking.status(bindings.label("pick_mode"));
+            let pick_width = if seek_input.is_some() { 0 } else {
+                ratatui::text::Line::raw(pick_status.as_str()).width()
+                    .min(usize::from(controls.width.saturating_sub(15))) as u16
+            };
+            let pick_area = Rect::new(controls.right() - pick_width, controls.y, pick_width, 1);
+            let controls = Rect::new(controls.x, controls.y, controls.width.saturating_sub(pick_width + 2), controls.height);
+            if seek_input.is_none() {
+                frame.render_widget(ratatui::widgets::Paragraph::new(pick_status), pick_area);
+            }
             if let Some(value) = &seek_input {
                 let prompt = if stride_input {
                     "Show every N-th frame (N >= 1)".to_string()
@@ -2591,6 +2842,8 @@ fn main() -> Result<()> {
                 );
             }
 
+            picking.render(frame, &app, trajectory.as_ref(), last_viewport, geometry_version, &viewport_cache);
+            images_menu.render(frame,&app);
             recorder.render(frame);
             screenshot.render(frame);
             coordinate_export.render(frame);
@@ -2636,7 +2889,8 @@ fn main() -> Result<()> {
                     }
                 }
             }
-            quit_menu.render(frame, bindings.label("quit_immediate"));
+            memory_menu.render(frame);
+                quit_menu.render(frame, bindings.label("quit_immediate"));
             if !cli.truecolor {
                 for cell in &mut frame.buffer_mut().content {
                     cell.fg = ui::palette::ansi256(cell.fg);
@@ -2706,7 +2960,11 @@ fn main() -> Result<()> {
             .arg("--python")
             .arg(&cli.python)
             .status()?;
-        anyhow::ensure!(status.success(), "Reopen saved visualization failed");
+        if status.code() == Some(75) && std::env::var_os("PROTEINVIEW_RELAUNCH_FILE").is_some() {
+            memory_recovery::relay_restart();
+        } else {
+            anyhow::ensure!(status.success(), "Reopen saved visualization failed");
+        }
     }
 
     Ok(())

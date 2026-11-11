@@ -50,6 +50,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--iterations", type=int, default=21)
     parser.add_argument("--frames", type=int, default=40)
+    parser.add_argument("--allow-added-groups", action="store_true",
+                        help="Verify unchanged existing groups and exact expression memberships for intentionally added groups")
     args = parser.parse_args()
     if args.iterations < 5 or args.frames < 2:
         parser.error("Use at least five component iterations and two frames")
@@ -64,6 +66,19 @@ def main():
     old_metadata, new_metadata = reference.metadata(), candidate.metadata()
     # Execution-backend diagnostics do not describe atom identity or science.
     old_metadata.pop("pbc_kernel", None); new_metadata.pop("pbc_kernel", None)
+    additions = []
+    if args.allow_added_groups:
+        old_catalog = old_metadata.pop("catalog")
+        new_catalog = new_metadata.pop("catalog")
+        old_by_label = {g["label"]: g for g in old_catalog}
+        new_by_label = {g["label"]: g for g in new_catalog}
+        assert len(old_by_label) == len(old_catalog) and len(new_by_label) == len(new_catalog)
+        assert all(new_by_label.get(label) == group for label, group in old_by_label.items()), "Existing group changed"
+        assert [g["label"] for g in new_catalog if g["label"] in old_by_label] == list(old_by_label), "Existing group order changed"
+        for label, expression, indices in candidate.catalog:
+            np.testing.assert_array_equal(indices, candidate.original_u.select_atoms(expression).indices,
+                                          err_msg="Catalogue expression membership: " + label)
+        additions = [g["label"] for g in new_catalog if g["label"] not in old_by_label]
     assert old_metadata == new_metadata, "Topology metadata changed"
     components = {}
     for name, functions in (
@@ -100,6 +115,7 @@ def main():
                   order=["baseline", "candidate"], atoms=len(reference.u.atoms),
                   selected_atoms=len(reference.selected), setup_ms=setup,
                   components=components, frames=frame_cases, exact_equivalence=True)
+    result["intentional_catalogue_additions_exact_memberships_checked"] = additions
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     for reader in readers:

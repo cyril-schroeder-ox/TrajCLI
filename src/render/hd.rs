@@ -19,6 +19,8 @@ pub struct RenderOptions {
     pub nucleotide_style: super::nucleotides::Style,
     #[serde(default)]
     pub quality: super::quality::Quality,
+    #[serde(default)]
+    pub periodic_images: crate::periodic_images::Images,
     pub hydrogens: bool,
     pub bond_scale: f64,
     pub materials: crate::materials::Materials,
@@ -46,6 +48,7 @@ impl Default for RenderOptions {
         Self {
             nucleotide_style: Default::default(),
             quality: Default::default(),
+            periodic_images: Default::default(),
             hydrogens: false,
             bond_scale: 0.8,
             materials: Default::default(),
@@ -160,54 +163,61 @@ pub fn render_hd_framebuffer_into<'a>(
     // resolutions; ceiling of 3.0 caps growth on 4K terminals.
     let ts = (px_w as f64 / 500.0).clamp(1.0, 3.0);
 
-    // Pre-compute sin/cos once for the entire frame instead of per-vertex.
-    let cache = camera.projection_cache();
+    let offsets = options.periodic_images.offsets();
+    let include_base = options.base_visible && viz_mode.uses_mesh();
+    for offset in offsets.clone() {
+        // Pre-compute sin/cos once for the entire frame instead of per-vertex.
+        let mut instance_camera = camera.clone();
+        for (i, value) in offset.iter().enumerate() {
+            instance_camera.target[i] -= value;
+        }
+        let cache = instance_camera.projection_cache();
 
-    if options.base_visible {
-        match viz_mode {
-            VizMode::Cartoon | VizMode::Surface | VizMode::Tube | VizMode::VmdCartoon => {}
-            VizMode::Backbone => {
-                render_backbone_fb(fb, protein, &cache, color_scheme, half_w, half_h, ts)
+        if options.base_visible {
+            match viz_mode {
+                VizMode::Cartoon | VizMode::Surface | VizMode::Tube | VizMode::VmdCartoon => {}
+                VizMode::Backbone => {
+                    render_backbone_fb(fb, protein, &cache, color_scheme, half_w, half_h, ts)
+                }
+                VizMode::Wireframe => render_wireframe_fb(
+                    fb,
+                    protein,
+                    &cache,
+                    color_scheme,
+                    [half_w, half_h],
+                    ts,
+                    options,
+                ),
             }
-            VizMode::Wireframe => render_wireframe_fb(
+        }
+        let ctx = TiledRenderCtx {
+            half_w,
+            half_h,
+            px_w,
+            px_h,
+            materials: options.materials,
+            transparent: false,
+            dither: options.dither,
+            include_base,
+            flat_colours: options.flat_colours,
+        };
+        render_cartoon_tiled(fb, mesh, &cache, &ctx);
+        fb.drawing_glow = 0;
+
+        if show_ligands && options.base_visible && viz_mode != VizMode::Surface {
+            render_ligands_fb(
                 fb,
                 protein,
                 &cache,
                 color_scheme,
                 [half_w, half_h],
-                ts,
+                MoleculePass {
+                    thickness: ts,
+                    transparent: false,
+                },
                 options,
-            ),
+            );
         }
-    }
-    let include_base = options.base_visible && viz_mode.uses_mesh();
-    let ctx = TiledRenderCtx {
-        half_w,
-        half_h,
-        px_w,
-        px_h,
-        materials: options.materials,
-        transparent: false,
-        dither: options.dither,
-        include_base,
-        flat_colours: options.flat_colours,
-    };
-    render_cartoon_tiled(fb, mesh, &cache, &ctx);
-    fb.drawing_glow = 0;
-
-    if show_ligands && options.base_visible && viz_mode != VizMode::Surface {
-        render_ligands_fb(
-            fb,
-            protein,
-            &cache,
-            color_scheme,
-            [half_w, half_h],
-            MoleculePass {
-                thickness: ts,
-                transparent: false,
-            },
-            options,
-        );
     }
     let translucent = |a: f64| a > 0.0 && a < 1.0;
     let has_transparency = mesh.iter().any(|tri| {
@@ -233,37 +243,44 @@ pub fn render_hd_framebuffer_into<'a>(
         if !options.dither {
             fb.begin_transparency();
         }
-        if !mesh.is_empty() {
-            render_cartoon_tiled(
-                fb,
-                mesh,
-                &cache,
-                &TiledRenderCtx {
-                    half_w,
-                    half_h,
-                    px_w,
-                    px_h,
-                    materials: options.materials,
-                    transparent: true,
-                    dither: options.dither,
-                    include_base,
-                    flat_colours: options.flat_colours,
-                },
-            );
-        }
-        if show_ligands && options.base_visible && viz_mode != VizMode::Surface {
-            render_ligands_fb(
-                fb,
-                protein,
-                &cache,
-                color_scheme,
-                [half_w, half_h],
-                MoleculePass {
-                    thickness: ts,
-                    transparent: true,
-                },
-                options,
-            );
+        for offset in offsets.clone() {
+            let mut instance_camera = camera.clone();
+            for (i, value) in offset.iter().enumerate() {
+                instance_camera.target[i] -= value;
+            }
+            let cache = instance_camera.projection_cache();
+            if !mesh.is_empty() {
+                render_cartoon_tiled(
+                    fb,
+                    mesh,
+                    &cache,
+                    &TiledRenderCtx {
+                        half_w,
+                        half_h,
+                        px_w,
+                        px_h,
+                        materials: options.materials,
+                        transparent: true,
+                        dither: options.dither,
+                        include_base,
+                        flat_colours: options.flat_colours,
+                    },
+                );
+            }
+            if show_ligands && options.base_visible && viz_mode != VizMode::Surface {
+                render_ligands_fb(
+                    fb,
+                    protein,
+                    &cache,
+                    color_scheme,
+                    [half_w, half_h],
+                    MoleculePass {
+                        thickness: ts,
+                        transparent: true,
+                    },
+                    options,
+                );
+            }
         }
         if !options.dither {
             fb.finish_transparency();
@@ -283,7 +300,19 @@ pub fn render_hd_framebuffer_into<'a>(
 
     // Render interaction lines AFTER depth tint so their color coding stays vivid.
     if !interactions.is_empty() {
-        render_interactions_fb(fb, interactions, &cache, half_w, half_h);
+        for offset in offsets.clone() {
+            let mut instance_camera = camera.clone();
+            for (i, value) in offset.iter().enumerate() {
+                instance_camera.target[i] -= value;
+            }
+            render_interactions_fb(
+                fb,
+                interactions,
+                &instance_camera.projection_cache(),
+                half_w,
+                half_h,
+            );
+        }
     }
     super::axes::pixels(fb, camera, options.axes);
 }
@@ -1006,6 +1035,74 @@ mod occlusion_tests {
                 normal: [0.0, 0.0, 1.0],
             },
         ]
+    }
+
+    #[test]
+    fn shared_periodic_instances_match_explicit_meshes_including_transparency() {
+        let protein = Protein {
+            name: "instances".into(),
+            chains: vec![],
+            ligands: vec![],
+        };
+        let colors = ColorScheme::new(crate::render::color::ColorSchemeType::Chain, 0);
+        let mut camera = Camera::default();
+        camera.rot_x = 0.;
+        camera.rot_y = 0.;
+        camera.rot_z = 0.;
+        camera.zoom = 4.;
+        let mesh = square(0., [230, 150, 20]);
+        let images = crate::periodic_images::Images {
+            counts: [1, 0, 1],
+            symmetric: true,
+            vectors: Some([[6., 0., 0.], [1., 8., 0.], [2., 0., 2.]]),
+        };
+        let duplicated: Vec<_> = images
+            .offsets()
+            .flat_map(|offset| {
+                mesh.iter().map(move |tri| {
+                    let mut copy = tri.clone();
+                    copy.verts = tri.verts.map(|v| std::array::from_fn(|i| v[i] + offset[i]));
+                    copy
+                })
+            })
+            .collect();
+        for opacity in [1., 0.4] {
+            for dither in [false, true] {
+                let mut options = RenderOptions {
+                    flat_colours: true,
+                    dither,
+                    ..Default::default()
+                };
+                options.materials.protein.opacity = opacity;
+                let expected = render_hd_framebuffer(
+                    &protein,
+                    &camera,
+                    &colors,
+                    VizMode::Cartoon,
+                    151.,
+                    101.,
+                    &duplicated,
+                    false,
+                    &[],
+                    options,
+                );
+                options.periodic_images = images;
+                let actual = render_hd_framebuffer(
+                    &protein,
+                    &camera,
+                    &colors,
+                    VizMode::Cartoon,
+                    151.,
+                    101.,
+                    &mesh,
+                    false,
+                    &[],
+                    options,
+                );
+                assert_eq!(actual.color, expected.color);
+                assert_eq!(actual.depth, expected.depth);
+            }
+        }
     }
 
     #[test]

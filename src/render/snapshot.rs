@@ -47,7 +47,11 @@ pub struct SnapshotOptions {
 /// This path uses the same software framebuffer as the interactive FullHD
 /// renderer, but deliberately skips terminal detection and alternate-screen
 /// setup so agent tools can invoke it without nesting one TUI inside another.
-pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptions) -> Result<()> {
+pub fn save_png(
+    mut protein: Protein,
+    output_path: &Path,
+    mut options: SnapshotOptions,
+) -> Result<()> {
     validate_dimensions(options.width, options.height)?;
     if options.show_interactions && options.interface_chain.is_none() {
         bail!("snapshot interactions require an interface focus chain");
@@ -58,6 +62,11 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
     let box_geometry = options
         .box_geometry
         .map(|corners| corners.map(|p| std::array::from_fn(|i| p[i] - center[i])));
+    options
+        .render_options
+        .periodic_images
+        .set_cell(box_geometry);
+    options.render_options.periodic_images.validate()?;
     let radius = box_geometry
         .iter()
         .filter(|_| options.show_box)
@@ -101,27 +110,19 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
         .transpose()?;
     let interface_analysis = focus_chain
         .map(|chain| analyze_interface_for_chain_with_cell(&protein, 4.5, chain, cell.as_ref()));
-    let mut color_override = options.color_override.unwrap_or(ColorSchemeType::Structure);
-    if options.colormap.is_some()
-        && !matches!(
-            color_override,
-            ColorSchemeType::Chain
-                | ColorSchemeType::BFactor
-                | ColorSchemeType::Rainbow
-                | ColorSchemeType::Plddt
-        )
-    {
-        color_override = ColorSchemeType::Chain;
-    }
+    let color_override = options.color_override.unwrap_or(ColorSchemeType::Structure);
     let mut color_scheme =
         if let (Some(focus_chain), Some(analysis)) = (focus_chain, interface_analysis.as_ref()) {
             ColorScheme::new_interface(total_residues, focus_chain, analysis, &protein)
         } else {
             ColorScheme::new(color_override, total_residues)
         }
+        .with_map_defaults()
         .with_residue_colors(options.residue_colors)
-        .with_colormap(options.colormap)
         .with_element_palette(crate::elements::load(&crate::elements::config_path())?);
+    if let Some(map) = options.colormap {
+        color_scheme = color_scheme.with_colormap(Some(map));
+    }
     color_scheme.prepare(&protein);
     let mesh = super::surface::scene_mesh(
         &protein,
@@ -159,7 +160,10 @@ pub fn save_png(mut protein: Protein, output_path: &Path, options: SnapshotOptio
     if options.show_box
         && let Some(corners) = box_geometry
     {
-        crate::periodic::draw(&mut framebuffer, &camera, &corners, [150, 170, 190]);
+        options
+            .render_options
+            .periodic_images
+            .draw_boxes(&mut framebuffer, &camera, &corners);
     }
     let image = DynamicImage::ImageRgba8(crate::screenshot::export_image(
         &framebuffer,

@@ -165,7 +165,7 @@ def main():
         checks.append('legacy aliases and duplicate command shortcuts are inactive')
         # Every editor/window must return to the viewport with Esc; help returns
         # to the same editor first. Invalid input must not defeat cancellation.
-        for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 't', '\x14',
+        for opener in ('H', 'V', 'M\x1b[F\r', 'E', 'S', 'G', 'L', 'D', 't', '\x0b',
                        'G\x0e', 'L\x0e', 'M\x1b[F\r\x04', 'M\x1b[F\r'+DOWN+DOWN+'\r',
                        'E\r', 'S\x0e', 'S\x0f', 'Hinvalid.txt\r', 'G\x0ethis_is_invalid\r'):
             session.send(opener+HELP);see('ProteinView guide - topics')

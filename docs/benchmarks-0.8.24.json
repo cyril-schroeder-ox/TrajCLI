@@ -1,0 +1,436 @@
+{
+  "version": "0.8.24",
+  "baseline": {
+    "version": "0.8.23",
+    "commit": "51a04476cfaa376a502ffa84db0d80d4c6a18994"
+  },
+  "runtime_sha256": {
+    "libproteinview_native.so": "9c928aaa6c25e5f931b1dd5c51d7b39bdc9bfb992fe4d3905b9b3050a9605e44",
+    "proteinview-aarch64-apple-darwin": "d0f8cc650d7e4798200517302720999098279263bedc2ec5ea6c587883b31ea6",
+    "libproteinview_native.dylib": "bebdd4d168c24daa051c0d2deecba40b1ea8fdb895849b9f56d3c770cc6a4ff9",
+    "proteinview-x86_64-unknown-linux-gnu": "8e28ba8261fc7790a2f2f71fe004377b5818ba88b60594adc86ba9752029ccdc"
+  },
+  "conditions": {
+    "render_threads": 2,
+    "terminal": [
+      120,
+      36
+    ],
+    "render": "Braille",
+    "page_cache": "Not flushed; first launch and subsequent launches reported separately",
+    "coordinate_cache": "Disabled in paired reader/trajectory startup tests",
+    "real": "80280 topology atoms; 7751 selected; 1001 production frames",
+    "million": "Synthetic 1000002 atoms; 1667 bonded 600-atom helical fragments; four periodic-crossing frames; all selected; Backbone",
+    "scope": "Allocated CPU jobs; local PTYs exclude SSH network, scheduler queue and actual macOS font switching; three interleaved pairs unless otherwise recorded"
+  },
+  "startup": {
+    "static-silent": {
+      "baseline": {
+        "first_view_s": 0.006416907534003258,
+        "first_control_s": 0.03171697724610567,
+        "launch_to_control_s": 0.038183461874723434,
+        "cpu_s": 0.0076419999999999995,
+        "wait4_max_rss_bytes": 19136512
+      },
+      "current": {
+        "first_view_s": 0.00699734129011631,
+        "first_control_s": 0.031609502620995045,
+        "launch_to_control_s": 0.038546040654182434,
+        "cpu_s": 0.007986,
+        "wait4_max_rss_bytes": 19136512
+      }
+    },
+    "static-kitty-replies": {
+      "baseline": {
+        "first_view_s": 0.0066421739757061005,
+        "first_control_s": 0.03175968397408724,
+        "launch_to_control_s": 0.03845166601240635,
+        "cpu_s": 0.007613999999999999,
+        "wait4_max_rss_bytes": 19398656
+      },
+      "current": {
+        "first_view_s": 0.006986652500927448,
+        "first_control_s": 0.031559815630316734,
+        "launch_to_control_s": 0.03854646813124418,
+        "cpu_s": 0.007991999999999999,
+        "wait4_max_rss_bytes": 19398656
+      }
+    },
+    "real": {
+      "baseline": {
+        "first_view_s": 1.299411816522479,
+        "first_control_s": 0.010372985154390335,
+        "launch_to_control_s": 1.3100789953023195,
+        "cpu_s": 1.210382,
+        "wait4_max_rss_bytes": 172257280
+      },
+      "current": {
+        "first_view_s": 1.3030253807082772,
+        "first_control_s": 0.010381018742918968,
+        "launch_to_control_s": 1.3134063994511962,
+        "cpu_s": 1.205499,
+        "wait4_max_rss_bytes": 173248512
+      }
+    },
+    "million": {
+      "baseline": {
+        "first_view_s": 15.151954564265907,
+        "first_control_s": 0.01040373370051384,
+        "launch_to_control_s": 15.16235829796642,
+        "cpu_s": 15.606274,
+        "wait4_max_rss_bytes": 1325404160
+      },
+      "current": {
+        "first_view_s": 16.01060654874891,
+        "first_control_s": 0.01047205924987793,
+        "launch_to_control_s": 16.02107860799879,
+        "cpu_s": 16.646791,
+        "wait4_max_rss_bytes": 1342402560
+      }
+    }
+  },
+  "potential_reentry": {
+    "median_seconds": {
+      "baseline": 0.025800537317991257,
+      "current": 0.012359809130430222
+    },
+    "molecular_cells_and_colours_exact": true
+  },
+  "potential_kernel": {
+    "scope": "Quiet Mac synthetic charged-atom potential kernel; 2000 distinct queries then the same queries again. First pair warmup omitted from medians. Benchmark harness cache implementation matches final source; separate harness hashes recorded, not an end-to-end speed claim.",
+    "harness_sha256": {
+      "baseline": "4ef99342c92944ab5ecdaa38caa43a9a8ec743b3676f2e82ebc368d0b7067aac",
+      "candidate": "a8aa52f438a370e13afed63433bdc16e536f7aa36d1e94143ad5b0f5f8f545f0"
+    },
+    "measurements": [
+      {
+        "version": "baseline",
+        "repeat": 0,
+        "warmup": true,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.378479,
+        "cold_s": 0.99379,
+        "repeat_s": 0.143952,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "candidate",
+        "repeat": 0,
+        "warmup": true,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.038103,
+        "cold_s": 0.661072,
+        "repeat_s": 0.00023,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "candidate",
+        "repeat": 1,
+        "warmup": false,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.082256,
+        "cold_s": 0.209287,
+        "repeat_s": 0.000195,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "baseline",
+        "repeat": 1,
+        "warmup": false,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.035436,
+        "cold_s": 0.144982,
+        "repeat_s": 0.688447,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "baseline",
+        "repeat": 2,
+        "warmup": false,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.028925,
+        "cold_s": 0.10722,
+        "repeat_s": 0.096409,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "candidate",
+        "repeat": 2,
+        "warmup": false,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.023785,
+        "cold_s": 0.109805,
+        "repeat_s": 0.000175,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "candidate",
+        "repeat": 3,
+        "warmup": false,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.023341,
+        "cold_s": 0.077777,
+        "repeat_s": 0.000187,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "baseline",
+        "repeat": 3,
+        "warmup": false,
+        "atoms": 100000,
+        "queries": 2000,
+        "build_s": 0.016877,
+        "cold_s": 0.057649,
+        "repeat_s": 0.050308,
+        "checksum": "606411.915730688371696"
+      },
+      {
+        "version": "baseline",
+        "repeat": 0,
+        "warmup": true,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.178113,
+        "cold_s": 0.027614,
+        "repeat_s": 0.026233,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "candidate",
+        "repeat": 0,
+        "warmup": true,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.162235,
+        "cold_s": 0.028458,
+        "repeat_s": 0.00012,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "candidate",
+        "repeat": 1,
+        "warmup": false,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.163946,
+        "cold_s": 0.025189,
+        "repeat_s": 9.4e-05,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "baseline",
+        "repeat": 1,
+        "warmup": false,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.153605,
+        "cold_s": 0.022834,
+        "repeat_s": 0.023616,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "baseline",
+        "repeat": 2,
+        "warmup": false,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.133701,
+        "cold_s": 0.021686,
+        "repeat_s": 0.020395,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "candidate",
+        "repeat": 2,
+        "warmup": false,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.115057,
+        "cold_s": 0.019787,
+        "repeat_s": 7.2e-05,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "candidate",
+        "repeat": 3,
+        "warmup": false,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.159699,
+        "cold_s": 0.043119,
+        "repeat_s": 0.000107,
+        "checksum": "1227837.822201854316518"
+      },
+      {
+        "version": "baseline",
+        "repeat": 3,
+        "warmup": false,
+        "atoms": 1000000,
+        "queries": 2000,
+        "build_s": 0.119708,
+        "cold_s": 0.01898,
+        "repeat_s": 0.017941,
+        "checksum": "1227837.822201854316518"
+      }
+    ],
+    "medians": {
+      "100000": {
+        "baseline": {
+          "build_s": 0.028925,
+          "cold_s": 0.10722,
+          "repeat_s": 0.096409
+        },
+        "candidate": {
+          "build_s": 0.023785,
+          "cold_s": 0.109805,
+          "repeat_s": 0.000187
+        }
+      },
+      "1000000": {
+        "baseline": {
+          "build_s": 0.133701,
+          "cold_s": 0.021686,
+          "repeat_s": 0.020395
+        },
+        "candidate": {
+          "build_s": 0.159699,
+          "cold_s": 0.025189,
+          "repeat_s": 9.4e-05
+        }
+      }
+    },
+    "exact_checksums": true
+  },
+  "catalogue_classification": {
+    "scope": "Same new 0.8.24 standard groups before/after packed atom-name classification; not the 0.8.23 baseline",
+    "atoms": 1000002,
+    "exact_memberships": true,
+    "measurements": [
+      {
+        "version": "baseline",
+        "repeat": 0,
+        "wall_s": 3.440101196989417,
+        "cpu_s": 3.439675708,
+        "groups": 12,
+        "membership_bytes": 32666732
+      },
+      {
+        "version": "prototype",
+        "repeat": 0,
+        "wall_s": 2.334153232164681,
+        "cpu_s": 2.3315588600000003,
+        "groups": 12,
+        "membership_bytes": 32666732
+      },
+      {
+        "version": "prototype",
+        "repeat": 1,
+        "wall_s": 2.4180393228307366,
+        "cpu_s": 2.4178403210000017,
+        "groups": 12,
+        "membership_bytes": 32666732
+      },
+      {
+        "version": "baseline",
+        "repeat": 1,
+        "wall_s": 2.9378391914069653,
+        "cpu_s": 2.9376067090000006,
+        "groups": 12,
+        "membership_bytes": 32666732
+      },
+      {
+        "version": "baseline",
+        "repeat": 2,
+        "wall_s": 2.9542525382712483,
+        "cpu_s": 2.9539993829999993,
+        "groups": 12,
+        "membership_bytes": 32666732
+      },
+      {
+        "version": "prototype",
+        "repeat": 2,
+        "wall_s": 2.4048893684521317,
+        "cpu_s": 2.404010695,
+        "groups": 12,
+        "membership_bytes": 32666732
+      }
+    ]
+  },
+  "million_reader": {
+    "baseline": {
+      "setup_s": 11.552165781147778,
+      "setup_cpu_s": 11.519489684,
+      "peak_rss_bytes": 1304936448
+    },
+    "candidate": {
+      "setup_s": 13.048194954171777,
+      "setup_cpu_s": 13.008465501,
+      "peak_rss_bytes": 1321742336
+    }
+  },
+  "memory": {
+    "scope": "Actual final viewer and descendant Python workers, 120x36 Braille with listed representation, 2 CPU threads, application reduced cache disabled. Sampled RSS excludes OS page cache and the independent capture harness. These resource-profile timings include sampling overhead and are not the interleaved speed benchmark.",
+    "peak_sampled_process_tree": [
+      {
+        "case": "static_ubiquitin",
+        "representation": "Backbone",
+        "bytes": 8572928
+      },
+      {
+        "case": "real_80280_atoms_7751_selected",
+        "representation": "Backbone",
+        "bytes": 185888768
+      },
+      {
+        "case": "static_ubiquitin_default_cartoon",
+        "representation": "NewCartoon",
+        "bytes": 9928704
+      },
+      {
+        "case": "real_80280_atoms_7751_selected_default_cartoon",
+        "representation": "NewCartoon",
+        "bytes": 191086592
+      },
+      {
+        "case": "synthetic_million_all_selected",
+        "representation": "Backbone",
+        "bytes": 2051600384
+      }
+    ],
+    "limit": "RSS sampling every 50 ms can miss brief peaks and double-count shared pages. Per-process maxima are not concurrent tree memory."
+  },
+  "correctness": {
+    "static_PNG_byte_equal": 36,
+    "real_PNG_frames_byte_equal": [
+      0,
+      40,
+      400
+    ],
+    "independent_GROMACS_contact_samples": 21,
+    "million_coordinates_exact": true,
+    "all_native_coordinates_and_centres_exact": true,
+    "PTY_suites_per_platform": 23,
+    "Rust_unit_tests": 362,
+    "CLI_tests": 9,
+    "reader_tests": 100,
+    "platform_tests": 69,
+    "font_tests": 8
+  },
+  "tradeoffs": [
+    "New standard groups add about 0.86 s to synthetic million-atom first paint and about 1.5 s to standalone reader setup relative to 0.8.23; small and real-system startup are essentially unchanged.",
+    "Potential memoisation speeds repeat queries, adds lookup work on cold queries and retains up to 262144 positions (about 16 MiB steady table capacity).",
+    "No dependency added. Large trajectories remain remote. Memory preflights use 10% headroom, minimum 64 MiB; allocation suggestions are estimates, not reservations."
+  ],
+  "limits": [
+    "No production-scale million-atom trajectory was available; million-atom results are synthetic.",
+    "No real Kitty/HD terminal VM or live macOS font-switch latency was tested; emulated replies validate protocol handling only.",
+    "Preflight cannot prevent every OOM caused by unestimated or concurrent allocations."
+  ]
+}

@@ -26,7 +26,12 @@ def main():
         s=None
         try:
             s=Tour();s.send('\r');s.wait('Move around your molecule');s.wait('F2')
-            s.resize(50,12);s.send(DOWN*5);s.send(ESC);s.wait('Ctrl+O:open');s.close();s=None
+            s.resize(50,12);s.send(DOWN*5);s.send(ESC);s.wait('Ctrl+C:quit')
+            # Narrow footers retain selection state and the quit hint. The
+            # open shortcut remains functional even when its hint is clipped.
+            assert 'Pick: Chain' in '\n'.join(s.screen.display)
+            s.send('\x0f');s.wait('Open molecule / append trajectories');s.send(ESC)
+            s.close();s=None
             pref=folder/'config/proteinview/tutorial.json';assert not pref.exists()
             s=Tour();s.send(' ');s.wait('[x]');assert json.loads(pref.read_text())['dont_show_again']
             s.send('\x03');s.wait('Quit ProteinView?');s.send(ESC);s.wait('Welcome to ProteinView');s.close();s=None

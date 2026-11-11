@@ -55,7 +55,7 @@ pub fn render(
         }),
         Line::raw(""),
         Line::raw(format!(
-            "{} Mouse capture: [{}] (Space: toggle)",
+            "{} Mouse capture: [{}] (Left/Right/Space: toggle)",
             if selected == 1 { ">" } else { " " },
             if mouse_enabled { "x" } else { " " }
         )),
@@ -73,7 +73,7 @@ pub fn render(
         Line::raw(""),
         Line::raw("Rendering"),
         Line::raw(format!(
-            "{} Silhouette outlines: [{}] (Space: toggle)",
+            "{} Silhouette outlines: [{}] (Left/Right/Space: toggle)",
             if selected == 3 { ">" } else { " " },
             if silhouette.enabled { "x" } else { " " }
         )),
@@ -89,14 +89,14 @@ pub fn render(
         )),
         Line::raw(""),
         Line::raw(format!(
-            "{} Flat colours: [{}] (Space: toggle)",
+            "{} Flat colours: [{}] (Left/Right/Space: toggle)",
             if selected == 6 { ">" } else { " " },
             if options.flat_colours { "x" } else { " " }
         )),
         Line::raw(""),
         Line::raw("Session backup"),
         Line::raw(format!(
-            "{} Automatic backup: [{}] (Space: toggle)",
+            "{} Automatic backup: [{}] (Left/Right/Space: toggle)",
             if selected == 7 { ">" } else { " " },
             if backups.settings.enabled { "x" } else { " " }
         )),
@@ -114,7 +114,7 @@ pub fn render(
         Line::raw(""),
         Line::raw("Orientation widget"),
         Line::raw(format!(
-            "{} System axes: [{}] (Space / viewport Ctrl+A: toggle)",
+            "{} System axes: [{}] (Left/Right/Space; viewport Ctrl+A)",
             if selected == 10 { ">" } else { " " },
             if options.axes.visible { "x" } else { " " }
         )),
@@ -168,7 +168,7 @@ pub fn step(row: usize, direction: isize) -> usize {
     ROWS[crate::ui::cycle_selection(current, ROWS.len(), direction)]
 }
 
-/// Shared navigation policy: Space is a checkbox, arrows adjust numeric values.
+/// Arrows adjust choices and checkboxes; Space also toggles checkboxes.
 pub fn edit_rendering(
     key: crossterm::event::KeyEvent,
     row: usize,
@@ -177,7 +177,9 @@ pub fn edit_rendering(
     use crossterm::event::KeyCode;
     let s = &mut options.silhouette;
     match key.code {
-        KeyCode::Char(' ') if row == 10 => options.axes.visible = !options.axes.visible,
+        KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') if row == 10 => {
+            options.axes.visible = !options.axes.visible
+        }
         KeyCode::Left | KeyCode::Right if row == 11 => {
             options.axes.position =
                 options
@@ -185,8 +187,10 @@ pub fn edit_rendering(
                     .position
                     .step(if key.code == KeyCode::Right { 1 } else { -1 })
         }
-        KeyCode::Char(' ') if row == 6 => options.flat_colours = !options.flat_colours,
-        KeyCode::Char(' ') if row == 3 => s.enabled = !s.enabled,
+        KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') if row == 6 => {
+            options.flat_colours = !options.flat_colours
+        }
+        KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') if row == 3 => s.enabled = !s.enabled,
         KeyCode::Left | KeyCode::Right if row == 4 => {
             s.width = (i16::from(s.width) + if key.code == KeyCode::Right { 1 } else { -1 })
                 .clamp(1, 6) as u8;

@@ -45,6 +45,10 @@ impl Cursor {
                 next = 0;
                 changed = true;
             }
+            KeyCode::Char('k') if ctrl => {
+                changed = p < s.len();
+                s.truncate(p);
+            }
             KeyCode::Char('a') if ctrl => next = 0,
             KeyCode::Char('e') if ctrl => next = s.len(),
             KeyCode::Home if plain || ctrl => next = 0,
@@ -63,7 +67,9 @@ impl Cursor {
                     following(s, p)
                 }
             }
-            KeyCode::Backspace | KeyCode::Delete if key.modifiers.contains(M::SHIFT) => {
+            KeyCode::Backspace | KeyCode::Delete
+                if key.modifiers.intersects(M::SHIFT | M::SUPER) =>
+            {
                 s.clear();
                 next = 0;
                 changed = true;
@@ -221,7 +227,7 @@ pub fn editing_key(key: KeyEvent) -> bool {
             | KeyCode::Home
             | KeyCode::End
     ) || (key.modifiers.contains(M::CONTROL)
-        && matches!(key.code, KeyCode::Char('w' | 'h' | 'a' | 'e')))
+        && matches!(key.code, KeyCode::Char('w' | 'h' | 'a' | 'e' | 'k' | 'u')))
 }
 fn previous(s: &str, p: usize) -> usize {
     s[..p].char_indices().next_back().map_or(0, |(i, _)| i)

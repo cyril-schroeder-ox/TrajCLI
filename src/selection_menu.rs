@@ -109,6 +109,15 @@ impl Menu {
         self.mode = 0;
         self.error.clear();
     }
+    pub fn create_picked(&mut self, expression: String) {
+        self.create();
+        self.mode = 3;
+        if let Some(edit) = &mut self.edit {
+            edit.expression = expression;
+            edit.name = "Visual selection".into();
+            edit.field = Field::Name;
+        }
+    }
     fn edit_group(&mut self, duplicate: bool) {
         let Some(group) = self.groups.get(self.selected.wrapping_sub(1)).cloned() else {
             self.create();
@@ -212,7 +221,9 @@ impl Menu {
                     Field::Operation if self.mode < 3 => self.mode = 0,
                     _ => {}
                 },
-                KeyCode::Char(' ') if edit.field == Field::Recompute => {
+                KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
+                    if edit.field == Field::Recompute =>
+                {
                     edit.recompute = !edit.recompute;
                 }
                 KeyCode::Char('u')
@@ -316,7 +327,7 @@ impl Menu {
                 }
             }
             KeyCode::Enter if !self.loading => self.edit_group(false),
-            KeyCode::Char(' ') if !self.loading => {
+            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') if !self.loading => {
                 if let Some(group) = self.groups.get(self.selected.wrapping_sub(1)) {
                     self.error.clear();
                     return Some(Request {

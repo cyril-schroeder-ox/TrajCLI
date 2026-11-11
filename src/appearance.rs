@@ -147,6 +147,7 @@ pub struct Menu {
     maps: Option<crate::colours::Browser>,
     elements: Option<crate::elements::Menu>,
     pub open: bool,
+    notice: String,
 }
 impl Menu {
     pub fn new(app: &App) -> Self {
@@ -182,6 +183,7 @@ impl Menu {
             maps: None,
             elements: None,
             open: true,
+            notice: String::new(),
         }
     }
     fn color(&self, app: &App, target: &Target) -> Option<[u8; 3]> {
@@ -211,6 +213,12 @@ impl Menu {
                 .find(|l| l.atoms.first().is_some_and(|a| a.element.trim() == element))
                 .map(|l| crate::render::color::color_to_rgb(app.color_scheme.ligand_color(l))),
         })
+    }
+    pub fn text_entry(&self) -> bool {
+        self.finder.is_some()
+            || self.edit.is_some()
+            || self.maps.is_some()
+            || self.elements.is_some()
     }
     pub fn handle(&mut self, key: KeyEvent, app: &mut App) -> bool {
         if let Some(menu) = &mut self.elements {
@@ -275,6 +283,16 @@ impl Menu {
                 }
                 None => app.set_appearance_color(target, Some(edit.picker.rgb())),
             }
+            return true;
+        }
+        if crate::shortcuts::ctrl(key, 's') {
+            self.notice = match app.color_scheme.save_map_default() {
+                Ok(()) => format!(
+                    "Saved {} map as your default",
+                    app.color_scheme.scheme_type.name()
+                ),
+                Err(error) => format!("Default unchanged: {error:#}"),
+            };
             return true;
         }
         let Some(key) = crate::shortcuts::list_key(key) else {
@@ -410,7 +428,7 @@ impl Menu {
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)
-            .title(" Colours - live preview ")
+            .title(format!(" Colours - live preview {} ", self.notice))
             .style(Style::default().fg(Color::White).bg(Color::Rgb(20, 24, 32)));
         let inner = block.inner(area);
         frame.render_widget(block, area);
@@ -466,7 +484,20 @@ impl Menu {
             ));
         }
         lines.push(Line::raw(""));
-        lines.push(Line::raw(match app.color_scheme.scheme_type {
+        if let Some(map) = app.color_scheme.colormap() {
+            let range = match app.color_scheme.scheme_type {
+                crate::render::color::ColorSchemeType::Hydrophobicity => "-4.5 … +4.5",
+                crate::render::color::ColorSchemeType::ResidueCharge => "-1 … +1 e",
+                crate::render::color::ColorSchemeType::Electrostatic => "-10 … +10 kcal/(mol e)",
+                _ => "scheme range",
+            };
+            lines.push(Line::raw(format!(
+                "{}: {} · {range}",
+                app.color_scheme.scheme_type.name(),
+                map.name()
+            )));
+        } else {
+            lines.push(Line::raw(match app.color_scheme.scheme_type {
             crate::render::color::ColorSchemeType::Hydrophobicity => {
                 "Kyte–Doolittle: Teal -4.5 · White 0 · Ochre +4.5 (hydrophobic)"
             }
@@ -479,11 +510,12 @@ impl Menu {
             crate::render::color::ColorSchemeType::Nucleotide => "Nucleotide bases: A red · T/U blue · G green · C yellow; other molecules keep chain colours.",
             _ => "",
         }));
+        }
         lines.push(Line::raw(
-            "Maps colour Chain, Rainbow (sequence), B-Factor (5–80), pLDDT (0–100).",
+            "Maps retain the property; each property remembers its own choice.",
         ));
         lines.push(Line::raw(
-            "Picking a map switches Structure/Element/Interface to Chain.",
+            "Map choice changes this view; Ctrl+S explicitly saves a personal default.",
         ));
         lines.push(Line::raw(
             "Explicit entity / residue / layer colours keep their overrides.",
@@ -491,7 +523,7 @@ impl Menu {
         lines.push(Line::raw(""));
         lines.push(Line::raw("Up/Down: choose   Enter: colour picker / maps"));
         lines.push(Line::raw(
-            "c/v: copy/paste   Ctrl+R: reset   Shift+R: random   Esc: close",
+            "c/v: copy/paste   Ctrl+R: standard   Ctrl+S: save map default   Esc: close",
         ));
         frame.render_widget(Paragraph::new(lines), inner);
     }
@@ -579,22 +611,15 @@ mod tests {
         app.set_colormap(Some(map));
         assert_eq!(
             app.color_scheme.scheme_type,
-            crate::render::color::ColorSchemeType::Chain
+            crate::render::color::ColorSchemeType::Structure
         );
-        assert_eq!(
-            crate::render::color::color_to_rgb(
-                app.color_scheme
-                    .residue_color(&app.protein.chains[0].residues[0], &app.protein.chains[0])
-            ),
-            map.sample(0.)
-        );
-        app.cycle_chain_palette();
         assert_eq!(app.color_scheme.colormap(), Some(map));
+        app.cycle_chain_palette();
+        assert!(app.color_scheme.colormap().is_none());
         let id = app.protein.chains[0].id.clone();
         app.set_appearance_color(&Target::Chain(id), Some([1, 2, 3]));
         for _ in 0..8 {
             app.cycle_color();
-            assert_eq!(app.color_scheme.colormap(), Some(map));
             assert_eq!(
                 crate::render::color::color_to_rgb(
                     app.color_scheme

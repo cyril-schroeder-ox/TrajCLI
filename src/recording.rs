@@ -272,6 +272,7 @@ impl Recorder {
                     && height <= u16::MAX.into(),
                 "Viewport too large for rotation export"
             );
+            crate::screenshot::Scene::preflight(app, width, height, self.quality)?;
             let scene = crate::screenshot::Scene::capture(app, area).with_quality(self.quality);
             let turn = self.turn;
             let style = self.style;
@@ -486,6 +487,9 @@ impl Recorder {
     }
     pub fn take_completed(&mut self) -> bool {
         std::mem::take(&mut self.completed)
+    }
+    pub fn text_entry(&self) -> bool {
+        self.finder.is_some() || matches!(self.state, State::Naming { .. })
     }
     pub fn handle(&mut self, key: KeyEvent, area: Rect) -> bool {
         if !matches!(self.state, State::Naming { .. }) {

@@ -320,10 +320,25 @@ class Reader:
         topology_stat = Path(topology).stat() if _source is None else None
         check_cancel(_cancel)
         # No guessed bonds: bonded connectivity must come from the topology.
-        self.u = mda.Universe(
-            topology if _source is None else _source.original_u._topology,
-            trajectory, convert_units=True, to_guess=(),
-        )
+        if _source is not None and static_scene and Path(topology).suffix.lower() in (".cif", ".mmcif"):
+            original = _source.original_u.trajectory[0]
+            self.u = mda.Universe(_source.original_u._topology, original.positions[None].copy(),
+                format=mda.coordinates.memory.MemoryReader, to_guess=())
+            self.u.dimensions = original.dimensions
+        elif _source is None and Path(topology).suffix.lower() in (".cif", ".mmcif"):
+            from proteinview_cif import read_universe
+            self.u = read_universe(topology, lambda: check_cancel(_cancel))
+            if not static_scene:
+                self.u = mda.Universe(self.u._topology, trajectory, convert_units=True, to_guess=())
+        else:
+            self.u = mda.Universe(
+                topology if _source is None else _source.original_u._topology,
+                trajectory, convert_units=True, to_guess=(),
+            )
+        if topology_stat is not None:
+            after = Path(topology).stat()
+            if (topology_stat.st_size, topology_stat.st_mtime_ns, topology_stat.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+                raise ValueError("Topology changed while loading")
         if self.u.atoms.n_atoms != self.u.trajectory.n_atoms:
             raise ValueError("Topology/trajectory atom counts differ")
         paths = trajectory if isinstance(trajectory, list) else [trajectory]
@@ -386,7 +401,7 @@ class Reader:
         self.selection_text = selection
         self.original_count = len(self.u.atoms)
         self.original_indices = np.arange(self.original_count)
-        self.original_name = str(self.u.filename) if _source is None else _source.original_name
+        self.original_name = str(topology) if _source is None else _source.original_name
         self.original_segments = [
             dict(
                 segid=s.segid,
@@ -881,13 +896,64 @@ class Reader:
         u = self.original_u
         groups = []
 
-        def add(label, expression):
-            atoms = u.select_atoms(expression, periodic=True)
-            if len(atoms):
-                groups.append((label, expression, atoms.indices.copy()))
+        def add(label, expression, indices=None):
+            if indices is None:
+                indices = u.select_atoms(expression, periodic=True).indices.astype(np.uint32)
+            if len(indices):
+                groups.append((label, expression, indices))
+
+        # Definitions follow the GROMACS using-groups reference. Classification
+        # uses recognized residue names, not inferred bonds or force-field data.
+        # Retain Protein first for existing keyboard workflows.
+        protein = u.select_atoms("protein")
+        protein_indices = protein.indices.astype(np.uint32)
+        add("Protein", "protein", protein_indices)
+        add("System", "all", np.arange(len(u.atoms), dtype=np.uint32))
+        names = sorted(set(str(n) for n in u.atoms.names))
+        def protein_names(wanted, complement=False):
+            actual = [n for n in names if n.lstrip("0123456789").upper() in wanted]
+            expression = "name " + " ".join(actual) if actual else "not all"
+            return "protein and " + ("not (" + expression + ")" if complement else "(" + expression + ")")
+        hydrogen_names = [n for n in names if n.lstrip("0123456789").upper().startswith(("H", "D", "T"))]
+        hydrogen = "name " + " ".join(hydrogen_names) if hydrogen_names else "not all"
+        main = {"N", "CA", "C", "O", "O1", "O2", "OC1", "OC2", "OT", "OT1", "OT2", "OXT"}
+        main_h = main | {"H", "HN", "H1", "H2", "H3", "HT1", "HT2", "HT3"}
+        dummy = {"MN1", "MN2", "MCB1", "MCB2", "MCG1", "MCG2", "MCD1", "MCD2", "MCE1", "MCE2", "MNZ1", "MNZ2"}
+        classes = [{"CA"}, {"N", "CA", "C"}, main, main | {"CB"}, main_h, dummy]
+        class_bits = {frozenset(group): 1 << i for i, group in enumerate(classes)}
+        hydrogen_bit = 1 << len(classes)
+        codes = {}
+        for name in names:
+            normalized = name.lstrip("0123456789").upper()
+            codes[name] = sum(1 << i for i, group in enumerate(classes) if normalized in group)
+            if normalized.startswith(("H", "D", "T")):
+                codes[name] |= hydrogen_bit
+        flags = np.fromiter((codes[name] for name in protein.names), dtype=np.uint16, count=len(protein))
+        def members(wanted, complement=False):
+            mask = (flags & class_bits[frozenset(wanted)]) != 0
+            return protein_indices[~mask if complement else mask]
+        add("Protein-H", "protein and not (" + hydrogen + ")", protein_indices[(flags & hydrogen_bit) == 0])
+        for label, wanted in [("C-alpha", {"CA"}), ("Backbone", {"N", "CA", "C"}),
+                ("MainChain", main), ("MainChain+Cb", main | {"CB"}), ("MainChain+H", main_h)]:
+            add(label, protein_names(wanted), members(wanted))
+        sidechain = protein_names(main_h, True)
+        side_mask = (flags & class_bits[frozenset(main_h)]) == 0
+        add("SideChain", sidechain, protein_indices[side_mask])
+        add("SideChain-H", "(" + sidechain + ") and not (" + hydrogen + ")", protein_indices[side_mask & ((flags & hydrogen_bit) == 0)])
+        if np.any(flags & class_bits[frozenset(dummy)]):
+            add("Prot-Masses", protein_names(dummy, True), members(dummy, True))
+        add("Non-Protein", "not protein")
+        dna = "resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN"
+        rna = "resname A C G U I RA RC RG RU RA5 RC5 RG5 RU5 RT5 RA3 RC3 RG3 RU3 RT3 RAN RCN RGN RUN RTN AMP CMP GMP UMP"
+        add("DNA", dna)
+        add("RNA", rna)
+        add("non-Water", "not water")
+        ions = "resname ZN MG CA FE MN CO CU CU1 NI CD NA NA+ K CL CL- BR I F HG PT AU AG PB SOD POT CLA CAL Cal CES LI CS RB SR BA OH IB+"
+        add("Ion", ions)
+        add("Water_and_Ions", "water or (" + ions + ")")
+        add("Other", "not (protein or nucleic or (" + dna + "))")
 
         for label, expr in [
-            ("Protein", "protein"),
             ("Nucleic acids", "nucleic"),
             ("Sugars", "resname " + " ".join(MOLECULE_NAMES["glycans"])),
             ("Lipids", "resname " + " ".join(MOLECULE_NAMES["lipids"])),
@@ -909,10 +975,13 @@ class Reader:
                 # Selection strings are data parsed by MDAnalysis, never shell/code.
                 if all(c.isalnum() or c in "_.:+-*" for c in value):
                     add(f"{label} {value}", f"{keyword} {value}")
-        nonpolymer = u.select_atoms("not (protein or nucleic or water)")
+        nonpolymer = u.select_atoms("not (protein or nucleic or (" + dna + ") or (" + rna + "))")
         for value in sorted(set(str(v) for v in nonpolymer.resnames)):
             if all(c.isalnum() or c in "_.:+-*" for c in value):
                 add(f"Species {value}", f"resname {value}")
+                # Keep existing Species labels while exposing the standard
+                # molecule-name spelling without a second membership array.
+                groups.append((value, groups[-1][1], groups[-1][2]))
         return groups
 
     def _completion_values(self):
@@ -1402,6 +1471,8 @@ class Reader:
         return mapped[(mapped>=0).all(axis=1)].tolist()
 
     def metadata(self, compact=False):
+        selected_mask = np.zeros(self.original_count, dtype=bool)
+        selected_mask[self.original_indices[self.selected.indices]] = True
         custom = [
             (
                 f"Custom: {name}",
@@ -1438,11 +1509,7 @@ class Reader:
                     custom=g[0].startswith("Custom: "),
                     recompute=self.custom_groups[g[0][8:]]["recompute"] if g[0].startswith("Custom: ") else False,
                     count=len(g[2]),
-                    selected=int(
-                        np.isin(
-                            g[2], self.original_indices[self.selected.indices]
-                        ).sum()
-                    ),
+                    selected=int(selected_mask[g[2]].sum()),
                 )
                 for g in custom + self.catalog
             ],

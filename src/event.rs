@@ -104,6 +104,7 @@ pub fn spawn_input_thread(
         {
             return;
         }
+        let mut hover_sent = std::time::Instant::now();
         loop {
             if quit.load(Ordering::Relaxed) {
                 break;
@@ -117,6 +118,12 @@ pub fn spawn_input_thread(
                         }
                     }
                     Ok(Event::Mouse(mouse)) => {
+                        if mouse.kind == crossterm::event::MouseEventKind::Moved {
+                            if hover_sent.elapsed() < Duration::from_millis(50) {
+                                continue;
+                            }
+                            hover_sent = std::time::Instant::now();
+                        }
                         if tx.send(AppEvent::Mouse(mouse)).is_err() {
                             break;
                         }

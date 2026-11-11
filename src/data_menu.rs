@@ -68,6 +68,9 @@ impl Menu {
         self.trajectories.clear();
         self.load_stride = "1".into();
         self.save_prompt = false;
+        if !self.replacing() && self.resolving.is_none() {
+            self.loading = false;
+        }
         self.cursors = Default::default();
         self.review = None;
         self.finder = None;
@@ -326,6 +329,18 @@ impl Menu {
             });
             self.finder = Some(Finder::new("files", self.file_choices.clone()));
             return None;
+        }
+        // The operation row keeps arrow navigation stable, but an attempted
+        // edit immediately focuses the source instead of swallowing its key.
+        if self.row == 0
+            && !self.append
+            && (matches!(key.code, KeyCode::Backspace | KeyCode::Delete)
+                || ['u', 'w', 'h', 'k']
+                    .iter()
+                    .any(|&c| shortcuts::ctrl(key, c))
+                || (shortcuts::plain(key) && matches!(key.code, KeyCode::Char(c) if c != ' ')))
+        {
+            self.row = 1;
         }
         let text = if self.row == 1 && !self.append {
             Some((&mut self.source, 0))
@@ -610,7 +625,7 @@ impl Menu {
                 Line::raw(
                     "Up/Down: field · Left/Right: operation · Ctrl+U: clear · Ctrl+F: find files",
                 ),
-                Line::raw("Enter: review resolved files before loading · Esc: close"),
+                Line::raw("Enter: review · Ctrl+W: delete word · Ctrl+U: clear field · Esc: close"),
                 Line::raw(""),
                 Line::raw(&self.notice),
             ]

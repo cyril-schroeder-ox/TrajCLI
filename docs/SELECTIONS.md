@@ -6,6 +6,33 @@ protein, nucleic acids, water, available chains/segments/molecule types, and
 non-polymer residue names such as POPC, LIG, NA or CL. Groups are resolved against
 the full original topology, including atoms absent from the initial render cache.
 
+Downloaded mmCIF files use a bundled streaming reader; no optional mmCIF parser
+installation is needed. It retains first-model atom order, author chain/residue
+IDs, alternate locations and insertion codes. PDB and mmCIF unitary placeholder
+cells (1 Å, 90°) are treated as missing cells, as specified by wwPDB, rather than
+used for periodic analysis. Actual trajectory cells retain their existing rules.
+
+Nonempty default groups follow the [GROMACS definitions](https://manual.gromacs.org/documentation/current/reference-manual/analysis/using-groups.html):
+System, Protein, Protein-H, C-alpha, Backbone, MainChain, MainChain+Cb,
+MainChain+H, SideChain, SideChain-H, Non-Protein, DNA, RNA, Water, non-Water,
+Ion, Water_and_Ions, Other and non-polymer residue names. Prot-Masses is offered
+when recognized dummy-mass names make it differ from Protein. Backbone contains
+N/CA/C; MainChain additionally contains oxygen atoms. The GROMACS SideChain group
+includes alpha hydrogens; the visual **Side chain** picking mode excludes atoms
+attached to the backbone. Residue-name classification is an educated guess and
+does not read a custom GROMACS residuetypes.dat or reconstruct force-field data.
+Protein stays first in the list to preserve existing keyboard workflows.
+
+**Ctrl+W** opens periodic images. Set copies along X/a, Y/b and Z/c with arrows,
+and choose both directions or positive directions only. Zero keeps the original
+cell; one in both directions adds its two neighbours on that axis. At most 27
+cells are displayed. Copies share geometry, atom identities, selections and
+colours; PDB/trajectory exports retain the original system. The cell vectors
+also support triclinic systems. Refocusing with O always fits the original cell
+and system, keeping the neighbouring copies as surrounding context.
+These display settings are saved with the session. No copies are available
+without a valid cell.
+
 The first selectable row is **+ New custom selection…**. Select it and press
 Enter, or press Ctrl+N for a new selection. Enter edits the selected group.
 
@@ -131,3 +158,36 @@ Group copies alone retain the current displayed selection. Toggle them normally
 to add/remove their atoms. Invalid expressions or duplicate names leave the
 existing groups intact. Named history entries reference group memberships and
 share a 64 MiB runtime budget instead of retaining a new array on every toggle.
+
+## Visual selection and hover
+
+**Ctrl+E** opens/closes the right-hand Mouse selection panel. Choose **Atom**,
+**Residue** or **Chain** with Left/Right or the mouse, then click the molecule to
+select/deselect that entity. Yellow markers and the picked-atom count confirm
+selection. Choose **Colour**, **Representation** or **Save picks as a custom
+group** to review the corresponding editor; Enter applies and Esc cancels.
+Colour picks initially use a sphere layer so even one isolated atom is visible;
+the same editor allows a different representation. Ordinary drag-to-rotate is
+available after closing selection mode; wheel zoom and right-drag pan remain.
+
+**Hover identity** is optional and works in ordinary navigation as well as
+selection mode. Its black label shows the chain, residue/insertion code and atom
+name at the chosen granularity. Turning it off restores drag-only reporting.
+Hover events are limited to 20 per second; other modal windows suppress them.
+
+Picking uses the current rendered depth and visible atom anchors. Cartoon and
+surface pixels between anchors select their nearest visible source atom in
+world space. This is an identity anchor for an interpolated surface. The screen
+index is invalidated by frame/camera/representation/visibility/material changes;
+source replacement clears picks. Groups/layers use original topology indices,
+not a screen order or rounded coordinates. New groups freeze membership by
+default. Loading identities for a static structure starts its existing selection
+backend lazily; ambiguous model/order checks fail visibly rather than selecting
+an unrelated atom. Highly fragmented selections must fit the existing 64 KiB
+selection-expression limit; no part of a pick is silently dropped.
+
+Side-chain picks include supplied side-chain hydrogens and exclude the alpha carbon, peptide backbone and their hydrogens. Explicit topology bonds determine hydrogen ownership when available; otherwise standard atom names are used. Glycine has no side-chain atoms. Non-protein molecules use Residue or Chain. Picks include the whole entity within the loaded membership, including atoms currently hidden by the display style; they do not silently load excluded atoms. The existing “Sidechains + CA” representation keeps its alpha-carbon anchor.
+
+The bottom bar always shows the picking size. Press `p` to cycle **Chain → Residue → Side chain → Atom → Chain** and enable click selection without opening a menu. `Esc` returns to rotation; `Ctrl+E` opens the picking actions. This key can be remapped in Keyboard bindings, and the displayed shortcut follows the mapping.
+
+While click selection is active and its menu is closed, `Tab` / `Shift+Tab` move focus forward/backward at the current size; `Enter` toggles the focused entity. Residue, side-chain and atom navigation wrap within the focused chain; Chain navigation cycles the loaded chains. Cyan diamonds mark focus, yellow dots/rings mark selected entities, and the identity/count remain visible. Moving focus preserves accumulated picks. Hollow rings locate selected atoms behind a surface; filled dots mark depth-tested front anchors. Mouse picking still rejects hidden atoms. These terminal-cell markers do not alter molecular colours or exported images.

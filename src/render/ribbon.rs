@@ -140,6 +140,10 @@ impl RibbonLod {
             bound(self) <= budget,
             "Cartoon exceeds the scene geometry budget; hide a layer or reduce the selection"
         );
+        crate::resources::require_bytes(
+            (bound(self) as u64).saturating_mul(320),
+            "cartoon geometry and raster buffers",
+        )?;
         Ok(self)
     }
     fn normal() -> Self {

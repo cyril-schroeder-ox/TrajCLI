@@ -195,6 +195,9 @@ impl Menu {
         self.working = Some(state.clone());
         self.pending = Some(state);
     }
+    pub fn text_entry(&self) -> bool {
+        self.finder.is_some() || self.edit.is_some()
+    }
     pub fn handle(&mut self, key: KeyEvent, library: &mut Library, app: &mut App) {
         if let Some(edit) = &mut self.edit {
             if matches!(edit.target, Target::Defaults) {

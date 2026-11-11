@@ -301,7 +301,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     );
     c.text("Ctrl+F: find a feature, shortcut or command (for example alphafold, glow, backup or colours)");
     c.text("Guide: Up/Down chooses a topic; Enter opens details; Esc returns to topics. Ctrl+F searches everything.");
-    c.text("Guide Ctrl+T reopens the beginner tutorial. At startup it introduces the main workflows using your active bindings. Space toggles Don't show again and remembers the choice on this host. --tutorial forces it open; --no-tutorial skips only this launch.");
+    c.text("Ctrl+T opens/closes the beginner tutorial. At startup it introduces the main workflows using your active bindings. Space toggles Don't show again and remembers the choice on this host. --tutorial forces it open; --no-tutorial skips only this launch.");
 
     c.heading("Download AlphaFold / RCSB structures");
     c.text("AlphaFold DB — UniProt accession: pv --fetch P69905 --local");
@@ -316,6 +316,11 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("pLDDT is confidence (0–100), not a measured B-factor or evidence of binding.");
     c.text("Downloaded structures are cached on the viewer host; saved views reference that cached file.");
 
+    c.text("Colour maps keep the selected property: hydrophobicity maps -4.5…+4.5, residue charge -1…+1, potential -10…+10 kcal/(mol e). Each property remembers its own map within the view. E → Colour map → Ctrl+R restores the built-in palette; E Ctrl+S explicitly saves the current property's map as your personal default. Selecting a map alone never changes defaults.");
+    c.heading("Mouse selection and hover");
+    c.text("p cycles mouse selection from Chain to Residue to Side chain to Atom; the bottom bar shows the active mode, and Esc returns to rotation. Ctrl+E opens/closes Mouse selection. Choose Chain, Residue, Side chain or Atom with arrows or the mouse. Click an entity to select/deselect it. With the menu closed, Tab/Shift+Tab move focus and Enter toggles selection; cyan diamonds show focus, yellow filled dots show picks. The identity and picked atom count confirm membership. Colours and Representation open a visual layer editor; Save picks opens a named custom group editor. Enter commits, Esc cancels.");
+    c.text("Hover identity is optional. Its black label shows chain, residue number/insertion code and atom name at the chosen granularity. It also works after returning to normal drag navigation. Turning it off restores drag-only reporting; hover events are limited to 20 per second before entering the UI queue.");
+    c.text("Picking uses rendered depth, nearest atom anchors and a nearest-source-atom fallback on cartoon/surface geometry. Surface pixels represent an interpolated surface; their nearest atom is an identity anchor, not a separate physical atom at that pixel. Hidden groups are excluded. Camera/frame changes invalidate the screen index; original topology indices define groups and visual layers.");
     c.heading("Shared menu controls");
     c.text(crate::shortcuts::FORM_HINT);
     c.text("Lists: Ctrl+F fuzzy find; Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");

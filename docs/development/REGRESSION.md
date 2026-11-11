@@ -25,7 +25,17 @@ logs. `--suite looping --suite view_controls` selects particular checks.
 The suites cover playback endpoints, one-based seek, selections and recompute,
 combined styles and materials, property/element colours, both keyboard layouts,
 editable bindings, nested help, text editing, loading/appending, saved views,
-backup, export/recording, graphics detection, resizing, wrapping, coordinate export and cancellation, first-run tutorial preferences, and sugar/lipid representations.
+backup, export/recording, graphics detection, resizing, wrapping, coordinate export and cancellation, first-run tutorial preferences, and sugar/lipid representations, reversible menu openers and arrow checkboxes,
+independent property palettes/defaults, depth-based mouse picking and hover identity.
+Periodic-image checks cover all three axes, saved display settings and unchanged
+reader identity/state. Unit tests compare instancing with an explicit mesh,
+including transparency, and cover imported placeholder cells and nested cgroup
+memory limits. Recovery tests cover explicit choice/cancellation and login-side
+relaunch handoff, scheduler failure, retained state and normal cleanup. Actual
+1 GiB Slurm validation exercises refusal before a 4K export allocation and
+recovery saving; a separate two-allocation PTY test verifies restart/restore.
+Python tests exercise bundled mmCIF parsing without Gemmi and
+the default GROMACS-style group memberships.
 Physical terminal key delivery and live public-service availability remain
 separate checks; a simulated PTY cannot establish either.
 

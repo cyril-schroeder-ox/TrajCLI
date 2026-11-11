@@ -112,6 +112,14 @@ impl Guide {
     /// Returns true only when the guide itself should close. Esc from Find
     /// restores the full guide, leaving any underlying editor intact.
     pub fn handle(&mut self, key: KeyEvent, bindings: &KeyBindings, size: Size) -> bool {
+        if bindings
+            .translate(key)
+            .is_some_and(|k| k.code == KeyCode::Char('?'))
+        {
+            self.find = None;
+            self.tutorial = None;
+            return true;
+        }
         if let Some(tutorial) = self.tutorial.as_mut() {
             return match tutorial.handle(key) {
                 crate::tutorial::Action::Stay => false,
@@ -125,12 +133,20 @@ impl Guide {
                 }
             };
         }
-        if shortcuts::ctrl(key, 't') && self.find.is_none() {
+        if shortcuts::ctrl(key, 't') {
+            self.find = None;
             self.start_tutorial(false);
             return false;
         }
         if shortcuts::ctrl(key, 'f') {
-            self.find.get_or_insert_with(Find::default).editing = true;
+            if self.find.is_some() {
+                self.find = None;
+            } else {
+                self.find = Some(Find {
+                    editing: true,
+                    ..Default::default()
+                });
+            }
             return false;
         }
         if let Some(find) = self.find.as_mut() {
@@ -395,7 +411,9 @@ mod tests {
         KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)
     }
     fn type_query(guide: &mut Guide, bindings: &KeyBindings, text: &str) {
-        guide.handle(control('f'), bindings, Size::new(80, 24));
+        if guide.find.is_none() {
+            guide.handle(control('f'), bindings, Size::new(80, 24));
+        }
         for c in text.chars() {
             guide.handle(key(KeyCode::Char(c)), bindings, Size::new(80, 24));
         }

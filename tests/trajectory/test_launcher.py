@@ -17,6 +17,49 @@ spec.loader.exec_module(launcher)
 
 
 class LauncherTests(unittest.TestCase):
+    def test_managed_restart_releases_old_job_and_preserves_recovery_on_scheduler_failure(self):
+        import os, json
+        plan = self.plan()
+        calls = []
+        def run(command, env):
+            calls.append(command)
+            request = Path(env['PROTEINVIEW_RELAUNCH_FILE'])
+            resume = request.parent/'resume.pvstate.json.gz'
+            if len(calls) == 1:
+                self.assertEqual(env['PROTEINVIEW_ALLOCATION_MIB'], '1024')
+                resume.write_text(json.dumps(dict(version=1, source=dict(topology=str(self.tpr), trajectory=str(self.xtc)))))
+                request.write_text(json.dumps(dict(version=1, memory_gib=3)))
+                return 1  # Site srun may remap the task's special exit code.
+            self.assertIn('--mem=3G', command)
+            self.assertIn('--load-state', command)
+            self.assertEqual(launcher.option_value(command, '--export-dir'), str(self.root/'chosen exports'))
+            self.assertEqual(request.read_bytes(), b'')
+            self.resume = resume
+            return 1  # Scheduler refuses; never delete the saved state.
+        with patch.dict(os.environ, {'XDG_STATE_HOME': str(self.root/'state')}, clear=True), patch.object(launcher.shutil, 'which', return_value='/usr/bin/srun'), patch.object(launcher.subprocess, 'call', side_effect=run):
+            self.assertEqual(launcher.run_managed(plan, ['--export-dir', str(self.root/'chosen exports')], self.options, self.root), 1)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(self.resume.is_file())
+
+    def test_normal_managed_exit_cleans_handoff_and_never_submits_another_job(self):
+        import os
+        with patch.dict(os.environ, {'XDG_STATE_HOME': str(self.root/'state')}, clear=True), patch.object(launcher.subprocess, 'call', return_value=0) as run:
+            self.assertEqual(launcher.run_managed(self.plan(), [], self.options, self.root), 0)
+        run.assert_called_once()
+        self.assertFalse(list((self.root/'state/proteinview').iterdir()))
+
+    def test_restart_request_cannot_supply_a_command_or_unbounded_memory(self):
+        import os, json
+        def run(command, env):
+            request = Path(env['PROTEINVIEW_RELAUNCH_FILE'])
+            (request.parent/'resume.pvstate.json.gz').touch()
+            request.write_text(json.dumps(dict(version=1, memory_gib=2, command='untrusted')))
+            return 75
+        with patch.dict(os.environ, {'XDG_STATE_HOME': str(self.root/'state')}, clear=True), patch.object(launcher.subprocess, 'call', side_effect=run) as call:
+            with self.assertRaises(ValueError):
+                launcher.run_managed(self.plan(), [], self.options, self.root)
+        call.assert_called_once()
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="pv test ")
         self.root = Path(self.temp.name).resolve()
@@ -43,6 +86,11 @@ class LauncherTests(unittest.TestCase):
         with patch.object(launcher.shutil,"which",return_value=None):
             empty=launcher.make_plan([],dict(self.options,local=True),self.root,{})
         self.assertIsNone(empty["topology"])
+        self.assertEqual(empty["atoms"], 0)
+        self.assertFalse(empty["atoms_estimated"])
+        message=launcher.launch_summary(empty, [])
+        self.assertIn("empty viewer (no molecule loaded)", message)
+        self.assertNotIn("100,000", message)
         self.assertIn("--render",empty["command"])
         static=self.plan([str(self.tpr)],local=True)
         self.assertIsNone(static["trajectory"])
@@ -90,6 +138,7 @@ class LauncherTests(unittest.TestCase):
         plan=self.plan(["--fetch","P69905"],local=True)
         self.assertIsNone(plan["topology"])
         self.assertTrue(plan["atoms_estimated"])
+        self.assertIn("resource estimate", launcher.launch_summary(plan, ["--fetch", "P69905"]))
         self.assertIn("P69905",plan["command"])
         self.assertIn("braille",plan["command"])
 

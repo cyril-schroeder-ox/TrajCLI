@@ -189,6 +189,19 @@ pub fn from_dimensions(dimensions: [f64; 6]) -> anyhow::Result<BoxCorners> {
     Ok(corners)
 }
 
+/// wwPDB uses a 1 Å orthogonal cell as a non-crystallographic placeholder.
+/// Do not apply this rule to trajectory cells: those are supplied explicitly.
+pub fn imported_cell(dimensions: [f64; 6]) -> anyhow::Result<Option<BoxCorners>> {
+    if dimensions
+        .iter()
+        .zip([1., 1., 1., 90., 90., 90.])
+        .all(|(a, b)| (a - b).abs() < 1e-6)
+    {
+        return Ok(None);
+    }
+    from_dimensions(dimensions).map(Some)
+}
+
 /// Keep CRYST1 even when the permissive atomic-coordinate parser drops metadata.
 /// Read only the PDB header, and fail closed when a cell record is malformed.
 pub fn from_pdb(path: &Path) -> anyhow::Result<Option<BoxCorners>> {
@@ -209,7 +222,7 @@ pub fn from_pdb(path: &Path) -> anyhow::Result<Option<BoxCorners>> {
                     .and_then(|s| s.trim().parse::<f64>().ok())
                     .ok_or_else(|| anyhow::anyhow!("Malformed CRYST1 periodic cell"))?;
             }
-            return from_dimensions(values).map(Some);
+            return imported_cell(values);
         }
     }
     Ok(None)

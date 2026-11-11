@@ -283,6 +283,14 @@ then opens settings to confirm the screen accepts input. It alternates binaries,
 isolates preferences and records CPU, wait4 maximum RSS, hashes and all samples.
 The wait4 maximum can include descendants/pre-exec memory; concurrent viewer/worker
 memory is measured separately by sampling the owned process tree.
+These PTY timings exclude local terminal font switching and macOS Automation.
+In particular, **40 ms is a server-side first-paint measurement inside an existing
+CPU allocation, not the complete experience of launching from a Mac terminal**.
+The optional font companion samples tabs every 0.5 s and requires an advancing
+one-second viewer clock before acquiring a tab. Polling, Terminal API calls,
+font switching, SSH setup and scheduler queues can add latency. Do not interpret
+these results as measurements of those stages.
+
 The first process launch is separate from subsequent launches. OS/shared-storage
 page caches are not flushed; these are not claims of storage-cold boot times.
 
@@ -326,3 +334,94 @@ memory. The additional native library is about 290 KiB on Linux / 279 KiB on Mac
 its scratch is 24 MB per million-atom call, released on return. No new package or
 GPU is required. Full samples, CPU times, memory definitions and hashes:
 [benchmarks-0.8.23.json](benchmarks-0.8.23.json).
+
+## Current-frame potential reuse (0.8.24)
+
+Potential field construction and exact sample values are shared across colour
+changes, representation layers and captured exports of the same immutable frame.
+Every coordinate/topology/loaded-membership invalidation replaces the cache. It
+keeps one current field, not a trajectory-sized history. Export workers retain
+only their captured frame until completion. The numerical method, charges,
+opening criterion, dielectric and normalisation are unchanged. Samples use exact
+float64 coordinate bit patterns and store the original float64 result before
+mapping to RGB. Each of sixteen shards admits at most 16,384 samples (262,144
+sites total, about 16 MiB including table capacity). After a shard fills, missing
+sites are calculated normally. No quality or work is dropped.
+
+The optional mouse picker builds a screen index only on mouse activity; its
+camera/frame stamp must match a completed viewport paint. Retained cells are
+bounded by the viewport (at most one million), with a transient loaded-atom
+visibility mask. Normal viewing keeps hover reporting off and allocates no
+picking index. Selecting Hover enables a rate-limited stream (20 updates/s);
+frame/camera changes invalidate the index.
+
+Reproduce complete potential re-entry painting with the actual release binaries:
+
+```sh
+python scripts/benchmark_colour_cycles.py --baseline /path/to/0.8.23/proteinview \
+  --binary /path/to/0.8.24/proteinview --topology /remote/input.tpr \
+  --trajectory /remote/input.xtc --output colour-cycles.json
+PV_BENCH_ATOMS=1000000 cargo test --release --locked potential_benchmark -- --ignored --nocapture
+PV_BENCH_ATOMS=1000000 cargo test --release --locked picking_index_benchmark -- --ignored --nocapture
+```
+
+The field test uses synthetic alternating charges and reports 2,000 repeated
+queries by default, not a million-query or production-million-atom trajectory.
+`PV_BENCH_QUERIES` changes that query count. The picking benchmark measures a
+synthetic million-atom screen index. Surface pixels without a direct atom anchor
+fall back to the nearest visible source atom in world space and memoise that
+cell; a first such query scans the loaded atoms, later queries reuse the cell.
+Very small/empty charge fields bypass memoisation to avoid slower lookups and
+unnecessary cache allocation.
+
+Static mmCIF selections use a bundled two-pass streaming reader: one row of
+text at a time followed by compact coordinate/identity arrays. Default group
+memberships use 32-bit indices; selected counts reuse one boolean membership
+mask instead of repeating full index intersections for every group.
+
+On Linux, expensive structure loads, cartoon mesh construction and image/video
+exports check available host memory and enclosing cgroup limits, with 10% headroom
+(minimum 64 MiB). A refusal explains how to request a larger allocation (for example
+`pv --mem 2G`); it does not lower the requested quality. An existing Slurm
+allocation cannot grow when a larger structure is opened through Ctrl+O.
+Checks are conservative estimates, not reservations, and cannot guarantee
+against another process consuming memory after the check. Systems without
+readable Linux memory accounting retain existing allocation behaviour.
+
+## Recovering from a memory refusal
+
+Linux preflights compare estimated additional memory with host and enclosing
+Slurm cgroup availability, retaining 10% headroom (minimum 64 MiB). These checks prevent
+known oversized operations; they cannot reserve memory or guarantee against all
+OOM kills, particularly when other processes grow concurrently.
+
+The right-hand recovery menu defaults to Continue. Up/Down chooses a row;
+Left/Right adjusts the requested GiB. When started by `pv` from a login shell,
+Save session and restart writes the complete saved view before releasing this
+allocation. The login-side launcher then requests a new allocation with the
+same CPU, partition and time settings and restores the saved view. Retry the
+refused operation afterwards. Scheduling may take time; other viewer sessions
+are unaffected. A save failure leaves the current session open. If allocation
+or startup fails, the recovery file and a quoted retry command are retained.
+Successful completion cleans the private handoff directory.
+
+Inside an existing allocation, with `--local`, or with a directly invoked binary,
+the menu saves a recovery view and displays a command for a fresh login shell.
+It keeps the current viewer open and never requests a nested allocation. Recovery
+files are separate from the rolling autosave and do not change its preference.
+A session must have a loaded source to save; initial CLI load failures report
+the estimate and a larger-memory retry suggestion.
+
+Standard protein groups now reuse one packed classification of atom names.
+An interleaved synthetic 1,000,002-atom test reduced group construction median
+CPU time from 2.95 to 2.40 seconds, with every group expression and original
+index array checked for exact equivalence. This measures group construction,
+not full trajectory startup, and adds no dependency.
+
+The [0.8.24 measurement record](benchmarks-0.8.24.json) separates repeat-query
+gains from full startup, records the million-atom overhead of the expanded
+group catalogue, and states the unmeasured font/SSH/real-Kitty limits.
+The reader comparison uses `--allow-added-groups` only for this intentional
+catalogue expansion: all retained group entries and their order must match,
+and every current group is reselected to verify its exact original indices.
+Atom metadata, coordinates, frame metrics and PNG comparisons remain exact.

@@ -151,6 +151,7 @@ pub struct App {
     pub secondary_dirty: bool,
     pub camera: Camera,
     pub color_scheme: ColorScheme,
+    potential_cache: crate::render::color::FieldCache,
     pub viz_mode: VizMode,
     pub current_chain: usize,
     pub render_mode: RenderMode,
@@ -306,6 +307,7 @@ impl App {
             ColorSchemeType::Structure
         });
         let color_scheme = ColorScheme::new(initial_scheme, total_residues)
+            .with_map_defaults()
             .with_residue_colors(residue_colors.clone());
         // Only build ribbon mesh eagerly if we're actually in Cartoon mode.
         // For Backbone/Wireframe, defer until the user switches to Cartoon.
@@ -328,6 +330,7 @@ impl App {
             secondary_dirty: false,
             camera,
             color_scheme,
+            potential_cache: Default::default(),
             viz_mode,
             current_chain: 0,
             render_mode,
@@ -393,13 +396,17 @@ impl App {
             .with_residue_colors(self.residue_colors.clone())
             .with_entity_colors(self.appearance.entities.clone())
             .with_chain_palette(self.color_scheme.chain_palette())
-            .with_colormap(self.color_scheme.colormap());
+            .with_property_maps_from(&self.color_scheme);
         self.follow_center = false;
         self.show_ligands = true;
         self.invalidate_trajectory_caches();
     }
 
     pub fn invalidate_trajectory_caches(&mut self) {
+        // Coordinates, source charges or loaded membership may have changed.
+        // Captured export scenes keep their own immutable Arc until completion.
+        self.potential_cache = Default::default();
+        self.color_scheme.set_field_cache(None);
         self.interface_requested = false;
         self.interactions_requested = false;
         if self.show_interface {
@@ -424,23 +431,8 @@ impl App {
 
     pub fn set_colormap(&mut self, map: Option<crate::colours::Map>) {
         self.interface_requested = false;
-        if map.is_some()
-            && !matches!(
-                self.color_scheme.scheme_type,
-                ColorSchemeType::Chain
-                    | ColorSchemeType::BFactor
-                    | ColorSchemeType::Rainbow
-                    | ColorSchemeType::Plddt
-            )
-        {
-            self.show_interface = false;
-            self.show_interactions = false;
-            self.saved_color_scheme_type = ColorSchemeType::Chain;
-            self.color_scheme =
-                ColorScheme::new(ColorSchemeType::Chain, self.protein.residue_count())
-                    .with_chain_palette(self.color_scheme.chain_palette())
-                    .with_residue_colors(self.residue_colors.clone())
-                    .with_entity_colors(self.appearance.entities.clone());
+        if self.show_interface {
+            self.toggle_interface();
         }
         self.color_scheme = self.color_scheme.clone().with_colormap(map);
         self.mesh_dirty = true;
@@ -455,7 +447,7 @@ impl App {
             .with_residue_colors(self.residue_colors.clone())
             .with_entity_colors(self.appearance.entities.clone())
             .with_chain_palette(palette)
-            .with_colormap(self.color_scheme.colormap());
+            .with_property_maps_from(&self.color_scheme);
         self.mesh_dirty = true;
     }
 
@@ -470,7 +462,7 @@ impl App {
                 .with_residue_colors(self.residue_colors.clone())
                 .with_entity_colors(self.appearance.entities.clone())
                 .with_chain_palette(self.color_scheme.chain_palette())
-                .with_colormap(self.color_scheme.colormap());
+                .with_property_maps_from(&self.color_scheme);
             self.mesh_dirty = true;
         }
     }
@@ -553,7 +545,7 @@ impl App {
         .with_residue_colors(self.residue_colors.clone())
         .with_entity_colors(self.appearance.entities.clone())
         .with_chain_palette(self.color_scheme.chain_palette())
-        .with_colormap(self.color_scheme.colormap());
+        .with_property_maps_from(&self.color_scheme);
         self.mesh_dirty = true;
     }
 
@@ -601,7 +593,7 @@ impl App {
                     .with_residue_colors(self.residue_colors.clone())
                     .with_entity_colors(self.appearance.entities.clone())
                     .with_chain_palette(self.color_scheme.chain_palette())
-                    .with_colormap(self.color_scheme.colormap());
+                    .with_property_maps_from(&self.color_scheme);
             self.mesh_dirty = true;
         }
     }
@@ -654,7 +646,12 @@ impl App {
         }
     }
     pub fn ribbon_mesh(&mut self) -> crate::render::mesh::MeshView<'_> {
+        self.render_options
+            .periodic_images
+            .set_cell(self.box_geometry);
         if self.mesh_dirty {
+            self.color_scheme
+                .set_field_cache(Some(self.potential_cache.clone()));
             self.color_scheme.prepare(&self.protein);
             self.color_scheme
                 .prepare_groups(&self.protein, &self.layers);
@@ -1209,5 +1206,68 @@ mod camera_preservation_tests {
         app.render_options.surface_spacing = 3.0;
         app.ribbon_mesh();
         assert_ne!(app.surface_key, old_key);
+    }
+    #[test]
+    fn potential_survives_colour_cycles_but_not_coordinate_or_membership_updates() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::Backbone,
+                user_explicit_mode: true,
+                color_override: Some(ColorSchemeType::Electrostatic),
+                residue_colors: Default::default(),
+            },
+            120,
+            40,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        app.ribbon_mesh();
+        let first = app.potential_cache.get().unwrap().clone();
+        let before = app.color_scheme.potential_color([1., 2., 3.]);
+        app.cycle_color();
+        app.ribbon_mesh();
+        while app.color_scheme.scheme_type != ColorSchemeType::Electrostatic {
+            app.cycle_color();
+        }
+        app.ribbon_mesh();
+        assert!(std::sync::Arc::ptr_eq(
+            &first,
+            app.potential_cache.get().unwrap()
+        ));
+        assert_eq!(before, app.color_scheme.potential_color([1., 2., 3.]));
+        let map = crate::colours::Map::find("viridis").unwrap();
+        app.set_colormap(Some(map));
+        app.ribbon_mesh();
+        assert_eq!(app.color_scheme.scheme_type, ColorSchemeType::Electrostatic);
+        assert!(std::sync::Arc::ptr_eq(
+            &first,
+            app.potential_cache.get().unwrap()
+        ));
+        app.protein.chains[0].residues[0].atoms[0].x += 10.;
+        app.invalidate_trajectory_caches();
+        app.ribbon_mesh();
+        assert!(!std::sync::Arc::ptr_eq(
+            &first,
+            app.potential_cache.get().unwrap()
+        ));
+        let mut fresh =
+            ColorScheme::new(ColorSchemeType::Electrostatic, app.protein.residue_count())
+                .with_colormap(Some(map));
+        fresh.prepare(&app.protein);
+        assert_eq!(
+            fresh.potential_color([1., 2., 3.]),
+            app.color_scheme.potential_color([1., 2., 3.])
+        );
+        let second = app.potential_cache.get().unwrap().clone();
+        app.replace_visible_atoms(app.protein.clone());
+        app.ribbon_mesh();
+        assert!(!std::sync::Arc::ptr_eq(
+            &second,
+            app.potential_cache.get().unwrap()
+        ));
     }
 }

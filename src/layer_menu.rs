@@ -216,6 +216,18 @@ impl Menu {
         }
         result
     }
+    pub fn focus_picked_appearance(&mut self, colour: bool) {
+        if let Some(edit) = &mut self.edit {
+            if colour {
+                edit.layer.style = Representation::Spheres;
+            }
+            edit.row = if colour {
+                Field::Colour
+            } else {
+                Field::Representation
+            };
+        }
+    }
     fn new_layer(&mut self, expression: String) {
         if self.state.items.len() >= 16 {
             self.error = "At most 16 layers; remove one first.".into();
@@ -249,6 +261,9 @@ impl Menu {
             replace_colour: false,
         });
         self.error.clear();
+    }
+    pub fn text_entry(&self) -> bool {
+        self.finder.is_some() || self.edit.is_some()
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<State> {
         if let Some(finder) = &mut self.finder {
@@ -321,7 +336,7 @@ impl Menu {
                 }
                 KeyCode::Home => styles.selected = 0,
                 KeyCode::End => styles.selected = Representation::ALL.len() - 1,
-                KeyCode::Char(' ') => {
+                KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') => {
                     let style = Representation::ALL[styles.selected];
                     if edit.layer.representations().any(|r| r.style == style) {
                         if !edit.layer.remove_representation(style) {
@@ -707,7 +722,7 @@ impl Menu {
                     crate::ui::cycle_selection(self.selected, self.state.items.len() + 1, 1)
             }
             KeyCode::Char('n') => self.new_layer(String::new()),
-            KeyCode::Char(' ') => {
+            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') => {
                 let mut state = self.state.clone();
                 if self.selected == 0 {
                     state.base_visible = !state.base_visible;

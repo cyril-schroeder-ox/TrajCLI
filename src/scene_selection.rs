@@ -52,6 +52,14 @@ impl Controller {
         if self.initializing.is_some() {
             return;
         }
+        if let Err(error) = crate::resources::structure(&self.source) {
+            self.initialization_error = Some(error.to_string());
+            if let Some(menu) = &mut self.menu {
+                menu.error = error.to_string();
+                menu.loading = false;
+            }
+            return;
+        }
         let python = self.python.clone();
         let file = self.source.clone();
         let origin = self.origin;
@@ -87,12 +95,43 @@ impl Controller {
         self.open(trajectory); // Reuse the lazy, coordinate-preserving query backend.
         self.menu = None;
         let mut menu = crate::layer_menu::Menu::new(app.layers.clone(), library, expression);
-        menu.loading = trajectory.is_none();
+        menu.loading = trajectory.is_none() && self.initialization_error.is_none();
+        if let Some(error) = &self.initialization_error {
+            menu.error.clone_from(error);
+        }
         if let Some(reader) = trajectory {
             menu.groups = reader.topology.catalog.clone();
             menu.values = reader.topology.completion_values.clone();
         }
         self.layer_menu = Some(menu);
+    }
+    pub fn open_picked(
+        &mut self,
+        action: crate::picking::Action,
+        trajectory: &mut Option<Trajectory>,
+        app: &App,
+        library: &crate::materials::Library,
+    ) {
+        match action {
+            crate::picking::Action::Group(expression) => {
+                self.open(trajectory);
+                if let Some(menu) = &mut self.menu {
+                    menu.create_picked(expression);
+                }
+            }
+            crate::picking::Action::Colour(expression) => {
+                self.open_layers(trajectory, app, library, Some(expression));
+                if let Some(menu) = &mut self.layer_menu {
+                    menu.focus_picked_appearance(true);
+                }
+            }
+            crate::picking::Action::Style(expression) => {
+                self.open_layers(trajectory, app, library, Some(expression));
+                if let Some(menu) = &mut self.layer_menu {
+                    menu.focus_picked_appearance(false);
+                }
+            }
+        }
     }
     pub fn apply_material_layers(
         &mut self,
@@ -151,13 +190,13 @@ impl Controller {
                 }
                 Err(error) => {
                     self.initialization_error =
-                        Some(format!("Selection engine needs MDAnalysis: {error:#}"));
+                        Some(format!("Cannot initialize selections: {error:#}"));
                     if let Some(menu) = self.layer_menu.as_mut() {
-                        menu.error = format!("Selection engine needs MDAnalysis: {error:#}");
+                        menu.error = format!("Cannot initialize selections: {error:#}");
                         menu.loading = false;
                     }
                     if let Some(menu) = self.menu.as_mut() {
-                        menu.error = format!("Selection engine needs MDAnalysis: {error:#}");
+                        menu.error = format!("Cannot initialize selections: {error:#}");
                         menu.loading = false;
                     }
                 }
@@ -185,6 +224,16 @@ impl Controller {
             }
         }
         changed
+    }
+    pub fn menu_key(&self, key: KeyEvent, command: Option<crossterm::event::KeyCode>) -> KeyEvent {
+        use crossterm::event::KeyCode;
+        if let Some(menu) = &self.layer_menu {
+            crate::shortcuts::menu_key(key, command, KeyCode::Char('T'), menu.text_entry())
+        } else if let Some(menu) = &self.menu {
+            crate::shortcuts::menu_key(key, command, KeyCode::Char('G'), menu.editing())
+        } else {
+            key
+        }
     }
     pub fn handle(
         &mut self,

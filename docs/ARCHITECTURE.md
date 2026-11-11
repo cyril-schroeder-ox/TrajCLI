@@ -200,3 +200,32 @@ and mouse hit-testing, including nested finders and sliders. Contacts reserve a
 right sidebar; Esc dismisses it or cancels a pending calculation, restoring the
 previous colour scheme. A nested editor consumes Esc first. The full guide and
 beginner tutorial remain reading pages.
+
+## Potential cache, palettes and picking (0.8.24)
+
+App owns one `Arc<OnceLock<Arc<Field>>>` for its current coordinate/topology
+lifetime. `invalidate_trajectory_caches` replaces it, and mesh preparation
+attaches it to the current colour scheme. Property changes/layer clones share
+that frame's tree and bounded exact-coordinate sample maps. Standalone colour
+schemes without this owner rebuild on prepare, so unrelated proteins cannot
+accidentally share a field. Captured export scenes retain only their immutable
+frame's Arc. Potential values are cached before RGB mapping, independently of
+per-property palettes. Palette defaults are an explicit atomic host-local save;
+ordinary palette selection only updates the current view/state.
+
+`picking.rs` owns a bounded screen-cell index and original-index selection set.
+It admits only a viewport whose complete paint stamp matches the current
+camera/frame/geometry/material/font state. Molecular depth samples exclude PBC
+context pixels. A missing atom anchor uses inverse orthographic/perspective
+projection and nearest visible source-atom distance; the cell is memoised.
+Named groups and layers go through existing reviewed selection transactions.
+Mapping checks stream atom identities without a million-atom tuple allocation.
+Optional hover input is rate-limited before entering the UI channel. No picking
+index or hover stream is created in normal default viewing.
+
+`resources.rs` reports conservative Linux memory refusals through a bounded
+one-entry notice. `memory_recovery.rs` offers an explicit normal-state save.
+Only a login-side `scripts/proteinview-md` supervisor may consume its fixed,
+private JSON handoff and request a new allocation after the old srun ends.
+The handoff accepts a bounded integer memory request, never a command. Direct
+launches retain the live viewer and show a recovery command instead.

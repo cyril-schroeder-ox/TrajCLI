@@ -182,6 +182,11 @@ impl Menu {
             return None;
         }
         if let Some(mut edit) = self.edit.take() {
+            if (matches!(edit.kind, Kind::Import) && shortcuts::ctrl(key, 'o'))
+                || (matches!(edit.kind, Kind::Export) && shortcuts::ctrl(key, 's'))
+            {
+                return None;
+            }
             if shortcuts::ctrl(key, 'f') && !matches!(edit.kind, Kind::Binding(_)) {
                 self.files = local_files(&edit.text);
                 self.finder = Some((

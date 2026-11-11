@@ -11,7 +11,7 @@ below links to a task guide with instructions and limitations.
 
 | Feature | What it does |
 | --- | --- |
-| Beginner tutorial | Startup walkthrough with active shortcuts, remembered Don't show again and guide Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch. |
+| Beginner tutorial | Startup walkthrough with active shortcuts, remembered Don't show again and Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch. |
 | Empty startup | Start without data and load inputs inside the viewer. |
 | Topology-only views | Inspect a static structure without a trajectory. |
 | Local molecular inputs | PDB/mmCIF/XYZ structures and topology/coordinate formats supported by the trajectory reader, including TPR/XTC. |

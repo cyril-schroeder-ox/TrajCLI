@@ -9,7 +9,7 @@ Shortcuts use the active keyboard layout and custom bindings.
 - **Left**: previous page. **Up/Down**, **PageUp/PageDown**: scroll.
 - **Space**: toggle **Don't show again** and remember it immediately.
 - **Esc**: start viewing without changing the startup preference.
-- **G**: open the full guide. **Ctrl+T inside the guide** reopens the tutorial.
+- **G**: open the full guide. **Ctrl+T from any window** opens/closes the tutorial.
 
 The preference is stored atomically in `proteinview/tutorial.json` in the viewer
 host's configuration folder (`$XDG_CONFIG_HOME`, otherwise `~/.config`). It is
@@ -27,3 +27,13 @@ The walkthrough does not install anything. Playback and spin wait while it is
 open; existing frames, camera, group membership and scientific calculations stay
 intact. Background loading can continue. Use the searchable guide for the complete
 [keyboard reference](KEYBOARD.md) and [feature index](FEATURES.md).
+
+Choice and checkbox rows accept Left/Right; Space remains a checkbox shortcut.
+Menu opening shortcuts also return from their menus. Printable shortcut letters
+remain ordinary text when a filename, expression or search field has focus;
+use Esc there. Ctrl+F opens/closes list search. FineDots/Octant fonts ship in the
+package; the optional font setup installs them on the local terminal computer.
+
+**Ctrl+T** opens/closes this tour from any window. **Ctrl+K** sets the playback
+stride. Old exported default key maps are migrated on reading; their files are
+not rewritten. Ctrl+F/O/N/D/S/U/Y are reserved for shared menu/text actions.

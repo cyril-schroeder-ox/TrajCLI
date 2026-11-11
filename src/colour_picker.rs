@@ -238,6 +238,10 @@ impl Picker {
         }
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Action> {
+        if self.palette.is_some() && crate::shortcuts::ctrl(key, 'f') {
+            self.palette = None;
+            return None;
+        }
         if let Some(palette) = &mut self.palette {
             let choice = palette.handle(key);
             self.palette_choice(choice);

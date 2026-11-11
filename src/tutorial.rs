@@ -163,7 +163,7 @@ impl Tutorial {
                     if self.dont_show_again { "x" } else { " " }
                 )),
                 Line::raw("Enter / Right: next · Left: back · Up/Down: scroll"),
-                Line::raw("Esc: start viewing · G: full guide · Guide Ctrl+T: reopen tutorial"),
+                Line::raw("Esc: start viewing · G: full guide · Ctrl+T: reopen tutorial"),
                 Line::raw(self.notice.clone()),
             ])
             .wrap(Wrap { trim: false }),
@@ -180,11 +180,12 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
             "The viewer runs beside your data, including over SSH. Your trajectory stays on that machine.".into(),
             "Ctrl+O opens structures, trajectories and saved views. Supported inputs include PDB, mmCIF, GRO and simulation topologies with XTC, TRR or DCD trajectories.".into(),
             key("help","open the searchable guide from any window; Ctrl+F searches its shortcuts and features"),
-            "You can choose Don't show again on any page. Reopen this tour with Ctrl+T inside the guide.".into()]),
+            "You can choose Don't show again on any page. Reopen this tour with Ctrl+T from any window.".into()]),
         1 => ("Move around your molecule",vec![
-            key("rotate_left","rotate left; the other arrow keys pitch/yaw"),
-            format!("{} / {}: roll",b.label("roll_left"),b.label("roll_right")),
-            format!("{} / {}: zoom",b.label("zoom_in"),b.label("zoom_out")),
+            format!("{} / {}: rotate left / right", b.label("rotate_left"), b.label("rotate_right")),
+            format!("{} / {}: rotate up / down", b.label("rotate_up"), b.label("rotate_down")),
+            format!("{} / {}: roll left / right",b.label("roll_left"),b.label("roll_right")),
+            format!("{} / {}: zoom in / out",b.label("zoom_in"),b.label("zoom_out")),
             format!("{}/{}/{}/{}: pan",b.label("pan_left"),b.label("pan_right"),b.label("pan_up"),b.label("pan_down")),
             key("center_fit","centre and fit all visible geometry"),key("reset","reset and fit the view"),
             key("mouse","mouse capture: left drag rotates, right/middle drag pans, wheel zooms; toggle off to select terminal text"),
@@ -194,27 +195,29 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
             key("colour","cycle molecular colour properties"),key("appearance","pick chain, residue, element and property colours"),
             key("materials","choose or edit materials, opacity, glow and geometry sizes"),key("nucleotides","choose among eight DNA/RNA styles"),
             key("hydrogens","show/hide supplied hydrogens"),
-            "Use L for combined styles: sugar SNFG symbols, filled sugar rings, lipid heads/tails, atomic views and surfaces. Each style can have its own appearance.".into(),
+            key("layers","combine styles: sugar SNFG symbols, filled sugar rings, lipid heads/tails, atomic views and surfaces; each style can have its own appearance"),
             format!("{}: flat colours · {}: silhouettes · Ctrl+Q: Low/Medium/High geometry quality",b.label("flat_colours"),b.label("silhouette"))]),
         3 => ("Select groups and combine styles",vec![
             key("selection","load/show/hide groups, create a named MDAnalysis selection, or add more species"),
+            key("pick_mode","cycle mouse selection: Chain → Residue → Side chain → Atom; bottom bar shows the mode; Esc returns to rotation"),
+            key("pick","select atoms, side chains, residues or chains by mouse; set hover labels, colour picks, change their representation or save a group"),
             "Try protein, nucleic or resname POPC. Sugars and Lipids presets appear when recognised residues are present. Tab completes expressions.".into(),
             key("layers","add a representation for a group or selection; Enter on Representation combines several styles"),
             "A visual layer styles already loaded atoms. Use the group menu to load additional atoms first. Loading a large solvent/lipid selection can take time.".into(),
             "Selections retain original topology identities. Recompute each frame is optional for spatial groups; frozen groups keep their membership.".into(),
-            "Menu arrows navigate, Enter chooses, Ctrl+F finds, and Esc returns without committing an unfinished edit.".into()]),
+            "Up/Down: navigate · Left/Right: change choices and checkboxes · Enter: choose · Ctrl+F: toggle search · Esc or the opening shortcut: return; letters remain text in input fields.".into()]),
         4 => ("Explore a trajectory",vec![
-            key("play_pause","play or pause"),format!("{} / {}: previous/next frame",b.label("previous_frame"),b.label("next_frame")),
-            key("seek","go to a one-based frame number"),format!("{} / {}: first/last frame",b.label("first_frame"),b.label("last_frame")),
-            format!("{} / {}: slower/faster playback",b.label("slower"),b.label("faster")),
-            format!("{} / {}: reverse/forward · {}: loop/once",b.label("reverse"),b.label("play_forward"),b.label("loop")),
+            key("play_pause","play or pause"),format!("{} / {}: previous / next frame",b.label("previous_frame"),b.label("next_frame")),
+            key("seek","go to a one-based frame number"),format!("{} / {}: first / last frame",b.label("first_frame"),b.label("last_frame")),
+            format!("{} / {}: slower / faster playback",b.label("slower"),b.label("faster")),
+            format!("{} / {}: reverse / forward · {}: loop / once",b.label("reverse"),b.label("play_forward"),b.label("loop")),
             key("set_stride","choose the saved-frame playback stride"),key("alignment","toggle rigid alignment"),key("box","show/hide the periodic cell"),
             "Ctrl+O can append compatible trajectories in a reviewed order. Loading stride and playback stride are separate; PBC history includes skipped saved frames.".into()]),
         5 => ("Inspect contacts and animate",vec![
             key("interface","open interface/contact analysis"),key("interactions","show interaction categories"),
             "Distances use the valid periodic cell independently of whether the box is visible. Calculated contacts describe the current frame.".into(),
             format!("{}/{}/{}: continuous X/Y/Z spin · {}: stop",b.label("auto_rotate_x"),b.label("auto_rotate_y"),b.label("auto_rotate_z"),b.label("stop_rotation")),
-            format!("{}/{}/{}: reverse spin · {}/{}: slower/faster",b.label("reverse_rotate_x"),b.label("reverse_rotate_y"),b.label("reverse_rotate_z"),b.label("rotation_slower"),b.label("rotation_faster")),
+            format!("{}/{}/{}: reverse spin · {}/{}: slower / faster",b.label("reverse_rotate_x"),b.label("reverse_rotate_y"),b.label("reverse_rotate_z"),b.label("rotation_slower"),b.label("rotation_faster")),
             "Spin also works on a paused trajectory. A full-turn recording makes a rotation loop.".into()]),
         6 => ("Save images, movies and coordinates",vec![
             key("screenshot","export a PNG at independent image dimensions, with optional transparency"),
@@ -231,7 +234,7 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
         _ => ("Ready to explore",vec![
             "Start with a structure, centre/fit it, choose a representation, then add groups or a trajectory as needed.".into(),
             key("render","cycle text renderers; Braille is the SSH-safe default"),key("fullhd","use native pixel graphics when your terminal supports them"),
-            "FineDots and Octant need suitable fonts; ordinary terminal text and Braille require no font installation.".into(),
+            "FineDots and Octant fonts are bundled with the tool. The optional terminal-font setup installs them on your local computer, including when viewing over SSH. Braille needs no extra font.".into(),
             key("help","return to the guide at any time; Ctrl+F finds shortcuts and complete feature references"),
             "Press Enter or Esc to start. The checkbox below controls whether this walkthrough appears next time.".into()]),
     }
@@ -267,6 +270,9 @@ mod tests {
         )
         .unwrap();
         assert!(page(1, &b).1.join(" ").contains("F2"));
+        assert!(page(1, &b).1.join(" ").contains("rotate left / right"));
+        assert!(page(4, &b).1.join(" ").contains("comma / period"));
+        assert!(page(8, &b).1.join(" ").contains("bundled"));
         let mut tour = Tutorial::default();
         for i in 0..PAGES {
             assert_eq!(tour.page, i);

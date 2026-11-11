@@ -21,8 +21,8 @@ def main():
         session=start();assert 'forward loop' in session.screen.display[0]
         seek(16);session.send(' ');at(1,playing=True);at(2,playing=True)
         session.send(' ');seek(1);session.send('R');at(16,playing=True);at(15,playing=True)
-        session.send(' ');seek(1);session.send('\x1417\r');session.wait('stride 17');session.send('F');at(16,playing=True);at(1,playing=True);at(16,playing=True)
-        session.send(' ');session.send('\x14\x151\r');session.wait('stride 1')
+        session.send(' ');seek(1);session.send('\x0b17\r');session.wait('stride 17');session.send('F');at(16,playing=True);at(1,playing=True);at(16,playing=True)
+        session.send(' ');session.send('\x0b\x151\r');session.wait('stride 1')
         checks.append('Fresh launch loops by default; forward final→first and reverse first→final keep PLAY; oversized strides visit both endpoints and continue across repeated loops')
         seek(16);session.send('\x0c');session.wait('forward once');session.send(' ');at(16,playing=False)
         session.send('\x0c ');at(1,playing=True)

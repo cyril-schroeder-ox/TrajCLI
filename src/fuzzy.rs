@@ -75,7 +75,10 @@ pub fn score(text: &str, query: &str) -> Option<usize> {
     for word in words {
         rank += match_word(text, word)?.0;
     }
-    Some(rank + usize::from(!text.eq_ignore_ascii_case(query)))
+    Some(
+        rank + usize::from(!text.eq_ignore_ascii_case(query))
+            + usize::from(!text.to_lowercase().starts_with(&query.to_lowercase())),
+    )
 }
 
 use crossterm::event::{KeyCode, KeyEvent};
@@ -95,6 +98,9 @@ pub struct Finder {
     matches: Vec<usize>,
 }
 impl Finder {
+    pub fn text_entry(&self) -> bool {
+        self.cursor.editing()
+    }
     pub fn new(title: &str, labels: Vec<String>) -> Self {
         let matches = (0..labels.len()).collect();
         Self {
@@ -119,6 +125,9 @@ impl Finder {
     }
     /// None means keep editing; Some(None) cancels; Some(Some(i)) selects.
     pub fn handle(&mut self, key: KeyEvent) -> Option<Option<usize>> {
+        if crate::shortcuts::ctrl(key, 'f') {
+            return Some(None);
+        }
         if let Some(changed) = self.cursor.handle(&mut self.query, key, 128, |_| true) {
             if changed {
                 self.filter();
@@ -213,6 +222,10 @@ mod tests {
     #[test]
     fn exact_names_rank_first_fuzzy_unicode_and_empty_lists_work() {
         assert!(score("Neon", "neon") < score("Neon halo", "neon"));
+        assert!(
+            score("selection · G · Select atoms", "selection")
+                < score("pick · Ctrl+E · Mouse selection", "selection")
+        );
         assert!(score("Light Sky Blue", "lght bl").is_some());
         assert_eq!(match_word("Ä: Rotate", "ä").unwrap().1, vec![0]);
         let mut f = Finder::new("test", vec!["Tube".into(), "NewCartoon".into()]);

@@ -2,9 +2,18 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 pub const FORM_HINT: &str =
-    "Up/Down: field   Left/Right: choice   Space: checkbox   Enter: apply   Esc: cancel";
-pub const LIST_HINT: &str =
-    "Ctrl+F: find   Ctrl+N: new   Enter: edit   Ctrl+D: duplicate   Space: show/hide   Esc: close";
+    "Up/Down: field   Left/Right: choice/checkbox   Space: checkbox   Enter: apply   Esc: cancel";
+pub const LIST_HINT: &str = "Ctrl+F: find   Ctrl+N: new   Enter: edit   Ctrl+D: duplicate   Left/Right/Space: show/hide   Esc: close";
+
+/// Resolve the opener through the active layout before calling this. Printable
+/// keys stay text inside editors; control chords and function keys can close.
+pub fn menu_key(key: KeyEvent, command: Option<KeyCode>, opener: KeyCode, text: bool) -> KeyEvent {
+    if command == Some(opener) && !(text && plain(key) && matches!(key.code, KeyCode::Char(_))) {
+        KeyEvent::from(KeyCode::Esc)
+    } else {
+        key
+    }
+}
 
 pub fn normalize(mut key: KeyEvent) -> KeyEvent {
     if key.modifiers.contains(KeyModifiers::SHIFT)
@@ -78,6 +87,24 @@ pub fn complete(key: KeyEvent) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn menu_openers_respect_text_and_modifier_identity() {
+        let typed = KeyEvent::from(KeyCode::Char('M'));
+        assert_eq!(
+            menu_key(typed, Some(KeyCode::Char('K')), KeyCode::Char('K'), false).code,
+            KeyCode::Esc
+        );
+        assert_eq!(
+            menu_key(typed, Some(KeyCode::Char('K')), KeyCode::Char('K'), true),
+            typed
+        );
+        let custom = KeyEvent::from(KeyCode::F(2));
+        assert_eq!(
+            menu_key(custom, Some(KeyCode::Char('K')), KeyCode::Char('K'), true).code,
+            KeyCode::Esc
+        );
+        assert_eq!(menu_key(typed, None, KeyCode::Char('K'), false), typed);
+    }
     #[test]
     fn commands_are_unique_and_do_not_consume_typed_letters() {
         for c in "nedsorq".chars() {

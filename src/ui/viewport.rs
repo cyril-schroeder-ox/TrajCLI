@@ -16,17 +16,56 @@ use crate::render::hd;
 use crate::render::kitty_png::KittyPngImage;
 
 /// Retain rasterized terminal cells while only controls/header/status change.
+type ViewportKey = ([u64; 29], [u64; 24], [u64; 15], [u64; 13]);
 #[derive(Default)]
 pub struct TextViewportCache {
-    key: Option<([u64; 29], [u64; 24], [u64; 15])>,
+    key: Option<ViewportKey>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
+    pub(crate) pick_key: Option<crate::picking::Stamp>,
     pub capture_requested: bool,
     pub recording_pixels: Option<image::RgbImage>,
 }
 
 impl TextViewportCache {
+    /// Cell-relative projected position and depth of the front molecular sample.
+    pub fn pick_point(&self, area: Rect, col: u16, row: u16) -> Option<[f64; 3]> {
+        let fb = self.framebuffer.as_ref()?;
+        let x0 = usize::from(col) * fb.width / usize::from(area.width.max(1));
+        let x1 = (usize::from(col + 1) * fb.width / usize::from(area.width.max(1))).min(fb.width);
+        let y0 = usize::from(row) * fb.height / usize::from(area.height.max(1));
+        let y1 =
+            (usize::from(row + 1) * fb.height / usize::from(area.height.max(1))).min(fb.height);
+        let (x, y, z) = (y0..y1)
+            .flat_map(|y| (x0..x1).map(move |x| (x, y, fb.depth[y * fb.width + x])))
+            .filter(|&(x, y, z)| z.is_finite() && !fb.is_context(y * fb.width + x))
+            .min_by(|a, b| a.2.total_cmp(&b.2))?;
+        Some([
+            (x as f64 + 0.5 - fb.width as f64 * 0.5) * f64::from(area.width) / fb.width as f64,
+            (fb.height as f64 * 0.5 - (y as f64 + 0.5)) * f64::from(area.height) / fb.height as f64,
+            f64::from(z),
+        ])
+    }
+    pub fn pick_depth(&self, area: Rect, col: u16, row: u16) -> Option<f32> {
+        let fb = self.framebuffer.as_ref()?;
+        let x = usize::from(col) * fb.width / usize::from(area.width.max(1));
+        let end_x =
+            (usize::from(col + 1) * fb.width / usize::from(area.width.max(1))).min(fb.width);
+        let y = usize::from(row) * fb.height / usize::from(area.height.max(1));
+        let end_y =
+            (usize::from(row + 1) * fb.height / usize::from(area.height.max(1))).min(fb.height);
+        (y..end_y)
+            .flat_map(|y| {
+                (x..end_x).filter_map(move |x| {
+                    let i = y * fb.width + x;
+                    (!fb.is_context(i)).then_some(fb.depth[i])
+                })
+            })
+            .filter(|z| z.is_finite())
+            .min_by(f32::total_cmp)
+    }
+
     pub fn recording_cells(&self) -> Option<&Buffer> {
         self.buffer.as_ref()
     }
@@ -40,6 +79,7 @@ pub fn render_viewport_cached(
     geometry: u64,
     truecolor: bool,
 ) {
+    cache.pick_key = None;
     if let Some(error) = &app.geometry_error {
         frame.render_widget(
             ratatui::widgets::Paragraph::new(error.as_str())
@@ -51,6 +91,7 @@ pub fn render_viewport_cached(
     if area.is_empty() {
         return;
     }
+    cache.pick_key = Some(crate::picking::paint_key(app, area, geometry));
     if app.render_mode == RenderMode::FullHD {
         let interactions = if app.show_interface && app.show_interactions {
             app.interface_analysis.interactions.as_slice()
@@ -114,6 +155,7 @@ pub fn render_viewport_cached(
             app.render_options.axes.visible as u64,
             app.render_options.axes.position as u64,
         ],
+        app.render_options.periodic_images.key(),
     );
     if cache.key != Some(key) || cache.buffer.is_none() {
         let rect = Rect::new(0, 0, area.width, area.height);
@@ -179,7 +221,9 @@ fn render_text_buffer(
     if app.show_box
         && let Some(corners) = &app.box_geometry
     {
-        crate::periodic::draw(fb, &camera, corners, [150, 170, 190]);
+        app.render_options
+            .periodic_images
+            .draw_boxes(fb, &camera, corners);
     }
     let depth = (2.0 / app.camera.zoom.max(1e-6)) as f32;
     if app.render_mode == RenderMode::FineDots {
@@ -282,7 +326,9 @@ fn render_fullhd_viewport(
     if app.show_box
         && let Some(corners) = &app.box_geometry
     {
-        crate::periodic::draw(&mut fb, &cam, corners, [150, 170, 190]);
+        app.render_options
+            .periodic_images
+            .draw_boxes(&mut fb, &cam, corners);
     }
 
     if let Some(cache) = capture.as_mut()

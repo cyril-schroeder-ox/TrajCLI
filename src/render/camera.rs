@@ -146,6 +146,29 @@ impl ProjectionCache {
         }
     }
 
+    /// Invert a rendered sample, including reciprocal perspective depth.
+    pub fn unproject(&self, p: Projected) -> Option<[f64; 3]> {
+        let scale = if self.projection == Projection::Perspective {
+            (self.distance - p.z) / self.distance
+        } else {
+            1.
+        };
+        if !scale.is_finite() || scale <= 0. || self.zoom <= 0. {
+            return None;
+        }
+        let v = [
+            (self.pan_x - p.x) / (self.zoom * scale),
+            (p.y - self.pan_y) / (self.zoom * scale),
+            p.z / scale,
+        ];
+        let basis = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]
+            .map(|b| self.rotate_normal(b[0], b[1], b[2]));
+        let world = std::array::from_fn(|i| {
+            self.target[i] + (0..3).map(|j| basis[i][j] * v[j]).sum::<f64>()
+        });
+        world.iter().all(|v| v.is_finite()).then_some(world)
+    }
+
     /// World coordinates transformed once into camera coordinates, without zoom.
     fn camera_position(&self, x: f64, y: f64, z: f64) -> [f64; 3] {
         let [x, y, z] = [x - self.target[0], y - self.target[1], z - self.target[2]];
@@ -421,6 +444,41 @@ impl Camera {
 mod tests {
     use super::*;
 
+    #[test]
+    fn rendered_sample_unprojection_preserves_world_coordinates_and_perspective_depth() {
+        for projection in [Projection::Orthographic, Projection::Perspective] {
+            let camera = Camera {
+                projection,
+                rot_x: 0.7,
+                rot_y: -0.4,
+                rot_z: 1.2,
+                pan_x: 13.,
+                pan_y: -7.,
+                zoom: 4.,
+                target: [2., -3., 4.],
+                ..Default::default()
+            };
+            let cache = camera.projection_cache();
+            for world in [[1., 2., 3.], [-7., 8., 2.], [15., -10., 1.]] {
+                let p = cache.project(world[0], world[1], world[2]);
+                let restored = cache.unproject(p).unwrap();
+                for i in 0..3 {
+                    assert!((restored[i] - world[i]).abs() < 1e-11);
+                }
+                let rounded = Projected {
+                    z: f64::from(p.z as f32),
+                    ..p
+                };
+                let restored = cache.unproject(rounded).unwrap();
+                for i in 0..3 {
+                    assert!(
+                        (restored[i] - world[i]).abs() < 1e-4,
+                        "framebuffer depth is float32"
+                    );
+                }
+            }
+        }
+    }
     #[test]
     fn chosen_frame_composes_all_axes_without_changing_framing() {
         let basis = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];

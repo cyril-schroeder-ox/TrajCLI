@@ -365,7 +365,7 @@ impl State {
                         .position(|c| c.scheme_type == kind)
                         .unwrap_or_else(|| {
                             let mut local = colours.clone();
-                            local.scheme_type = kind;
+                            local.set_scheme_type(kind);
                             local.prepare(protein);
                             schemes.push(local);
                             schemes.len() - 1

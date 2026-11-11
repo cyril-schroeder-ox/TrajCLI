@@ -6,7 +6,9 @@ use crate::model::selection::ResidueColorOverrides;
 use ratatui::style::Color;
 
 /// Available color schemes
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub enum ColorSchemeType {
     Structure,
     Chain,
@@ -69,11 +71,15 @@ pub struct ColorScheme {
     #[serde(skip)]
     field: Option<std::sync::Arc<super::properties::Field>>,
     #[serde(skip)]
+    field_cache: Option<FieldCache>,
+    #[serde(skip)]
     groups: Option<std::sync::Arc<crate::group_materials::Index>>,
     total_residues: usize,
     chain_palette: usize,
     #[serde(default)]
     colormap: Option<crate::colours::Map>,
+    #[serde(default)]
+    property_colormaps: std::collections::BTreeMap<ColorSchemeType, crate::colours::Map>,
     /// For Interface mode: chain ID of the "focus" (antibody) chain
     focus_chain_id: String,
     /// For Interface mode: exact (chain, sequence number, insertion code) IDs.
@@ -83,15 +89,36 @@ pub struct ColorScheme {
     entity_colors: crate::appearance::EntityColors,
 }
 
+fn map_defaults_path() -> Option<std::path::PathBuf> {
+    crate::keybindings::KeyBindings::default_path()
+        .map(|p| p.with_file_name("colour-defaults.json"))
+}
+fn read_map_defaults(
+    path: &std::path::Path,
+) -> anyhow::Result<std::collections::BTreeMap<ColorSchemeType, crate::colours::Map>> {
+    use std::io::Read;
+    let mut data = Vec::new();
+    std::fs::File::open(path)?
+        .take(65537)
+        .read_to_end(&mut data)?;
+    anyhow::ensure!(data.len() <= 65536, "Colour defaults exceed 64 KiB");
+    Ok(serde_json::from_slice(&data)?)
+}
+
+pub(crate) type FieldCache =
+    std::sync::Arc<std::sync::OnceLock<std::sync::Arc<super::properties::Field>>>;
+
 impl ColorScheme {
     pub fn new(scheme_type: ColorSchemeType, total_residues: usize) -> Self {
         Self {
             scheme_type,
             field: None,
+            field_cache: None,
             groups: None,
             total_residues,
             chain_palette: 0,
             colormap: None,
+            property_colormaps: Default::default(),
             focus_chain_id: String::new(),
             interface_residues_by_id: HashSet::new(),
             residue_colors: ResidueColorOverrides::default(),
@@ -113,10 +140,12 @@ impl ColorScheme {
         Self {
             scheme_type: ColorSchemeType::Interface,
             field: None,
+            field_cache: None,
             groups: None,
             total_residues,
             chain_palette: 0,
             colormap: None,
+            property_colormaps: Default::default(),
             focus_chain_id,
             interface_residues_by_id: analysis.interface_residues_by_id_with_protein(protein),
             residue_colors: ResidueColorOverrides::default(),
@@ -139,7 +168,64 @@ impl ColorScheme {
 
     pub fn with_colormap(mut self, map: Option<crate::colours::Map>) -> Self {
         self.colormap = map;
+        if let Some(map) = map {
+            self.property_colormaps.insert(self.scheme_type, map);
+        } else {
+            self.property_colormaps.remove(&self.scheme_type);
+        }
         self
+    }
+    pub fn with_property_maps_from(mut self, previous: &Self) -> Self {
+        self.property_colormaps = previous.property_colormaps.clone();
+        if let Some(map) = previous.colormap {
+            self.property_colormaps.insert(previous.scheme_type, map);
+        }
+        self.colormap = self.property_colormaps.get(&self.scheme_type).copied();
+        self
+    }
+    pub fn set_scheme_type(&mut self, kind: ColorSchemeType) {
+        if self.scheme_type == kind {
+            return;
+        }
+        if let Some(map) = self.colormap {
+            self.property_colormaps.insert(self.scheme_type, map);
+        }
+        self.scheme_type = kind;
+        self.colormap = self.property_colormaps.get(&kind).copied();
+    }
+    pub fn with_map_defaults(mut self) -> Self {
+        if let Some(path) = map_defaults_path()
+            && let Ok(maps) = read_map_defaults(&path)
+        {
+            self.property_colormaps = maps;
+            self.colormap = self.property_colormaps.get(&self.scheme_type).copied();
+        }
+        self
+    }
+    pub fn save_map_default(&self) -> anyhow::Result<()> {
+        use anyhow::Context;
+        use std::io::Write;
+        let path = map_defaults_path().context("Cannot locate colour preferences")?;
+        let mut maps = if path.exists() {
+            read_map_defaults(&path)?
+        } else {
+            Default::default()
+        };
+        if let Some(map) = self.colormap {
+            maps.insert(self.scheme_type, map);
+        } else {
+            maps.remove(&self.scheme_type);
+        }
+        let parent = path
+            .parent()
+            .context("Cannot locate colour preferences folder")?;
+        std::fs::create_dir_all(parent)?;
+        let mut file = tempfile::NamedTempFile::new_in(parent)?;
+        file.write_all(&serde_json::to_vec_pretty(&maps)?)?;
+        file.write_all(b"\n")?;
+        file.flush()?;
+        file.persist(path).map_err(|e| e.error)?;
+        Ok(())
     }
 
     fn mapped(&self, value: f64) -> Option<Color> {
@@ -168,9 +254,19 @@ impl ColorScheme {
         self
     }
 
+    /// App owns this cache's immutable coordinate/topology lifetime. Standalone
+    /// schemes without that owner always rebuild on prepare, as before.
+    pub(crate) fn set_field_cache(&mut self, cache: Option<FieldCache>) {
+        self.field = None;
+        self.field_cache = cache;
+    }
     pub fn prepare(&mut self, protein: &crate::model::protein::Protein) {
-        self.field = (self.scheme_type == ColorSchemeType::Electrostatic)
-            .then(|| std::sync::Arc::new(super::properties::Field::new(protein)));
+        self.field = (self.scheme_type == ColorSchemeType::Electrostatic).then(|| {
+            let build = || std::sync::Arc::new(super::properties::Field::new(protein));
+            self.field_cache
+                .as_ref()
+                .map_or_else(build, |cache| cache.get_or_init(build).clone())
+        });
     }
     pub fn prepare_groups(
         &mut self,
@@ -200,9 +296,13 @@ impl ColorScheme {
         }
     }
     pub fn potential_color(&self, p: [f64; 3]) -> Option<[u8; 3]> {
-        self.field
-            .as_ref()
-            .map(|f| super::properties::charge_rgb(f.value(p) / 10.0))
+        self.field.as_ref().map(|f| {
+            let value = f.value(p) / 10.0;
+            self.colormap.map_or_else(
+                || super::properties::charge_rgb(value),
+                |map| map.sample((value + 1.) * 0.5),
+            )
+        })
     }
     /// Get color for a residue based on current scheme
     pub fn residue_color(&self, residue: &Residue, chain: &Chain) -> Color {
@@ -214,9 +314,9 @@ impl ColorScheme {
         }
         match self.scheme_type {
             ColorSchemeType::Structure => self.structure_color(residue),
-            ColorSchemeType::Nucleotide => {
-                nucleotide_base_color(&residue.name).unwrap_or_else(|| self.chain_color(chain))
-            }
+            ColorSchemeType::Nucleotide => self
+                .nucleotide_color(&residue.name)
+                .unwrap_or_else(|| self.chain_color(chain)),
             ColorSchemeType::Chain => self.chain_color(chain),
             ColorSchemeType::Element => {
                 let [r, g, b] = self
@@ -224,7 +324,10 @@ impl ColorScheme {
                     .elements
                     .get("C")
                     .copied()
-                    .unwrap_or([144, 144, 144]);
+                    .unwrap_or_else(|| {
+                        self.colormap
+                            .map_or([144, 144, 144], |map| map.category(5, self.chain_palette))
+                    });
                 Color::Rgb(r, g, b)
             }
             ColorSchemeType::BFactor => self.bfactor_color(residue),
@@ -232,13 +335,19 @@ impl ColorScheme {
             ColorSchemeType::Interface => self.interface_color(residue, chain),
             ColorSchemeType::Plddt => self.plddt_residue_color(residue),
             ColorSchemeType::Hydrophobicity => super::properties::hydrophobicity(&residue.name)
-                .map(super::properties::hydrophobic_rgb)
-                .map(|[r, g, b]| Color::Rgb(r, g, b))
+                .map(|value| {
+                    self.mapped((value / 4.5 + 1.) * 0.5).unwrap_or_else(|| {
+                        let [r, g, b] = super::properties::hydrophobic_rgb(value);
+                        Color::Rgb(r, g, b)
+                    })
+                })
                 .unwrap_or(Color::Rgb(160, 160, 160)),
             ColorSchemeType::ResidueCharge => {
-                let [r, g, b] =
-                    super::properties::charge_rgb(super::properties::residue_charge(&residue.name));
-                Color::Rgb(r, g, b)
+                let value = super::properties::residue_charge(&residue.name);
+                self.mapped((value + 1.) * 0.5).unwrap_or_else(|| {
+                    let [r, g, b] = super::properties::charge_rgb(value);
+                    Color::Rgb(r, g, b)
+                })
             }
             ColorSchemeType::Electrostatic => {
                 let p = residue
@@ -311,10 +420,24 @@ impl ColorScheme {
     }
     pub fn element_scheme(&self) -> Self {
         let mut scheme = self.clone();
-        scheme.scheme_type = ColorSchemeType::Element;
+        scheme.set_scheme_type(ColorSchemeType::Element);
         scheme
     }
     fn palette_element_color(&self, atom: &Atom) -> Color {
+        if let Some(map) = self.colormap
+            && !self
+                .entity_colors
+                .elements
+                .keys()
+                .any(|s| s.eq_ignore_ascii_case(&atom.element))
+        {
+            let index = crate::elements::ELEMENTS
+                .iter()
+                .position(|(s, _)| s.eq_ignore_ascii_case(&atom.element))
+                .unwrap_or(118);
+            let [r, g, b] = map.category(index, self.chain_palette);
+            return Color::Rgb(r, g, b);
+        }
         if self.entity_colors.elements.is_empty() {
             return Self::element_color(atom);
         }
@@ -338,7 +461,10 @@ impl ColorScheme {
                     .elements
                     .get("C")
                     .copied()
-                    .unwrap_or([144, 144, 144]);
+                    .unwrap_or_else(|| {
+                        self.colormap
+                            .map_or([144, 144, 144], |map| map.category(5, self.chain_palette))
+                    });
                 Color::Rgb(r, g, b)
             } // overridden per-atom
             ColorSchemeType::BFactor => {
@@ -402,7 +528,28 @@ impl ColorScheme {
         }
     }
 
+    fn nucleotide_color(&self, name: &str) -> Option<Color> {
+        let native = nucleotide_base_color(name)?;
+        Some(self.colormap.map_or(native, |map| {
+            let index = ["A", "U", "G", "C", "I"]
+                .iter()
+                .position(|base| nucleotide_base_color(base) == Some(native))
+                .unwrap_or(4);
+            let [r, g, b] = map.category(index, self.chain_palette);
+            Color::Rgb(r, g, b)
+        }))
+    }
     fn structure_color(&self, residue: &Residue) -> Color {
+        if let Some(map) = self.colormap {
+            let index = match residue.secondary_structure {
+                SecondaryStructure::Helix => 0,
+                SecondaryStructure::Sheet => 1,
+                SecondaryStructure::Turn => 2,
+                SecondaryStructure::Coil => 3,
+            };
+            let [r, g, b] = map.category(index, self.chain_palette);
+            return Color::Rgb(r, g, b);
+        }
         // Nucleotide residues get base-type coloring
         if let Some(color) = nucleotide_base_color(&residue.name) {
             return color;
@@ -555,6 +702,27 @@ fn hsv_to_rgb(h: f64, s: f64, v: f64) -> (u8, u8, u8) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn property_maps_are_independent_and_preserve_standard_palettes() {
+        let p = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let r = &p.chains[0].residues[0];
+        let chain = &p.chains[0];
+        let mut scheme =
+            super::ColorScheme::new(super::ColorSchemeType::Hydrophobicity, p.residue_count());
+        let standard = scheme.residue_color(r, chain);
+        let map = crate::colours::Map::find("viridis").unwrap();
+        scheme = scheme.with_colormap(Some(map));
+        assert_ne!(standard, scheme.residue_color(r, chain));
+        scheme.set_scheme_type(super::ColorSchemeType::Electrostatic);
+        assert!(scheme.colormap().is_none());
+        scheme.set_scheme_type(super::ColorSchemeType::Hydrophobicity);
+        assert_eq!(scheme.colormap(), Some(map));
+        let saved = serde_json::to_vec(&scheme).unwrap();
+        let restored: super::ColorScheme = serde_json::from_slice(&saved).unwrap();
+        assert_eq!(restored.colormap(), Some(map));
+        scheme = scheme.with_colormap(None);
+        assert_eq!(standard, scheme.residue_color(r, chain));
+    }
     use super::*;
     use crate::model::protein::{
         LigandType, MoleculeType, Protein, Residue, SecondaryStructure, is_nucleotide,

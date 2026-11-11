@@ -516,6 +516,7 @@ impl SavedState {
         crate::elements::validate(&self.appearance.entities.elements)?;
         crate::elements::validate(&self.colors.element_palette())?;
         self.materials.validate()?;
+        self.render_options.periodic_images.validate()?;
         for target in 0..4 {
             self.render_options.materials.get(target).validate()?;
         }
@@ -675,7 +676,7 @@ impl SavedState {
                 app.protein.residue_count(),
             )
             .with_chain_palette(self.colors.chain_palette())
-            .with_colormap(self.colors.colormap())
+            .with_property_maps_from(&self.colors)
             .with_residue_colors(residues)
             .with_entity_colors(app.appearance.entities.clone())
         } else {
@@ -866,6 +867,9 @@ impl Manager {
     }
     pub fn busy(&self) -> bool {
         self.pending_save.is_some() || self.pending_load.is_some() || self.write_rx.is_some()
+    }
+    pub fn text_entry(&self) -> bool {
+        self.finder.is_some() || self.edit.is_some()
     }
     pub fn handle(&mut self, key: KeyEvent) -> Option<Action> {
         if self.edit.is_none() {

@@ -16,8 +16,8 @@ pub struct TopAtom {
     pub index: usize,
     name: String,
     element: String,
-    chain: String,
-    residue: usize,
+    pub(crate) chain: String,
+    pub(crate) residue: usize,
     resid: i32,
     resname: String,
     kind: String,
@@ -211,6 +211,75 @@ fn read_frame_into(
 }
 
 impl Topology {
+    /// Original indices of an amino-acid side chain in the loaded membership.
+    /// Explicit bonds determine hydrogen ownership; naming is the fallback when
+    /// connectivity is absent. The alpha carbon and its hydrogens are backbone.
+    pub(crate) fn sidechain_indices(&self, wire: usize) -> Result<Vec<usize>> {
+        let target = self
+            .atoms
+            .get(wire)
+            .context("Atom is outside the loaded topology")?;
+        ensure!(
+            target.kind == "protein",
+            "Side-chain picking requires an amino-acid residue; use Residue for other molecules"
+        );
+        let members: Vec<_> = self
+            .atoms
+            .iter()
+            .filter(|a| a.residue == target.residue)
+            .collect();
+        let backbone =
+            |name: &str| matches!(name, "N" | "CA" | "C" | "O" | "OXT" | "OT1" | "OT2" | "BB");
+        let hydrogen = |a: &TopAtom| matches!(a.element.as_str(), "H" | "D" | "T");
+        let by_index: HashMap<_, _> = members
+            .iter()
+            .enumerate()
+            .map(|(i, a)| (a.index, i))
+            .collect();
+        let mut attached = vec![None; members.len()];
+        for &[a, b] in &self.bonds {
+            if let (Some(&i), Some(&j)) = (by_index.get(&a), by_index.get(&b)) {
+                for (h, heavy) in [(i, j), (j, i)] {
+                    if hydrogen(members[h]) && !hydrogen(members[heavy]) {
+                        attached[h] = Some(!backbone(&members[heavy].name));
+                    }
+                }
+            }
+        }
+        let result: Vec<_> = members
+            .iter()
+            .enumerate()
+            .filter_map(|(i, a)| {
+                let sidechain = if hydrogen(a) {
+                    attached[i].unwrap_or_else(|| {
+                        let name = a.name.trim_start_matches(|c: char| c.is_ascii_digit());
+                        !matches!(
+                            name,
+                            "H" | "HN"
+                                | "H1"
+                                | "H2"
+                                | "H3"
+                                | "HT1"
+                                | "HT2"
+                                | "HT3"
+                                | "HA"
+                                | "HA1"
+                                | "HA2"
+                                | "HA3"
+                        )
+                    })
+                } else {
+                    !backbone(&a.name)
+                };
+                sidechain.then_some(a.index)
+            })
+            .collect();
+        ensure!(
+            !result.is_empty(),
+            "This loaded residue has no side-chain atoms (for example glycine)"
+        );
+        Ok(result)
+    }
     pub fn protein(&self) -> Result<(Protein, Vec<usize>)> {
         ensure!(
             self.protocol == 1 && self.units == "angstrom",
@@ -365,6 +434,8 @@ fn worker_script() -> String {
         .expect("static Python source");
     let molecules = serde_json::to_string(include_str!("../assets/molecule-names.json"))
         .expect("static molecule catalogue");
+    let cif = serde_json::to_string(include_str!("../scripts/proteinview_cif.py"))
+        .expect("static mmCIF reader");
     let native = std::env::current_exe().ok().and_then(|p| {
         let name = if cfg!(target_os = "macos") {
             "libproteinview_native.dylib"
@@ -382,7 +453,7 @@ fn worker_script() -> String {
         )
     });
     format!(
-        "import types,sys,json\n{native}MOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('proteinview_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['proteinview_inputs']=_inputs\n{}",
+        "import types,sys,json\n{native}MOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('proteinview_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['proteinview_inputs']=_inputs\n_cif=types.ModuleType('proteinview_cif')\nexec({cif},_cif.__dict__)\nsys.modules['proteinview_cif']=_cif\n{}",
         include_str!("trajectory_reader.py")
     )
 }
@@ -912,33 +983,57 @@ impl Trajectory {
         Ok(())
     }
     pub fn validate_export_model(&self, protein: &Protein) -> Result<()> {
-        let atoms: Vec<_> = protein
+        // Stream exact identity checks; a million-atom export/pick must not
+        // allocate a second vector of borrowed identity tuples.
+        let mut atoms = protein
             .chains
             .iter()
             .flat_map(|c| {
-                c.residues
-                    .iter()
-                    .flat_map(move |r| r.atoms.iter().map(move |a| (&a.name, &r.name, r.seq_num)))
+                c.residues.iter().flat_map(move |r| {
+                    r.atoms.iter().map(move |a| {
+                        (
+                            &a.name,
+                            &r.name,
+                            r.seq_num,
+                            &c.id,
+                            r.insertion_code.as_deref(),
+                        )
+                    })
+                })
             })
             .chain(
                 protein
                     .ligands
                     .iter()
                     .filter(|l| l.ligand_type != LigandType::NearbyIon)
-                    .flat_map(|l| l.atoms.iter().map(move |a| (&a.name, &l.name, l.seq_num))),
-            )
-            .collect();
-        ensure!(
-            atoms.len() == self.mapping.len(),
-            "Displayed topology differs from the selection backend; export an explicit selection"
-        );
-        for ((name, resname, resid), &wire) in atoms.into_iter().zip(&self.mapping) {
-            let a = &self.topology.atoms[wire];
+                    .flat_map(|l| {
+                        l.atoms
+                            .iter()
+                            .map(move |a| (&a.name, &l.name, l.seq_num, &l.chain_id, None))
+                    }),
+            );
+        for &wire in &self.mapping {
+            let (name, resname, resid, chain, insertion) = atoms
+                .next()
+                .context("Displayed topology differs from the selection backend")?;
+            let a = self
+                .topology
+                .atoms
+                .get(wire)
+                .context("Invalid displayed atom mapping")?;
             ensure!(
-                name == &a.name && resname == &a.resname && resid == a.resid,
+                name == &a.name
+                    && resname == &a.resname
+                    && resid == a.resid
+                    && chain == &a.chain
+                    && (insertion.is_none() || insertion == a.insertion_code.as_deref()),
                 "Displayed atom order differs from the selection backend; export an explicit selection"
             );
         }
+        ensure!(
+            atoms.next().is_none(),
+            "Displayed topology differs from the selection backend; export an explicit selection"
+        );
         Ok(())
     }
 
