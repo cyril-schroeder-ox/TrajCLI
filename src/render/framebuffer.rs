@@ -734,6 +734,21 @@ impl Framebuffer {
     /// with each pixel's RGB channels copied directly.  This is used by the
     /// ratatui-image integration to send the framebuffer to the terminal via
     /// Sixel, Kitty, or other graphics protocols.
+    /// Display-only gain. Identity is free; one tiny LUT and no pixel allocation.
+    /// Background zeroes and black outlines stay black; depth and alpha are untouched.
+    pub fn apply_brightness(&mut self, gain: f64) {
+        if gain == 1.0 || !gain.is_finite() {
+            return;
+        }
+        let gain = gain.clamp(0.25, 3.0);
+        let table: [u8; 256] = std::array::from_fn(|i| (i as f64 * gain).round().min(255.0) as u8);
+        for pixel in &mut self.color {
+            for channel in pixel {
+                *channel = table[usize::from(*channel)];
+            }
+        }
+    }
+
     pub fn to_rgb_image_with_background(&self, background: [u8; 3]) -> RgbImage {
         let mut image = self.to_rgb_image();
         for (i, pixel) in image.pixels_mut().enumerate() {
@@ -1318,6 +1333,27 @@ pub fn default_light_dir() -> [f64; 3] {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn display_brightness_keeps_geometry_alpha_and_identity_and_clips_predictably() {
+        let mut fb = Framebuffer::new(3, 1);
+        fb.color = vec![[0, 0, 0], [40, 80, 120], [200, 180, 20]];
+        fb.depth = vec![f32::INFINITY, 1.0, 2.0];
+        let before = fb.to_rgba_image();
+        let storage = fb.color.as_ptr();
+        fb.apply_brightness(1.0);
+        assert_eq!(fb.to_rgba_image(), before);
+        fb.apply_brightness(2.0);
+        assert_eq!(fb.color, vec![[0, 0, 0], [80, 160, 240], [255, 255, 40]]);
+        assert_eq!(fb.color.as_ptr(), storage);
+        assert_eq!(fb.depth, vec![f32::INFINITY, 1.0, 2.0]);
+        assert!(
+            fb.to_rgba_image()
+                .pixels()
+                .zip(before.pixels())
+                .all(|(a, b)| a[3] == b[3])
+        );
+    }
+
     use super::*;
 
     #[test]

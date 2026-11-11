@@ -1209,7 +1209,7 @@
         },
         {
           "name": "Parameter editing",
-          "description": "Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow."
+          "description": "Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow. Defaults / geometry also has Brightness (whole view): 0.25–3, neutral at 1; reset with Ctrl+R. This display adjustment preserves the scientific colour map; high values can clip highlights."
         },
         {
           "name": "Group assignments",

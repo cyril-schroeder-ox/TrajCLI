@@ -332,6 +332,10 @@ struct Cli {
     /// Use assigned colours without lighting, depth fog or transparency stippling
     #[arg(long, num_args=0..=1, default_missing_value="true")]
     flat_colours: Option<bool>,
+
+    /// Whole-view display brightness multiplier (0.25..3; 1 leaves colours unchanged)
+    #[arg(long)]
+    brightness: Option<f64>,
     /// Silhouette width in raster pixels (1..6)
     #[arg(long)]
     silhouette_width: Option<u8>,
@@ -551,6 +555,9 @@ fn run() -> Result<()> {
     if let Some(value) = cli.ligand_radius_scale {
         material_library.ligand_radius_scale = value;
     }
+    if let Some(value) = cli.brightness {
+        material_library.brightness = value;
+    }
     material_library.validate()?;
     if let Some(value) = cli.helix_width {
         anyhow::ensure!(
@@ -607,6 +614,7 @@ fn run() -> Result<()> {
         tube_radius_scale: material_library.tube_radius_scale,
         silhouette: material_library.silhouette,
         flat_colours: material_library.flat_colours,
+        brightness: cli.brightness.unwrap_or(material_library.brightness),
         axes: render::axes::Axes {
             visible: cli.axes || material_library.axes.visible,
             position: cli.axes_position.unwrap_or(material_library.axes.position),

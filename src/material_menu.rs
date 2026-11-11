@@ -22,6 +22,7 @@ enum Parameter {
     LigandRadius,
     BondWidth,
     TubeRadius,
+    Brightness,
 }
 impl Parameter {
     fn label(self) -> &'static str {
@@ -41,6 +42,7 @@ impl Parameter {
             Self::LigandRadius => "Atom radius multiplier",
             Self::BondWidth => "Base bond width multiplier",
             Self::TubeRadius => "Tube/coil radius multiplier",
+            Self::Brightness => "Brightness (whole view)",
         }
     }
     fn value(self, library: &Library, target: usize) -> f64 {
@@ -53,6 +55,7 @@ impl Parameter {
             Self::LigandRadius => library.ligand_radius_scale,
             Self::BondWidth => library.bond_scale,
             Self::TubeRadius => library.tube_radius_scale,
+            Self::Brightness => library.brightness,
         }
     }
     fn range(self) -> (f64, f64, f64) {
@@ -63,6 +66,7 @@ impl Parameter {
             Self::Grid => (0.75, 4.0, 0.25),
             Self::TubeRadius | Self::IonRadius | Self::LigandRadius => (0.1, 5.0, 0.1),
             Self::BondWidth => (0.1, 3.0, 0.1),
+            Self::Brightness => (0.25, 3.0, 0.05),
         }
     }
     fn set(self, library: &mut Library, target: usize, value: f64) -> anyhow::Result<()> {
@@ -88,12 +92,14 @@ impl Parameter {
             Self::LigandRadius => library.ligand_radius_scale = value,
             Self::BondWidth => library.bond_scale = value,
             Self::TubeRadius => library.tube_radius_scale = value,
+            Self::Brightness => library.brightness = value,
         }
         Ok(())
     }
 }
 fn parameters(target: usize) -> Vec<Parameter> {
     let mut items = (0..6).map(Parameter::Material).collect::<Vec<_>>();
+    items.push(Parameter::Brightness);
     if target == 0 {
         items.extend([Parameter::Helix, Parameter::Sheet, Parameter::TubeRadius]);
     }
@@ -432,6 +438,7 @@ impl Menu {
         app.render_options.tube_radius_scale = library.tube_radius_scale;
         app.render_options.silhouette = library.silhouette;
         app.render_options.flat_colours = library.flat_colours;
+        app.render_options.brightness = library.brightness;
         app.render_options.materials = library.active;
         app.render_options.helix_width = library.helix_width;
         app.render_options.sheet_width = library.sheet_width;
@@ -493,6 +500,12 @@ impl Menu {
                 lines.push(Line::raw(""));
             }
             if row == 7 {
+                lines.push(Line::raw(""));
+                lines.push(Line::raw(
+                    "Display (whole view; separate from material presets)",
+                ));
+            }
+            if row == 8 {
                 lines.push(Line::raw(""));
                 lines.push(Line::raw(
                     "Geometry (target settings, separate from material presets)",

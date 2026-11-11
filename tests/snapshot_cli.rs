@@ -280,3 +280,58 @@ fn saved_element_palette_reaches_headless_pixels() {
             .any(|p| p[0] == 18 && p[1] == 52 && p[2] == 86 && p[3] > 0)
     );
 }
+
+#[test]
+fn display_brightness_preserves_default_pixels_alpha_and_background() {
+    let folder = tempdir().unwrap();
+    let fixture = format!("{}/examples/1UBQ.pdb", env!("CARGO_MANIFEST_DIR"));
+    let render = |name: &str, gain: Option<&str>| {
+        let path = folder.path().join(name);
+        let mut command = Command::new(env!("CARGO_BIN_EXE_trajcli"));
+        command.args([
+            &fixture,
+            "--snapshot",
+            path.to_str().unwrap(),
+            "--snapshot-width",
+            "320",
+            "--snapshot-height",
+            "180",
+            "--snapshot-transparent",
+        ]);
+        if let Some(value) = gain {
+            command.args(["--brightness", value]);
+        }
+        let result = command
+            .env("XDG_CONFIG_HOME", folder.path())
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        path
+    };
+    let baseline = render("normal.png", None);
+    let identity = render("identity.png", Some("1"));
+    assert_eq!(
+        std::fs::read(&baseline).unwrap(),
+        std::fs::read(identity).unwrap()
+    );
+    let before = image::open(baseline).unwrap().to_rgba8();
+    let after = image::open(render("bright.png", Some("1.5")))
+        .unwrap()
+        .to_rgba8();
+    let mut brighter = 0;
+    for (a, b) in before.pixels().zip(after.pixels()) {
+        assert_eq!(a[3], b[3]);
+        if a[3] == 0 {
+            assert_eq!(a, b);
+        }
+        for c in 0..3 {
+            assert!(b[c] >= a[c]);
+        }
+        brighter += usize::from(a != b);
+    }
+    assert!(brighter > 100);
+}

@@ -188,3 +188,17 @@ alpha blending; they are not needed for this inexpensive approximation.
 
 Silhouettes use geometric coverage before transparency dithering, preserving
 coloured interiors for translucent materials in terminal views.
+
+## Display brightness
+
+In M, open Defaults / geometry and find **Brightness (whole view)** (Ctrl+F
+searches controls). Left/Right or the mouse slider adjusts 0.25–3 in 0.05 steps;
+Enter accepts an exact value and Ctrl+R resets to 1. This display-only RGB gain
+brightens matte/shaded molecular rendering while retaining the scientific
+colour map, geometry, depth, transparency, black outlines and background.
+Highlights can clip at high values. It applies to terminal views and all image
+and video exports; saved views retain it. M's Save action remembers it for
+future launches. `--brightness 1.5` sets it for a command-line run.
+
+The default 1 bypasses the pass entirely. Other values use a 256-byte lookup
+table in place, with no additional framebuffer allocation.

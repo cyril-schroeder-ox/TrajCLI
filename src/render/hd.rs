@@ -37,6 +37,8 @@ pub struct RenderOptions {
     pub silhouette: super::silhouette::Silhouette,
     #[serde(default)]
     pub flat_colours: bool,
+    #[serde(default = "crate::materials::default_scale")]
+    pub brightness: f64,
     #[serde(default)]
     pub axes: crate::render::axes::Axes,
     pub dither: bool,
@@ -60,6 +62,7 @@ impl Default for RenderOptions {
             tube_radius_scale: 1.0,
             silhouette: Default::default(),
             flat_colours: false,
+            brightness: 1.0,
             axes: Default::default(),
             dither: false,
             base_visible: true,
@@ -314,6 +317,7 @@ pub fn render_hd_framebuffer_into<'a>(
             );
         }
     }
+    fb.apply_brightness(options.brightness);
     super::axes::pixels(fb, camera, options.axes);
 }
 

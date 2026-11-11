@@ -265,6 +265,8 @@ pub struct Library {
     pub silhouette: crate::render::silhouette::Silhouette,
     #[serde(default)]
     pub flat_colours: bool,
+    #[serde(default = "crate::materials::default_scale")]
+    pub brightness: f64,
     #[serde(default)]
     pub axes: crate::render::axes::Axes,
     pub custom: BTreeMap<String, Material>,
@@ -289,6 +291,7 @@ impl Default for Library {
             tube_radius_scale: 1.0,
             silhouette: Default::default(),
             flat_colours: false,
+            brightness: 1.0,
             axes: Default::default(),
             custom: BTreeMap::new(),
         }
@@ -329,6 +332,10 @@ impl Library {
         ensure!(
             (0.1..=5.0).contains(&self.tube_radius_scale),
             "Tube radius must be 0.1..5"
+        );
+        ensure!(
+            (0.25..=3.0).contains(&self.brightness),
+            "Brightness must be 0.25..3"
         );
         self.silhouette.validate()?;
         ensure!(self.custom.len() <= 128, "At most 128 custom materials");
@@ -405,6 +412,28 @@ impl Library {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn display_brightness_is_optional_bounded_and_persistent() {
+        let path = tempfile::tempdir().unwrap();
+        let path = path.path().join("materials.json");
+        let mut library = Library {
+            brightness: 1.75,
+            ..Library::default()
+        };
+        library.save(&path).unwrap();
+        assert_eq!(Library::load(&path).unwrap().brightness, 1.75);
+        let mut old = serde_json::to_value(&library).unwrap();
+        old.as_object_mut().unwrap().remove("brightness");
+        assert_eq!(
+            serde_json::from_value::<Library>(old).unwrap().brightness,
+            1.0
+        );
+        for value in [0.0, 3.1, f64::NAN, f64::INFINITY] {
+            library.brightness = value;
+            assert!(library.validate().is_err());
+        }
+    }
+
     use super::*;
     #[test]
     fn glow_is_optional_validated_and_persistent() {
