@@ -587,6 +587,7 @@ impl Menu {
         (lines, sliders)
     }
     fn scroll(&self, lines: &[Line<'_>], height: u16) -> u16 {
+        let height = height.saturating_sub(u16::from(!self.message.is_empty()));
         (if self.edit.is_some() {
             lines
                 .len()
@@ -683,5 +684,21 @@ impl Menu {
                 ),
             area,
         );
+        // Keep save/error feedback visible when controls fill the right panel.
+        if !self.message.is_empty() && area.height > 2 {
+            frame.render_widget(
+                Paragraph::new(self.message.as_str()).style(
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .bg(Color::Rgb(20, 24, 32)),
+                ),
+                Rect::new(
+                    area.x + 1,
+                    area.bottom() - 2,
+                    area.width.saturating_sub(2),
+                    1,
+                ),
+            );
+        }
     }
 }
