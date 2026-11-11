@@ -316,7 +316,7 @@ impl Menu {
                     if app.show_interface {
                         app.toggle_interface();
                     }
-                    let count = if app.has_plddt { 10 } else { 9 };
+                    let count = if app.has_plddt { 11 } else { 10 };
                     for _ in 0..if key.code == KeyCode::Left {
                         count - 1
                     } else {
@@ -606,6 +606,32 @@ mod tests {
             app.color_scheme.scheme_type,
             crate::render::color::ColorSchemeType::BFactor
         );
+    }
+
+    #[test]
+    fn scheme_arrows_reverse_exactly_including_vmd_with_and_without_plddt() {
+        use crate::render::color::ColorSchemeType as C;
+        for has_plddt in [false, true] {
+            let mut app = app();
+            app.has_plddt = has_plddt;
+            app.color_scheme.set_scheme_type(C::Structure);
+            let mut menu = Menu::new(&app);
+            menu.selected = menu.targets.len() + 1;
+            let mut seen = std::collections::BTreeSet::new();
+            loop {
+                let before = app.color_scheme.scheme_type;
+                assert!(seen.insert(before));
+                menu.handle(key(KeyCode::Left), &mut app);
+                menu.handle(key(KeyCode::Right), &mut app);
+                assert_eq!(app.color_scheme.scheme_type, before);
+                menu.handle(key(KeyCode::Right), &mut app);
+                if app.color_scheme.scheme_type == C::Structure {
+                    break;
+                }
+            }
+            assert!(seen.contains(&C::ResidueType));
+            assert_eq!(seen.contains(&C::Plddt), has_plddt);
+        }
     }
 
     #[test]
