@@ -1,6 +1,6 @@
 [package]
 name = "trajcli"
-version = "0.9.5"
+version = "0.9.6"
 edition = "2024"
 description = "Terminal molecular structure and trajectory viewer"
 license = "MIT"
@@ -36,6 +36,11 @@ tempfile = "3.27.0"
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1.1.4", features = ["fs", "termios", "event"] }
+
+# Keep unread terminal bytes readable after a 1 KiB event-parser batch. The
+# default Linux epoll backend can lose that readiness edge during a large paste.
+[target.'cfg(target_os = "linux")'.dependencies]
+crossterm = { version = "0.28", features = ["use-dev-tty"] }
 
 [features]
 default = []

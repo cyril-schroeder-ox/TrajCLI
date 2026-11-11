@@ -15,14 +15,15 @@ use crate::render::framebuffer::{
 use crate::render::hd;
 use crate::render::kitty_png::KittyPngImage;
 
-/// Retain rasterized terminal cells while only controls/header/status change.
-type ViewportKey = ([u64; 29], [u64; 24], [u64; 16], [u64; 13]);
+/// Retain rasterized cells and encoded graphics while only controls change.
+type ViewportKey = ([u64; 31], [u64; 24], [u64; 16], [u64; 13], [u64; 6]);
 #[derive(Default)]
 pub struct TextViewportCache {
     key: Option<ViewportKey>,
     buffer: Option<Buffer>,
     framebuffer: Option<Framebuffer>,
     pub rasterizations: u64,
+    pub work_us: [u128; 3],
     pub(crate) pick_key: Option<crate::picking::Stamp>,
     pub capture_requested: bool,
     pub recording_pixels: Option<image::RgbImage>,
@@ -79,6 +80,7 @@ pub fn render_viewport_cached(
     geometry: u64,
     truecolor: bool,
 ) {
+    cache.work_us = [0; 3];
     cache.pick_key = None;
     if let Some(error) = &app.geometry_error {
         frame.render_widget(
@@ -92,15 +94,6 @@ pub fn render_viewport_cached(
         return;
     }
     cache.pick_key = Some(crate::picking::paint_key(app, area, geometry));
-    if app.render_mode == RenderMode::FullHD {
-        let interactions = if app.show_interface && app.show_interactions {
-            app.interface_analysis.interactions.as_slice()
-        } else {
-            &[]
-        };
-        render_fullhd_viewport(frame, area, app, interactions, Some(cache));
-        return;
-    }
     let c = &app.camera;
     let key = [
         geometry,
@@ -134,6 +127,8 @@ pub fn render_viewport_cached(
         c.target[2].to_bits(),
         app.render_options.hydrogens as u64,
         app.render_options.bond_scale.to_bits(),
+        app.render_options.nucleotide_style as u64,
+        app.render_options.high_quality as u64,
     ];
     let key = (
         key,
@@ -157,20 +152,53 @@ pub fn render_viewport_cached(
             app.render_options.axes.position as u64,
         ],
         app.render_options.periodic_images.key(),
+        [
+            app.picker.protocol_type() as u64,
+            u64::from(app.picker.font_size().0),
+            u64::from(app.picker.font_size().1),
+            (app.is_large && app.is_interacting()) as u64,
+            u64::from(area.x),
+            u64::from(area.y),
+        ],
     );
     if cache.key != Some(key) || cache.buffer.is_none() {
         let rect = Rect::new(0, 0, area.width, area.height);
-        let buffer = cache.buffer.get_or_insert_with(|| Buffer::empty(rect));
+        // Take the cell buffer while the graphics path also borrows the cache.
+        let mut buffer = cache.buffer.take().unwrap_or_else(|| Buffer::empty(rect));
         if buffer.area != rect {
             buffer.resize(rect);
         }
-        let fb = cache
-            .framebuffer
-            .get_or_insert_with(|| Framebuffer::new(1, 1));
-        render_text_buffer(app, area, fb, buffer, truecolor);
+        buffer.reset();
+        if app.render_mode == RenderMode::FullHD {
+            let interactions = if app.show_interface && app.show_interactions {
+                app.interface_analysis.interactions.as_slice()
+            } else {
+                &[]
+            };
+            render_fullhd_viewport(&mut buffer, rect, app, interactions, cache);
+        } else {
+            let fb = cache
+                .framebuffer
+                .get_or_insert_with(|| Framebuffer::new(1, 1));
+            render_text_buffer(app, area, fb, &mut buffer, truecolor);
+        }
+        cache.buffer = Some(buffer);
         cache.key = Some(key);
         cache.rasterizations += 1;
     }
+    if cache.capture_requested && app.render_mode == RenderMode::FullHD {
+        let graphics = app.picker.protocol_type() != ProtocolType::Halfblocks
+            && app.picker.font_size().0 > 0
+            && app.picker.font_size().1 > 0;
+        cache.recording_pixels = if graphics {
+            cache.framebuffer.as_ref().map(|fb| {
+                fb.to_rgb_image_with_background(app.appearance.background.unwrap_or([16, 24, 32]))
+            })
+        } else {
+            None
+        };
+    }
+    let copy_start = std::time::Instant::now();
     let source = cache.buffer.as_ref().unwrap();
     let destination = frame.buffer_mut();
     for y in 0..area.height {
@@ -179,6 +207,7 @@ pub fn render_viewport_cached(
         let width = usize::from(area.width);
         destination.content[to..to + width].clone_from_slice(&source.content[from..from + width]);
     }
+    cache.work_us[2] = copy_start.elapsed().as_micros();
 }
 
 fn render_text_buffer(
@@ -254,11 +283,11 @@ fn render_text_buffer(
 /// Render the FullHD viewport using graphics protocol (Sixel/Kitty/iTerm2) when
 /// available, falling back to colored braille characters otherwise.
 fn render_fullhd_viewport(
-    frame: &mut Frame,
+    buffer: &mut Buffer,
     area: Rect,
     app: &App,
     interactions: &[Interaction],
-    mut capture: Option<&mut TextViewportCache>,
+    cache: &mut TextViewportCache,
 ) {
     let proto = app.picker.protocol_type();
     let (font_w, font_h) = app.picker.font_size();
@@ -298,9 +327,10 @@ fn render_fullhd_viewport(
         cam.pan_x *= scale;
         cam.pan_y *= scale;
     }
-    let mut fb = capture
-        .as_mut()
-        .and_then(|c| c.framebuffer.take())
+    let raster_start = std::time::Instant::now();
+    let mut fb = cache
+        .framebuffer
+        .take()
         .unwrap_or_else(|| Framebuffer::new(1, 1));
     hd::render_hd_framebuffer_into(
         &mut fb,
@@ -332,23 +362,8 @@ fn render_fullhd_viewport(
             .draw_boxes(&mut fb, &cam, corners);
     }
 
-    if let Some(cache) = capture.as_mut()
-        && cache.capture_requested
-    {
-        cache.recording_pixels = if is_graphics {
-            Some(fb.to_rgb_image_with_background(app.appearance.background.unwrap_or([16, 24, 32])))
-        } else {
-            None
-        };
-        if !is_graphics {
-            let rect = Rect::new(0, 0, area.width, area.height);
-            let mut buffer = Buffer::empty(rect);
-            framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32)
-                .render(rect, &mut buffer);
-            crate::render::axes::text(&mut buffer, &app.camera, app.render_options.axes);
-            cache.buffer = Some(buffer);
-        }
-    }
+    cache.work_us[0] = raster_start.elapsed().as_micros();
+    let encode_start = std::time::Instant::now();
 
     // If the terminal supports a real graphics protocol, convert the
     // framebuffer to an image and send it.
@@ -363,7 +378,9 @@ fn render_fullhd_viewport(
                 DynamicImage::ImageRgba8(fb.to_rgba_image())
             };
             if let Some(widget) = KittyPngImage::new(&dyn_img, area) {
-                frame.render_widget(widget, area);
+                widget.render(area, buffer);
+                cache.work_us[1] = encode_start.elapsed().as_micros();
+                cache.framebuffer = Some(fb);
                 return;
             }
             // PNG encoding failed — fall through to braille.
@@ -376,7 +393,9 @@ fn render_fullhd_viewport(
             );
             if let Ok(protocol) = app.picker.new_protocol(dyn_img, area, Resize::Fit(None)) {
                 let widget = Image::new(&protocol);
-                frame.render_widget(widget, area);
+                widget.render(area, buffer);
+                cache.work_us[1] = encode_start.elapsed().as_micros();
+                cache.framebuffer = Some(fb);
                 return;
             }
             // Protocol error — fall through to braille.
@@ -385,16 +404,10 @@ fn render_fullhd_viewport(
 
     // Fallback: colored braille character rendering (always works).
     let widget = framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32);
-    frame.render_widget(widget, area);
-    crate::render::axes::text_at(
-        frame.buffer_mut(),
-        area,
-        &app.camera,
-        app.render_options.axes,
-    );
-    if let Some(cache) = capture {
-        cache.framebuffer = Some(fb);
-    }
+    widget.render(area, buffer);
+    crate::render::axes::text_at(buffer, area, &app.camera, app.render_options.axes);
+    cache.work_us[1] = encode_start.elapsed().as_micros();
+    cache.framebuffer = Some(fb);
 }
 
 #[cfg(test)]
@@ -402,6 +415,94 @@ mod tests {
     use super::*;
     use crate::app::{AppConfig, VizMode};
     use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    #[allow(deprecated)]
+    fn pixel_cache_preserves_images_picking_and_recording_and_invalidates_scene_changes() {
+        let mut picker = ratatui_image::picker::Picker::from_fontsize((6, 12));
+        picker.set_protocol_type(ProtocolType::Kitty);
+        let mut app = App::new(
+            crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap(),
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::FullHD,
+                viz_mode: VizMode::Cartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            80,
+            30,
+            picker,
+            true,
+        );
+        app.ribbon_mesh();
+        let mut cache = TextViewportCache::default();
+        let mut terminal = Terminal::new(TestBackend::new(80, 30)).unwrap();
+        let area = Rect::new(2, 1, 76, 26);
+        let mut draw = |app: &App, cache: &mut TextViewportCache, generation| {
+            terminal
+                .draw(|f| render_viewport_cached(f, area, app, cache, generation, true))
+                .unwrap();
+        };
+        draw(&app, &mut cache, 0);
+        let cells = cache.buffer.clone().unwrap();
+        assert!(cells[(0, 0)].symbol().contains("a=T,U=1,f=32,o=z"));
+        let allocation = cache.framebuffer.as_ref().unwrap().color.as_ptr();
+        let pixels = cache.framebuffer.as_ref().unwrap().color.clone();
+        app.show_help = true;
+        draw(&app, &mut cache, 0);
+        assert_eq!(cache.rasterizations, 1);
+        assert_eq!(cache.buffer.as_ref().unwrap(), &cells);
+        assert_eq!(
+            cache.framebuffer.as_ref().unwrap().color.as_ptr(),
+            allocation
+        );
+        assert!(cache.pick_key.is_some());
+        // Recording can start on a previously cached, completely unchanged view.
+        cache.capture_requested = true;
+        draw(&app, &mut cache, 0);
+        assert_eq!(cache.rasterizations, 1);
+        assert_eq!(
+            cache.recording_pixels.as_ref().unwrap().dimensions(),
+            (456, 312)
+        );
+        assert_eq!(cache.framebuffer.as_ref().unwrap().color, pixels);
+        app.camera.rot_y += 0.25;
+        draw(&app, &mut cache, 0);
+        assert_eq!(cache.rasterizations, 2);
+        assert_ne!(cache.framebuffer.as_ref().unwrap().color, pixels);
+        assert_eq!(
+            cache.framebuffer.as_ref().unwrap().color.as_ptr(),
+            allocation
+        );
+        draw(&app, &mut cache, 1);
+        assert_eq!(cache.rasterizations, 3);
+        app.render_options.brightness = 1.5;
+        draw(&app, &mut cache, 1);
+        assert_eq!(cache.rasterizations, 4);
+        app.render_options.nucleotide_style = crate::render::nucleotides::Style::Stubs;
+        draw(&app, &mut cache, 1);
+        assert_eq!(cache.rasterizations, 5);
+        app.picker = ratatui_image::picker::Picker::from_fontsize((8, 16));
+        app.picker.set_protocol_type(ProtocolType::Kitty);
+        draw(&app, &mut cache, 1);
+        assert_eq!(cache.rasterizations, 6);
+        assert_eq!(cache.framebuffer.as_ref().unwrap().width, 608);
+        app.render_mode = RenderMode::Braille;
+        draw(&app, &mut cache, 1);
+        assert_eq!(cache.rasterizations, 7);
+        assert!(
+            cache
+                .buffer
+                .as_ref()
+                .unwrap()
+                .content
+                .iter()
+                .all(|cell| !cell.skip)
+        );
+        assert_eq!(cache.framebuffer.as_ref().unwrap().width, 152);
+    }
 
     #[test]
     fn viewport_reuses_pixels_for_status_and_invalidates_changed_scenes() {

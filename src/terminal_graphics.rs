@@ -164,11 +164,7 @@ impl Replies {
                 .next()
                 .and_then(|v| v.split(':').next())
                 .and_then(|v| v.parse::<u32>().ok());
-            let mods = fields
-                .next()
-                .and_then(|v| v.split(':').next())
-                .and_then(|v| v.parse::<u8>().ok())
-                .unwrap_or(1);
+            let (mods, kind) = keyboard_modifiers(fields.next().unwrap_or("1"));
             if let Some(code) = code.and_then(|v| match v {
                 27 => Some(KeyCode::Esc),
                 13 => Some(KeyCode::Enter),
@@ -177,7 +173,7 @@ impl Replies {
                 57364..=57398 => Some(KeyCode::F((v - 57363) as u8)),
                 _ => char::from_u32(v).map(KeyCode::Char),
             }) {
-                self.key(KeyEvent::new(code, modifiers(mods)));
+                self.key(KeyEvent::new_with_kind(code, mods, kind));
             }
             return;
         }
@@ -209,15 +205,12 @@ impl Replies {
             _ => None,
         });
         if let Some(code) = code {
-            let mods = arguments
-                .split_once(';')
-                .and_then(|(_, m)| m.parse::<u8>().ok())
-                .unwrap_or(1);
-            let mut mods = modifiers(mods);
+            let (mut mods, kind) =
+                keyboard_modifiers(arguments.split_once(';').map_or("1", |(_, m)| m));
             if code == KeyCode::BackTab {
                 mods |= KeyModifiers::SHIFT;
             }
-            self.key(KeyEvent::new(code, mods));
+            self.key(KeyEvent::new_with_kind(code, mods, kind));
         }
     }
 
@@ -249,6 +242,18 @@ impl Replies {
         self.buffer.clear();
         self
     }
+}
+
+fn keyboard_modifiers(field: &str) -> (KeyModifiers, crossterm::event::KeyEventKind) {
+    use crossterm::event::KeyEventKind;
+    let mut parts = field.split(':');
+    let mods = parts.next().and_then(|v| v.parse().ok()).unwrap_or(1);
+    let kind = match parts.next() {
+        Some("2") => KeyEventKind::Repeat,
+        Some("3") => KeyEventKind::Release,
+        _ => KeyEventKind::Press,
+    };
+    (modifiers(mods), kind)
 }
 
 fn modifiers(encoded: u8) -> KeyModifiers {
@@ -351,6 +356,20 @@ fn character(c: char) -> KeyEvent {
         c => (KeyCode::Char(c), KeyModifiers::NONE),
     };
     KeyEvent::new(code, modifiers)
+}
+
+/// Repair legacy navigation/mouse sequences split after Esc by the terminal
+/// reader. Complete sequences normally go straight through crossterm.
+pub(crate) fn fragmented_navigation(bytes: &[u8]) -> Option<Input> {
+    if !matches!(
+        bytes.last(),
+        Some(b'A'..=b'D' | b'H' | b'F' | b'P'..=b'S' | b'~' | b'M' | b'm')
+    ) {
+        return None;
+    }
+    let mut replies = Replies::default();
+    replies.feed(bytes);
+    (replies.buffer.is_empty() && replies.input.len() == 1).then(|| replies.input.pop().unwrap())
 }
 
 #[cfg(unix)]

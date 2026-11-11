@@ -72,67 +72,227 @@ pub enum AppEvent {
     GraphicsReady(Box<ratatui_image::picker::Picker>),
 }
 
+/// A reader can move from a loading thread to the UI. Register the current
+/// consumer rather than retaining the loader's (possibly terminated) thread.
+#[derive(Default)]
+pub struct Wake(std::sync::Mutex<Option<thread::Thread>>);
+impl Wake {
+    pub fn register(&self) {
+        let current = thread::current();
+        let mut slot = self.0.lock().unwrap();
+        if slot.as_ref().is_none_or(|old| old.id() != current.id()) {
+            *slot = Some(current);
+        }
+    }
+    pub fn notify(&self) {
+        if let Some(consumer) = self.0.lock().unwrap().as_ref() {
+            consumer.unpark();
+        }
+    }
+}
+
+/// Crossterm can emit a bare Esc at a short read boundary, then deliver the
+/// rest of an arrow or SGR mouse sequence as typed characters. Keep a small,
+/// bounded assembly window; unrelated actions and key releases remain ordered.
+#[derive(Default)]
+struct SequenceRepair {
+    keys: Vec<(Instant, KeyEvent)>,
+}
+impl SequenceRepair {
+    fn flush(&mut self, emit: &mut impl FnMut((Instant, AppEvent)) -> bool) -> bool {
+        self.keys
+            .drain(..)
+            .all(|(at, key)| emit((at, AppEvent::Key(key))))
+    }
+    fn expire(&mut self, emit: &mut impl FnMut((Instant, AppEvent)) -> bool) -> bool {
+        if self
+            .keys
+            .last()
+            .is_some_and(|(at, _)| at.elapsed() >= Duration::from_millis(20))
+        {
+            return self.flush(emit);
+        }
+        true
+    }
+    fn key(
+        &mut self,
+        at: Instant,
+        key: KeyEvent,
+        emit: &mut impl FnMut((Instant, AppEvent)) -> bool,
+    ) -> bool {
+        use crossterm::event::KeyEventKind;
+        let plain =
+            key.kind == KeyEventKind::Press && (key.modifiers - KeyModifiers::SHIFT).is_empty();
+        if self.keys.is_empty() {
+            if key.code == KeyCode::Esc && plain {
+                self.keys.push((at, key));
+                return true;
+            }
+            return emit((at, AppEvent::Key(key)));
+        }
+        let character = match key.code {
+            KeyCode::Char(c) if plain && c.is_ascii() => Some(c),
+            _ => None,
+        };
+        let prefix = self.keys.len() == 1;
+        if let Some(c) = character
+            && (!prefix || matches!(c, '[' | 'O'))
+            && self.keys.len() < 128
+        {
+            self.keys.push((at, key));
+            if prefix {
+                return true;
+            }
+            let ss3 = self.keys[1].1.code == KeyCode::Char('O');
+            if !ss3 && !('@'..='~').contains(&c) {
+                return true;
+            }
+            let mut bytes = vec![27];
+            bytes.extend(self.keys[1..].iter().map(|(_, k)| match k.code {
+                KeyCode::Char(c) => c as u8,
+                _ => unreachable!(),
+            }));
+            if let Some(input) = crate::terminal_graphics::fragmented_navigation(&bytes) {
+                let received = self.keys[0].0;
+                self.keys.clear();
+                return emit((
+                    received,
+                    match input {
+                        crate::terminal_graphics::Input::Key(key) => AppEvent::Key(key),
+                        crate::terminal_graphics::Input::Mouse(mouse) => AppEvent::Mouse(mouse),
+                    },
+                ));
+            }
+            return self.flush(emit);
+        }
+        if !self.flush(emit) {
+            return false;
+        }
+        self.key(at, key, emit)
+    }
+}
+
+// Backpressure bounds memory without discarding actions. A blocked producer
+// remains cancellable so immediate quit cannot deadlock while joining it.
+const INPUT_CAPACITY: usize = 256;
+fn send_input(
+    tx: &mpsc::SyncSender<(Instant, AppEvent)>,
+    mut pending: (Instant, AppEvent),
+    quit: &AtomicBool,
+    ui: &thread::Thread,
+) -> bool {
+    loop {
+        if quit.load(Ordering::Relaxed) {
+            return false;
+        }
+        match tx.try_send(pending) {
+            Ok(()) => {
+                ui.unpark();
+                return true;
+            }
+            Err(mpsc::TrySendError::Disconnected(_)) => return false,
+            Err(mpsc::TrySendError::Full(event)) => {
+                pending = event;
+                ui.unpark();
+                thread::sleep(Duration::from_millis(2));
+            }
+        }
+    }
+}
+
 /// Spawns a dedicated input thread that sends key and resize events through a channel.
 /// The thread checks `quit_flag` each iteration and stops when it's set.
 /// Returns (receiver, quit_flag, join handle).
 pub fn spawn_input_thread(
     initial_mode: crate::app::RenderMode,
 ) -> (
-    mpsc::Receiver<AppEvent>,
+    mpsc::Receiver<(Instant, AppEvent)>,
     Arc<AtomicBool>,
     thread::JoinHandle<()>,
 ) {
-    let (tx, rx) = mpsc::channel();
+    let (tx, rx) = mpsc::sync_channel(INPUT_CAPACITY);
+    let ui = thread::current();
     let quit_flag = Arc::new(AtomicBool::new(false));
     let quit = quit_flag.clone();
 
     let handle = thread::spawn(move || {
+        let emit = |event| send_input(&tx, (Instant::now(), event), &quit, &ui);
         let (picker, incomplete) = crate::terminal_graphics::detect(
             initial_mode,
             |event| {
-                tx.send(match event {
+                emit(match event {
                     crate::terminal_graphics::Input::Key(key) => AppEvent::Key(key),
                     crate::terminal_graphics::Input::Mouse(mouse) => AppEvent::Mouse(mouse),
                 })
-                .is_ok()
             },
             &quit,
         );
         let mut replies = ReplyFilter::after_probe(incomplete);
-        if quit.load(Ordering::Relaxed)
-            || tx.send(AppEvent::GraphicsReady(Box::new(picker))).is_err()
-        {
+        if !emit(AppEvent::GraphicsReady(Box::new(picker))) {
             return;
         }
-        let mut hover_sent = std::time::Instant::now();
+        let hover_interval = Duration::from_millis(50);
+        let mut hover_sent = Instant::now() - hover_interval;
+        let mut pending_hover: Option<(Instant, MouseEvent)> = None;
+        let mut repair = SequenceRepair::default();
+        let mut send = |event| send_input(&tx, event, &quit, &ui);
         loop {
             if quit.load(Ordering::Relaxed) {
                 break;
             }
-            // Poll with short timeout so we can check quit_flag regularly
-            if event::poll(Duration::from_millis(10)).unwrap_or(false) {
-                match event::read() {
-                    Ok(Event::Key(key)) => {
-                        if replies.accepts(key) && tx.send(AppEvent::Key(key)).is_err() {
-                            break; // receiver dropped
-                        }
-                    }
-                    Ok(Event::Mouse(mouse)) => {
-                        if mouse.kind == crossterm::event::MouseEventKind::Moved {
-                            if hover_sent.elapsed() < Duration::from_millis(50) {
-                                continue;
-                            }
-                            hover_sent = std::time::Instant::now();
-                        }
-                        if tx.send(AppEvent::Mouse(mouse)).is_err() {
-                            break;
-                        }
-                    }
-                    Ok(Event::Resize(w, h)) if tx.send(AppEvent::Resize(w, h)).is_err() => {
-                        break; // receiver dropped
-                    }
-                    _ => {}
+            if !repair.expire(&mut send) {
+                break;
+            }
+            if hover_sent.elapsed() >= hover_interval
+                && let Some((received, mouse)) = pending_hover.take()
+            {
+                if !send_input(&tx, (received, AppEvent::Mouse(mouse)), &quit, &ui) {
+                    break;
                 }
+                hover_sent = Instant::now();
+            }
+            if !event::poll(Duration::from_millis(10)).unwrap_or(false) {
+                continue;
+            }
+            let Ok(event) = event::read() else {
+                continue;
+            };
+            let received = Instant::now();
+            if !matches!(event, Event::Key(_)) && !repair.flush(&mut send) {
+                break;
+            }
+            if let Event::Mouse(mouse) = event
+                && mouse.kind == crossterm::event::MouseEventKind::Moved
+            {
+                // Only consecutive hover positions supersede one another. Keep
+                // the final position even when the pointer stops before 50 ms.
+                pending_hover = Some((received, mouse));
+                continue;
+            }
+            // A click, release, key or resize is an ordering barrier. Deliver
+            // the preceding hover before changing input context.
+            if let Some((at, mouse)) = pending_hover.take() {
+                if !send_input(&tx, (at, AppEvent::Mouse(mouse)), &quit, &ui) {
+                    break;
+                }
+                hover_sent = Instant::now();
+            }
+            let event = match event {
+                Event::Key(key) if replies.accepts(key) => {
+                    if !repair.key(received, key, &mut send) {
+                        break;
+                    }
+                    continue;
+                }
+                Event::Mouse(mouse) => AppEvent::Mouse(mouse),
+                Event::Resize(w, h) => AppEvent::Resize(w, h),
+                _ => continue,
+            };
+            if !repair.flush(&mut send) {
+                break;
+            }
+            if !send_input(&tx, (received, event), &quit, &ui) {
+                break;
             }
         }
     });
@@ -162,6 +322,146 @@ pub fn restore_keyboard_protocol() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fragmented_navigation_and_mouse_packets_keep_actions_and_release_order() {
+        let mut repair = SequenceRepair::default();
+        let mut output = vec![];
+        let mut emit = |event| {
+            output.push(event);
+            true
+        };
+        for byte in b"\x1b[D\x1b[1;2C\x1b[<0;50;15M\x1b[<0;50;15m\x1b[1;1:3D" {
+            let key = if *byte == 27 {
+                KeyEvent::from(KeyCode::Esc)
+            } else {
+                KeyEvent::from(KeyCode::Char(*byte as char))
+            };
+            assert!(repair.key(Instant::now(), key, &mut emit));
+        }
+        let release = KeyEvent::new_with_kind(
+            KeyCode::Left,
+            KeyModifiers::NONE,
+            crossterm::event::KeyEventKind::Release,
+        );
+        assert!(repair.key(Instant::now(), release, &mut emit));
+        assert!(repair.keys.is_empty());
+        assert_eq!(output.len(), 6);
+        assert!(matches!(output[0].1, AppEvent::Key(k) if k.code == KeyCode::Left));
+        assert!(
+            matches!(output[1].1, AppEvent::Key(k) if k.code == KeyCode::Right && k.modifiers == KeyModifiers::SHIFT)
+        );
+        assert!(
+            matches!(output[2].1, AppEvent::Mouse(m) if m.kind == crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left) && m.column == 49 && m.row == 14)
+        );
+        assert!(
+            matches!(output[3].1, AppEvent::Mouse(m) if m.kind == crossterm::event::MouseEventKind::Up(crossterm::event::MouseButton::Left))
+        );
+        assert!(matches!(output[4].1, AppEvent::Key(k) if k == release));
+        assert!(matches!(output[5].1, AppEvent::Key(k) if k == release));
+    }
+
+    #[test]
+    fn lone_escape_and_unrelated_text_are_never_lost_to_sequence_repair() {
+        let mut repair = SequenceRepair::default();
+        let mut output = vec![];
+        let mut emit = |event| {
+            output.push(event);
+            true
+        };
+        let old = Instant::now() - Duration::from_millis(30);
+        assert!(repair.key(old, KeyEvent::from(KeyCode::Esc), &mut emit));
+        assert!(repair.expire(&mut emit));
+        for key in [
+            KeyCode::Esc,
+            KeyCode::Char('é'),
+            KeyCode::Esc,
+            KeyCode::Char('['),
+            KeyCode::Char('x'),
+        ] {
+            assert!(repair.key(Instant::now(), KeyEvent::from(key), &mut emit));
+        }
+        assert!(repair.flush(&mut emit));
+        let keys: Vec<_> = output
+            .into_iter()
+            .map(|(_, e)| match e {
+                AppEvent::Key(k) => k.code,
+                _ => unreachable!(),
+            })
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                KeyCode::Esc,
+                KeyCode::Esc,
+                KeyCode::Char('é'),
+                KeyCode::Esc,
+                KeyCode::Char('['),
+                KeyCode::Char('x')
+            ]
+        );
+    }
+
+    #[test]
+    fn frame_notifications_follow_a_reader_transferred_from_a_loader() {
+        let wake = Arc::new(Wake::default());
+        let loader = wake.clone();
+        thread::spawn(move || loader.register()).join().unwrap();
+        let consumer = wake.clone();
+        let (tx, rx) = mpsc::channel();
+        let next = thread::spawn(move || {
+            consumer.register();
+            tx.send(()).unwrap();
+            let start = Instant::now();
+            thread::park_timeout(Duration::from_secs(2));
+            start.elapsed()
+        });
+        rx.recv().unwrap();
+        wake.notify();
+        assert!(next.join().unwrap() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn backpressure_preserves_order_and_wakes_the_consumer() {
+        let (tx, rx) = mpsc::sync_channel(2);
+        let quit = Arc::new(AtomicBool::new(false));
+        let stopped = quit.clone();
+        let ui = thread::current();
+        let producer = thread::spawn(move || {
+            for width in 0..100 {
+                assert!(send_input(
+                    &tx,
+                    (Instant::now(), AppEvent::Resize(width, 1)),
+                    &stopped,
+                    &ui
+                ));
+            }
+        });
+        for expected in 0..100 {
+            let (_, event) = rx.recv_timeout(Duration::from_secs(1)).unwrap();
+            assert!(matches!(event, AppEvent::Resize(width, 1) if width == expected));
+        }
+        producer.join().unwrap();
+        // Consume any remaining wake token before this test thread is reused.
+        thread::park_timeout(Duration::ZERO);
+    }
+
+    #[test]
+    fn immediate_quit_cancels_a_full_input_queue() {
+        let (tx, _rx) = mpsc::sync_channel(1);
+        tx.send((Instant::now(), AppEvent::Resize(1, 1))).unwrap();
+        let quit = Arc::new(AtomicBool::new(false));
+        let stopped = quit.clone();
+        let ui = thread::current();
+        let producer = thread::spawn(move || {
+            send_input(&tx, (Instant::now(), AppEvent::Resize(2, 2)), &stopped, &ui)
+        });
+        thread::sleep(Duration::from_millis(10));
+        quit.store(true, Ordering::Relaxed);
+        assert!(!producer.join().unwrap());
+        thread::park_timeout(Duration::ZERO);
+    }
+
     #[test]
     fn late_reports_do_not_become_commands_or_trap_escape_and_quit() {
         let alt = KeyModifiers::ALT;

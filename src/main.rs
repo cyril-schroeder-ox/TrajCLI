@@ -17,6 +17,7 @@ mod group_material_menu;
 mod group_materials;
 mod guide_content;
 mod guide_reference;
+mod interaction_trace;
 mod keybindings;
 mod layer_menu;
 mod layers;
@@ -1225,6 +1226,8 @@ fn run() -> Result<()> {
     terminal_graphics::query()?;
     let (input_rx, quit_flag, input_thread) = event::spawn_input_thread(render_mode);
 
+    let interaction_trace = interaction_trace::Trace::from_env();
+
     // Main loop
     let mut frame_count: u64 = 0;
     // Track how long the previous terminal.draw() took so we can skip frames
@@ -1297,7 +1300,18 @@ fn run() -> Result<()> {
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
     let mut hints = bindings.hints();
     let mut size_checked = Instant::now();
+    let mut last_paint: Option<Instant> = None;
     loop {
+        // Fresh input after idle paints immediately. During continuous paused
+        // interaction, cap output at 60 Hz so pointer packets cannot flood the
+        // terminal faster than it can consume frames. All actions still apply.
+        if trajectory.as_ref().is_none_or(|r| !r.playing)
+            && !recorder.active()
+            && let Some(remaining) = last_paint
+                .and_then(|at| Duration::from_secs_f64(1.0 / 60.0).checked_sub(at.elapsed()))
+        {
+            std::thread::sleep(remaining);
+        }
         let iteration_start = Instant::now();
         let mut recording_changed = recorder.poll() | screenshot.poll() | coordinate_export.poll();
         if recorder.take_completed() | screenshot.take_completed() {
@@ -1501,10 +1515,18 @@ fn run() -> Result<()> {
         if quit_after_background && !recorder.busy() && !states.busy() && !screenshot.busy() {
             app.should_quit = true;
         }
-        // Drain all queued input from the dedicated input thread
+        // Give input a bounded turn, then paint before taking more queued work.
+        let input_start = Instant::now();
+        let mut input_count = 0;
         let mut had_input = false;
         let mut resized = None;
-        while let Ok(app_event) = input_rx.try_recv() {
+        while (input_count == 0 || input_start.elapsed() < Duration::from_millis(4))
+            && let Ok((received, app_event)) = input_rx.try_recv()
+        {
+            input_count += 1;
+            if let Some(trace) = &interaction_trace {
+                trace.input(received, &app_event);
+            }
             had_input = true;
             match app_event {
                 event::AppEvent::GraphicsReady(picker) => {
@@ -1616,6 +1638,9 @@ fn run() -> Result<()> {
                     }
                 }
                 event::AppEvent::Key(key) => {
+                    if key.kind == crossterm::event::KeyEventKind::Release {
+                        continue;
+                    }
                     picking.source(&state_source.topology);
                     let key = shortcuts::normalize(key);
                     let command = bindings.translate(key).map(|k| k.code);
@@ -2503,6 +2528,8 @@ fn run() -> Result<()> {
             }
         }
 
+        let inputs_done = Instant::now();
+
         // A font switch/SSH client may resize the PTY without delivering a
         // usable resize event. Check four times per second even while paused;
         // coalesce drag events and force a clear before drawing at the new size.
@@ -2626,7 +2653,7 @@ fn run() -> Result<()> {
             && trajectory.as_ref().is_none_or(|r| !r.is_busy())
             && !selections.is_open();
         let backup_due = backups.due(Instant::now(), backup_ready);
-        if trajectory.is_some()
+        if last_paint.is_some()
             && !had_input
             && !new_frame
             && !app.camera.is_auto_rotating()
@@ -2645,6 +2672,8 @@ fn run() -> Result<()> {
                 } else {
                     tick_rate.min(Duration::from_millis(10))
                 });
+            } else {
+                std::thread::park_timeout(Duration::from_millis(10));
             }
             continue;
         }
@@ -2662,6 +2691,8 @@ fn run() -> Result<()> {
         } else {
             app.camera.reset_tick_timer();
         }
+
+        let updates_done = Instant::now();
 
         // Absorb newly computed colors before generating/caching the mesh.
         if (!app.show_help || recorder.active()) && app.secondary_dirty && app.secondary_required()
@@ -2700,6 +2731,7 @@ fn run() -> Result<()> {
         {
             app.analysis_error = Some(e.to_string());
         }
+        let secondary_done = Instant::now();
         if let Some(menu) = &mut material_menu {
             menu.refresh(trajectory.as_ref(), &app);
         }
@@ -2774,6 +2806,7 @@ fn run() -> Result<()> {
             hover_reporting = want_hover;
         }
         let draw_start = Instant::now();
+        last_paint = Some(draw_start);
         viewport_cache.capture_requested = recorder.due();
         terminal.draw(|frame| {
             if app.show_help && !recorder.active() {
@@ -2990,6 +3023,23 @@ fn run() -> Result<()> {
         }
         app.render_options.quality = viewing_quality;
         last_draw_duration = draw_start.elapsed();
+        if let Some(trace) = &interaction_trace {
+            trace.frame(
+                [
+                    input_start.duration_since(iteration_start).as_micros(),
+                    inputs_done.duration_since(input_start).as_micros(),
+                    updates_done.duration_since(inputs_done).as_micros(),
+                    secondary_done.duration_since(updates_done).as_micros(),
+                    draw_start.duration_since(secondary_done).as_micros(),
+                    last_draw_duration.as_micros(),
+                ],
+                input_count,
+                &app.camera,
+                viewport_cache.rasterizations,
+                geometry_version,
+                viewport_cache.work_us,
+            );
+        }
 
         // Sleep for the remaining requested tick period; real throughput is hardware-limited.
         // Account for the time already spent drawing so the frame rate stays
@@ -3003,7 +3053,7 @@ fn run() -> Result<()> {
             };
             reader.wait_ready(wait.min(Duration::from_millis(10)));
         } else if let Some(remaining) = tick_rate.checked_sub(elapsed) {
-            std::thread::sleep(remaining);
+            std::thread::park_timeout(remaining);
         }
     }
 

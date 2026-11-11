@@ -434,3 +434,53 @@ The reader comparison uses `--allow-added-groups` only for this intentional
 catalogue expansion: all retained group entries and their order must match,
 and every current group is reselected to verify its exact original indices.
 Atom metadata, coordinates, frame metrics and PNG comparisons remain exact.
+
+
+## Version 0.9.6: interaction and paused views
+
+Terminal input wakes the UI rather than waiting for a polling sleep. Input has a
+256-event backpressure bound and at most 4 ms per UI turn; typed characters,
+shortcuts, clicks, drag steps and wheel amounts retain their order. Consecutive
+hover positions can supersede earlier hover positions, and the final position is
+retained. A click, key or resize flushes pending hover first. Immediate shutdown
+can cancel a producer waiting on a full queue.
+
+Paused interaction sends at most 60 frames/s, including rapid mouse input. A
+fresh input after idle can draw immediately. Unchanged static and trajectory
+views wait without drawing; playback and recording retain their existing timing.
+Reader completion and input both wake the UI, including readers transferred from
+background loading threads.
+
+Short reads can split an arrow or SGR mouse sequence after Escape. A bounded
+20 ms assembly window repairs these sequences instead of dispatching their tails
+as shortcuts. Standalone Escape and unrelated text remain ordered. Explicit key
+release events do not repeat press actions; repeat events still apply.
+
+On Linux, crossterm uses its level-triggered polling backend. Its default epoll
+backend could leave input unread after a 1 KiB parser batch, stalling the actions
+following a large burst. The actual-binary regression supplies 1,024 mixed arrow
+actions followed by a screenshot command and an exact filename; none may vanish.
+
+Pixel views reuse their framebuffer and cache encoded terminal cells with the
+same scene invalidation used for text, plus protocol, font metrics and image
+scale. Coordinates, frame/membership, camera, colours, materials, representation,
+quality, nucleotide style, periodic images and axes invalidate the relevant
+cache. Recording can capture a previously cached view. This does not change
+molecular geometry, scientific colours or image quality.
+
+Developer diagnostics (off by default):
+
+```bash
+TRAJCLI_TRACE=/absolute/path/interaction.jsonl trajcli topology.tpr --trajectory production.xtc
+python scripts/benchmark_interaction.py --baseline /path/before --binary /path/after --topology examples/4HHB.pdb --rounds 3 --output interaction.json
+python scripts/benchmark_graphics.py --binary /path/after --topology examples/4HHB.pdb --output graphics.json
+python scripts/check_interaction.py --binary /path/after
+```
+
+The buffered trace records receipt/queue delay, dispatch, coordinate updates,
+secondary structure, mesh preparation and terminal draw completion. Pixel-view
+subtimings separate rasterization, image encoding and cached-cell copying.
+Navigation directions and camera state are recorded; typed text and molecular
+coordinates are omitted. These are application and PTY measurements, not physical
+keyboard-repeat or terminal-display paint measurements. SSH transport must be
+measured separately. No operating-system cache flush is implied by a first run.

@@ -619,6 +619,7 @@ pub struct Trajectory {
     requests: Sender<FrameRequest>,
     responses: Receiver<Result<Frame>>,
     pending_response: Option<Result<Frame>>,
+    ready_wake: std::sync::Arc<crate::event::Wake>,
     spare_positions: Vec<[f32; 3]>,
     pub topology: Topology,
     pub mapping: Vec<usize>,
@@ -701,6 +702,7 @@ impl Trajectory {
             child.stderr.take().context("Worker stderr")?,
         );
         let _relay = progress.map(|tx| diagnostics.relay(tx));
+        let ready_wake = std::sync::Arc::new(crate::event::Wake::default());
         let result = (|| -> Result<_> {
             let mut input = child.stdin.take().context("Worker stdin")?;
             let mut output = BufReader::new(child.stdout.take().context("Worker stdout")?);
@@ -716,6 +718,7 @@ impl Trajectory {
             apply_coordinates(&mut protein, &mapping, &first)?;
             let (tx, rx) = mpsc::channel();
             let (out_tx, out_rx) = mpsc::channel();
+            let worker_wake = ready_wake.clone();
             std::thread::spawn(move || {
                 while let Ok(request) = rx.recv() {
                     if matches!(request, FrameRequest::Shutdown) {
@@ -774,7 +777,9 @@ impl Trajectory {
                         Ok(frame)
                     })();
                     let failed = response.is_err() && !selection;
-                    if out_tx.send(response).is_err() || failed {
+                    let disconnected = out_tx.send(response).is_err();
+                    worker_wake.notify();
+                    if disconnected || failed {
                         break;
                     }
                 }
@@ -803,6 +808,7 @@ impl Trajectory {
                 requests,
                 responses,
                 pending_response: None,
+                ready_wake,
                 nearby_indices: first.ions.iter().map(|i| i.index).collect(),
                 spare_positions: first.positions,
                 topology,
@@ -1160,22 +1166,29 @@ impl Trajectory {
         self.spare_positions = positions;
     }
 
-    /// Wait for the reader rather than sleeping through an already-ready frame.
+    /// Wake on either terminal input or a ready frame. The unpark token also
+    /// covers completion between the queue check and parking (no lost wakeup).
     pub fn wait_ready(&mut self, timeout: Duration) {
         if timeout.is_zero() {
             return;
         }
-        if self.busy && self.pending_response.is_none() {
-            match self.responses.recv_timeout(timeout) {
-                Ok(response) => self.pending_response = Some(response),
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    self.pending_response = Some(Err(anyhow::anyhow!("Trajectory worker stopped")))
+        self.ready_wake.register();
+        if self.busy {
+            if self.pending_response.is_none() {
+                match self.responses.try_recv() {
+                    Ok(response) => self.pending_response = Some(response),
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        self.pending_response =
+                            Some(Err(anyhow::anyhow!("Trajectory worker stopped")));
+                    }
+                    Err(mpsc::TryRecvError::Empty) => {}
                 }
-                Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
-        } else {
-            std::thread::sleep(timeout);
+            if self.pending_response.is_some() {
+                return;
+            }
         }
+        std::thread::park_timeout(timeout);
     }
 
     pub fn status(&self) -> String {

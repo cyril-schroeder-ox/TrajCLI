@@ -17,7 +17,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 SUITES=('looping','bindings','tui','menu_navigation','shortcuts','properties_materials',
         'nucleotides_layers','elements','colours','visual_styles','states','view_controls',
-        'loading_workflows','navigation_data','graphics','guide_glow','text_editing','coordinate_exports','tutorial_molecules','menu_consistency','property_maps','picking','periodic_images','search_layout','rename')
+        'loading_workflows','navigation_data','graphics','guide_glow','text_editing','coordinate_exports','tutorial_molecules','menu_consistency','property_maps','picking','periodic_images','search_layout','rename','interaction','startup_response')
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
