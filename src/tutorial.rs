@@ -130,6 +130,26 @@ impl Tutorial {
         ];
         content.extend(lines.into_iter().map(Line::raw));
         let mut rows = Vec::new();
+        if self.page == 0 {
+            let logo = include_str!("../assets/header.txt");
+            let width = logo.lines().map(|s| s.chars().count()).max().unwrap_or(0);
+            let large = usize::from(body.width) >= width * 2;
+            if usize::from(body.width) >= width && body.height >= 17 {
+                for line in logo.lines() {
+                    // Keep spaces intact: wrapping prose would collapse the lettering.
+                    let line = format!("{line:<width$}");
+                    let line = if large {
+                        line.chars().flat_map(|c| [c, c]).collect::<String>()
+                    } else {
+                        line.to_string()
+                    };
+                    rows.push(Line::styled(line, Style::default().fg(Color::White)).centered());
+                }
+            } else {
+                rows.push(Line::styled("TrajCLI", Style::default().fg(Color::White)).centered());
+            }
+            rows.push(Line::raw(""));
+        }
         for line in content {
             let style = line.style;
             let mut row = String::new();
@@ -246,6 +266,46 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn first_page_wordmark_is_white_aligned_and_absent_on_other_pages() {
+        let logo = include_str!("../assets/header.txt");
+        let width = logo.lines().map(|s| s.chars().count()).max().unwrap();
+        let bindings = KeyBindings::for_layout(Default::default(), None, &[]).unwrap();
+        for (columns, scale) in [(100, 2), (80, 1)] {
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(columns, 30)).unwrap();
+            let mut tour = Tutorial::default();
+            terminal.draw(|f| tour.render(f, &bindings)).unwrap();
+            // Ratatui centres odd-width text by subtracting the two half-widths.
+            let left = 1 + (usize::from(columns) - 2) / 2 - width * scale / 2;
+            for (y, line) in logo.lines().enumerate() {
+                for (x, ch) in line.chars().enumerate() {
+                    for offset in 0..scale {
+                        let cell = &terminal.backend().buffer()
+                            [((left + x * scale + offset) as u16, (y + 1) as u16)];
+                        assert_eq!(
+                            cell.symbol(),
+                            ch.to_string(),
+                            "columns={columns} scale={scale} x={x} y={y} offset={offset}"
+                        );
+                        if ch == '█' {
+                            assert_eq!(cell.fg, Color::White);
+                        }
+                    }
+                }
+            }
+            tour.page = 1;
+            terminal.draw(|f| tour.render(f, &bindings)).unwrap();
+            assert!(
+                terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .iter()
+                    .all(|c| c.symbol() != "█")
+            );
+        }
+    }
     #[test]
     fn opt_out_is_atomic_separate_and_reversible() {
         let root = tempfile::tempdir().unwrap();

@@ -1,5 +1,7 @@
 # TrajCLI
 
+<p align="center"><img src="assets/trajcli-wordmark.svg" alt="TrajCLI — molecular structures and trajectories in your terminal" width="620"></p>
+
 Formerly ProteinView-light. The command is **`trajcli`**.
 
 **Explore molecular structures and trajectories in your terminal.**

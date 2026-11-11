@@ -37,3 +37,5 @@ package; the optional font setup installs them on the local terminal computer.
 **Ctrl+T** opens/closes this tour from any window. **Ctrl+K** sets the playback
 stride. Old exported default key maps are migrated on reading; their files are
 not rewritten. Ctrl+F/O/N/D/S/U/Y are reserved for shared menu/text actions.
+
+The first page displays the white TrajCLI wordmark. Its frame stays the same size on all nine pages; narrow or short terminals use a compact text mark. No additional font or image protocol is required.

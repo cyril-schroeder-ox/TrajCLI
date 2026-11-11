@@ -1,2 +1,5 @@
-TrajCLI
-Molecular structures and trajectories in your terminal
+█████ ████   ███    ███  ████ █     █████
+  █   █   █ █   █    █  █     █       █
+  █   ████  █████    █  █     █       █
+  █   █ █   █   █ █  █  █     █       █
+  █   █  █  █   █  ██    ████ █████ █████
