@@ -317,8 +317,8 @@ def main():
             height = 29 if name == 'colour-picker' else 26
             crop = (frame.width - 76 * CELL_WIDTH, 0, frame.width, height * CELL_HEIGHT)
         elif name == 'materials':
-            x, y = (session.screen.columns - 84) // 2, (session.screen.lines - 35) // 2
-            crop = (x * CELL_WIDTH, y * CELL_HEIGHT, (x + 84) * CELL_WIDTH, (y + 35) * CELL_HEIGHT)
+            # Control menus are right aligned and may grow with terminal height.
+            crop = (max(0, frame.width - 86 * CELL_WIDTH), 0, frame.width, (session.screen.lines - 2) * CELL_HEIGHT)
         elif name == 'layer-editor':
             crop = (frame.width - 108 * CELL_WIDTH, CELL_HEIGHT, frame.width, 40 * CELL_HEIGHT)
         if crop:

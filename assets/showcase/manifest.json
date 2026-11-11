@@ -1,6 +1,6 @@
 {
-  "version": "trajcli 0.8.18",
-  "binary_sha256": "2481aad1b3cbeba808e1e91d0e8b26c6e76b115938a5f57a76dd1d7810d5bce7",
+  "version": "trajcli 0.9.1",
+  "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0",
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
     "1BNA.pdb": "df42f1506792f191b957227b061360652adcf6f813eb69d9ec553067ea584670",
@@ -12,8 +12,8 @@
     {
       "file": "fine-dots.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -46,8 +46,8 @@
     {
       "file": "terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -80,8 +80,8 @@
     {
       "file": "braille.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "braille",
         "--mode",
@@ -114,8 +114,8 @@
     {
       "file": "octant.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "octant",
         "--mode",
@@ -148,8 +148,8 @@
     {
       "file": "quadrant.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "quadrant",
         "--mode",
@@ -182,8 +182,8 @@
     {
       "file": "ascii.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "ascii",
         "--mode",
@@ -347,8 +347,8 @@
     {
       "file": "surface-text.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -465,7 +465,7 @@
         "\u001b",
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
-        "<repository>/assets/showcase/nucleosome.png\r"
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/nucleosome.png\r"
       ]
     },
     {
@@ -490,8 +490,8 @@
     {
       "file": "dna-plain-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -545,8 +545,8 @@
     {
       "file": "dna-filled-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -600,8 +600,8 @@
     {
       "file": "dna-slab-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -655,8 +655,8 @@
     {
       "file": "dna-tube-slab-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -710,8 +710,8 @@
     {
       "file": "dna-tube-ellipsoid-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -765,8 +765,8 @@
     {
       "file": "dna-tube-muffler-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -820,8 +820,8 @@
     {
       "file": "dna-ladder-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -875,8 +875,8 @@
     {
       "file": "dna-stubs-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -974,8 +974,8 @@
     {
       "file": "periodic-box.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1016,14 +1016,14 @@
       "keys": [
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A\u001b[A\u001b[A\u001b[A",
         "H",
-        "<repository>/assets/showcase/atomic-ligand.png\r"
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/atomic-ligand.png\r"
       ]
     },
     {
       "file": "axes-terminal.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1056,8 +1056,8 @@
     {
       "file": "axes-settings.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1091,8 +1091,8 @@
     {
       "file": "quit-options.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1129,6 +1129,7 @@
       "file": "empty-startup.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
       "options": [
+        "--render",
         "fine-dots",
         "--mode",
         "newcartoon",
@@ -1158,8 +1159,8 @@
     {
       "file": "nucleotide-menu.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1BNA.pdb",
       "options": [
+        "<repository>/examples/1BNA.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1224,14 +1225,14 @@
         "\u001b",
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
-        "<repository>/assets/showcase/independent-properties.png\r"
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/independent-properties.png\r"
       ]
     },
     {
       "file": "colours.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1264,8 +1265,8 @@
     {
       "file": "colour-picker.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1305,8 +1306,8 @@
     {
       "file": "named-colours.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1347,8 +1348,8 @@
     {
       "file": "colour-maps.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1392,8 +1393,8 @@
     {
       "file": "selections.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1436,8 +1437,8 @@
     {
       "file": "selection-editor.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1481,8 +1482,8 @@
     {
       "file": "group-materials.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1529,8 +1530,8 @@
     {
       "file": "materials.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1575,17 +1576,17 @@
       ],
       "viewport_crop": false,
       "panel_crop": [
-        576,
-        216,
-        1584,
-        1056
+        1128,
+        0,
+        2160,
+        1248
       ]
     },
     {
       "file": "help.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1636,8 +1637,8 @@
     {
       "file": "guide-camera.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1689,8 +1690,8 @@
     {
       "file": "guide-search.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "4HHB.pdb",
       "options": [
+        "<repository>/examples/4HHB.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1743,8 +1744,8 @@
     {
       "file": "layers.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1783,8 +1784,8 @@
     {
       "file": "layer-editor.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1842,7 +1843,7 @@
         "\u001b",
         "\u001b",
         "H",
-        "<repository>/assets/showcase/layered.png\r"
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/layered.png\r"
       ],
       "layers": [
         {
@@ -1866,8 +1867,8 @@
     {
       "file": "open-inputs.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1905,7 +1906,7 @@
       "appearance": "viewport",
       "keys": [
         "H",
-        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b"
@@ -1914,8 +1915,8 @@
     {
       "file": "png-options.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -1937,12 +1938,12 @@
       ],
       "keys": [
         "H",
-        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C"
       ],
       "cells": [
@@ -1959,12 +1960,12 @@
       "appearance": "pixels",
       "keys": [
         "H",
-        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b"
@@ -1980,12 +1981,12 @@
       "axis": "Y",
       "keys": [
         "H",
-        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
@@ -1995,14 +1996,14 @@
         "\u001b[B\u001b[B",
         "\u001b[D\u001b[D",
         "\r",
-        "<repository>/assets/showcase/rotation.gif\r"
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r"
       ]
     },
     {
       "file": "recording-options.png",
       "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
-      "structure": "1UBQ.pdb",
       "options": [
+        "<repository>/examples/1UBQ.pdb",
         "--render",
         "fine-dots",
         "--mode",
@@ -2024,12 +2025,12 @@
       ],
       "keys": [
         "H",
-        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
@@ -2039,7 +2040,7 @@
         "\u001b[B\u001b[B",
         "\u001b[D\u001b[D",
         "\r",
-        "<repository>/assets/showcase/rotation.gif\r",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r",
         "V",
         "\u001b[C",
         "\u001b[B\u001b[B",
@@ -2062,12 +2063,12 @@
       "axis": "Y",
       "keys": [
         "H",
-        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
@@ -2077,20 +2078,20 @@
         "\u001b[B\u001b[B",
         "\u001b[D\u001b[D",
         "\r",
-        "<repository>/assets/showcase/rotation.gif\r",
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r",
         "V",
         "\u001b[C",
         "\u001b[B\u001b[B",
         "\u001b[B\u001b[B",
         "\r",
-        "<repository>/assets/showcase/pixel-recording.gif\r"
+        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/pixel-recording.gif\r"
       ]
     }
   ],
   "images": {
     "ascii.png": {
-      "sha256": "2db1fba3eb94d13cdbabca5e8afb6830f633ad2b3f1e5ffdde7992e501103c92",
-      "bytes": 58676,
+      "sha256": "7838d1a792d02850c6bba2f14ada08d12b5166ae8dd9999677041bbc5fe84e1a",
+      "bytes": 58299,
       "size": [
         1896,
         1080
@@ -2098,8 +2099,8 @@
       "frames": 1
     },
     "atomic-ligand.png": {
-      "sha256": "de1fa251fe0eb7799bd3b3c722164c76b57a2cf0c03b1f1cbc75ca5deb62a604",
-      "bytes": 144357,
+      "sha256": "02b1c67fffc54f0c1df1b6c7e29cc02089703fdd6f51154926addedb5ba05ef6",
+      "bytes": 131362,
       "size": [
         1920,
         1080
@@ -2107,8 +2108,8 @@
       "frames": 1
     },
     "axes-settings.png": {
-      "sha256": "77b6df19a41e648caac4f2eaf7b9e586ace436e730633096ae1e2d02bf75483a",
-      "bytes": 26198,
+      "sha256": "6f3a9a6c413632fcf109cb8a74a320b960ee3149d06b50f2372b8699e4e42864",
+      "bytes": 145748,
       "size": [
         1920,
         1104
@@ -2116,8 +2117,8 @@
       "frames": 1
     },
     "axes-terminal.png": {
-      "sha256": "fd0aef6b473bfe122ee2240ec8d19d4d6a57d5a2cc9ebd67ad1cd4a3422b93cc",
-      "bytes": 174331,
+      "sha256": "f7e0080b045152794c758176f0917911cd4e9264be12c28a174261d34403e962",
+      "bytes": 178294,
       "size": [
         1920,
         1104
@@ -2134,8 +2135,8 @@
       "frames": 1
     },
     "braille.png": {
-      "sha256": "11db0afdb381a990f11930b5c90701d7be83bb15106f92dda3a9bd2121056b6a",
-      "bytes": 318119,
+      "sha256": "dce22fd3bdb8cbfa6f128389ae05e0dddc20f8ac2bff41a8da8c92325564ad9b",
+      "bytes": 316476,
       "size": [
         1896,
         1080
@@ -2152,8 +2153,8 @@
       "frames": 1
     },
     "colour-maps.png": {
-      "sha256": "e334f707d96b475b0fd3c2084986720b79d7d9f864b25a7c7583badeb72716bb",
-      "bytes": 10342,
+      "sha256": "04e8db5b30d3708b44fa78493125b5e1b0600f1a594416541059b4997cfc04b7",
+      "bytes": 10199,
       "size": [
         912,
         624
@@ -2161,8 +2162,8 @@
       "frames": 1
     },
     "colour-picker.png": {
-      "sha256": "44fecb6c5f2afd2047fc891a79ede6d67f0308572550ab0ae313ab8dd7fee282",
-      "bytes": 10331,
+      "sha256": "5ce48e084082e9678c8a06fc8eaf40e509670a514a3badccb13705120b1c58eb",
+      "bytes": 10347,
       "size": [
         912,
         696
@@ -2170,8 +2171,8 @@
       "frames": 1
     },
     "colours.png": {
-      "sha256": "d848ef5475fdb9fe634965212328430fab6e14ed121c442392e93c38154e8054",
-      "bytes": 699429,
+      "sha256": "f8c58257734f48087290f56a568814e738697948247cdb37299432134ac76f02",
+      "bytes": 673588,
       "size": [
         2160,
         1296
@@ -2179,8 +2180,8 @@
       "frames": 1
     },
     "dna-filled-terminal.png": {
-      "sha256": "32457a7e3ebfe0098b367a4a7a5a9bb953eafda8c89adce8c9090abee42bd9a1",
-      "bytes": 199778,
+      "sha256": "64ea14deace02cc6c36e1d8d45f883a5617127e2a2c64a0d69ed495237040b93",
+      "bytes": 205135,
       "size": [
         1656,
         1176
@@ -2197,8 +2198,8 @@
       "frames": 1
     },
     "dna-ladder-terminal.png": {
-      "sha256": "41446ecfd17b1b0116eb3803ff936f4764a37bd10a0d648053d2a6c2f58a745a",
-      "bytes": 194516,
+      "sha256": "c76f772d84497bb7a1bcbc75adfaf3e123967ea34f8572615907be8f928fc184",
+      "bytes": 192006,
       "size": [
         1656,
         1176
@@ -2215,8 +2216,8 @@
       "frames": 1
     },
     "dna-plain-terminal.png": {
-      "sha256": "35ff0aab47e3ab45dded40f48cb095a36b22348dbc327ab92dd8fd7f2dac27b2",
-      "bytes": 159401,
+      "sha256": "3478f9bf91c80dd9c47ade2ce9bf4d0fcbb53bd352b4b1c8a3bee663916625ce",
+      "bytes": 161902,
       "size": [
         1656,
         1176
@@ -2233,8 +2234,8 @@
       "frames": 1
     },
     "dna-slab-terminal.png": {
-      "sha256": "f3972b9db38a3400d4dc79a5e74c11e3c9890576f1f5a66485b583663df54980",
-      "bytes": 213810,
+      "sha256": "0cf911f5be09e4c3fa26690bd10c8164cda7b5bf7ff9aecb182ee90b8b7e7d2e",
+      "bytes": 216993,
       "size": [
         1656,
         1176
@@ -2251,8 +2252,8 @@
       "frames": 1
     },
     "dna-stubs-terminal.png": {
-      "sha256": "b288b2618a25aa99b9ba25f0ee08b3a53975df00d4e5ff2296c68f622c4b1226",
-      "bytes": 183230,
+      "sha256": "2e63e6efa8d66e642ca6a8ff636b2edcfc3943676fee99f061a921d90531b406",
+      "bytes": 180694,
       "size": [
         1656,
         1176
@@ -2269,8 +2270,8 @@
       "frames": 1
     },
     "dna-tube-ellipsoid-terminal.png": {
-      "sha256": "d7610cbd90d93e7fe6327103c6a5ee1bac65df81036537973ae0567f74453d5b",
-      "bytes": 188536,
+      "sha256": "7d9008db0d7f729985f88512cb448eac9877fbe5f1bb69c2e97fb66c700ddcd3",
+      "bytes": 191131,
       "size": [
         1656,
         1176
@@ -2287,8 +2288,8 @@
       "frames": 1
     },
     "dna-tube-muffler-terminal.png": {
-      "sha256": "8a9ead1d7c2329c743565e99671d8f054256244bffbd421000091698922efc55",
-      "bytes": 218698,
+      "sha256": "49e27c9e262369c712e323befa2617aa5a9f25d49b9d0fa1f2048c2818c25263",
+      "bytes": 216991,
       "size": [
         1656,
         1176
@@ -2305,8 +2306,8 @@
       "frames": 1
     },
     "dna-tube-slab-terminal.png": {
-      "sha256": "b482a33b48d386d66645c1ab4fa23189fc11c458dff133db2f63167d151b868c",
-      "bytes": 205823,
+      "sha256": "02c7bba146bf516a2629d18ed83b9684eee738e1f7f4a70b8f9dadf819f682fc",
+      "bytes": 205239,
       "size": [
         1656,
         1176
@@ -2323,8 +2324,8 @@
       "frames": 1
     },
     "empty-startup.png": {
-      "sha256": "3996cc05c4d6abd286873c6ceffe0098f6ff635240f700e30c9a9c6223e51664",
-      "bytes": 12372,
+      "sha256": "478d182f7d9615f9a99163ffb4c9714ae2b4f8e4e78d048f7df13795e76c0b44",
+      "bytes": 12292,
       "size": [
         1920,
         1104
@@ -2359,8 +2360,8 @@
       "frames": 1
     },
     "fine-dots.png": {
-      "sha256": "7bd05a20aac35c7bc0301d952508013a6c993c829766821a4883a896c942b265",
-      "bytes": 607793,
+      "sha256": "cb7b089f76b71d74f07e77439dcec2d2f65a3dc345136111850867e44d2e19f0",
+      "bytes": 603862,
       "size": [
         1896,
         1080
@@ -2377,8 +2378,8 @@
       "frames": 1
     },
     "group-materials.png": {
-      "sha256": "c615c01165cde6c8c83c8dbd0f699ce42f7367811ffa757dec94ee53ee21eede",
-      "bytes": 23258,
+      "sha256": "02c30d1c540d29a490cf0928188fc22b2f70b79c6b95e636d6ded376207765d2",
+      "bytes": 237094,
       "size": [
         2160,
         1296
@@ -2386,8 +2387,8 @@
       "frames": 1
     },
     "guide-camera.png": {
-      "sha256": "1df84fe81b85b48d71a01676032a93379acb23ebcfa7db6fc099f2b6385a7086",
-      "bytes": 12314,
+      "sha256": "ef897e7b2272b8626fb7228d88c4facf677823e973b1f7e866d30327c2441918",
+      "bytes": 14237,
       "size": [
         1344,
         672
@@ -2395,8 +2396,8 @@
       "frames": 1
     },
     "guide-search.png": {
-      "sha256": "34746a64376753e47c78cb871188cf3f14785f87f8ca4b0fca9b0d546a830e56",
-      "bytes": 14548,
+      "sha256": "846efed16eb8b4930f4fa89a44209655dc7161da1466e5f03ef9742436af4adc",
+      "bytes": 14707,
       "size": [
         1344,
         672
@@ -2404,8 +2405,8 @@
       "frames": 1
     },
     "help.png": {
-      "sha256": "77aa07dd111259d537f6c78951f60483037ba90737e29cc2f3be5155463fabc3",
-      "bytes": 10050,
+      "sha256": "4458994be0ac18a53d4c1ea2976a8197729a154b04d8e9595a8c90d72d4b75f8",
+      "bytes": 10803,
       "size": [
         1344,
         672
@@ -2413,8 +2414,8 @@
       "frames": 1
     },
     "independent-properties.png": {
-      "sha256": "b5ce7533bda2ea1458e987e6009227067169fb3b8f874b6f3ae3ba43eb8ad5b4",
-      "bytes": 385655,
+      "sha256": "86c5a453ff62d7b1962f76d012658a779c9851f26095a6fb2f891a9331458d06",
+      "bytes": 381792,
       "size": [
         1920,
         1080
@@ -2440,8 +2441,8 @@
       "frames": 1
     },
     "layers.png": {
-      "sha256": "c399b5251f6310e4e8b185b3860ebf4369c8e135defb65c64c96784e7bf6e78b",
-      "bytes": 67667,
+      "sha256": "80ebcc42178db9b4a5e2b41a410280b2df3d3a25735e0c59e1ec02634b4e140d",
+      "bytes": 309727,
       "size": [
         2160,
         1296
@@ -2449,17 +2450,17 @@
       "frames": 1
     },
     "materials.png": {
-      "sha256": "929dc4fe00e43a9b517b0e07f7604333a6fde3e54c1cfeda6695bef0b05b2243",
-      "bytes": 18300,
+      "sha256": "6d91333fef0703ea3c0ddee34cac974b264fad0886bec102b167bb85b757b5e5",
+      "bytes": 151624,
       "size": [
-        1008,
-        840
+        1032,
+        1248
       ],
       "frames": 1
     },
     "named-colours.png": {
-      "sha256": "bc6c2fbb597a2475c51fe52fa2159bb309ebe65eee3c5aef5f3417f084ccd144",
-      "bytes": 10003,
+      "sha256": "53f56325e54ed74530b7f2621b61924e7e45b4e783829bf35c75053c93434169",
+      "bytes": 9912,
       "size": [
         912,
         624
@@ -2476,8 +2477,8 @@
       "frames": 1
     },
     "nucleosome.png": {
-      "sha256": "26dd973505bc5641a7427819720f83030827a478f886eb86d277e6b295ab8e1b",
-      "bytes": 266708,
+      "sha256": "2ebfe49e9d97017ddd21d6e2fff2f5380f9cc3b52fbf84094adb2b462f1e3956",
+      "bytes": 266204,
       "size": [
         1920,
         1080
@@ -2485,8 +2486,8 @@
       "frames": 1
     },
     "nucleotide-menu.png": {
-      "sha256": "04b7cb274aa76cfb357d16a2092866cf14a42132a5c392e44bd0c4a208794549",
-      "bytes": 18627,
+      "sha256": "c256f31f4b520f436e00cbda51a459e8313676ee7aeb683d62b47077182efb2e",
+      "bytes": 176679,
       "size": [
         2160,
         1296
@@ -2494,8 +2495,8 @@
       "frames": 1
     },
     "nucleotides-terminal.png": {
-      "sha256": "fecca1f6c744ba65a684289b042c67db41d03d03f2dfe2a4e15e6ec7ca71b6cf",
-      "bytes": 539194,
+      "sha256": "0de217365a41b44ab1b57b12959b6e1b37f08fb5d794aa4b86b2011d49aff16f",
+      "bytes": 587240,
       "size": [
         2560,
         880
@@ -2512,8 +2513,8 @@
       "frames": 1
     },
     "octant.png": {
-      "sha256": "fbdac9c1ae24afee28ceef4a8a0d48a10e4813c067f5029679024f7362419202",
-      "bytes": 27035,
+      "sha256": "7153f019c1c64709df9bd12e36f094d369af4a9c0f0fcaf26254e7d68d50b8ed",
+      "bytes": 27542,
       "size": [
         1896,
         1080
@@ -2521,8 +2522,8 @@
       "frames": 1
     },
     "open-inputs.png": {
-      "sha256": "72e51e5d2763114b446b1e52d993846fd0fa81e70d8d7f068205dd276c78ceb5",
-      "bytes": 18026,
+      "sha256": "53357c4e4264b2b4992c327506e685e281cd0c9157ef82000f3f480f0b2e9bea",
+      "bytes": 18454,
       "size": [
         1920,
         1104
@@ -2530,8 +2531,8 @@
       "frames": 1
     },
     "periodic-box.png": {
-      "sha256": "9f71339aff23fdbd14bdc553878d8730b6a713f23f9317af161ca44cf23aa6c1",
-      "bytes": 218314,
+      "sha256": "7153887d578081aa68b62776586fecf8d46122287926ab39015ee598d5a0cada",
+      "bytes": 218215,
       "size": [
         1920,
         1200
@@ -2566,8 +2567,8 @@
       "frames": 1
     },
     "png-options.png": {
-      "sha256": "43f11417a60faa07fceb2bf50dcc0821aa2d015292a509277c02455a802e6d8c",
-      "bytes": 12939,
+      "sha256": "46b9df4b473d248ecbe1809ac4840d78b6ac20378241a181fe4d9196ead808b3",
+      "bytes": 23144,
       "size": [
         1200,
         864
@@ -2611,8 +2612,8 @@
       "frames": 1
     },
     "quadrant.png": {
-      "sha256": "875da9c374c847e96e17f4b51baae1ed7dbbb0c8db1e7bbe453726da02befc7e",
-      "bytes": 22069,
+      "sha256": "646f988eaff4b8476a8d779d1f5f55d5c1bbe6246a255936aa18e825764c1fee",
+      "bytes": 21977,
       "size": [
         1896,
         1080
@@ -2620,8 +2621,8 @@
       "frames": 1
     },
     "quit-options.png": {
-      "sha256": "68cbba9d82611759974c65abea7a63a133394a617bb39d966ba6b2eda3720d14",
-      "bytes": 26851,
+      "sha256": "ae5a03e37027d63fc3ba3ff23b3bf24480dc6fd9cc113523e9e3c385069a322c",
+      "bytes": 182355,
       "size": [
         1920,
         1104
@@ -2629,8 +2630,8 @@
       "frames": 1
     },
     "recording-options.png": {
-      "sha256": "1eeb32e102388c49f61384cd0f93a9205ffb8f21b3b9722647fb78355385b330",
-      "bytes": 13760,
+      "sha256": "a8fc494188740596120bc28b6d12773edc701d8876c210cc7f6fd578cfb6ee04",
+      "bytes": 13829,
       "size": [
         1200,
         864
@@ -2638,8 +2639,8 @@
       "frames": 1
     },
     "renderers.png": {
-      "sha256": "650739afde530261f27c4b2f16b58b92c3bafdb993eea52cc081209b9ac88951",
-      "bytes": 891087,
+      "sha256": "4896244cd711379025161e51911b0bcdd56e44c14bb5956eba5b67cdad21bcb5",
+      "bytes": 853969,
       "size": [
         1920,
         880
@@ -2665,8 +2666,8 @@
       "frames": 36
     },
     "selection-editor.png": {
-      "sha256": "5269d238731385a1b60869521ff701daeff53a10abfa2d69b2e3d214ada0c95d",
-      "bytes": 164832,
+      "sha256": "53f52af2ec73eefada90a1befe7924b648704a3cdc43f71906e3c77d95b56c62",
+      "bytes": 170030,
       "size": [
         2160,
         1296
@@ -2674,8 +2675,8 @@
       "frames": 1
     },
     "selections.png": {
-      "sha256": "bb895abc608ee7291a0f343602213938bdad1debbf8f664c9768b7a7d9912be3",
-      "bytes": 160643,
+      "sha256": "4cb66aeb89f33525451ebd8f6480f42100fa75881f2bfc58796b7041d75518b1",
+      "bytes": 172122,
       "size": [
         2160,
         1296
@@ -2710,8 +2711,8 @@
       "frames": 1
     },
     "terminal.png": {
-      "sha256": "b1df0301c61e1de32dab219ef4b1a84bf6a226d94aa3f6ea03de7d4f2a232e12",
-      "bytes": 612316,
+      "sha256": "2680c7bc39659ff4a259662533b17832ab1c604f72a4c176fdeab63af7bc51fe",
+      "bytes": 608154,
       "size": [
         1920,
         1200
