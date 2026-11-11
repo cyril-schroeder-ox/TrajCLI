@@ -60,6 +60,38 @@ class LauncherTests(unittest.TestCase):
                 launcher.run_managed(self.plan(), [], self.options, self.root)
         call.assert_called_once()
 
+    def test_local_login_run_can_request_a_new_allocation_only_after_confirmed_save(self):
+        import os, json
+        plan = self.plan(local=True)
+        self.assertEqual(plan['mode'], 'local')
+        calls = []
+        def run(command, env):
+            calls.append(command)
+            if len(calls) == 1:
+                self.assertNotIn('srun', command)
+                self.assertNotIn('TRAJCLI_ALLOCATION_MIB', env)
+                request = Path(env['TRAJCLI_RELAUNCH_FILE'])
+                resume = request.parent/'resume.pvstate.json.gz'
+                resume.write_text(json.dumps(dict(version=1, source=dict(topology=str(self.tpr), trajectory=str(self.xtc)))))
+                request.write_text(json.dumps(dict(version=1, memory_gib=2)))
+                return 75
+            self.assertEqual(command[0], 'srun')
+            self.assertIn('--mem=2G', command)
+            self.assertIn('--load-state', command)
+            return 0
+        with patch.dict(os.environ, {'XDG_STATE_HOME': str(self.root/'state')}, clear=True), patch.object(launcher.shutil, 'which', return_value='/usr/bin/srun'), patch.object(launcher.subprocess, 'call', side_effect=run):
+            self.assertTrue(launcher.can_supervise(plan, False))
+            self.assertEqual(launcher.run_managed(plan, [], dict(self.options, local=True), self.root), 0)
+        self.assertEqual(len(calls), 2)
+
+    def test_local_supervision_never_enables_nested_allocations_or_headless_handoffs(self):
+        with patch.object(launcher.shutil, 'which', return_value='/usr/bin/srun'):
+            self.assertFalse(launcher.can_supervise({'mode':'local'}, False, {'SLURM_JOB_ID':'123'}))
+            self.assertFalse(launcher.can_supervise({'mode':'existing-allocation'}, False, {}))
+            self.assertFalse(launcher.can_supervise({'mode':'local'}, True, {}))
+        with patch.object(launcher.shutil, 'which', return_value=None):
+            self.assertFalse(launcher.can_supervise({'mode':'local'}, False, {}))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="trajcli test ")
         self.root = Path(self.temp.name).resolve()
@@ -259,17 +291,19 @@ class LauncherTests(unittest.TestCase):
 
     def test_local_execution_does_not_query_or_start_scheduler(self):
         with (
-            patch.object(launcher.os, "environ", {}),
+            patch.object(launcher.os, "environ", {"XDG_STATE_HOME": str(self.root/"state")}),
             patch.object(launcher.shutil, "which", return_value="/usr/bin/srun"),
-            patch.object(launcher.os, "execvp") as execute,
+            patch.object(launcher.subprocess, "call", return_value=0) as execute,
             patch.object(launcher.subprocess, "run") as scheduler,
         ):
-            launcher.main([str(self.xtc), "--local"])
+            with self.assertRaises(SystemExit) as stopped:
+                launcher.main([str(self.xtc), "--local"])
+            self.assertEqual(stopped.exception.code, 0)
         scheduler.assert_not_called()
         self.assertEqual(
-            execute.call_args.args[0], str(path.parent.parent / "bin/trajcli")
+            execute.call_args.args[0][0], str(path.parent.parent / "bin/trajcli")
         )
-        self.assertNotIn("srun", execute.call_args.args[1])
+        self.assertNotIn("srun", execute.call_args.args[0])
 
     def test_explicit_resources_and_selection_remain_argument_arrays(self):
         p = self.plan(

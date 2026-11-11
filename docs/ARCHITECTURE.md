@@ -227,5 +227,7 @@ index or hover stream is created in normal default viewing.
 one-entry notice. `memory_recovery.rs` offers an explicit normal-state save.
 Only a login-side `scripts/trajcli-md` supervisor may consume its fixed,
 private JSON handoff and request a new allocation after the old srun ends.
-The handoff accepts a bounded integer memory request, never a command. Direct
-launches retain the live viewer and show a recovery command instead.
+The handoff accepts a bounded integer memory request, never a command. Login-side `--local` launches also retain a supervisor, which requests an
+allocation only after explicit confirmation and a successful save. Existing
+allocations and standalone binaries retain the viewer and offer a selectable
+recovery command with an explicit OSC 52 clipboard request.

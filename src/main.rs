@@ -1106,6 +1106,7 @@ fn run() -> Result<()> {
     let mut mouse_enabled = !cli.no_mouse;
     mouse::capture(mouse_enabled)?;
     let mut mouse_drag = mouse::Drag::default();
+    let mut recovery_releases_mouse = false;
 
     // Paint immediately using text. The sole input thread discovers graphics
     // asynchronously and keeps forwarding controls while a silent SSH terminal
@@ -2735,6 +2736,12 @@ fn run() -> Result<()> {
             app.needs_clear = false;
         }
 
+        if memory_menu.open != recovery_releases_mouse {
+            recovery_releases_mouse = memory_menu.open;
+            mouse::capture_mode(mouse_enabled && !recovery_releases_mouse, false)?;
+            mouse_drag.reset();
+            hover_reporting = false;
+        }
         let want_hover = mouse_enabled
             && picking.hover
             && !app.show_help
@@ -2752,7 +2759,7 @@ fn run() -> Result<()> {
             && !quit_menu.open
             && !memory_menu.open;
         if want_hover != hover_reporting {
-            mouse::capture_mode(mouse_enabled, want_hover)?;
+            mouse::capture_mode(mouse_enabled && !recovery_releases_mouse, want_hover)?;
             hover_reporting = want_hover;
         }
         let draw_start = Instant::now();

@@ -331,6 +331,15 @@ def memory_mib(value):
     return math.ceil(int(match[1]) * {"K": 1/1024, "": 1, "M": 1, "G": 1024, "T": 1024**2}[match[2].upper()])
 
 
+def can_supervise(plan, headless, environ=None):
+    """Only a login-side parent can request a fresh allocation after a local run."""
+    environ = os.environ if environ is None else environ
+    return not headless and (plan["mode"] == "new-allocation" or (
+        plan["mode"] == "local" and not any(environ.get(name) for name in ("SLURM_JOB_ID", "SLURMD_NODENAME", "SLURM_STEP_ID"))
+        and bool(shutil.which("srun")) and bool(shutil.which("sinfo"))
+    ))
+
+
 def run_managed(plan, viewer, options, install_dir):
     """Wait on srun so a viewer can explicitly hand its PTY back for resizing.
 
@@ -351,8 +360,9 @@ def run_managed(plan, viewer, options, install_dir):
             # Precreate the channel: a compute node's later rename must not hit
             # a login node's negative directory-entry cache on shared storage.
             request.write_text("")
-            env = dict(os.environ, TRAJCLI_RELAUNCH_FILE=str(request),
-                       TRAJCLI_ALLOCATION_MIB=str(memory_mib(plan["memory"])))
+            env = dict(os.environ, TRAJCLI_RELAUNCH_FILE=str(request))
+            if plan["mode"] == "new-allocation":
+                env["TRAJCLI_ALLOCATION_MIB"] = str(memory_mib(plan["memory"]))
             result = subprocess.call(plan["command"], env=env)
             payload_bytes = b""
             for attempt in range(21 if result != 0 else 1):
@@ -379,7 +389,7 @@ def run_managed(plan, viewer, options, install_dir):
                     or type(gib) is not int or not 1 <= gib <= 4096 or not resume.is_file()):
                 raise ValueError("Invalid memory restart request; recovery view retained at " + str(resume))
             keep = True
-            new_options = dict(options, mem=str(gib)+"G", cpus=str(plan["cpus"]))
+            new_options = dict(options, local=False, mem=str(gib)+"G", cpus=str(plan["cpus"]))
             extra = []
             for name in ("--python", "--keyboard-layout", "--materials", "--export-dir",
                          "--screenshot-style", "--record-style", "--log"):
@@ -494,9 +504,9 @@ def main(args=None):
         )
     for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ.setdefault(name, "1")
-    if plan["mode"] == "new-allocation" and not headless:
+    if can_supervise(plan, headless):
         raise SystemExit(run_managed(plan, viewer, options, install_dir))
-    # Existing allocations/local launches cannot be resized by this parent.
+    # Existing allocations and standalone local runs have no login-side handoff.
     # Do not accidentally inherit another viewer's private handoff channel.
     os.environ.pop("TRAJCLI_RELAUNCH_FILE", None)
     os.environ.pop("PROTEINVIEW_RELAUNCH_FILE", None)

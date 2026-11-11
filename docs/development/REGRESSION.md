@@ -34,7 +34,9 @@ panels above the status banner after resizing. Periodic-image checks cover all t
 reader identity/state. Unit tests compare instancing with an explicit mesh,
 including transparency, and cover imported placeholder cells and nested cgroup
 memory limits. Recovery tests cover explicit choice/cancellation and login-side
-relaunch handoff, scheduler failure, retained state and normal cleanup. Actual
+relaunch handoff (including explicit login-side `--local` recovery), scheduler
+failure, retained state and normal cleanup. Recovery releases mouse capture
+for text selection; OSC 52 output is encoded and emitted only on explicit copy. Actual
 1 GiB Slurm validation exercises refusal before a 4K export allocation and
 recovery saving; a separate two-allocation PTY test verifies restart/restore.
 Python tests exercise bundled mmCIF parsing without Gemmi and

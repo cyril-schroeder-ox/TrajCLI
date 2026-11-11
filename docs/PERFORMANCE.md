@@ -398,7 +398,7 @@ known oversized operations; they cannot reserve memory or guarantee against all
 OOM kills, particularly when other processes grow concurrently.
 
 The right-hand recovery menu defaults to Continue. Up/Down chooses a row;
-Left/Right adjusts the requested GiB. When started by `pv` from a login shell,
+Left/Right adjusts the requested GiB. When started by `trajcli` from a login shell (including `--local`),
 Save session and restart writes the complete saved view before releasing this
 allocation. The login-side launcher then requests a new allocation with the
 same CPU, partition and time settings and restores the saved view. Retry the
@@ -407,10 +407,17 @@ are unaffected. A save failure leaves the current session open. If allocation
 or startup fails, the recovery file and a quoted retry command are retained.
 Successful completion cleans the private handoff directory.
 
-Inside an existing allocation, with `--local`, or with a directly invoked binary,
+Inside an existing allocation, on a machine without Slurm, or with a directly invoked binary,
 the menu saves a recovery view and displays a command for a fresh login shell.
 It keeps the current viewer open and never requests a nested allocation. Recovery
 files are separate from the rolling autosave and do not change its preference.
+The recovery menu releases mouse capture, so its text can be selected normally;
+closing the menu restores the previous mouse-capture setting. After saving, `c`
+requests clipboard copy through the terminal's OSC 52 protocol. Some terminals
+block this over SSH; mouse selection remains available and copy is never automatic.
+For login-side `--local`, the first viewer stays local until the user confirms
+Save session and request more memory; only then is a Slurm allocation requested.
+
 A session must have a loaded source to save; initial CLI load failures report
 the estimate and a larger-memory retry suggestion.
 
