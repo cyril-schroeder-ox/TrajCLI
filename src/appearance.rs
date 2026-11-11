@@ -403,7 +403,7 @@ impl Menu {
         let whole = frame.area();
         let width = 78.min(whole.width);
         let height = (self.targets.len() as u16 + 13).min(whole.height).min(30);
-        let area = Rect::new(whole.right() - width, whole.y, width, height);
+        let area = crate::ui::layout::right_panel(whole, width, height);
         if width < 10 || height < 5 {
             return;
         }

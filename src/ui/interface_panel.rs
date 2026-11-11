@@ -7,7 +7,7 @@ use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 /// Width of the interface sidebar in columns.
 pub const SIDEBAR_WIDTH: u16 = 32;
 
-/// Render the interface analysis as a left-edge sidebar (non-occluding).
+/// Render the interface analysis as a right-edge sidebar (non-occluding).
 pub fn render_interface_panel(
     frame: &mut Frame,
     area: Rect,
@@ -59,6 +59,10 @@ pub fn render_interface_panel(
 
     lines.push(Line::from(Span::styled(
         " [/]: cycle chain",
+        Style::default().fg(Color::DarkGray),
+    )));
+    lines.push(Line::from(Span::styled(
+        " Esc: close contacts",
         Style::default().fg(Color::DarkGray),
     )));
 

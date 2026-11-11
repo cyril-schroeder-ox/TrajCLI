@@ -22,6 +22,35 @@ import tempfile
 import json
 import sys
 
+# One bundled recognition table is shared with the Rust representations. The
+# embedded worker receives it directly; standalone diagnostics read the asset.
+MOLECULE_NAMES = globals().get("MOLECULE_NAMES") or json.loads(
+    (Path(__file__).resolve().parents[1] / "assets/molecule-names.json").read_text()
+)
+
+
+def _native_forest_kernel():
+    """Optional local Rust library; never import/build/install software."""
+    if os.environ.get("PROTEINVIEW_DISABLE_NATIVE"):
+        return None
+    library = os.environ.get("PROTEINVIEW_NATIVE_PBC")
+    if not library:
+        return None
+    import ctypes as c
+    try:
+        loaded = c.CDLL(library)
+        kernel = loaded.pv_forest_sum_v1
+        pointer = c.POINTER(c.c_size_t)
+        kernel.argtypes = [c.c_size_t, c.c_size_t, c.POINTER(c.c_double),
+                           c.POINTER(pointer), c.POINTER(c.c_double), pointer,
+                           c.POINTER(c.c_float)]
+        kernel.restype = c.c_int
+        kernel._library = loaded
+        return kernel
+    except (OSError, AttributeError) as error:
+        print(f"ProteinView: native PBC unavailable ({error}); using NumPy", file=sys.stderr, flush=True)
+        return None
+
 import MDAnalysis as mda
 import numpy as np
 from MDAnalysis.lib.distances import capped_distance, distance_array, minimize_vectors
@@ -160,11 +189,42 @@ class BondForest:
         self.roots = np.repeat(self.starts, self.counts)
 
     def _parents(self, parent):
+        parent = np.ascontiguousarray(parent, dtype=np.intp)
         self.parent = parent
         self.ancestors = []
         while np.any(parent != self.roots):
             self.ancestors.append(parent)
             parent = parent[parent]
+        self.native_kernel = _native_forest_kernel()
+        self.native_calls = 0
+        if self.native_kernel is not None:
+            import ctypes as c
+            pointer = c.POINTER(c.c_size_t)
+            self.native_ancestors = (pointer * len(self.ancestors))(
+                *(a.ctypes.data_as(pointer) for a in self.ancestors))
+
+    def _sum(self, summed, raw):
+        if self.native_kernel is not None and len(raw) <= 10_000_000:
+            import ctypes as c
+            # Distinct contiguous allocations; the Forest retains all pointer
+            # targets while ctypes releases the GIL for this synchronous call.
+            assert raw.dtype == summed.dtype == np.dtype(np.float64)
+            assert raw.flags.c_contiguous and summed.flags.c_contiguous
+            assert self.roots.dtype == np.dtype(np.intp) and self.roots.flags.c_contiguous
+            coordinates = np.empty(raw.shape, dtype=np.float32)
+            status = self.native_kernel(
+                len(raw), len(self.ancestors), summed.ctypes.data_as(c.POINTER(c.c_double)),
+                self.native_ancestors, raw.ctypes.data_as(c.POINTER(c.c_double)),
+                self.roots.ctypes.data_as(c.POINTER(c.c_size_t)),
+                coordinates.ctypes.data_as(c.POINTER(c.c_float)))
+            if status == 0:
+                self.native_calls += 1
+                return coordinates
+            # Native failures precede writes. Keep the same NumPy compatibility
+            # path and arithmetic rather than weakening validation.
+        for ancestor in self.ancestors:
+            summed = summed + summed[ancestor]
+        return (summed + raw[self.roots]).astype(np.float32)
 
     @classmethod
     def from_fragments(cls, universe, fragments, bonds):
@@ -213,12 +273,10 @@ class BondForest:
         # AtomGroup.positions uses advanced indexing and copies float32 data.
         # In full topology order, cast the timestep directly into the work array.
         source = self.atoms.universe.trajectory.ts.positions if self.full_order else self.atoms.positions
-        raw = source.astype(np.float64)
+        raw = source.astype(np.float64, order="C")
         summed = minimize_vectors(raw - raw[self.parent], dimensions)
-        for ancestor in self.ancestors:
-            summed = summed + summed[ancestor]
         # MDAnalysis stores coordinates as float32; COM accumulation stays float64.
-        coordinates = (summed + raw[self.roots]).astype(np.float32)
+        coordinates = self._sum(summed, raw)
         self.atoms.positions = coordinates
         return (
             np.add.reduceat(coordinates.astype(np.float64), self.starts, axis=0)
@@ -831,6 +889,8 @@ class Reader:
         for label, expr in [
             ("Protein", "protein"),
             ("Nucleic acids", "nucleic"),
+            ("Sugars", "resname " + " ".join(MOLECULE_NAMES["glycans"])),
+            ("Lipids", "resname " + " ".join(MOLECULE_NAMES["lipids"])),
             ("Water", "water"),
         ]:
             add(label, expr)
@@ -1358,6 +1418,7 @@ class Reader:
             name=self.original_name,
             atom_count=self.original_count,
             decoded_atoms=len(self.u.atoms),
+            pbc_kernel=("rust" if self.forest.native_calls else "numpy") if self.forest is not None else "none",
             water_cache=self.cache_path,
             water_cache_files=self.cache_paths,
             frames=self.frame_count,

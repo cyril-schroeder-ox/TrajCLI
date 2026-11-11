@@ -580,7 +580,7 @@ impl App {
     }
 
     pub fn toggle_interface(&mut self) {
-        if self.analysis_error.is_some() {
+        if self.analysis_error.is_some() && !self.show_interface {
             return;
         }
         self.show_interface = !self.show_interface;
@@ -603,6 +603,14 @@ impl App {
                     .with_chain_palette(self.color_scheme.chain_palette())
                     .with_colormap(self.color_scheme.colormap());
             self.mesh_dirty = true;
+        }
+    }
+
+    pub fn dismiss_interface(&mut self) {
+        self.interface_requested = false;
+        self.interface_worker.cancel();
+        if self.show_interface {
+            self.toggle_interface();
         }
     }
 
@@ -954,6 +962,25 @@ impl App {
     }
 
     /// Toggle the graphics protocol discovered at startup (Ctrl+P).
+    pub fn finish_graphics_detection(
+        &mut self,
+        picker: Picker,
+        requested: bool,
+        term_cols: u16,
+        term_rows: u16,
+    ) {
+        // A saved pixel view can finish restoring during the probe. Its current
+        // fit uses the text picker too; apply the same camera-preserving switch.
+        let requested = requested || self.render_mode == RenderMode::FullHD;
+        if self.render_mode == RenderMode::FullHD {
+            self.render_mode = RenderMode::Braille;
+        }
+        self.picker = picker;
+        if requested {
+            self.toggle_fullhd(term_cols, term_rows);
+        }
+    }
+
     pub fn toggle_fullhd(&mut self, term_cols: u16, term_rows: u16) {
         if !crate::terminal_graphics::available(&self.picker) {
             self.analysis_error =
@@ -1075,6 +1102,16 @@ mod camera_preservation_tests {
         assert!((app.camera.zoom / camera.zoom - 5.0).abs() < 1e-12);
         app.toggle_fullhd(120, 40);
         assert!((app.camera.zoom - camera.zoom).abs() < 1e-12);
+        // A view restored before the capability event is already marked FullHD.
+        app.render_mode = RenderMode::FullHD;
+        app.picker = Picker::halfblocks();
+        let mut picker = Picker::halfblocks();
+        picker.set_protocol_type(ratatui_image::picker::ProtocolType::Kitty);
+        app.finish_graphics_detection(picker, false, 120, 40);
+        assert_eq!(app.render_mode, RenderMode::FullHD);
+        assert!((app.camera.zoom / camera.zoom - 5.0).abs() < 1e-12);
+        assert_eq!(app.camera.pan_x, camera.pan_x);
+        assert_eq!(app.camera.rot_y, camera.rot_y);
         app.render_mode = RenderMode::Ascii;
         app.camera = camera.clone();
         for mode in [

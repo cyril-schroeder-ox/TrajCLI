@@ -221,3 +221,108 @@ latencies changed little. Raw per-run timings, CPU and traced allocations are in
 raster workloads are synthetic, and these results exclude physical terminal
 painting/SSH. Rust allocation counts and cache-adoption latency were not
 separately instrumented.
+
+
+## Native PBC accumulation (0.8.23)
+
+Release installers bundle `libproteinview_native.so` (Linux) or
+`libproteinview_native.dylib` (macOS) beside the executable. `cargo build --release`
+builds both. Packaging refuses a missing library; installer checksums cover both.
+The viewer supplies its exact adjacent library path to the Python reader, with no
+Python ABI extension or new runtime dependency. `--trajectory-info` reports
+`pbc_kernel: rust` only after the native kernel has actually run. Release and
+post-deployment checks require that result on bonded periodic fixtures.
+
+The kernel replaces NumPy pointer-doubling gathers/additions and the final
+float32 coordinate cast. MDAnalysis decoding and minimum-image calculation,
+fragment/root/ancestor order, addition order, float64 centres, finite-coordinate
+checks, make_whole validation and no-jump history stay unchanged. Inputs and
+outputs are compared bit-for-bit; no tolerances are relaxed. Scratch is bounded
+by three float64 values per forest atom (24 MB at one million atoms), released
+on return. ctypes shares existing array buffers and adds no coordinate IPC.
+Each forest retains its pointer targets and owns its mutable arrays; independent
+background readers do not share them.
+
+Standalone Python diagnostics can explicitly set `PROTEINVIEW_NATIVE_PBC` to the
+built library. `PROTEINVIEW_DISABLE_NATIVE=1` selects the NumPy oracle. That
+compatibility path also handles a separately copied bare executable, unsupported
+library loading, allocation failure before writes, or forests above ten million
+atoms. Complete supported release installations are checked for native use;
+that fallback is not accepted as a passing deployment.
+
+Run `scripts/benchmark_native.py --library /path/to/libproteinview_native.so
+--output /path/to/result.json` beside the source on allocated CPUs. It measures
+complete bonded PBC reconstruction on deterministic 8k/80k/million-atom triclinic
+inputs, alternating NumPy/Rust, with exact all-atom and centre checks. It excludes
+decoding, topology setup and rendering. Full reader measurements use
+`scripts/benchmark_million.py` and `scripts/benchmark_reader.py` against v0.8.22.
+
+## First usable terminal frame (0.8.23)
+
+Silent SSH/text terminals previously delayed the complete first paint by the
+one-second graphics reply budget, even for native PDB input. Detection now runs
+on the sole input thread while the viewer paints and accepts controls. The same
+protocols, reply budget and native image quality are retained; a requested pixel
+view starts as text and switches when capabilities arrive. Cancellation joins
+the input thread promptly. This removes fixed latency rather than speeding up
+trajectory decoding; first-frame validation still completes before molecular
+coordinates appear. No added dependency or persistent cache is required.
+
+Reproduce on an allocated HPC CPU node, beside the input files:
+
+```sh
+python scripts/benchmark_startup.py --baseline /path/to/v0.8.22/proteinview \
+  --binary /path/to/v0.8.23/proteinview --topology examples/1UBQ.pdb \
+  --rounds 7 --output startup-static.json
+# Add --trajectory PATH for real trajectories, or --mode kitty-replies for
+# emulated responding graphics terminals. A PTY does not verify native Kitty.
+```
+
+The benchmark measures complete first paint (including the chosen geometry),
+then opens settings to confirm the screen accepts input. It alternates binaries,
+isolates preferences and records CPU, wait4 maximum RSS, hashes and all samples.
+The wait4 maximum can include descendants/pre-exec memory; concurrent viewer/worker
+memory is measured separately by sampling the owned process tree.
+The first process launch is separate from subsequent launches. OS/shared-storage
+page caches are not flushed; these are not claims of storage-cold boot times.
+
+### Validated 0.8.22 → 0.8.23 measurements
+
+Interleaved paired runs on allocated Tokyo CPUs, two render threads, 120×36
+Braille. Startup means the complete first molecular frame, followed by a settings
+interaction. Trajectory comparisons disable the reduced-coordinate cache; OS
+page caches are not flushed. Small cases use seven measured pairs; real/million
+startup cases use three, with first process launches recorded separately.
+
+| Workload | 0.8.22 | 0.8.23 |
+| --- | ---: | ---: |
+| Small PDB, normal `pv` launcher, existing allocation | 1.042 s | 0.040 s |
+| Small PDB, direct executable, silent terminal | 1.015 s | 0.013 s |
+| Real 80,280 atoms / 7,751 selected, first view | 3.490 s | 2.753 s |
+| Synthetic million atoms, all selected, Backbone first view | 26.850 s | 22.947 s |
+| Million-atom reader, median mixed seek/frame request | 1,230 ms | 653 ms |
+| Real reader, forward request median | 6.52 ms | 5.40 ms |
+| Complete synthetic triclinic bonded reconstruction, million atoms | 1,913 ms | 1,107 ms |
+
+The small-launcher test includes Python planning and exec; it excludes Slurm
+queue wait and actual SSH/network paint. Million-atom data comprise four
+synthetic frames and 1,667 bonded fragments, not a production million-atom MD run.
+The last row includes the minimum-image calculation and coordinate/centre output;
+it is not terminal FPS. All coordinate and centre comparisons are exact.
+
+Shared-cluster absolute times vary substantially across allocations. Core/reader
+benchmarks ran on `cpu-1`; launcher and million startup completed on `cpu-3`.
+Each comparison keeps both versions on the same allocation. Real startup CPU
+was 2.37 → 2.52 s in this run: the wall-time improvement does not imply less CPU
+for every workload. Million startup CPU was 26.55 → 23.47 s; reader setup memory
+was essentially unchanged, about 1.22 GiB for that synthetic system.
+
+Sampled simultaneous viewer-plus-worker RSS was 9.4 MiB for small default
+NewCartoon, 181 MiB for the real default NewCartoon case, and 1.89 GiB for the
+all-selected million-atom Backbone case. These sum 50 ms RSS samples, may count
+shared pages twice and can miss brief peaks; they exclude the harness/page cache.
+Complex surfaces, large pixel exports and more concurrent processes need more
+memory. The additional native library is about 290 KiB on Linux / 279 KiB on Mac;
+its scratch is 24 MB per million-atom call, released on return. No new package or
+GPU is required. Full samples, CPU times, memory definitions and hashes:
+[benchmarks-0.8.23.json](benchmarks-0.8.23.json).

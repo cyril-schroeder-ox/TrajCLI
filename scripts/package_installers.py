@@ -21,19 +21,25 @@ def package(binary,target,output):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     path=output/(prefix+'.tar.gz')
     binary=Path(binary);digest=hashlib.sha256(binary.read_bytes()).hexdigest()
+    native_name='libproteinview_native.dylib' if 'apple' in target else 'libproteinview_native.so'
+    native=binary.parent/native_name
+    if not native.is_file(): raise SystemExit('Build the native library beside the release binary before packaging.')
+    native_digest=hashlib.sha256(native.read_bytes()).hexdigest()
     asset='proteinview-'+target
     source=subprocess.check_output(['git','archive','--format=tar','HEAD'],cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(source)) as repo,tarfile.open(path,'w:gz') as archive:
         for member in repo:
             # Runtime/source assets stay bundled; gallery media remain online.
-            if member.name.startswith('assets/') and not member.name.startswith(('assets/fonts/','assets/colours/')) and member.name not in ('assets/header.txt','assets/guide-reference.json'):
+            if member.name.startswith('assets/') and not member.name.startswith(('assets/fonts/','assets/colours/')) and member.name not in ('assets/header.txt','assets/guide-reference.json','assets/molecule-names.json'):
                 continue
             member.name=prefix+'/'+member.name
             archive.addfile(member,repo.extractfile(member) if member.isfile() else None)
         archive.add(binary,arcname=prefix+'/bin/'+asset,recursive=False)
+        if native_digest:
+            archive.add(native,arcname=prefix+'/bin/'+native_name,recursive=False)
         for name,data in {
-            'bin/SHA256SUMS':(digest+'  '+asset+'\n').encode(),
-            'INSTALLER.json':(json.dumps(dict(version=version,source_revision=revision,target=target,binary_sha256=digest),indent=2)+'\n').encode(),
+            'bin/SHA256SUMS':(digest+'  '+asset+'\n'+(native_digest+'  '+native_name+'\n' if native_digest else '')).encode(),
+            'INSTALLER.json':(json.dumps(dict(version=version,source_revision=revision,target=target,binary_sha256=digest,native_library_sha256=native_digest),indent=2)+'\n').encode(),
         }.items():
             member=tarfile.TarInfo(prefix+'/'+name);member.size=len(data);member.mode=0o644
             archive.addfile(member,io.BytesIO(data))

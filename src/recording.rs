@@ -697,12 +697,7 @@ impl Recorder {
             if width < 20 || height < 8 {
                 return;
             }
-            let area = Rect::new(
-                whole.x + (whole.width - width) / 2,
-                whole.y + (whole.height - height) / 2,
-                width,
-                height,
-            );
+            let area = crate::ui::layout::right_panel(whole, width, height);
             frame.render_widget(Clear, area);
             let labels = [
                 format!("Appearance: {}", self.style.label()),
@@ -757,12 +752,7 @@ impl Recorder {
             let whole = frame.area();
             let width = whole.width.min(70);
             let height = whole.height.min(7);
-            let area = Rect::new(
-                whole.x + (whole.width - width) / 2,
-                whole.y + (whole.height - height) / 2,
-                width,
-                height,
-            );
+            let area = crate::ui::layout::right_panel(whole, width, height);
             frame.render_widget(Clear, area);
             frame.render_widget(Paragraph::new(format!("Rendering full turn: {}/{} frames\nScene and camera are frozen for this export.\n\nEsc: cancel",progress.load(Ordering::Relaxed),self.turn.frames))
                 .style(Style::default().fg(Color::White).bg(Color::Rgb(20,24,32)))
@@ -783,12 +773,7 @@ impl Recorder {
             if width < 15 || height < 5 {
                 return;
             }
-            let area = Rect::new(
-                whole.x + (whole.width - width) / 2,
-                whole.y + (whole.height - height) / 2,
-                width,
-                height,
-            );
+            let area = crate::ui::layout::right_panel(whole, width, height);
             frame.render_widget(Clear, area);
             let lines = format!(
                 "Save recording on this machine\nAppearance: {}\n\nPath (.gif or .mp4): {text}_\n\nEnter: save   Esc: discard\n{error}",

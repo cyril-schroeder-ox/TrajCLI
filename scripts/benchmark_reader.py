@@ -61,7 +61,10 @@ def main():
         readers.append(module.Reader(args.topology, args.trajectory, water_cache=False))
         setup.append((time.perf_counter() - start) * 1000)
     reference, candidate = readers
-    assert reference.metadata() == candidate.metadata(), "Topology metadata changed"
+    old_metadata, new_metadata = reference.metadata(), candidate.metadata()
+    # Execution-backend diagnostics do not describe atom identity or science.
+    old_metadata.pop("pbc_kernel", None); new_metadata.pop("pbc_kernel", None)
+    assert old_metadata == new_metadata, "Topology metadata changed"
     components = {}
     for name, functions in (
         ("metadata", [lambda r=r, m=m: m.Reader._atom_metadata(r) for r, m in zip(readers, modules)]),

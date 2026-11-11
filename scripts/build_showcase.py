@@ -132,6 +132,7 @@ class TerminalCapture:
         self.pending = ""
         self.command = [
                 str(binary),
+                "--no-tutorial",
                 *([str(ROOT / "examples" / structure)] if structure else []),
                 "--render",
                 render,

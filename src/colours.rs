@@ -207,12 +207,7 @@ impl Browser {
         None
     }
     fn layout(whole: Rect) -> (Rect, Rect, usize) {
-        let area = Rect::new(
-            whole.right().saturating_sub(76.min(whole.width)),
-            whole.y,
-            76.min(whole.width),
-            26.min(whole.height),
-        );
+        let area = crate::ui::layout::right_panel(whole, 76, 26);
         let inner = Rect::new(
             area.x + 1,
             area.y + 1,

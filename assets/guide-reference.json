@@ -370,7 +370,7 @@
           "action": "interface",
           "key": "f",
           "swiss": "f",
-          "description": "Analyse/toggle the selected chain's interface."
+          "description": "Analyse/toggle the selected chain's interface. Esc closes the right-hand contacts panel or cancels pending analysis."
         },
         {
           "action": "interactions",
@@ -920,6 +920,10 @@
         {
           "key": "Esc",
           "description": "Leave search first, then details, then the guide; the underlying editor is preserved."
+        },
+        {
+          "key": "Ctrl+T",
+          "description": "Guide: reopen the beginner tutorial. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide."
         }
       ]
     }
@@ -929,6 +933,10 @@
       "title": "Open and manage inputs",
       "guide": "INPUTS.md",
       "entries": [
+        {
+          "name": "Beginner tutorial",
+          "description": "Startup walkthrough with active shortcuts, remembered Don't show again and guide Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch."
+        },
         {
           "name": "Empty startup",
           "description": "Start without data and load inputs inside the viewer."
@@ -1070,6 +1078,14 @@
         {
           "name": "Visibility",
           "description": "Toggle hydrogens, loaded ligands/ions and the base representation independently."
+        },
+        {
+          "name": "Sugar representations",
+          "description": "3D SNFG shape/colour symbols and filled covalent sugar rings for recognised residues; incomplete rings retain atomic detail."
+        },
+        {
+          "name": "Lipid representations",
+          "description": "Headgroup spheres and skeletal tails/sterol rings from supplied connectivity, with conservative intra-residue distance fallback."
         }
       ]
     },

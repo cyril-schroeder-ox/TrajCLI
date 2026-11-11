@@ -3,7 +3,7 @@ use crate::trajectory::SelectionGroup;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     Frame,
-    layout::{Constraint, Layout, Rect},
+    layout::{Constraint, Layout},
     style::{Color, Style},
     text::Line,
     widgets::{Block, Borders, Clear, Paragraph},
@@ -377,7 +377,7 @@ impl Menu {
         if width < 25 || height < 12 {
             return;
         }
-        let area = Rect::new(whole.right() - width, whole.y + 1, width, height);
+        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)

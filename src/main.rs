@@ -42,6 +42,7 @@ mod terminal_graphics;
 mod terminal_title;
 mod text_input;
 mod trajectory;
+mod tutorial;
 mod ui;
 mod visualization_state;
 mod worker_diagnostics;
@@ -77,6 +78,14 @@ macro_rules! log {
 #[derive(Parser)]
 #[command(name = "proteinview", version, about = "TUI protein structure viewer")]
 struct Cli {
+    /// Open the beginner walkthrough, even after choosing Don't show again
+    #[arg(long, conflicts_with = "no_tutorial")]
+    tutorial: bool,
+
+    /// Skip the beginner walkthrough for this launch (does not change preferences)
+    #[arg(long)]
+    no_tutorial: bool,
+
     /// Reopen a saved visualization, including referenced files (or restore onto FILE)
     #[arg(long, alias = "state", conflicts_with = "apply_state")]
     load_state: Option<PathBuf>,
@@ -788,6 +797,7 @@ fn main() -> Result<()> {
                     "segments":reader.topology.segments, "frames":reader.topology.frames,
                     "frame":reader.frame, "time_ps":reader.time_ps, "metrics":reader.metrics,
                     "units":"angstrom", "pbc":cli.pbc,
+                    "pbc_kernel":reader.topology.pbc_kernel,
                     "mapping_note":"XTC contains no atom identities; full topology order must match the trajectory"
                 }))?
             );
@@ -1070,15 +1080,10 @@ fn main() -> Result<()> {
     mouse::capture(mouse_enabled)?;
     let mut mouse_drag = mouse::Drag::default();
 
-    // Probe once regardless of the initial mode. Braille stays the default;
-    // Ctrl+P can use the discovered protocol later without another stdin reader.
-    let (picker, startup_keys) = terminal_graphics::detect(render_mode);
-    log!(
-        logfile,
-        "picker: protocol={:?} font_size={:?}",
-        picker.protocol_type(),
-        picker.font_size()
-    );
+    // Paint immediately using text. The sole input thread discovers graphics
+    // asynchronously and keeps forwarding controls while a silent SSH terminal
+    // takes the full capability timeout.
+    let picker = ratatui_image::picker::Picker::halfblocks();
 
     // Create app with actual terminal dimensions for dynamic zoom
     let mut app = App::new(
@@ -1173,7 +1178,13 @@ fn main() -> Result<()> {
 
     // Spawn dedicated input thread — decouples input from rendering so
     // quit always works even when HD rendering is slow
-    let (input_rx, quit_flag, input_thread) = event::spawn_input_thread(startup_keys);
+    let mut graphics_pending = true;
+    let mut pending_pixel_view = app.render_mode == RenderMode::FullHD;
+    if pending_pixel_view {
+        app.render_mode = RenderMode::Braille;
+    }
+    terminal_graphics::query()?;
+    let (input_rx, quit_flag, input_thread) = event::spawn_input_thread(render_mode);
 
     // Main loop
     let mut frame_count: u64 = 0;
@@ -1219,6 +1230,14 @@ fn main() -> Result<()> {
     let mut quit_save_started = false;
     let mut recording_framebuffer = render::framebuffer::Framebuffer::new(1, 1);
     let mut guide = ui::help_overlay::Guide::default();
+    if cli.tutorial
+        || (!cli.no_tutorial
+            && std::env::var_os("PROTEINVIEW_NO_TUTORIAL").is_none()
+            && tutorial::should_show())
+    {
+        guide.start_tutorial(true);
+        app.show_help = true;
+    }
     let mut data_menu = data_menu::Menu::default();
     let mut pending_append: Option<(Vec<String>, u32)> = None;
     let mut pending_replacement: Option<data_menu::Plan> = None;
@@ -1402,6 +1421,22 @@ fn main() -> Result<()> {
         while let Ok(app_event) = input_rx.try_recv() {
             had_input = true;
             match app_event {
+                event::AppEvent::GraphicsReady(picker) => {
+                    log!(
+                        logfile,
+                        "picker: protocol={:?} font_size={:?}",
+                        picker.protocol_type(),
+                        picker.font_size()
+                    );
+                    app.finish_graphics_detection(
+                        *picker,
+                        pending_pixel_view,
+                        term_cols,
+                        term_rows,
+                    );
+                    graphics_pending = false;
+                    pending_pixel_view = false;
+                }
                 event::AppEvent::Resize(cols, rows) => {
                     resized = Some((cols, rows));
                 }
@@ -2163,6 +2198,7 @@ fn main() -> Result<()> {
                         KeyCode::Char('o') => app.camera.toggle_projection(),
                         KeyCode::Char('v') => app.cycle_viz_mode(),
                         KeyCode::Char('m') => {
+                            pending_pixel_view = false;
                             let (cols, rows) =
                                 crossterm::terminal::size().unwrap_or((term_cols, term_rows));
                             app.toggle_hd(cols, rows);
@@ -2170,7 +2206,11 @@ fn main() -> Result<()> {
                         KeyCode::Char('M') => {
                             let (cols, rows) =
                                 crossterm::terminal::size().unwrap_or((term_cols, term_rows));
-                            app.toggle_fullhd(cols, rows);
+                            if graphics_pending {
+                                pending_pixel_view = !pending_pixel_view;
+                            } else {
+                                app.toggle_fullhd(cols, rows);
+                            }
                         }
                         KeyCode::Char('[') => app.prev_chain(),
                         KeyCode::Char(']') => app.next_chain(),
@@ -2182,6 +2222,9 @@ fn main() -> Result<()> {
                         KeyCode::Char('g') => app.toggle_ligands(),
                         KeyCode::Char('?') => app.show_help = !app.show_help,
                         KeyCode::Esc if app.show_help => app.show_help = false,
+                        KeyCode::Esc if app.show_interface || app.interface_requested => {
+                            app.dismiss_interface();
+                        }
                         _ => {}
                     }
                 }
@@ -2239,7 +2282,7 @@ fn main() -> Result<()> {
                 Instant::now(),
                 !states.open && !states.busy() && !selections.is_open(),
             );
-            if let Some(frame) = reader.poll(!hold) {
+            if let Some(frame) = reader.poll(!hold && !guide.tutorial_active()) {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
                 let mut frame = frame;
@@ -2332,7 +2375,11 @@ fn main() -> Result<()> {
         if app.follow_center && (new_frame || had_input) {
             app.update_geometry_center();
         }
-        if !quit_menu.open && !states.open && (!states.busy() || backups.active()) {
+        if !quit_menu.open
+            && !states.open
+            && !guide.tutorial_active()
+            && (!states.busy() || backups.active())
+        {
             app.tick();
         } else {
             app.camera.reset_tick_timer();
@@ -2345,7 +2392,14 @@ fn main() -> Result<()> {
             app.secondary_dirty = false;
         }
         // Also cover a pixel view restored from the in-session saved-view menu.
-        if app.render_mode == RenderMode::FullHD && !terminal_graphics::available(&app.picker) {
+        if graphics_pending && app.render_mode == RenderMode::FullHD {
+            pending_pixel_view = true;
+            app.render_mode = RenderMode::Braille;
+        }
+        if !graphics_pending
+            && app.render_mode == RenderMode::FullHD
+            && !terminal_graphics::available(&app.picker)
+        {
             app.render_mode = RenderMode::Braille;
             app.analysis_error =
                 Some("Pixel graphics unavailable in this terminal; using Braille".into());
@@ -2420,15 +2474,16 @@ fn main() -> Result<()> {
         terminal.draw(|frame| {
             if app.show_help && !recorder.active() {
                 guide.render(frame, &bindings);
+                quit_menu.render(frame, bindings.label("quit_immediate"));
                 return;
             }
-            // If interface is active, split horizontally: sidebar | main
+            // Contacts share the right-hand side used by the other controls.
             let main_area = if app.show_interface {
                 let horiz = Layout::default()
                     .direction(Direction::Horizontal)
                     .constraints([
-                        Constraint::Length(ui::interface_panel::SIDEBAR_WIDTH),
                         Constraint::Min(20),
+                        Constraint::Length(ui::interface_panel::SIDEBAR_WIDTH),
                     ])
                     .split(frame.area());
 
@@ -2437,14 +2492,14 @@ fn main() -> Result<()> {
                 let interaction_counts = app.interface_analysis.interaction_counts();
                 ui::interface_panel::render_interface_panel(
                     frame,
-                    horiz[0],
+                    horiz[1],
                     &summary,
                     app.current_chain,
                     &chain_names,
                     app.show_interactions,
                     interaction_counts,
                 );
-                horiz[1]
+                horiz[0]
             } else {
                 frame.area()
             };

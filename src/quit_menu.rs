@@ -2,7 +2,6 @@
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{
     Frame,
-    layout::Rect,
     style::{Color, Style},
     text::Line,
     widgets::{Block, Borders, Clear, Paragraph, Wrap},
@@ -60,12 +59,7 @@ impl Menu {
         if w < 12 || h < 5 {
             return;
         }
-        let area = Rect::new(
-            whole.x + (whole.width - w) / 2,
-            whole.y + (whole.height - h) / 2,
-            w,
-            h,
-        );
+        let area = crate::ui::layout::right_panel(whole, w, h);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)

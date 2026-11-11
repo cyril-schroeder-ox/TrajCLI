@@ -4,7 +4,6 @@ use anyhow::{Context, Result, ensure};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{
     Frame,
-    layout::Rect,
     widgets::{Block, Borders, Clear, Paragraph},
 };
 use serde_json::{Value, json};
@@ -311,12 +310,7 @@ impl Menu {
         let whole = frame.area();
         let width = whole.width.min(88);
         let height = whole.height.min(22);
-        let area = Rect::new(
-            (whole.width - width) / 2,
-            (whole.height - height) / 2,
-            width,
-            height,
-        );
+        let area = crate::ui::layout::right_panel(whole, width, height);
         let block = Block::default()
             .borders(Borders::ALL)
             .title(" Export molecular coordinates ");

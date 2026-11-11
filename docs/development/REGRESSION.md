@@ -25,7 +25,7 @@ logs. `--suite looping --suite view_controls` selects particular checks.
 The suites cover playback endpoints, one-based seek, selections and recompute,
 combined styles and materials, property/element colours, both keyboard layouts,
 editable bindings, nested help, text editing, loading/appending, saved views,
-backup, export/recording, graphics detection, resizing, wrapping, coordinate export and cancellation.
+backup, export/recording, graphics detection, resizing, wrapping, coordinate export and cancellation, first-run tutorial preferences, and sugar/lipid representations.
 Physical terminal key delivery and live public-service availability remain
 separate checks; a simulated PTY cannot establish either.
 

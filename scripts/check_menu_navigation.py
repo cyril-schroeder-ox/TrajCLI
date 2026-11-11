@@ -4,6 +4,7 @@ import importlib.util
 import gzip
 import json
 import os
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,25 @@ def main():
         session = tui.Session(binary, fixture.ReaderTests.top, fixture.ReaderTests.xtc)
         session.resize(207,54)
         session.pump(0.3)
+        def right_panel(title):
+            row = next(line for line in session.screen.display if title in line)
+            assert row.rfind('┐') == session.screen.columns - 1, row
+            assert row.index('┌') > session.screen.columns // 3, row
+        # Main controls and their nested finders share the same right edge.
+        for key, title in [('E','Colours - live preview'), ('M','Materials by group'),
+                           ('L','Representation layers'), ('G','Species and atom selection'),
+                           ('D','Viewer settings'), ('S','Saved visualization versions'),
+                           ('H','High-resolution screenshot'), ('H\x19','Export molecular coordinates'),
+                           ('\x0f','Open molecule / append trajectories')]:
+            session.send(key);session.wait(title);right_panel(title);session.send(ESC)
+        session.send('E\x06');session.wait('Find');right_panel('Find');session.send(ESC);session.send(ESC)
+        session.send('f');session.wait('Esc: close contacts')
+        assert next(line for line in session.screen.display if 'Esc: close contacts' in line).index('Esc:') > session.screen.columns // 2
+        session.send(ESC);session.pump(.2)
+        assert 'Esc: close contacts' not in '\n'.join(session.screen.display)
+        # Closing a nested editor consumes Esc before closing the contacts sidebar.
+        session.send('f');session.wait('Esc: close contacts');session.send('E');session.wait('Colours - live preview')
+        session.send(ESC);session.wait('Esc: close contacts');session.send(ESC)
         def selected():
             rows = [line[line.index('> '):].strip(' │') for line in session.screen.display if '> ' in line and '→' not in line]
             assert len(rows)==1, rows
@@ -45,7 +65,13 @@ def main():
             following, preceding = DOWN, UP
             first=selected(); seen=[first]
             for _ in range(200):
+                previous=selected()
                 session.send(following)
+                # Observe each input acknowledgement, even under concurrent
+                # geometry work; a stale frame is not an additional menu item.
+                deadline=time.monotonic()+3
+                while selected()==previous and time.monotonic()<deadline:
+                    session.pump(.05)
                 row=selected()
                 if row==first:break
                 assert row not in seen, (first,row,seen)

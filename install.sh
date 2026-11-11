@@ -1,7 +1,7 @@
 #!/bin/sh
 # Account-local bootstrap: no Git, Python, Rust or administrator access needed.
 set -eu
-version=0.8.17
+version=0.8.23
 repository=https://github.com/cyril-schroeder-ox/ProteinView-light
 prefix=${HOME}/.local
 source_build=0
@@ -121,6 +121,19 @@ actual = hashlib.sha256((root/name).read_bytes()).hexdigest()
 if expected is None or actual != expected:
     raise SystemExit('Executable checksum verification failed; nothing installed.')
 (root/name).chmod(0o755)
+PY
+        case "$platform" in apple-darwin) native=libproteinview_native.dylib ;; *) native=libproteinview_native.so ;; esac
+        if [ -f "$checkout/bin/$native" ]; then
+            cp "$checkout/bin/$native" "$scratch/$native"
+        elif [ ! -f "$checkout/bin/$asset" ]; then
+            fetch "$repository/releases/download/v$version/$native" "$scratch/$native"
+        fi
+        "$python_command" - "$scratch" "$native" <<'PY'
+import hashlib, pathlib, sys
+root, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+entries = dict(line.split(maxsplit=1)[::-1] for line in (root/'SHA256SUMS').read_text().splitlines() if line.strip())
+if not (root/name).is_file() or entries.get(name) != hashlib.sha256((root/name).read_bytes()).hexdigest():
+    raise SystemExit('Native library checksum verification failed; nothing installed.')
 PY
         set -- "$@" --binary "$scratch/$asset"
     fi

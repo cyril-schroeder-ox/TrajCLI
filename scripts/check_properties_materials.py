@@ -4,6 +4,7 @@ import argparse
 import gzip
 import importlib.util
 import json
+import time
 import os
 from pathlib import Path
 
@@ -38,7 +39,16 @@ def main():
         see = session.wait
 
         def save(name):
-            session.send('S\x0e' + name + '\r')
+            # Background layer selection may still be committing after Esc.
+            # Open the menu first; never type a filename into the viewer if its
+            # intentional busy guard rejected S.
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                session.send('S')
+                if 'Saved visualization versions' in '\n'.join(session.screen.display): break
+                session.pump(.1)
+            else: raise AssertionError('Saved-view menu remained busy')
+            session.send('\x0e' + name + '\r')
             see('Saved proteinview-views/' + name + '.pvstate.json.gz')
             session.send(ESC)
             return json.loads(gzip.decompress(Path('proteinview-views', name + '.pvstate.json.gz').read_bytes()))

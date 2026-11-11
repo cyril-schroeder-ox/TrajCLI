@@ -315,6 +315,10 @@ def main(argv=None):
         )
         binary = Path(metadata["target_directory"]) / "release/proteinview"
     copy_atomic(binary, install / "bin/proteinview", True)
+    for name in ("libproteinview_native.so", "libproteinview_native.dylib"):
+        native = binary.parent / name
+        if native.is_file():
+            copy_atomic(native, install / "bin" / name, True)
     copy_python_command(source / "scripts/proteinview-md", install / "bin/proteinview-md", args.python)
     copy_python_command(source / "scripts/pv-terminal", install / "bin/pv-terminal", args.python)
     for module in (

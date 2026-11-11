@@ -446,12 +446,7 @@ impl Menu {
         if width < 25 || height < 12 {
             return None;
         }
-        Some(Rect::new(
-            whole.x + (whole.width - width) / 2,
-            whole.y + (whole.height - height) / 2,
-            width,
-            height,
-        ))
+        Some(crate::ui::layout::right_panel(whole, width, height))
     }
     fn slider_widths(width: u16) -> (usize, usize) {
         let label = width.saturating_sub(27).clamp(8, 29) as usize;

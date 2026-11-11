@@ -338,7 +338,7 @@ impl Menu {
         if width < 12 || height < 8 {
             return;
         }
-        let area = Rect::new(whole.right() - width, whole.y, width, height);
+        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let block = Block::default()
             .borders(Borders::ALL)

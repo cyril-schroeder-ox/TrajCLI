@@ -533,12 +533,7 @@ impl Capture {
         if w < 20 || h < 8 {
             return;
         }
-        let area = Rect::new(
-            whole.x + (whole.width - w) / 2,
-            whole.y + (whole.height - h) / 2,
-            w,
-            h,
-        );
+        let area = crate::ui::layout::right_panel(whole, w, h);
         frame.render_widget(Clear, area);
         let resolution = ["1920x1080", "2560x1440", "3840x2160"][menu.preset];
         let text = format!(

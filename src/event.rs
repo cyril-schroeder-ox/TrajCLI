@@ -9,8 +9,11 @@ use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers, MouseEvent}
 /// Crossterm exposes late OSC/APC reports as Alt+]/Alt+_ followed by characters.
 /// Consume those reports instead of letting their payload activate shortcuts.
 #[derive(Default)]
-struct ReplyFilter(Option<(bool, Instant, usize)>);
+struct ReplyFilter(Option<(crate::terminal_graphics::Incomplete, Instant, usize)>);
 impl ReplyFilter {
+    fn after_probe(incomplete: Option<crate::terminal_graphics::Incomplete>) -> Self {
+        Self(incomplete.map(|kind| (kind, Instant::now(), 0)))
+    }
     fn accepts(&mut self, key: KeyEvent) -> bool {
         if key.code == KeyCode::Esc
             || (matches!(key.code, KeyCode::Char('c' | 'x'))
@@ -25,20 +28,33 @@ impl ReplyFilter {
         {
             self.0 = None;
         }
-        if let Some((osc, _, n)) = self.0.as_mut() {
+        if let Some((kind, _, n)) = self.0.as_mut() {
             *n += 1;
-            if (key.code == KeyCode::Char('\\') && key.modifiers.contains(KeyModifiers::ALT))
-                || (*osc
-                    && key.code == KeyCode::Char('g')
-                    && key.modifiers.contains(KeyModifiers::CONTROL))
-            {
+            let ended = match kind {
+                crate::terminal_graphics::Incomplete::Csi => {
+                    matches!(key.code, KeyCode::Char('@'..='~'))
+                }
+                crate::terminal_graphics::Incomplete::String { bell } => {
+                    (key.code == KeyCode::Char('\\') && key.modifiers.contains(KeyModifiers::ALT))
+                        || (*bell
+                            && key.code == KeyCode::Char('g')
+                            && key.modifiers.contains(KeyModifiers::CONTROL))
+                }
+            };
+            if ended {
                 self.0 = None;
             }
             return false;
         }
         if key.modifiers.contains(KeyModifiers::ALT) && matches!(key.code, KeyCode::Char('_' | ']'))
         {
-            self.0 = Some((key.code == KeyCode::Char(']'), Instant::now(), 0));
+            self.0 = Some((
+                crate::terminal_graphics::Incomplete::String {
+                    bell: key.code == KeyCode::Char(']'),
+                },
+                Instant::now(),
+                0,
+            ));
             return false;
         }
         true
@@ -52,13 +68,15 @@ pub enum AppEvent {
     Mouse(MouseEvent),
     /// The terminal was resized to (columns, rows).
     Resize(u16, u16),
+    /// The startup capability probe has finished; the UI has already painted.
+    GraphicsReady(Box<ratatui_image::picker::Picker>),
 }
 
 /// Spawns a dedicated input thread that sends key and resize events through a channel.
 /// The thread checks `quit_flag` each iteration and stops when it's set.
 /// Returns (receiver, quit_flag, join handle).
 pub fn spawn_input_thread(
-    startup_keys: Vec<KeyEvent>,
+    initial_mode: crate::app::RenderMode,
 ) -> (
     mpsc::Receiver<AppEvent>,
     Arc<AtomicBool>,
@@ -69,11 +87,22 @@ pub fn spawn_input_thread(
     let quit = quit_flag.clone();
 
     let handle = thread::spawn(move || {
-        let mut replies = ReplyFilter::default();
-        for key in startup_keys {
-            if tx.send(AppEvent::Key(key)).is_err() {
-                return;
-            }
+        let (picker, incomplete) = crate::terminal_graphics::detect(
+            initial_mode,
+            |event| {
+                tx.send(match event {
+                    crate::terminal_graphics::Input::Key(key) => AppEvent::Key(key),
+                    crate::terminal_graphics::Input::Mouse(mouse) => AppEvent::Mouse(mouse),
+                })
+                .is_ok()
+            },
+            &quit,
+        );
+        let mut replies = ReplyFilter::after_probe(incomplete);
+        if quit.load(Ordering::Relaxed)
+            || tx.send(AppEvent::GraphicsReady(Box::new(picker))).is_err()
+        {
+            return;
         }
         loop {
             if quit.load(Ordering::Relaxed) {

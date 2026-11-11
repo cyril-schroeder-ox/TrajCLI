@@ -1,12 +1,37 @@
-//! One bounded startup probe, before the input thread owns stdin.
+//! One bounded capability probe on the sole input thread, after the first paint.
 //!
-//! Read terminal replies on this thread so a silent terminal cannot leave an
-//! abandoned blocking reader behind. Preserve keys typed during the probe.
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+//! The UI never waits for silent terminals. Forward keys during detection and
+//! stop promptly on shutdown; no abandoned reader can race crossterm for stdin.
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui_image::picker::{Picker, ProtocolType};
 
 const QUERY: &str =
     "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b[c\x1b[16t\x1b]1337;ReportCellSize\x07\x1b[5n";
+
+/// Send before rendering, so query bytes cannot interleave a draw's escape codes.
+pub fn query() -> std::io::Result<()> {
+    use std::io::Write;
+    let query = if std::env::var_os("TMUX").is_some() {
+        format!("\x1bPtmux;{}\x1b\\", QUERY.replace('\x1b', "\x1b\x1b"))
+    } else {
+        QUERY.into()
+    };
+    let mut output = std::io::stdout().lock();
+    output.write_all(query.as_bytes())?;
+    output.flush()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Input {
+    Key(KeyEvent),
+    Mouse(MouseEvent),
+}
+
+#[derive(Clone, Copy)]
+pub enum Incomplete {
+    Csi,
+    String { bell: bool },
+}
 
 pub fn available(picker: &Picker) -> bool {
     let (w, h) = picker.font_size();
@@ -16,13 +41,18 @@ pub fn available(picker: &Picker) -> bool {
 #[derive(Default)]
 struct Replies {
     buffer: Vec<u8>,
-    keys: Vec<KeyEvent>,
+    input: Vec<Input>,
     protocol: Option<ProtocolType>,
     cell: Option<(u16, u16)>,
     done: bool,
+    incomplete: Option<Incomplete>,
 }
 
 impl Replies {
+    fn key(&mut self, key: KeyEvent) {
+        self.input.push(Input::Key(key));
+    }
+
     fn feed(&mut self, bytes: &[u8]) {
         self.buffer.extend_from_slice(bytes);
         while !self.buffer.is_empty() {
@@ -32,7 +62,7 @@ impl Replies {
                     break;
                 }
                 if let Ok(s) = std::str::from_utf8(&self.buffer[..width]) {
-                    self.keys.push(character(s.chars().next().unwrap()));
+                    self.key(character(s.chars().next().unwrap()));
                 }
                 width
             } else {
@@ -74,8 +104,12 @@ impl Replies {
                         if self.buffer.len() < 3 {
                             break;
                         }
-                        if let Some(code) = arrow(self.buffer[2]) {
-                            self.keys.push(KeyEvent::new(code, KeyModifiers::NONE));
+                        if let Some(code) = arrow(self.buffer[2]).or_else(|| {
+                            (b'P'..=b'S')
+                                .contains(&self.buffer[2])
+                                .then(|| KeyCode::F(self.buffer[2] - b'P' + 1))
+                        }) {
+                            self.key(KeyEvent::new(code, KeyModifiers::NONE));
                         }
                         3
                     }
@@ -87,7 +121,7 @@ impl Replies {
                         if let Ok(s) = std::str::from_utf8(&self.buffer[1..width + 1]) {
                             let mut key = character(s.chars().next().unwrap());
                             key.modifiers |= KeyModifiers::ALT;
-                            self.keys.push(key);
+                            self.key(key);
                         }
                         width + 1
                     }
@@ -119,38 +153,71 @@ impl Replies {
             }
             return;
         }
+        if let Some(mouse) = mouse(s) {
+            self.input.push(Input::Mouse(mouse));
+            return;
+        }
+        // Enhanced keyboard events, requested before detection starts.
+        if let Some(arguments) = s.strip_suffix('u') {
+            let mut fields = arguments.split(';');
+            let code = fields
+                .next()
+                .and_then(|v| v.split(':').next())
+                .and_then(|v| v.parse::<u32>().ok());
+            let mods = fields
+                .next()
+                .and_then(|v| v.split(':').next())
+                .and_then(|v| v.parse::<u8>().ok())
+                .unwrap_or(1);
+            if let Some(code) = code.and_then(|v| match v {
+                27 => Some(KeyCode::Esc),
+                13 => Some(KeyCode::Enter),
+                9 => Some(KeyCode::Tab),
+                127 => Some(KeyCode::Backspace),
+                57364..=57398 => Some(KeyCode::F((v - 57363) as u8)),
+                _ => char::from_u32(v).map(KeyCode::Char),
+            }) {
+                self.key(KeyEvent::new(code, modifiers(mods)));
+            }
+            return;
+        }
         // Preserve ordinary navigation keys, including xterm modifier forms.
         let Some(last) = bytes.last().copied() else {
             return;
         };
         let arguments = &s[..s.len() - 1];
-        let code = arrow(last).or(match (arguments, last) {
+        let code = arrow(last).or(match (arguments.split(';').next().unwrap_or(""), last) {
             ("1" | "7", b'~') => Some(KeyCode::Home),
             ("4" | "8", b'~') => Some(KeyCode::End),
             ("2", b'~') => Some(KeyCode::Insert),
             ("3", b'~') => Some(KeyCode::Delete),
             ("5", b'~') => Some(KeyCode::PageUp),
             ("6", b'~') => Some(KeyCode::PageDown),
+            ("11", b'~') | (_, b'P') => Some(KeyCode::F(1)),
+            ("12", b'~') | (_, b'Q') => Some(KeyCode::F(2)),
+            ("13", b'~') | (_, b'R') => Some(KeyCode::F(3)),
+            ("14", b'~') | (_, b'S') => Some(KeyCode::F(4)),
+            ("15", b'~') => Some(KeyCode::F(5)),
+            ("17", b'~') => Some(KeyCode::F(6)),
+            ("18", b'~') => Some(KeyCode::F(7)),
+            ("19", b'~') => Some(KeyCode::F(8)),
+            ("20", b'~') => Some(KeyCode::F(9)),
+            ("21", b'~') => Some(KeyCode::F(10)),
+            ("23", b'~') => Some(KeyCode::F(11)),
+            ("24", b'~') => Some(KeyCode::F(12)),
             (_, b'Z') => Some(KeyCode::BackTab),
             _ => None,
         });
         if let Some(code) = code {
-            let bits = arguments
+            let mods = arguments
                 .split_once(';')
                 .and_then(|(_, m)| m.parse::<u8>().ok())
-                .unwrap_or(1)
-                .saturating_sub(1);
-            let mut modifiers = KeyModifiers::NONE;
-            if bits & 1 != 0 || code == KeyCode::BackTab {
-                modifiers |= KeyModifiers::SHIFT;
+                .unwrap_or(1);
+            let mut mods = modifiers(mods);
+            if code == KeyCode::BackTab {
+                mods |= KeyModifiers::SHIFT;
             }
-            if bits & 2 != 0 {
-                modifiers |= KeyModifiers::ALT;
-            }
-            if bits & 4 != 0 {
-                modifiers |= KeyModifiers::CONTROL;
-            }
-            self.keys.push(KeyEvent::new(code, modifiers));
+            self.key(KeyEvent::new(code, mods));
         }
     }
 
@@ -171,12 +238,82 @@ impl Replies {
     fn finish(mut self) -> Self {
         // A lone Esc is a key; an unfinished terminal reply is not text input.
         if self.buffer == b"\x1b" {
-            self.keys
-                .push(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+            self.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
         }
+        self.incomplete = match self.buffer.as_slice() {
+            [27, b'[', ..] => Some(Incomplete::Csi),
+            [27, b']', ..] => Some(Incomplete::String { bell: true }),
+            [27, b'_' | b'P', ..] => Some(Incomplete::String { bell: false }),
+            _ => None,
+        };
         self.buffer.clear();
         self
     }
+}
+
+fn modifiers(encoded: u8) -> KeyModifiers {
+    let bits = encoded.saturating_sub(1);
+    let mut result = KeyModifiers::NONE;
+    for (bit, modifier) in [
+        (1, KeyModifiers::SHIFT),
+        (2, KeyModifiers::ALT),
+        (4, KeyModifiers::CONTROL),
+        (8, KeyModifiers::SUPER),
+        (16, KeyModifiers::HYPER),
+        (32, KeyModifiers::META),
+    ] {
+        if bits & bit != 0 {
+            result |= modifier;
+        }
+    }
+    result
+}
+
+fn mouse(sequence: &str) -> Option<MouseEvent> {
+    let (fields, release) = if let Some(s) = sequence.strip_suffix('M') {
+        (s, false)
+    } else {
+        (sequence.strip_suffix('m')?, true)
+    };
+    let mut values = fields.strip_prefix('<')?.split(';');
+    let button: u8 = values.next()?.parse().ok()?;
+    let column = values.next()?.parse::<u16>().ok()?.checked_sub(1)?;
+    let row = values.next()?.parse::<u16>().ok()?.checked_sub(1)?;
+    if values.next().is_some() {
+        return None;
+    }
+    let kind = if button & 64 != 0 {
+        match button & 3 {
+            0 => MouseEventKind::ScrollUp,
+            1 => MouseEventKind::ScrollDown,
+            2 => MouseEventKind::ScrollLeft,
+            _ => MouseEventKind::ScrollRight,
+        }
+    } else {
+        let key = match button & 3 {
+            0 => MouseButton::Left,
+            1 => MouseButton::Middle,
+            _ => MouseButton::Right,
+        };
+        if release {
+            MouseEventKind::Up(key)
+        } else if button & 32 != 0 {
+            if button & 3 == 3 {
+                MouseEventKind::Moved
+            } else {
+                MouseEventKind::Drag(key)
+            }
+        } else {
+            MouseEventKind::Down(key)
+        }
+    };
+    let mods = 1 + ((button >> 2) & 7);
+    Some(MouseEvent {
+        kind,
+        column,
+        row,
+        modifiers: modifiers(mods),
+    })
 }
 
 fn size_pair(w: &str, h: &str, scale: &str) -> Option<(u16, u16)> {
@@ -217,67 +354,72 @@ fn character(c: char) -> KeyEvent {
 }
 
 #[cfg(unix)]
-pub fn detect(_initial_mode: crate::app::RenderMode) -> (Picker, Vec<KeyEvent>) {
-    use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
+pub fn detect(
+    _initial_mode: crate::app::RenderMode,
+    mut emit: impl FnMut(Input) -> bool,
+    cancelled: &std::sync::atomic::AtomicBool,
+) -> (Picker, Option<Incomplete>) {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
     use std::{
-        io::{self, IsTerminal, Write},
+        io::{self, IsTerminal},
         time::{Duration, Instant},
     };
     let fallback = Picker::halfblocks();
     let input = io::stdin();
-    let mut output = io::stdout();
+    let output = io::stdout();
     if !input.is_terminal() || !output.is_terminal() {
-        return (fallback, vec![]);
+        return (fallback, None);
     }
-    let Ok(flags) = fcntl_getfl(&input) else {
-        return (fallback, vec![]);
-    };
-    struct Restore<'a>(&'a io::Stdin, OFlags);
-    impl Drop for Restore<'_> {
-        fn drop(&mut self) {
-            let _ = fcntl_setfl(self.0, self.1);
-        }
-    }
-    if fcntl_setfl(&input, flags | OFlags::NONBLOCK).is_err() {
-        return (fallback, vec![]);
-    }
-    let _restore = Restore(&input, flags);
-    let query = if std::env::var_os("TMUX").is_some() {
-        format!("\x1bPtmux;{}\x1b\\", QUERY.replace('\x1b', "\x1b\x1b"))
-    } else {
-        QUERY.into()
+    // stdin/stdout may share one open file description. Changing O_NONBLOCK
+    // on stdin would also make concurrent rendering fail with EAGAIN. Poll the
+    // sole input descriptor instead; no descriptor flags or extra reader change.
+    let mut fds = [PollFd::new(&input, PollFlags::IN)];
+    let timeout = Timespec {
+        tv_sec: 0,
+        tv_nsec: 2_000_000,
     };
     let mut replies = Replies::default();
-    if output
-        .write_all(query.as_bytes())
-        .and_then(|_| output.flush())
-        .is_ok()
+    let deadline = Instant::now() + Duration::from_secs(1);
+    let mut last_byte = Instant::now();
+    let mut total = 0;
+    while Instant::now() < deadline
+        && total < 8192
+        && !cancelled.load(std::sync::atomic::Ordering::Relaxed)
     {
-        let deadline = Instant::now() + Duration::from_secs(1);
-        let mut total = 0;
-        while Instant::now() < deadline && total < 8192 {
-            let mut bytes = [0; 512];
-            match rustix::io::read(&input, &mut bytes) {
-                Ok(0) => break,
-                Ok(n) => {
-                    total += n;
-                    replies.feed(&bytes[..n]);
+        match poll(&mut fds, Some(&timeout)) {
+            Ok(0) => {
+                if replies.done {
+                    break;
                 }
-                Err(rustix::io::Errno::AGAIN) => {
-                    if replies.done {
+                // Keep Esc responsive without splitting an incomplete report.
+                if replies.buffer == b"\x1b" && last_byte.elapsed() >= Duration::from_millis(30) {
+                    replies.buffer.clear();
+                    if !emit(Input::Key(KeyEvent::from(KeyCode::Esc))) {
                         break;
                     }
-                    std::thread::sleep(Duration::from_millis(2));
                 }
-                Err(rustix::io::Errno::INTR) => continue,
-                Err(_) => break,
+                continue;
             }
-            if replies.keys.iter().any(|k| {
-                matches!(k.code, KeyCode::Char('c' | 'x'))
-                    && k.modifiers.contains(KeyModifiers::CONTROL)
-            }) {
-                break;
+            Ok(_) => {}
+            Err(rustix::io::Errno::INTR) => continue,
+            Err(_) => break,
+        }
+        let mut bytes = [0; 512];
+        match rustix::io::read(&input, &mut bytes) {
+            Ok(0) => break,
+            Ok(n) => {
+                total += n;
+                replies.feed(&bytes[..n]);
+                last_byte = Instant::now();
             }
+            Err(rustix::io::Errno::INTR | rustix::io::Errno::AGAIN) => continue,
+            Err(_) => break,
+        }
+        let quit = replies.input.iter().any(|event| {
+            matches!(event, Input::Key(k) if matches!(k.code, KeyCode::Char('c' | 'x')) && k.modifiers.contains(KeyModifiers::CONTROL))
+        });
+        if !replies.input.drain(..).all(&mut emit) || quit {
+            break;
         }
     }
     let replies = replies.finish();
@@ -301,22 +443,72 @@ pub fn detect(_initial_mode: crate::app::RenderMode) -> (Picker, Vec<KeyEvent>) 
     } else {
         ProtocolType::Halfblocks
     });
-    (picker, replies.keys)
+    for key in replies.input {
+        if !emit(key) {
+            break;
+        }
+    }
+    (picker, replies.incomplete)
 }
 
 #[cfg(not(unix))]
-pub fn detect(initial_mode: crate::app::RenderMode) -> (Picker, Vec<KeyEvent>) {
+pub fn detect(
+    initial_mode: crate::app::RenderMode,
+    _emit: impl FnMut(Input) -> bool,
+    _cancelled: &std::sync::atomic::AtomicBool,
+) -> (Picker, Option<Incomplete>) {
     let picker = if initial_mode == crate::app::RenderMode::FullHD {
         Picker::from_query_stdio().unwrap_or_else(|_| Picker::halfblocks())
     } else {
         Picker::halfblocks()
     };
-    (picker, vec![])
+    (picker, None)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn interactive_controls_survive_detection_in_order() {
+        let mut r = Replies::default();
+        for byte in
+            b"\x1b[97;5u\x1bOQ\x1b[15;3~\x1b[<0;20;10M\x1b[<32;21;12M\x1b[<0;21;12m\x1b[<68;20;10M"
+        {
+            r.feed(&[*byte]);
+        }
+        assert_eq!(
+            r.input,
+            vec![
+                Input::Key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL)),
+                Input::Key(KeyEvent::from(KeyCode::F(2))),
+                Input::Key(KeyEvent::new(KeyCode::F(5), KeyModifiers::ALT)),
+                Input::Mouse(MouseEvent {
+                    kind: MouseEventKind::Down(MouseButton::Left),
+                    column: 19,
+                    row: 9,
+                    modifiers: KeyModifiers::NONE
+                }),
+                Input::Mouse(MouseEvent {
+                    kind: MouseEventKind::Drag(MouseButton::Left),
+                    column: 20,
+                    row: 11,
+                    modifiers: KeyModifiers::NONE
+                }),
+                Input::Mouse(MouseEvent {
+                    kind: MouseEventKind::Up(MouseButton::Left),
+                    column: 20,
+                    row: 11,
+                    modifiers: KeyModifiers::NONE
+                }),
+                Input::Mouse(MouseEvent {
+                    kind: MouseEventKind::ScrollUp,
+                    column: 19,
+                    row: 9,
+                    modifiers: KeyModifiers::SHIFT
+                }),
+            ]
+        );
+    }
     #[test]
     fn fragmented_replies_preserve_keys_and_prefer_kitty() {
         let mut r = Replies::default();
@@ -327,10 +519,10 @@ mod tests {
         assert_eq!(r.cell, Some((12, 24)));
         assert!(r.done);
         assert_eq!(
-            r.keys,
+            r.input,
             vec![
-                character('U'),
-                KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)
+                Input::Key(character('U')),
+                Input::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE))
             ]
         );
     }
@@ -357,8 +549,9 @@ mod tests {
             .chars()
             .map(character)
             .chain([KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)])
+            .map(Input::Key)
             .collect();
-        assert_eq!(r.keys, expected);
+        assert_eq!(r.input, expected);
         assert!(r.protocol.is_none());
     }
 }

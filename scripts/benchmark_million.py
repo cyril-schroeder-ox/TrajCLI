@@ -68,7 +68,8 @@ def probe(script, folder):
     reader = module.Reader(str(folder / 'million-bonded.psf'), str(folder / 'million-bonded.xtc'),
                            selection='all', pbc='continuous', water_cache=False)
     result = dict(setup_s=time.perf_counter()-start, setup_cpu_s=time.process_time()-cpu,
-                  atoms=len(reader.selected), fragments=len(reader.fragments), frames=[], hashes=[])
+                  atoms=len(reader.selected), fragments=len(reader.fragments), frames=[], hashes=[],
+                  pbc_kernel='rust' if reader.forest is not None and getattr(reader.forest, 'native_calls', 0) else 'numpy')
     for i in (0, 3, 1, 0, 2, 3, 0):
         start, cpu = time.perf_counter(), time.process_time()
         frame = reader.frame(i, arrays=True)

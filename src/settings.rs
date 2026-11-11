@@ -27,12 +27,7 @@ pub fn render(
     if width < 20 || height < 6 {
         return;
     }
-    let area = Rect::new(
-        whole.x + (whole.width - width) / 2,
-        whole.y + (whole.height - height) / 2,
-        width,
-        height,
-    );
+    let area = crate::ui::layout::right_panel(whole, width, height);
     frame.render_widget(Clear, area);
     let block = Block::default()
         .borders(Borders::ALL)

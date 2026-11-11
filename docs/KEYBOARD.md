@@ -87,7 +87,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | B | Show/hide the periodic cell, preserving the camera. |
 | [ (English); Ctrl+Left (Swiss German) | Select the previous chain. |
 | ] (English); Ctrl+Right (Swiss German) | Select the next chain. |
-| f | Analyse/toggle the selected chain's interface. |
+| f | Analyse/toggle the selected chain's interface. Esc closes the right-hand contacts panel or cancels pending analysis. |
 | I | Toggle classified interaction lines. |
 
 ## Open windows and export
@@ -259,6 +259,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Home / End | Guide browsing: first/last topic or scroll position. While typing a search query: start/end of the query. |
 | Ctrl+U | Clear a search query. |
 | Esc | Leave search first, then details, then the guide; the underlying editor is preserved. |
+| Ctrl+T | Guide: reopen the beginner tutorial. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide. |
 
 ## Custom bindings
 

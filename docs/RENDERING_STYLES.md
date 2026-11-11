@@ -69,3 +69,7 @@ Molecular representation and text renderer are independent. **m** changes text
 renderer; **Ctrl+P** selects native pixels when supported. FineDots needs the
 optional local font. For installation, font sizes and gaps between character
 cells, see [Terminal font and graphics](TERMINAL_FONT.md).
+
+## Sugars and lipids
+
+In **L**, choose **Sugars: SNFG symbols**, **Sugars: Filled rings** or **Lipids: Heads and tails**. These can be combined with other styles and retain independent materials, colours and saved-view settings. See [recognition, connectivity and examples](SUGARS_LIPIDS.md).

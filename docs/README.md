@@ -27,7 +27,7 @@ and **All functionalities** on one scrollable page each.
 | --- | --- |
 | Choose RGB values, a colour name or a Matplotlib map | [Colours](COLOURS.md) |
 | Colour by charge, potential or hydrophobicity | [Molecular properties](PROPERTIES.md) |
-| Use Tube, Cartoon, NewCartoon, silhouettes or flat shading | [Representations](RENDERING_STYLES.md) |
+| Use Tube, Cartoon, NewCartoon, silhouettes or flat shading | [Representations](RENDERING_STYLES.md) · [Sugars and lipids](SUGARS_LIPIDS.md) |
 | Add a soft neon halo to selected shapes | [Neon glow](GLOW.md) |
 | Enlarge ions or adjust shading / mesh quality | [Materials and geometry](RENDERING.md) |
 | Select atoms or make groups update each frame | [Selections](SELECTIONS.md) |
@@ -57,3 +57,5 @@ and **All functionalities** on one scrollable page each.
 
 Historical implementation notes describe earlier versions; use the guides above
 for the current interface. The in-app guide shows your active keyboard bindings.
+
+New users see a startup walkthrough. Space remembers **Don’t show again**; reopen it with **Ctrl+T inside the guide**. See [the beginner tutorial](TUTORIAL.md).

@@ -21,9 +21,12 @@ pub enum Style {
     Tube,
     VmdCartoon,
     Nucleotides(crate::render::nucleotides::Style),
+    GlycanSymbols,
+    SugarRings,
+    LipidCartoon,
 }
 impl Style {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 19] = [
         Self::Cartoon,
         Self::VmdCartoon,
         Self::Tube,
@@ -40,6 +43,9 @@ impl Style {
         Self::Nucleotides(crate::render::nucleotides::Style::TubeMuffler),
         Self::Nucleotides(crate::render::nucleotides::Style::Ladder),
         Self::Nucleotides(crate::render::nucleotides::Style::Stubs),
+        Self::GlycanSymbols,
+        Self::SugarRings,
+        Self::LipidCartoon,
     ];
     pub fn uses_spline(self) -> bool {
         matches!(
@@ -57,6 +63,9 @@ impl Style {
             Self::Spheres => "Spheres",
             Self::Tube => "Tube",
             Self::VmdCartoon => "Cartoon",
+            Self::GlycanSymbols => "Sugars: SNFG symbols",
+            Self::SugarRings => "Sugars: Filled rings",
+            Self::LipidCartoon => "Lipids: Heads and tails",
             Self::Nucleotides(style) => match style {
                 crate::render::nucleotides::Style::Plain => "Nucleotides: Plain",
                 crate::render::nucleotides::Style::Filled => "Nucleotides: Filled",
@@ -369,6 +378,20 @@ impl State {
                     colours
                 };
                 match representation.style {
+                    Style::GlycanSymbols | Style::SugarRings | Style::LipidCartoon => {
+                        crate::render::molecules::append(
+                            out,
+                            protein,
+                            colours,
+                            &selected,
+                            &self.bonds,
+                            representation.style,
+                            options,
+                            representation.radius_scale,
+                            cell,
+                            share,
+                        )?;
+                    }
                     Style::Nucleotides(style) => {
                         let mut subset = subset(protein, &selected, true);
                         subset.chains.retain(|c| {
@@ -606,7 +629,7 @@ pub(crate) fn cylinder(
         triangle(out, [aa, bb, ba], colour);
     }
 }
-fn sphere(
+pub(crate) fn sphere(
     out: &mut Vec<RibbonTriangle>,
     centre: [f64; 3],
     radius: f64,

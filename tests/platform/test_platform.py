@@ -35,6 +35,8 @@ class InstallationTests(unittest.TestCase):
             root = Path(directory)
             binary = root / "compiled viewer"
             binary.write_bytes(b"fixture executable")
+            native = root / "libproteinview_native.so"
+            native.write_bytes(b"fixture native library")
             prefix = root / "install with spaces"
             install.main(
                 [
@@ -53,6 +55,7 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(
                 (prefix / "bin/proteinview").read_bytes(), binary.read_bytes()
             )
+            self.assertEqual((prefix / "lib/proteinview/bin/libproteinview_native.so").read_bytes(), native.read_bytes())
             install.main(
                 [
                     "--prefix",

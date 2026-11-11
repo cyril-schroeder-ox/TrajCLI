@@ -1,0 +1,354 @@
+{
+  "glycans": {
+    "GLC": {
+      "label": "Glucose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "BGC": {
+      "label": "Glucose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "AGLC": {
+      "label": "Glucose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "BGLC": {
+      "label": "Glucose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "MAN": {
+      "label": "Mannose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        166,
+        81
+      ]
+    },
+    "BMA": {
+      "label": "Mannose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        166,
+        81
+      ]
+    },
+    "AMAN": {
+      "label": "Mannose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        166,
+        81
+      ]
+    },
+    "BMAN": {
+      "label": "Mannose",
+      "shape": "Sphere",
+      "colour": [
+        0,
+        166,
+        81
+      ]
+    },
+    "GAL": {
+      "label": "Galactose",
+      "shape": "Sphere",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "GLA": {
+      "label": "Galactose",
+      "shape": "Sphere",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "AGAL": {
+      "label": "Galactose",
+      "shape": "Sphere",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "BGAL": {
+      "label": "Galactose",
+      "shape": "Sphere",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "NAG": {
+      "label": "N-acetylglucosamine",
+      "shape": "Cube",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "NDG": {
+      "label": "N-acetylglucosamine",
+      "shape": "Cube",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "AGLCNA": {
+      "label": "N-acetylglucosamine",
+      "shape": "Cube",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "BGLCNA": {
+      "label": "N-acetylglucosamine",
+      "shape": "Cube",
+      "colour": [
+        0,
+        114,
+        188
+      ]
+    },
+    "NGA": {
+      "label": "N-acetylgalactosamine",
+      "shape": "Cube",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "A2G": {
+      "label": "N-acetylgalactosamine",
+      "shape": "Cube",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "AGALNA": {
+      "label": "N-acetylgalactosamine",
+      "shape": "Cube",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "BGALNA": {
+      "label": "N-acetylgalactosamine",
+      "shape": "Cube",
+      "colour": [
+        255,
+        212,
+        0
+      ]
+    },
+    "FUC": {
+      "label": "Fucose",
+      "shape": "Cone",
+      "colour": [
+        237,
+        28,
+        36
+      ]
+    },
+    "FUL": {
+      "label": "Fucose",
+      "shape": "Cone",
+      "colour": [
+        237,
+        28,
+        36
+      ]
+    },
+    "AFUC": {
+      "label": "Fucose",
+      "shape": "Cone",
+      "colour": [
+        237,
+        28,
+        36
+      ]
+    },
+    "BFUC": {
+      "label": "Fucose",
+      "shape": "Cone",
+      "colour": [
+        237,
+        28,
+        36
+      ]
+    },
+    "SIA": {
+      "label": "N-acetylneuraminic acid",
+      "shape": "Diamond",
+      "colour": [
+        165,
+        67,
+        153
+      ]
+    },
+    "SLB": {
+      "label": "N-acetylneuraminic acid",
+      "shape": "Diamond",
+      "colour": [
+        165,
+        67,
+        153
+      ]
+    },
+    "ANE5AC": {
+      "label": "N-acetylneuraminic acid",
+      "shape": "Diamond",
+      "colour": [
+        165,
+        67,
+        153
+      ]
+    },
+    "BNE5AC": {
+      "label": "N-acetylneuraminic acid",
+      "shape": "Diamond",
+      "colour": [
+        165,
+        67,
+        153
+      ]
+    },
+    "XYL": {
+      "label": "Xylose",
+      "shape": "Star",
+      "colour": [
+        244,
+        121,
+        32
+      ]
+    },
+    "XYS": {
+      "label": "Xylose",
+      "shape": "Star",
+      "colour": [
+        244,
+        121,
+        32
+      ]
+    },
+    "AXYL": {
+      "label": "Xylose",
+      "shape": "Star",
+      "colour": [
+        244,
+        121,
+        32
+      ]
+    },
+    "BXYL": {
+      "label": "Xylose",
+      "shape": "Star",
+      "colour": [
+        244,
+        121,
+        32
+      ]
+    }
+  },
+  "lipids": [
+    "CDL1",
+    "CDL2",
+    "CER",
+    "CER1",
+    "CER2",
+    "CHL1",
+    "CHL2",
+    "CHOL",
+    "CHS",
+    "CLR",
+    "DAPC",
+    "DLPC",
+    "DLPE",
+    "DLiPC",
+    "DMPC",
+    "DMPE",
+    "DMPG",
+    "DMPS",
+    "DOPA",
+    "DOPC",
+    "DOPE",
+    "DOPG",
+    "DOPI",
+    "DOPS",
+    "DPCE",
+    "DPPA",
+    "DPPC",
+    "DPPE",
+    "DPPG",
+    "DPPI",
+    "DPPS",
+    "DPSM",
+    "DSPC",
+    "DSPE",
+    "DUPC",
+    "OLEA",
+    "PC1",
+    "PIP2",
+    "PIP3",
+    "PIPC",
+    "PLC",
+    "POPA",
+    "POPC",
+    "POPE",
+    "POPG",
+    "POPI",
+    "POPS",
+    "POV",
+    "PSM",
+    "SAPC",
+    "SDPC",
+    "SOPC",
+    "SOPE",
+    "SSM"
+  ],
+  "sources": [
+    "https://www.ncbi.nlm.nih.gov/glycans/snfg.html",
+    "https://www.wwpdb.org/data/ccd",
+    "https://www.charmm-gui.org/?doc=archive&lib=lipid",
+    "https://cgmartini.nl/docs/downloads/force-field-parameters.html"
+  ]
+}

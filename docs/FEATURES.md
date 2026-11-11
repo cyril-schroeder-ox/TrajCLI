@@ -11,6 +11,7 @@ below links to a task guide with instructions and limitations.
 
 | Feature | What it does |
 | --- | --- |
+| Beginner tutorial | Startup walkthrough with active shortcuts, remembered Don't show again and guide Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch. |
 | Empty startup | Start without data and load inputs inside the viewer. |
 | Topology-only views | Inspect a static structure without a trajectory. |
 | Local molecular inputs | PDB/mmCIF/XYZ structures and topology/coordinate formats supported by the trajectory reader, including TPR/XTC. |
@@ -63,6 +64,8 @@ below links to a task guide with instructions and limitations.
 | Borders and flat colours | Live silhouettes with width/depth controls; flat/unlit colours avoid lighting and depth shading. |
 | Size controls | Per-style atom radii, bond widths and tube/cartoon dimensions; global ligand/ion controls. |
 | Visibility | Toggle hydrogens, loaded ligands/ions and the base representation independently. |
+| Sugar representations | 3D SNFG shape/colour symbols and filled covalent sugar rings for recognised residues; incomplete rings retain atomic detail. |
+| Lipid representations | Headgroup spheres and skeletal tails/sterol rings from supplied connectivity, with conservative intra-residue distance fallback. |
 
 ## Select groups and combine styles
 

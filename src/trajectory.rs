@@ -63,6 +63,8 @@ pub struct Topology {
     #[serde(default)]
     pub decoded_atoms: usize,
     #[serde(default)]
+    pub pbc_kernel: String,
+    #[serde(default)]
     pub water_cache: Option<String>,
     pub frames: usize,
     #[serde(default)]
@@ -361,8 +363,26 @@ pub fn resolve_paths(python: &str, patterns: &[String], exclude: &[String]) -> R
 fn worker_script() -> String {
     let inputs = serde_json::to_string(include_str!("../scripts/proteinview_inputs.py"))
         .expect("static Python source");
+    let molecules = serde_json::to_string(include_str!("../assets/molecule-names.json"))
+        .expect("static molecule catalogue");
+    let native = std::env::current_exe().ok().and_then(|p| {
+        let name = if cfg!(target_os = "macos") {
+            "libproteinview_native.dylib"
+        } else {
+            "libproteinview_native.so"
+        };
+        p.parent()
+            .map(|parent| parent.join(name))
+            .filter(|p| p.is_file())
+    });
+    let native = native.map_or_else(String::new, |p| {
+        format!(
+            "import os\nos.environ.setdefault('PROTEINVIEW_NATIVE_PBC',{})\n",
+            serde_json::to_string(&p.to_string_lossy()).expect("native path")
+        )
+    });
     format!(
-        "import types,sys\n_inputs=types.ModuleType('proteinview_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['proteinview_inputs']=_inputs\n{}",
+        "import types,sys,json\n{native}MOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('proteinview_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['proteinview_inputs']=_inputs\n{}",
         include_str!("trajectory_reader.py")
     )
 }

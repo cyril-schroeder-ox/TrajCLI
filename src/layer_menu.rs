@@ -789,7 +789,7 @@ impl Menu {
             let whole = frame.area();
             let width = whole.width.min(90);
             let height = whole.height.min(27);
-            let area = Rect::new(whole.right() - width, whole.y, width, height);
+            let area = crate::ui::layout::right_panel(whole, width, height);
             let layer = &self.edit.as_ref().unwrap().layer;
             let mut lines = vec![
                 Line::raw("One group selection; each style has its own appearance."),
@@ -841,7 +841,7 @@ impl Menu {
         if width < 35 || height < 18 {
             return;
         }
-        let area = Rect::new(whole.right() - width, whole.y + 1, width, height);
+        let area = crate::ui::layout::right_panel(whole, width, height);
         frame.render_widget(Clear, area);
         let mut lines = vec![
             Line::raw("Layers share the camera and depth buffer in viewing, H and V."),

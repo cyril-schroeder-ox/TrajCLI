@@ -10,6 +10,8 @@ use ratatui::{
 
 #[derive(Default)]
 pub struct Guide {
+    tutorial: Option<crate::tutorial::Tutorial>,
+    startup_tutorial: bool,
     scroll: usize,
     find: Option<Find>,
     topic: usize,
@@ -100,9 +102,33 @@ fn topics(bindings: &KeyBindings, width: u16) -> Vec<(String, Vec<Line<'static>>
 }
 
 impl Guide {
+    pub fn tutorial_active(&self) -> bool {
+        self.tutorial.is_some()
+    }
+    pub fn start_tutorial(&mut self, startup: bool) {
+        self.tutorial = Some(crate::tutorial::Tutorial::new());
+        self.startup_tutorial = startup;
+    }
     /// Returns true only when the guide itself should close. Esc from Find
     /// restores the full guide, leaving any underlying editor intact.
     pub fn handle(&mut self, key: KeyEvent, bindings: &KeyBindings, size: Size) -> bool {
+        if let Some(tutorial) = self.tutorial.as_mut() {
+            return match tutorial.handle(key) {
+                crate::tutorial::Action::Stay => false,
+                crate::tutorial::Action::Close => {
+                    self.tutorial = None;
+                    self.startup_tutorial
+                }
+                crate::tutorial::Action::Guide => {
+                    self.tutorial = None;
+                    false
+                }
+            };
+        }
+        if shortcuts::ctrl(key, 't') && self.find.is_none() {
+            self.start_tutorial(false);
+            return false;
+        }
         if shortcuts::ctrl(key, 'f') {
             self.find.get_or_insert_with(Find::default).editing = true;
             return false;
@@ -186,6 +212,10 @@ impl Guide {
     }
 
     pub fn render(&mut self, frame: &mut Frame, bindings: &KeyBindings) {
+        if let Some(tutorial) = self.tutorial.as_mut() {
+            tutorial.render(frame, bindings);
+            return;
+        }
         let whole = frame.area();
         if whole.height < 4 {
             return;
@@ -210,7 +240,7 @@ impl Guide {
                         .map_or("", |(title, _)| title.as_str())
                 )
             } else {
-                "Choose a topic, then Enter for details. Ctrl+F searches all help.".into()
+                "Enter: topic · Ctrl+F: search · Ctrl+T: beginner tutorial".into()
             }),
             Rect::new(whole.x, whole.y + 1, whole.width, 1),
         );

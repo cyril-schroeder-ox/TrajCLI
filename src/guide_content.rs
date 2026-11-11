@@ -215,6 +215,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Surface draws only the surface; add NewCartoon explicitly to combine them. Each style retains its own colour, material, opacity and sizes.");
     c.text("Enter on Colour opens the shared picker; apply returns to the size field, then Enter applies the layer.");
     c.text("Layer expressions select atoms already loaded. Use G first to load more species. Layers share the camera and depth buffer in the viewer and exports.");
+    c.text("Sugars: SNFG symbols and Filled rings; Lipids: Heads and tails. Load Sugars/Lipids from G, then create the matching L style. Recognition covers bundled common residue names; unrecognised molecules retain atomic styles. Symbols are 3D shape/colour adaptations, not linkage/stereochemistry annotations.");
 
     c.heading("Playback and trajectory frames");
     for (a, t) in [
@@ -244,6 +245,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("PBC at startup: --pbc continuous (default), whole or none. Alignment example: --align 'protein and name CA'.");
 
     c.heading("Chains and contacts");
+    c.text("Contacts and control menus stay on the right so you can inspect the structure. Esc closes contacts or cancels a pending calculation; inside a nested menu Esc closes that menu first.");
     for (a, t) in [
         ("previous_chain", "Previous chain"),
         ("next_chain", "Next chain"),
@@ -299,6 +301,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     );
     c.text("Ctrl+F: find a feature, shortcut or command (for example alphafold, glow, backup or colours)");
     c.text("Guide: Up/Down chooses a topic; Enter opens details; Esc returns to topics. Ctrl+F searches everything.");
+    c.text("Guide Ctrl+T reopens the beginner tutorial. At startup it introduces the main workflows using your active bindings. Space toggles Don't show again and remembers the choice on this host. --tutorial forces it open; --no-tutorial skips only this launch.");
 
     c.heading("Download AlphaFold / RCSB structures");
     c.text("AlphaFold DB — UniProt accession: pv --fetch P69905 --local");

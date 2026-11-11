@@ -1,0 +1,1591 @@
+{
+  "version": "0.8.23",
+  "baseline": {
+    "version": "0.8.22",
+    "commit": "d5d43a212786e900c78a869e4a11e542ecbd0112"
+  },
+  "binary_sha256": {
+    "libproteinview_native.so": "9c928aaa6c25e5f931b1dd5c51d7b39bdc9bfb992fe4d3905b9b3050a9605e44",
+    "proteinview-aarch64-apple-darwin": "1fcd016926b5425d83096f70615eae27f69487d73c0ba7a5e51e3d1d7b29d1c5",
+    "libproteinview_native.dylib": "eeb609c97b8bed54a3233470d53e9239434bbdcbd424cbaf7d2eb76573c402dc",
+    "proteinview-x86_64-unknown-linux-gnu": "3e4fc12bca338c266b9549ff7efd2dfb08ba772f91ddc7556285cad935cd909b"
+  },
+  "conditions": {
+    "render_threads": 2,
+    "terminal": [
+      120,
+      36
+    ],
+    "render": "Braille",
+    "page_cache": "Not flushed",
+    "application_coordinate_cache": "Disabled in paired trajectory benchmarks",
+    "small_structure": "examples/1UBQ.pdb",
+    "real": "80,280 topology atoms; 7,751 selected; 1,001 production frames",
+    "million": "Synthetic 1,000,002 atoms, 1,667 bonded helical fragments, four periodic-crossing frames; all selected; Backbone",
+    "allocated_cpu_node": "cpu-1 for core/reader/static/real benchmarks; cpu-3 for continuation/launcher/million startup",
+    "continuation_environment": {
+      "python": "3.12.10",
+      "numpy": "2.5.4",
+      "MDAnalysis": "2.11.0",
+      "cpu_model": "AMD EPYC 9J14 96-Core Processor",
+      "libc": [
+        "glibc",
+        "2.39"
+      ]
+    },
+    "scope_warning": "Shared-cluster absolute timings vary substantially between nodes/allocations; each before/after pair uses the same allocation. No SSH network paint or queue wait measured."
+  },
+  "startup": {
+    "static-silent": {
+      "scope": "Complete 120x36 Braille first paint (including geometry), then D opens settings. Two render threads. Silent or emulated graphics replies; local PTY, not a measured SSH network. No page-cache flushing; first process launch reported separately. CPU and maximum RSS use wait4 and may include waited descendants and inherited pre-exec memory. This maximum is not concurrent process-tree RSS; use the separate sampled process-tree profiler for application memory.",
+      "median": {
+        "baseline": {
+          "first_view_s": 1.0151984933763742,
+          "first_control_s": 0.030034247785806656,
+          "launch_to_control_s": 1.044794554822147,
+          "cpu_s": 0.023940999999999997,
+          "wait4_max_rss_bytes": 19398656
+        },
+        "current": {
+          "first_view_s": 0.012973302975296974,
+          "first_control_s": 0.0306814918294549,
+          "launch_to_control_s": 0.04407006315886974,
+          "cpu_s": 0.013736,
+          "wait4_max_rss_bytes": 19398656
+        }
+      },
+      "samples": {
+        "baseline": [
+          {
+            "first_view_s": 1.0143545223399997,
+            "first_control_s": 0.030034247785806656,
+            "launch_to_control_s": 1.0443887701258063,
+            "cpu_s": 0.026902999999999996,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 1.0140400202944875,
+            "first_control_s": 0.030754534527659416,
+            "launch_to_control_s": 1.044794554822147,
+            "cpu_s": 0.022125,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 1.0156098129227757,
+            "first_control_s": 0.029302652925252914,
+            "launch_to_control_s": 1.0449124658480287,
+            "cpu_s": 0.023940999999999997,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 1.0192609038203955,
+            "first_control_s": 0.03523843362927437,
+            "launch_to_control_s": 1.0544993374496698,
+            "cpu_s": 0.034947,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0132083930075169,
+            "first_control_s": 0.030776016414165497,
+            "launch_to_control_s": 1.0439844094216824,
+            "cpu_s": 0.025351,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0157740162685513,
+            "first_control_s": 0.02787459921091795,
+            "launch_to_control_s": 1.0436486154794693,
+            "cpu_s": 0.019472,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0151984933763742,
+            "first_control_s": 0.02967750933021307,
+            "launch_to_control_s": 1.0448760027065873,
+            "cpu_s": 0.022285,
+            "wait4_max_rss_bytes": 19398656
+          }
+        ],
+        "current": [
+          {
+            "first_view_s": 0.020507460460066795,
+            "first_control_s": 0.030054457485675812,
+            "launch_to_control_s": 0.05056191794574261,
+            "cpu_s": 0.014388,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 0.01134747639298439,
+            "first_control_s": 0.030322079546749592,
+            "launch_to_control_s": 0.04166955593973398,
+            "cpu_s": 0.012452,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 0.01178022101521492,
+            "first_control_s": 0.0306814918294549,
+            "launch_to_control_s": 0.04246171284466982,
+            "cpu_s": 0.012938,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 0.012973302975296974,
+            "first_control_s": 0.03109676018357277,
+            "launch_to_control_s": 0.04407006315886974,
+            "cpu_s": 0.013736,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.010317073203623295,
+            "first_control_s": 0.0312366746366024,
+            "launch_to_control_s": 0.0415537478402257,
+            "cpu_s": 0.011560999999999998,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.015281911008059978,
+            "first_control_s": 0.030163705348968506,
+            "launch_to_control_s": 0.045445616357028484,
+            "cpu_s": 0.016215999999999998,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.0433449586853385,
+            "first_control_s": 0.03162690345197916,
+            "launch_to_control_s": 0.07497186213731766,
+            "cpu_s": 0.014728,
+            "wait4_max_rss_bytes": 19398656
+          }
+        ]
+      },
+      "first_process_launch": {
+        "baseline": {
+          "first_view_s": 1.0152531741186976,
+          "first_control_s": 0.030316701158881187,
+          "launch_to_control_s": 1.0455698752775788,
+          "cpu_s": 0.023115999999999998,
+          "wait4_max_rss_bytes": 19136512
+        },
+        "current": {
+          "first_view_s": 0.014800761826336384,
+          "first_control_s": 0.030129123479127884,
+          "launch_to_control_s": 0.04492988530546427,
+          "cpu_s": 0.015075999999999999,
+          "wait4_max_rss_bytes": 19267584
+        }
+      }
+    },
+    "static-kitty-replies": {
+      "scope": "Complete 120x36 Braille first paint (including geometry), then D opens settings. Two render threads. Silent or emulated graphics replies; local PTY, not a measured SSH network. No page-cache flushing; first process launch reported separately. CPU and maximum RSS use wait4 and may include waited descendants and inherited pre-exec memory. This maximum is not concurrent process-tree RSS; use the separate sampled process-tree profiler for application memory.",
+      "median": {
+        "baseline": {
+          "first_view_s": 0.013153130188584328,
+          "first_control_s": 0.030520574189722538,
+          "launch_to_control_s": 0.04400855861604214,
+          "cpu_s": 0.013291999999999998,
+          "wait4_max_rss_bytes": 19398656
+        },
+        "current": {
+          "first_view_s": 0.01121880766004324,
+          "first_control_s": 0.030779972672462463,
+          "launch_to_control_s": 0.042125094681978226,
+          "cpu_s": 0.01343,
+          "wait4_max_rss_bytes": 19398656
+        }
+      },
+      "samples": {
+        "baseline": [
+          {
+            "first_view_s": 0.012532426044344902,
+            "first_control_s": 0.029852397739887238,
+            "launch_to_control_s": 0.04238482378423214,
+            "cpu_s": 0.013482,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 0.013555539771914482,
+            "first_control_s": 0.030520574189722538,
+            "launch_to_control_s": 0.04407611396163702,
+            "cpu_s": 0.013659,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 0.020794611424207687,
+            "first_control_s": 0.02919912338256836,
+            "launch_to_control_s": 0.04999373480677605,
+            "cpu_s": 0.016338,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.013042519800364971,
+            "first_control_s": 0.030966038815677166,
+            "launch_to_control_s": 0.04400855861604214,
+            "cpu_s": 0.012878,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.013153130188584328,
+            "first_control_s": 0.0313132731243968,
+            "launch_to_control_s": 0.04446640331298113,
+            "cpu_s": 0.013291999999999998,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.012294690124690533,
+            "first_control_s": 0.031084139831364155,
+            "launch_to_control_s": 0.04337882995605469,
+            "cpu_s": 0.011987999999999999,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.013906608335673809,
+            "first_control_s": 0.029705681838095188,
+            "launch_to_control_s": 0.043612290173769,
+            "cpu_s": 0.012452,
+            "wait4_max_rss_bytes": 19398656
+          }
+        ],
+        "current": [
+          {
+            "first_view_s": 0.01110667735338211,
+            "first_control_s": 0.030984616838395596,
+            "launch_to_control_s": 0.042091294191777706,
+            "cpu_s": 0.013224999999999999,
+            "wait4_max_rss_bytes": 19267584
+          },
+          {
+            "first_view_s": 0.010918095707893372,
+            "first_control_s": 0.031043078750371933,
+            "launch_to_control_s": 0.041961174458265305,
+            "cpu_s": 0.013312,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.01121828705072403,
+            "first_control_s": 0.030906807631254196,
+            "launch_to_control_s": 0.042125094681978226,
+            "cpu_s": 0.013526999999999999,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.01121880766004324,
+            "first_control_s": 0.030779972672462463,
+            "launch_to_control_s": 0.0419987803325057,
+            "cpu_s": 0.01343,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.0157381109893322,
+            "first_control_s": 0.029597935266792774,
+            "launch_to_control_s": 0.04533604625612497,
+            "cpu_s": 0.016058,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.013223106972873211,
+            "first_control_s": 0.030678297393023968,
+            "launch_to_control_s": 0.04390140436589718,
+            "cpu_s": 0.014771,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.012003523297607899,
+            "first_control_s": 0.030426359735429287,
+            "launch_to_control_s": 0.042429883033037186,
+            "cpu_s": 0.013374999999999998,
+            "wait4_max_rss_bytes": 19398656
+          }
+        ]
+      },
+      "first_process_launch": {
+        "baseline": {
+          "first_view_s": 0.013729965314269066,
+          "first_control_s": 0.03104325756430626,
+          "launch_to_control_s": 0.044773222878575325,
+          "cpu_s": 0.013829,
+          "wait4_max_rss_bytes": 19136512
+        },
+        "current": {
+          "first_view_s": 0.01136449072510004,
+          "first_control_s": 0.03127569518983364,
+          "launch_to_control_s": 0.04264018591493368,
+          "cpu_s": 0.012750999999999998,
+          "wait4_max_rss_bytes": 19267584
+        }
+      }
+    },
+    "launcher": {
+      "scope": "Complete 120x36 Braille first paint (including geometry), then D opens settings. Two render threads. Silent or emulated graphics replies; local PTY, not a measured SSH network. No page-cache flushing; first process launch reported separately. CPU and maximum RSS use wait4 and may include waited descendants and inherited pre-exec memory. This maximum is not concurrent process-tree RSS; use the separate sampled process-tree profiler for application memory. Launcher runs include the normal standard-library Python input planner, existing-allocation CPU sizing, and exec, with the existing environment; no scheduler queue wait. Both versions use the unchanged released launcher. Peak RSS includes that wrapper.",
+      "median": {
+        "baseline": {
+          "first_view_s": 1.0416381630348042,
+          "first_control_s": 0.031658112071454525,
+          "launch_to_control_s": 1.072683434933424,
+          "cpu_s": 0.042628,
+          "wait4_max_rss_bytes": 19398656
+        },
+        "current": {
+          "first_view_s": 0.04000611009541899,
+          "first_control_s": 0.03181060403585434,
+          "launch_to_control_s": 0.07181671413127333,
+          "cpu_s": 0.037777,
+          "wait4_max_rss_bytes": 19529728
+        }
+      },
+      "samples": {
+        "baseline": [
+          {
+            "first_view_s": 1.0422280600760132,
+            "first_control_s": 0.031658112071454525,
+            "launch_to_control_s": 1.0738861721474677,
+            "cpu_s": 0.042628,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0391487259184942,
+            "first_control_s": 0.031649038079194725,
+            "launch_to_control_s": 1.070797763997689,
+            "cpu_s": 0.041646,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0434305439703166,
+            "first_control_s": 0.0317613088991493,
+            "launch_to_control_s": 1.075191852869466,
+            "cpu_s": 0.04387099999999999,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0393844729987904,
+            "first_control_s": 0.031659484026022255,
+            "launch_to_control_s": 1.0710439570248127,
+            "cpu_s": 0.04171,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 1.0416381630348042,
+            "first_control_s": 0.03104527189861983,
+            "launch_to_control_s": 1.072683434933424,
+            "cpu_s": 0.043563,
+            "wait4_max_rss_bytes": 19529728
+          },
+          {
+            "first_view_s": 1.0439909540582448,
+            "first_control_s": 0.03173149295616895,
+            "launch_to_control_s": 1.0757224470144138,
+            "cpu_s": 0.044166,
+            "wait4_max_rss_bytes": 19529728
+          },
+          {
+            "first_view_s": 1.039759602979757,
+            "first_control_s": 0.031492019072175026,
+            "launch_to_control_s": 1.071251622051932,
+            "cpu_s": 0.041324,
+            "wait4_max_rss_bytes": 19529728
+          }
+        ],
+        "current": [
+          {
+            "first_view_s": 0.043804413988254964,
+            "first_control_s": 0.03136579808779061,
+            "launch_to_control_s": 0.07517021207604557,
+            "cpu_s": 0.039457,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.04063031601253897,
+            "first_control_s": 0.03174154902808368,
+            "launch_to_control_s": 0.07237186504062265,
+            "cpu_s": 0.038506,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.038253070088103414,
+            "first_control_s": 0.03188095998484641,
+            "launch_to_control_s": 0.07013403007294983,
+            "cpu_s": 0.036034,
+            "wait4_max_rss_bytes": 19398656
+          },
+          {
+            "first_view_s": 0.039342832984402776,
+            "first_control_s": 0.03178598696831614,
+            "launch_to_control_s": 0.07112881995271891,
+            "cpu_s": 0.037777,
+            "wait4_max_rss_bytes": 19529728
+          },
+          {
+            "first_view_s": 0.04000611009541899,
+            "first_control_s": 0.03181060403585434,
+            "launch_to_control_s": 0.07181671413127333,
+            "cpu_s": 0.037787999999999995,
+            "wait4_max_rss_bytes": 19529728
+          },
+          {
+            "first_view_s": 0.038817315944470465,
+            "first_control_s": 0.031904575997032225,
+            "launch_to_control_s": 0.07072189194150269,
+            "cpu_s": 0.036405,
+            "wait4_max_rss_bytes": 19529728
+          },
+          {
+            "first_view_s": 0.04041981790214777,
+            "first_control_s": 0.03183832496870309,
+            "launch_to_control_s": 0.07225814287085086,
+            "cpu_s": 0.037384,
+            "wait4_max_rss_bytes": 19529728
+          }
+        ]
+      },
+      "first_process_launch": {
+        "baseline": {
+          "first_view_s": 1.2543497369624674,
+          "first_control_s": 0.026528957998380065,
+          "launch_to_control_s": 1.2808786949608475,
+          "cpu_s": 0.05196,
+          "wait4_max_rss_bytes": 19398656
+        },
+        "current": {
+          "first_view_s": 0.14804767607711256,
+          "first_control_s": 0.0249712229706347,
+          "launch_to_control_s": 0.17301889904774725,
+          "cpu_s": 0.042733999999999994,
+          "wait4_max_rss_bytes": 19398656
+        }
+      }
+    },
+    "real": {
+      "scope": "Complete 120x36 Braille first paint (including geometry), then D opens settings. Two render threads. Silent or emulated graphics replies; local PTY, not a measured SSH network. No page-cache flushing; first process launch reported separately. CPU and maximum RSS use wait4 and may include waited descendants and inherited pre-exec memory. This maximum is not concurrent process-tree RSS; use the separate sampled process-tree profiler for application memory.",
+      "median": {
+        "baseline": {
+          "first_view_s": 3.4895107857882977,
+          "first_control_s": 0.010647470131516457,
+          "launch_to_control_s": 3.5002931421622634,
+          "cpu_s": 2.365486,
+          "wait4_max_rss_bytes": 172138496
+        },
+        "current": {
+          "first_view_s": 2.75320337805897,
+          "first_control_s": 0.010755686089396477,
+          "launch_to_control_s": 2.762901358306408,
+          "cpu_s": 2.519328,
+          "wait4_max_rss_bytes": 172507136
+        }
+      },
+      "samples": {
+        "baseline": [
+          {
+            "first_view_s": 3.47844853438437,
+            "first_control_s": 0.010647470131516457,
+            "launch_to_control_s": 3.4890960045158863,
+            "cpu_s": 2.365486,
+            "wait4_max_rss_bytes": 172138496
+          },
+          {
+            "first_view_s": 3.4895107857882977,
+            "first_control_s": 0.01078235637396574,
+            "launch_to_control_s": 3.5002931421622634,
+            "cpu_s": 2.324896,
+            "wait4_max_rss_bytes": 172859392
+          },
+          {
+            "first_view_s": 3.562026926316321,
+            "first_control_s": 0.010575958527624607,
+            "launch_to_control_s": 3.5726028848439455,
+            "cpu_s": 2.4435599999999997,
+            "wait4_max_rss_bytes": 171544576
+          }
+        ],
+        "current": [
+          {
+            "first_view_s": 2.75320337805897,
+            "first_control_s": 0.009697980247437954,
+            "launch_to_control_s": 2.762901358306408,
+            "cpu_s": 2.620487,
+            "wait4_max_rss_bytes": 172519424
+          },
+          {
+            "first_view_s": 2.691909990273416,
+            "first_control_s": 0.010755686089396477,
+            "launch_to_control_s": 2.7026656763628125,
+            "cpu_s": 2.519328,
+            "wait4_max_rss_bytes": 172507136
+          },
+          {
+            "first_view_s": 2.770150166004896,
+            "first_control_s": 0.010824291966855526,
+            "launch_to_control_s": 2.7809744579717517,
+            "cpu_s": 2.470454,
+            "wait4_max_rss_bytes": 172474368
+          }
+        ]
+      },
+      "first_process_launch": {
+        "baseline": {
+          "first_view_s": 3.523981226608157,
+          "first_control_s": 0.010916893370449543,
+          "launch_to_control_s": 3.5348981199786067,
+          "cpu_s": 2.402593,
+          "wait4_max_rss_bytes": 171761664
+        },
+        "current": {
+          "first_view_s": 2.733823148533702,
+          "first_control_s": 0.011201920919120312,
+          "launch_to_control_s": 2.745025069452822,
+          "cpu_s": 2.613703,
+          "wait4_max_rss_bytes": 172937216
+        }
+      }
+    },
+    "million": {
+      "scope": "Complete 120x36 Braille first paint (including geometry), then D opens settings. Two render threads. Silent or emulated graphics replies; local PTY, not a measured SSH network. No page-cache flushing; first process launch reported separately. CPU and maximum RSS use wait4 and may include waited descendants and inherited pre-exec memory. This maximum is not concurrent process-tree RSS; use the separate sampled process-tree profiler for application memory.",
+      "median": {
+        "baseline": {
+          "first_view_s": 26.8495062419679,
+          "first_control_s": 0.010461074998602271,
+          "launch_to_control_s": 26.85999317606911,
+          "cpu_s": 26.552334000000002,
+          "wait4_max_rss_bytes": 1324429312
+        },
+        "current": {
+          "first_view_s": 22.946987941977568,
+          "first_control_s": 0.010399441001936793,
+          "launch_to_control_s": 22.95739403401967,
+          "cpu_s": 23.474411,
+          "wait4_max_rss_bytes": 1325064192
+        }
+      },
+      "samples": {
+        "baseline": [
+          {
+            "first_view_s": 27.730156586971134,
+            "first_control_s": 0.010276886052452028,
+            "launch_to_control_s": 27.740433473023586,
+            "cpu_s": 27.229545,
+            "wait4_max_rss_bytes": 1324744704
+          },
+          {
+            "first_view_s": 26.8495062419679,
+            "first_control_s": 0.010486934101209044,
+            "launch_to_control_s": 26.85999317606911,
+            "cpu_s": 26.552334000000002,
+            "wait4_max_rss_bytes": 1324429312
+          },
+          {
+            "first_view_s": 24.042910768999718,
+            "first_control_s": 0.010461074998602271,
+            "launch_to_control_s": 24.05337184399832,
+            "cpu_s": 23.72667,
+            "wait4_max_rss_bytes": 1324396544
+          }
+        ],
+        "current": [
+          {
+            "first_view_s": 22.946987941977568,
+            "first_control_s": 0.01040609204210341,
+            "launch_to_control_s": 22.95739403401967,
+            "cpu_s": 23.474411,
+            "wait4_max_rss_bytes": 1324806144
+          },
+          {
+            "first_view_s": 23.660506088053808,
+            "first_control_s": 0.01037194998934865,
+            "launch_to_control_s": 23.670878038043156,
+            "cpu_s": 24.140936,
+            "wait4_max_rss_bytes": 1325064192
+          },
+          {
+            "first_view_s": 22.835944544058293,
+            "first_control_s": 0.010399441001936793,
+            "launch_to_control_s": 22.84634398506023,
+            "cpu_s": 23.175134999999997,
+            "wait4_max_rss_bytes": 1325182976
+          }
+        ]
+      },
+      "first_process_launch": {
+        "baseline": {
+          "first_view_s": 19.610162553028204,
+          "first_control_s": 0.010402165004052222,
+          "launch_to_control_s": 19.620564718032256,
+          "cpu_s": 18.967936,
+          "wait4_max_rss_bytes": 1324482560
+        },
+        "current": {
+          "first_view_s": 22.134659020928666,
+          "first_control_s": 0.010415094089694321,
+          "launch_to_control_s": 22.14507411501836,
+          "cpu_s": 22.633021999999997,
+          "wait4_max_rss_bytes": 1325207552
+        }
+      }
+    }
+  },
+  "native_components": {
+    "scope": "Complete BondForest.whole: gathers/casts, MDAnalysis minimum image, accumulation, coordinate assignment and float64 centres. Synthetic triclinic inputs; excludes decoding, topology setup and rendering.",
+    "results": [
+      {
+        "atoms": 8000,
+        "fragments": 14,
+        "exact_all_coordinates_and_centers": true,
+        "samples_ms": {
+          "numpy": [
+            2.7059968560934067,
+            2.7012499049305916,
+            3.5704355686903,
+            3.53054516017437,
+            3.484453074634075,
+            3.53458896279335,
+            3.2152989879250526,
+            3.370467573404312,
+            3.2483600080013275
+          ],
+          "rust": [
+            2.151315100491047,
+            1.9304659217596054,
+            1.8739793449640274,
+            2.3248018696904182,
+            2.482343465089798,
+            2.705567516386509,
+            2.1950723603367805,
+            2.185337245464325,
+            2.01395433396101
+          ]
+        },
+        "cpu_ms": {
+          "numpy": [
+            2.6954759999999744,
+            2.7014550000000748,
+            3.446503000000045,
+            3.43608899999992,
+            3.4849420000000464,
+            3.534625999999985,
+            3.2172089999999987,
+            3.3714609999999645,
+            3.251561000000014
+          ],
+          "rust": [
+            2.1543939999999484,
+            1.9332420000000017,
+            1.8765070000000827,
+            2.328445000000068,
+            2.483447999999999,
+            2.48941799999991,
+            2.1952050000000334,
+            2.186102000000023,
+            2.015064999999927
+          ]
+        },
+        "median_ms": {
+          "numpy": 3.370467573404312,
+          "rust": 2.185337245464325
+        }
+      },
+      {
+        "atoms": 80000,
+        "fragments": 134,
+        "exact_all_coordinates_and_centers": true,
+        "samples_ms": {
+          "numpy": [
+            29.71293032169342,
+            52.279300056397915,
+            36.67011857032776,
+            33.53575337678194,
+            30.76225146651268,
+            29.430855996906757,
+            29.143194667994976,
+            29.967451468110085,
+            32.166228629648685
+          ],
+          "rust": [
+            24.08825885504484,
+            23.918177001178265,
+            22.54756074398756,
+            19.649428315460682,
+            20.19499707967043,
+            19.412415102124214,
+            21.29083126783371,
+            22.826779633760452,
+            21.49777952581644
+          ]
+        },
+        "cpu_ms": {
+          "numpy": [
+            29.714626000000077,
+            36.28810400000005,
+            35.56427799999984,
+            32.70646799999999,
+            30.091200999999845,
+            29.28823600000019,
+            29.147214000000197,
+            29.86081400000007,
+            31.53929599999983
+          ],
+          "rust": [
+            22.4832330000001,
+            21.464882000000074,
+            21.95465799999985,
+            19.09515400000017,
+            19.273872000000082,
+            19.421844999999884,
+            21.287535999999996,
+            21.6395949999999,
+            21.221457
+          ]
+        },
+        "median_ms": {
+          "numpy": 30.76225146651268,
+          "rust": 21.49777952581644
+        }
+      },
+      {
+        "atoms": 1000002,
+        "fragments": 1667,
+        "exact_all_coordinates_and_centers": true,
+        "samples_ms": {
+          "numpy": [
+            1994.2597933113575,
+            1927.410221658647,
+            2003.615416586399,
+            1913.1947997957468,
+            1890.7737862318754,
+            1978.246440179646,
+            1802.3249423131347,
+            1317.4574207514524,
+            1253.7421016022563
+          ],
+          "rust": [
+            995.4881900921464,
+            1111.4676911383867,
+            1106.700456701219,
+            1171.32337577641,
+            1262.9517121240497,
+            1155.9917153790593,
+            901.6446117311716,
+            659.9854007363319,
+            767.7544569596648
+          ]
+        },
+        "cpu_ms": {
+          "numpy": [
+            1961.66385,
+            1850.5510239999996,
+            1944.4214440000014,
+            1892.7384949999996,
+            1810.7954750000026,
+            1915.8583590000014,
+            1793.1058300000018,
+            1299.0917049999987,
+            1237.6727850000009
+          ],
+          "rust": [
+            972.7309160000007,
+            1098.0492159999997,
+            1075.568295,
+            1153.5361000000003,
+            1254.3296989999994,
+            1125.0058000000004,
+            887.3380090000005,
+            634.5203569999995,
+            746.1588570000047
+          ]
+        },
+        "median_ms": {
+          "numpy": 1913.1947997957468,
+          "rust": 1106.700456701219
+        }
+      }
+    ]
+  },
+  "million_reader": {
+    "summary": {
+      "baseline": {
+        "setup_s": 20.92758203111589,
+        "setup_cpu_s": 20.243771168,
+        "all_requests_ms": 1229.512844234705,
+        "all_requests_cpu_ms": 1206.8427049999996,
+        "first_request_ms": 479.9866480752826,
+        "reader_peak_rss_bytes": 1304551424
+      },
+      "candidate": {
+        "setup_s": 19.517004316672683,
+        "setup_cpu_s": 18.83795951,
+        "all_requests_ms": 652.6454444974661,
+        "all_requests_cpu_ms": 645.7137589999995,
+        "first_request_ms": 265.73958806693554,
+        "reader_peak_rss_bytes": 1304674304
+      }
+    },
+    "measurements": [
+      {
+        "version": "baseline",
+        "round": 1,
+        "setup_s": 21.999208001419902,
+        "setup_cpu_s": 20.921196445,
+        "atoms": 1000002,
+        "fragments": 1667,
+        "frames": [
+          {
+            "frame": 0,
+            "ms": 483.4969127550721,
+            "cpu_ms": 450.5274849999985
+          },
+          {
+            "frame": 3,
+            "ms": 2672.399581409991,
+            "cpu_ms": 2585.495367
+          },
+          {
+            "frame": 1,
+            "ms": 1229.512844234705,
+            "cpu_ms": 1213.1786349999984
+          },
+          {
+            "frame": 0,
+            "ms": 1315.4333317652345,
+            "cpu_ms": 1273.4419189999996
+          },
+          {
+            "frame": 2,
+            "ms": 1169.547252357006,
+            "cpu_ms": 1152.679285999998
+          },
+          {
+            "frame": 3,
+            "ms": 1265.729159116745,
+            "cpu_ms": 1226.657394
+          },
+          {
+            "frame": 0,
+            "ms": 1247.2743447870016,
+            "cpu_ms": 1200.5149100000026
+          }
+        ],
+        "hashes": [
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "e01307ead769cfbfbf7649da212b61ce04731b9487c6986cb3979caab025ac84",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "994489f7f9e2132e7eb4a414e1cf3a0d929f1cdcabb49f9891ff1c0207595b61",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace"
+        ],
+        "pbc_kernel": "numpy",
+        "peak_rss_bytes": 1304551424
+      },
+      {
+        "version": "candidate",
+        "round": 1,
+        "setup_s": 21.36292771436274,
+        "setup_cpu_s": 20.730626922,
+        "atoms": 1000002,
+        "fragments": 1667,
+        "frames": [
+          {
+            "frame": 0,
+            "ms": 265.874101780355,
+            "cpu_ms": 261.62146000000064
+          },
+          {
+            "frame": 3,
+            "ms": 2655.197952874005,
+            "cpu_ms": 2597.324563000001
+          },
+          {
+            "frame": 1,
+            "ms": 1090.2716591954231,
+            "cpu_ms": 1067.4465150000003
+          },
+          {
+            "frame": 0,
+            "ms": 829.1379604488611,
+            "cpu_ms": 806.5642650000023
+          },
+          {
+            "frame": 2,
+            "ms": 741.7205320671201,
+            "cpu_ms": 733.8438879999991
+          },
+          {
+            "frame": 3,
+            "ms": 540.078354999423,
+            "cpu_ms": 535.5267569999995
+          },
+          {
+            "frame": 0,
+            "ms": 733.835406601429,
+            "cpu_ms": 728.2705790000001
+          }
+        ],
+        "hashes": [
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "e01307ead769cfbfbf7649da212b61ce04731b9487c6986cb3979caab025ac84",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "994489f7f9e2132e7eb4a414e1cf3a0d929f1cdcabb49f9891ff1c0207595b61",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace"
+        ],
+        "pbc_kernel": "rust",
+        "peak_rss_bytes": 1304645632
+      },
+      {
+        "version": "candidate",
+        "round": 2,
+        "setup_s": 19.497655488550663,
+        "setup_cpu_s": 18.795267096,
+        "atoms": 1000002,
+        "fragments": 1667,
+        "frames": [
+          {
+            "frame": 0,
+            "ms": 260.4463966563344,
+            "cpu_ms": 259.81511300000193
+          },
+          {
+            "frame": 3,
+            "ms": 980.4480755701661,
+            "cpu_ms": 965.1853579999994
+          },
+          {
+            "frame": 1,
+            "ms": 995.0228687375784,
+            "cpu_ms": 979.7043979999991
+          },
+          {
+            "frame": 0,
+            "ms": 328.84984370321035,
+            "cpu_ms": 327.9098850000004
+          },
+          {
+            "frame": 2,
+            "ms": 360.8904117718339,
+            "cpu_ms": 324.112490000001
+          },
+          {
+            "frame": 3,
+            "ms": 339.7422805428505,
+            "cpu_ms": 332.0999770000021
+          },
+          {
+            "frame": 0,
+            "ms": 337.87273708730936,
+            "cpu_ms": 332.8136100000023
+          }
+        ],
+        "hashes": [
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "e01307ead769cfbfbf7649da212b61ce04731b9487c6986cb3979caab025ac84",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "994489f7f9e2132e7eb4a414e1cf3a0d929f1cdcabb49f9891ff1c0207595b61",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace"
+        ],
+        "pbc_kernel": "rust",
+        "peak_rss_bytes": 1305563136
+      },
+      {
+        "version": "baseline",
+        "round": 2,
+        "setup_s": 20.92758203111589,
+        "setup_cpu_s": 20.243771168,
+        "atoms": 1000002,
+        "fragments": 1667,
+        "frames": [
+          {
+            "frame": 0,
+            "ms": 479.9866480752826,
+            "cpu_ms": 465.07134499999836
+          },
+          {
+            "frame": 3,
+            "ms": 2940.9543108195066,
+            "cpu_ms": 2825.3680559999984
+          },
+          {
+            "frame": 1,
+            "ms": 1262.648100964725,
+            "cpu_ms": 1246.375082
+          },
+          {
+            "frame": 0,
+            "ms": 1250.4515014588833,
+            "cpu_ms": 1238.385557000001
+          },
+          {
+            "frame": 2,
+            "ms": 1221.4311324059963,
+            "cpu_ms": 1206.8427049999996
+          },
+          {
+            "frame": 3,
+            "ms": 912.3578919097781,
+            "cpu_ms": 899.6162439999971
+          },
+          {
+            "frame": 0,
+            "ms": 1280.7990098372102,
+            "cpu_ms": 1247.528741
+          }
+        ],
+        "hashes": [
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "e01307ead769cfbfbf7649da212b61ce04731b9487c6986cb3979caab025ac84",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "994489f7f9e2132e7eb4a414e1cf3a0d929f1cdcabb49f9891ff1c0207595b61",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace"
+        ],
+        "pbc_kernel": "numpy",
+        "peak_rss_bytes": 1304621056
+      },
+      {
+        "version": "baseline",
+        "round": 3,
+        "setup_s": 20.738325762562454,
+        "setup_cpu_s": 19.923210082,
+        "atoms": 1000002,
+        "fragments": 1667,
+        "frames": [
+          {
+            "frame": 0,
+            "ms": 478.0341759324074,
+            "cpu_ms": 457.51134600000046
+          },
+          {
+            "frame": 3,
+            "ms": 3204.8689778894186,
+            "cpu_ms": 3059.905750000002
+          },
+          {
+            "frame": 1,
+            "ms": 850.3941679373384,
+            "cpu_ms": 840.5709489999999
+          },
+          {
+            "frame": 0,
+            "ms": 1266.7714823037386,
+            "cpu_ms": 1253.1781120000005
+          },
+          {
+            "frame": 2,
+            "ms": 739.1129909083247,
+            "cpu_ms": 734.9337330000019
+          },
+          {
+            "frame": 3,
+            "ms": 750.7973127067089,
+            "cpu_ms": 741.1590859999997
+          },
+          {
+            "frame": 0,
+            "ms": 768.1269804015756,
+            "cpu_ms": 766.9512609999991
+          }
+        ],
+        "hashes": [
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "e01307ead769cfbfbf7649da212b61ce04731b9487c6986cb3979caab025ac84",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "994489f7f9e2132e7eb4a414e1cf3a0d929f1cdcabb49f9891ff1c0207595b61",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace"
+        ],
+        "pbc_kernel": "numpy",
+        "peak_rss_bytes": 1304535040
+      },
+      {
+        "version": "candidate",
+        "round": 3,
+        "setup_s": 19.517004316672683,
+        "setup_cpu_s": 18.83795951,
+        "atoms": 1000002,
+        "fragments": 1667,
+        "frames": [
+          {
+            "frame": 0,
+            "ms": 265.73958806693554,
+            "cpu_ms": 263.1496599999998
+          },
+          {
+            "frame": 3,
+            "ms": 2099.489980377257,
+            "cpu_ms": 2044.6833039999995
+          },
+          {
+            "frame": 1,
+            "ms": 1108.900840394199,
+            "cpu_ms": 1092.1184280000027
+          },
+          {
+            "frame": 0,
+            "ms": 596.3578699156642,
+            "cpu_ms": 572.028453999998
+          },
+          {
+            "frame": 2,
+            "ms": 710.6419643387198,
+            "cpu_ms": 705.759975000003
+          },
+          {
+            "frame": 3,
+            "ms": 646.4592292904854,
+            "cpu_ms": 643.2968979999991
+          },
+          {
+            "frame": 0,
+            "ms": 652.6454444974661,
+            "cpu_ms": 645.7137589999995
+          }
+        ],
+        "hashes": [
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "e01307ead769cfbfbf7649da212b61ce04731b9487c6986cb3979caab025ac84",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace",
+          "994489f7f9e2132e7eb4a414e1cf3a0d929f1cdcabb49f9891ff1c0207595b61",
+          "0a415d780daf7b0ced5a4d0c49f8e3eabad7fb13169561663db823367dfff909",
+          "1cb989951aa0b88e7e478b0e52fbc3059ba11233fd63d2b1090bd7467775eace"
+        ],
+        "pbc_kernel": "rust",
+        "peak_rss_bytes": 1304674304
+      }
+    ],
+    "exact_all_coordinate_hashes": true
+  },
+  "real_reader_frames": [
+    {
+      "case": "forward",
+      "samples_ms": [
+        [
+          5.271860398352146,
+          12.451120652258396,
+          5.029797554016113,
+          8.850137703120708,
+          5.2329497411847115,
+          5.751597695052624,
+          6.520498543977737,
+          12.239836156368256,
+          5.449272692203522,
+          12.143797241151333,
+          5.444805137813091,
+          6.8219006061553955,
+          9.23578068614006,
+          10.638895444571972,
+          5.154821090400219,
+          11.866251938045025,
+          5.013563670217991,
+          10.30491292476654,
+          6.944219581782818,
+          10.473092086613178,
+          5.1796576008200645,
+          6.405831314623356,
+          6.791635416448116,
+          11.819209903478622,
+          5.259040743112564,
+          8.873984217643738,
+          7.510559633374214,
+          8.55967216193676,
+          6.067884154617786,
+          14.544336125254631,
+          8.831710554659367,
+          12.163598090410233,
+          9.741387329995632,
+          8.929429575800896,
+          5.791769362986088,
+          12.819015420973301,
+          6.098110228776932,
+          8.8912108913064,
+          6.875613704323769,
+          5.677643232047558,
+          5.442391149699688,
+          11.754660867154598,
+          5.434080027043819,
+          9.04691033065319,
+          6.375495344400406,
+          6.49597030133009,
+          5.194522440433502,
+          11.294733732938766,
+          5.788314156234264,
+          9.102696552872658,
+          7.330955006182194,
+          5.867485888302326,
+          5.913354456424713,
+          12.216560542583466,
+          6.041062995791435,
+          9.82856098562479,
+          5.773189477622509,
+          6.218554452061653,
+          6.52804970741272,
+          10.59515867382288,
+          5.716933868825436,
+          8.569877594709396,
+          6.138873286545277,
+          6.457671523094177,
+          6.4062513411045074,
+          10.070332325994968,
+          6.025456823408604,
+          9.055853821337223,
+          5.67709282040596,
+          5.369039252400398,
+          5.324770696461201,
+          10.137435980141163,
+          5.580464377999306,
+          8.815615437924862,
+          5.623290315270424,
+          6.338318809866905,
+          5.660335533320904,
+          9.390688501298428,
+          5.927286110818386
+        ],
+        [
+          4.5340461656451225,
+          4.393460229039192,
+          3.987235948443413,
+          5.386547185480595,
+          8.909938856959343,
+          5.907165817916393,
+          9.610326029360294,
+          4.148154519498348,
+          4.367740824818611,
+          5.262586288154125,
+          13.250499032437801,
+          7.3373038321733475,
+          13.776415959000587,
+          5.128080025315285,
+          4.52029425650835,
+          5.057860165834427,
+          10.833915323019028,
+          4.424708895385265,
+          4.416456446051598,
+          4.852425307035446,
+          11.66012417525053,
+          4.755708388984203,
+          7.758050225675106,
+          5.276977084577084,
+          5.030558444559574,
+          4.532664082944393,
+          13.499110005795956,
+          6.429297849535942,
+          9.145481511950493,
+          5.283067002892494,
+          6.865737959742546,
+          7.574617862701416,
+          13.395290821790695,
+          8.74228123575449,
+          8.674237877130508,
+          6.1156852170825005,
+          5.663421005010605,
+          4.418308846652508,
+          10.191800072789192,
+          4.332136362791061,
+          7.928752340376377,
+          5.965945310890675,
+          5.396301858127117,
+          5.587424151599407,
+          9.64554026722908,
+          5.0477152690291405,
+          7.594388909637928,
+          4.5982850715518,
+          5.898614414036274,
+          4.570751450955868,
+          12.03925721347332,
+          5.232148803770542,
+          8.558991365134716,
+          4.697828553617001,
+          4.762386903166771,
+          5.083871074020863,
+          10.055149905383587,
+          6.124269217252731,
+          8.381718769669533,
+          5.166227929294109,
+          4.954532720148563,
+          4.856961779296398,
+          10.989614762365818,
+          4.683205857872963,
+          7.574819028377533,
+          5.020914599299431,
+          4.612836986780167,
+          4.703948274254799,
+          10.408553294837475,
+          4.641442559659481,
+          7.575368508696556,
+          4.618155770003796,
+          5.715521052479744,
+          4.765341058373451,
+          10.31283475458622,
+          5.5546751245856285,
+          11.152945458889008,
+          5.232909694314003,
+          4.74176649004221
+        ]
+      ],
+      "median_ms": [
+        6.520498543977737,
+        5.396301858127117
+      ],
+      "median_cpu_ms": [
+        5.909810999998655,
+        5.066416000000018
+      ]
+    },
+    {
+      "case": "reverse_warm_history",
+      "samples_ms": [
+        [
+          6.308333016932011,
+          5.589657463133335,
+          7.034767419099808,
+          6.280350498855114,
+          6.102145649492741,
+          5.63708133995533,
+          5.965717136859894,
+          5.5708494037389755,
+          5.507292225956917,
+          5.81233948469162,
+          5.65792340785265,
+          5.787231028079987,
+          5.479880608618259,
+          6.43912423402071,
+          6.1625586822628975,
+          10.26193704456091,
+          8.499898947775364,
+          7.578013464808464,
+          5.616721697151661,
+          6.053670309484005,
+          5.25395292788744,
+          5.7734111323952675,
+          5.80256525427103,
+          6.092030555009842,
+          5.561315454542637,
+          6.405792199075222,
+          5.26617094874382,
+          5.331831984221935,
+          5.276116542518139,
+          6.032838486135006,
+          5.622608587145805,
+          5.5072009563446045,
+          6.276714615523815,
+          6.083638407289982,
+          7.0697832852602005,
+          8.629239164292812,
+          6.618720479309559,
+          28.286871500313282,
+          5.707810632884502,
+          5.650903098285198,
+          5.7412413880229,
+          5.504487082362175,
+          5.763054825365543,
+          5.94494491815567,
+          5.51878847181797,
+          5.746640264987946,
+          5.7030729949474335,
+          6.052900105714798,
+          5.4572951048612595,
+          5.600736476480961,
+          5.529455840587616,
+          5.423392169177532,
+          6.16130605340004,
+          6.771464832127094,
+          5.66435232758522,
+          6.030555814504623,
+          7.001897320151329,
+          5.872783251106739,
+          6.0084424912929535,
+          5.534764379262924,
+          6.477884016931057,
+          5.595087073743343,
+          5.241302773356438,
+          5.830107256770134,
+          6.261690519750118,
+          7.267176173627377,
+          5.264098756015301,
+          5.225419066846371,
+          5.654348060488701,
+          6.33020605891943,
+          5.371313542127609,
+          5.2762869745492935,
+          5.837678909301758,
+          5.643550306558609,
+          5.638442933559418,
+          6.028671748936176,
+          5.731196142733097,
+          5.631652660667896,
+          6.692143157124519,
+          5.800883285701275
+        ],
+        [
+          4.243600182235241,
+          5.030718632042408,
+          4.9183061346411705,
+          5.2237557247281075,
+          5.49632403999567,
+          5.538700148463249,
+          5.6323641911149025,
+          4.950506612658501,
+          4.704768769443035,
+          4.984419792890549,
+          4.548998549580574,
+          4.682655446231365,
+          4.7409143298864365,
+          4.7683147713541985,
+          5.419174209237099,
+          7.425559684634209,
+          7.28793628513813,
+          5.680248141288757,
+          4.644254222512245,
+          4.814846441149712,
+          4.94013074785471,
+          6.231514737010002,
+          5.213449709117413,
+          5.143572576344013,
+          4.60929237306118,
+          5.27693796902895,
+          5.0484659150242805,
+          4.472521133720875,
+          4.916984587907791,
+          5.000283010303974,
+          5.02194557338953,
+          5.154578946530819,
+          4.9276212230324745,
+          6.137259304523468,
+          4.637675359845161,
+          6.493637338280678,
+          5.580664612352848,
+          7.2296177968382835,
+          5.531397648155689,
+          5.44955488294363,
+          5.296848714351654,
+          4.3132975697517395,
+          4.529980942606926,
+          5.187651142477989,
+          6.081084720790386,
+          4.584444686770439,
+          4.4593121856451035,
+          4.77198138833046,
+          5.213760770857334,
+          5.72503637522459,
+          4.527485929429531,
+          5.242045037448406,
+          5.3100185468792915,
+          5.011949688196182,
+          5.630671046674252,
+          4.8812394961714745,
+          6.286199204623699,
+          4.866546951234341,
+          5.0494484603405,
+          6.549382582306862,
+          5.525849759578705,
+          5.149202421307564,
+          4.774835892021656,
+          4.765812307596207,
+          4.761837422847748,
+          4.622511565685272,
+          5.447599105536938,
+          4.446381703019142,
+          4.552014172077179,
+          5.147217772901058,
+          4.473283886909485,
+          4.478310234844685,
+          4.628712311387062,
+          4.696094430983067,
+          5.622568540275097,
+          4.458130337297916,
+          4.485652782022953,
+          6.391830742359161,
+          5.3771911188960075,
+          4.232211969792843
+        ]
+      ],
+      "median_ms": [
+        5.780321080237627,
+        5.016947630792856
+      ],
+      "median_cpu_ms": [
+        5.689761000000182,
+        4.919469999999926
+      ]
+    },
+    {
+      "case": "stride",
+      "samples_ms": [
+        [
+          6.166444160044193,
+          6.539607420563698,
+          6.913021206855774,
+          6.397428922355175,
+          5.812350660562515,
+          5.221894010901451,
+          5.500570870935917,
+          6.17567915469408,
+          5.592754110693932,
+          5.538569763302803
+        ],
+        [
+          4.465821199119091,
+          5.245709791779518,
+          5.168150179088116,
+          4.508476704359055,
+          4.520665854215622,
+          4.72711306065321,
+          5.229504778981209,
+          5.8517009019851685,
+          4.652857780456543,
+          4.3510254472494125
+        ]
+      ],
+      "median_ms": [
+        5.989397410303354,
+        4.689985420554876
+      ],
+      "median_cpu_ms": [
+        5.695620000000012,
+        4.633975999999151
+      ]
+    }
+  ],
+  "memory": {
+    "scope": "Actual final viewer and descendant Python workers, 120x36 Braille with listed representation, 2 CPU threads, application reduced cache disabled. Sampled RSS excludes OS page cache and the independent capture harness. These resource-profile timings include sampling overhead and are not the interleaved speed benchmark.",
+    "samples": [
+      {
+        "case": "static_ubiquitin",
+        "mode": "Backbone",
+        "sampled_combined_rss_bytes": 8589312
+      },
+      {
+        "case": "real_80280_atoms_7751_selected",
+        "mode": "Backbone",
+        "sampled_combined_rss_bytes": 184659968
+      },
+      {
+        "case": "static_ubiquitin_default_cartoon",
+        "mode": "NewCartoon",
+        "sampled_combined_rss_bytes": 9818112
+      },
+      {
+        "case": "real_80280_atoms_7751_selected_default_cartoon",
+        "mode": "NewCartoon",
+        "sampled_combined_rss_bytes": 189599744
+      },
+      {
+        "case": "synthetic_million_all_selected",
+        "mode": "Backbone",
+        "sampled_combined_rss_bytes": 2025910272
+      }
+    ],
+    "interpretation": "Sum of sampled viewer and descendant RSS at 50 ms intervals; can double-count shared pages and miss brief peaks; excludes capture harness and OS page cache. Not wait4 max RSS."
+  },
+  "correctness": {
+    "exact_static_png_cases": 36,
+    "exact_real_trajectory_png_frames": [
+      0,
+      40,
+      400
+    ],
+    "independent_GROMACS_contact_samples": 21,
+    "all_coordinates_and_centers_exact": true,
+    "PTY_suites_per_platform": 19
+  }
+}

@@ -106,7 +106,7 @@ impl Layout {
     fn new(whole: Rect, field: Field) -> Self {
         let width = whole.width.min(76);
         let height = whole.height.min(29);
-        let area = Rect::new(whole.right().saturating_sub(width), whole.y, width, height);
+        let area = crate::ui::layout::right_panel(whole, width, height);
         let inner = Rect::new(
             area.x + 1,
             area.y + 1,

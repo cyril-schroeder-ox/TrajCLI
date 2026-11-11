@@ -171,3 +171,5 @@ The material choice includes **Inherit** in both L and M. Inherited layers use
 matching group assignments or the global protein/surface default, including
 opacity; explicit presets remain independent. Ctrl+R in M returns to Inherit.
 Copying or saving a layer preserves both its colour property and inheritance.
+
+Sugar SNFG symbols, filled sugar rings and lipid head/tail cartoons are also available in the Representation checklist. Load the matching Sugars/Lipids group first if needed; see [sugars and lipids](SUGARS_LIPIDS.md).

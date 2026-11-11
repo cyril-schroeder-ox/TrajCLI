@@ -38,10 +38,15 @@ def main():
         checks.append('158 searchable named swatches, spaces/case normalization, exact names rank before partial matches, exact RGB persists')
         # Sliders and the SV plane accept SGR mouse click/drag, not camera gestures.
         session.send('E\r')
-        x0=207-76+1;right=x0+15+(74-23)-1
-        click(right,7);see('Red: 255')
-        click(x0+15,7,True);see('Red: 0')
-        click(x0+1,14);see('#FFFFFF')
+        lines=session.screen.display
+        border=next(line for line in lines if 'Colour picker' in line)
+        x0=border.index('┌')+1;inner_width=border.rfind('┐')-x0
+        right=x0+15+(inner_width-23)-1
+        red_row=next(y for y,line in enumerate(lines) if 'Red:' in line)
+        map_row=next(y for y,line in enumerate(lines) if '2D map:' in line)+1
+        click(right,red_row);see('Red: 255')
+        click(x0+15,red_row,True);see('Red: 0')
+        click(x0+1,map_row);see('#FFFFFF')
         session.send(UP+'\r');see('Colours - live preview');session.send(ESC)
         mouse_state=save('mouse'); assert mouse_state['appearance']['background']==[255,255,255]; assert mouse_state['camera']==initial['camera']
         session.send('E'+END+'\r');see('Matplotlib colour maps');see('183 matches')

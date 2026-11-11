@@ -166,3 +166,37 @@ existing files rather than duplicating all previous frames. Stderr progress is
 drained into a bounded tail and displayed by the TUI.
 
 [MDAnalysis ChainReader contract](https://docs.mdanalysis.org/2.11.0/documentation_pages/coordinates/chain.html).
+
+
+## Sugar/lipid geometry and startup tutorial
+
+`render/molecules.rs` reads the shared `assets/molecule-names.json` recognition
+table also embedded in the reader's group catalogue. It builds specialised
+selection-layer geometry without editing the model or widening selections.
+Supplied bonds take precedence; bounded intra-residue inference is a fallback.
+Inter-residue symbol links require supplied bonds. Incomplete rings retain atoms.
+Existing mesh caches, frame invalidation, depth, materials and budgets apply.
+
+`tutorial.rs` owns a host-local opt-out file and a nine-page, active-binding
+walkthrough. The guide hosts it, preserving its underlying topic/editor state.
+Startup and manual reopening share the same implementation. The ordinary data
+loader can continue while playback/spin hold. Headless entry points return before
+constructing the tutorial or reading/writing its preference.
+
+## Terminal startup and control placement (0.8.23)
+
+The UI constructs a text picker immediately. Graphics queries are written on the
+main thread before drawing so they cannot interleave a frame's escape sequences.
+The sole input thread then polls replies for the existing one-second budget while
+the main thread paints and accepts controls. It forwards ordinary, enhanced and
+mouse input in order, preserves split reports, and stops promptly on shutdown.
+It never changes descriptor flags: stdin and stdout can share an open file
+description, making an asynchronous O_NONBLOCK change unsafe for rendering.
+A requested pixel view is remembered and activated once the picker arrives;
+unavailable terminals retain the existing text fallback. Snapshots do not probe.
+
+`ui::layout::right_panel` supplies the same top/right bounds to control rendering
+and mouse hit-testing, including nested finders and sliders. Contacts reserve a
+right sidebar; Esc dismisses it or cancels a pending calculation, restoring the
+previous colour scheme. A nested editor consumes Esc first. The full guide and
+beginner tutorial remain reading pages.
