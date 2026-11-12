@@ -1,5 +1,3 @@
-> TrajCLI was formerly ProteinView-light. The historical names, versions and measurements below are retained as recorded. Current commands and installation instructions use `trajcli`.
-
 # Performance and memory
 
 The changes apply to arbitrary compatible simulations and selections. There are

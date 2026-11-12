@@ -2,8 +2,6 @@
 
 <p align="center"><img src="assets/trajcli-wordmark.svg" alt="TrajCLI — molecular structures and trajectories in your terminal" width="620"></p>
 
-Formerly ProteinView-light. The command is **`trajcli`**.
-
 **Explore molecular structures and trajectories in your terminal.**
 View proteins, DNA/RNA, ligands and ions locally or over SSH, with simulation
 files staying on the machine that holds them.

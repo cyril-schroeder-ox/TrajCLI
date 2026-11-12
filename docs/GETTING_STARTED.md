@@ -104,12 +104,10 @@ Replace system to open another molecule. Enter a path or wildcard pattern, then
 review the numbered file order before confirming. Loading runs in the background;
 Esc cancels. [Multiple trajectories and wildcard details](INPUTS.md).
 
-## Upgrading from ProteinView-light
+## Existing views and settings
 
-Use `trajcli` for new launches. Existing `.pvstate.json` and `.pvstate.json.gz`
-views remain compatible. TrajCLI reuses existing `proteinview` preference, state,
+Existing `.pvstate.json` and `.pvstate.json.gz` views remain compatible. TrajCLI reuses existing `proteinview` preference, state,
 view and export directories when the corresponding new directory is absent;
 new installations use `trajcli` directories. Files are not moved or rewritten.
 `TRAJCLI_*` environment variables take precedence over their `PROTEINVIEW_*`
 predecessors. Existing reduced-coordinate caches retain their versioned namespace.
-Original ProteinView credits and historical benchmark records are preserved.
