@@ -236,6 +236,8 @@ pub fn spawn_input_thread(
         let mut pending_hover: Option<(Instant, MouseEvent)> = None;
         let mut repair = SequenceRepair::default();
         let mut send = |event| send_input(&tx, event, &quit, &ui);
+        #[cfg(target_os = "linux")]
+        let (mut draining, mut checked) = (false, Instant::now());
         loop {
             if quit.load(Ordering::Relaxed) {
                 break;
@@ -251,8 +253,58 @@ pub fn spawn_input_thread(
                 }
                 hover_sent = Instant::now();
             }
-            if !event::poll(Duration::from_millis(10)).unwrap_or(false) {
+            // The level-triggered backend rounds poll timeouts down to whole
+            // milliseconds, then spins through the remainder. Wait for native
+            // readiness while idle; drain crossterm's parsed events afterwards.
+            #[cfg(target_os = "linux")]
+            let timeout = {
+                use rustix::event::{PollFd, PollFlags, Timespec, poll};
+                if !draining && checked.elapsed() < Duration::from_millis(250) {
+                    let input = std::io::stdin();
+                    let mut fds = [PollFd::new(&input, PollFlags::IN)];
+                    let ready = match poll(
+                        &mut fds,
+                        Some(&Timespec {
+                            tv_sec: 0,
+                            tv_nsec: 10_000_000,
+                        }),
+                    ) {
+                        Ok(0) => false,
+                        Ok(_) => {
+                            if fds[0]
+                                .revents()
+                                .intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL)
+                            {
+                                break;
+                            }
+                            fds[0].revents().contains(PollFlags::IN)
+                        }
+                        // SIGWINCH can interrupt the wait; let crossterm read it.
+                        Err(rustix::io::Errno::INTR) => true,
+                        Err(_) => {
+                            thread::sleep(Duration::from_millis(10));
+                            false
+                        }
+                    };
+                    if !ready {
+                        continue;
+                    }
+                }
+                checked = Instant::now();
+                Duration::from_millis(1)
+            };
+            #[cfg(not(target_os = "linux"))]
+            let timeout = Duration::from_millis(10);
+            if !event::poll(timeout).unwrap_or(false) {
+                #[cfg(target_os = "linux")]
+                {
+                    draining = false;
+                }
                 continue;
+            }
+            #[cfg(target_os = "linux")]
+            {
+                draining = true;
             }
             let Ok(event) = event::read() else {
                 continue;
