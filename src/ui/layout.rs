@@ -49,6 +49,15 @@ pub fn screen(area: Rect) -> [Rect; 4] {
     [pieces[0], pieces[1], pieces[2], pieces[3]]
 }
 
+/// The molecule uses the entire terminal when the interface text is hidden.
+pub fn screen_mode(area: Rect, hide_text: bool) -> [Rect; 4] {
+    if hide_text {
+        [Rect::default(), area, Rect::default(), Rect::default()]
+    } else {
+        screen(area)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

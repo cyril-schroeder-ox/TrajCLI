@@ -76,6 +76,10 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         ("zoom_out", "Zoom out"),
         ("projection", "Ortho/perspective"),
         (
+            "hide_text",
+            "Hide/restore interface text and labels; molecule uses the full terminal",
+        ),
+        (
             "rotation_frame",
             "Toggle screen / molecule axes; the same rotation keys use that frame",
         ),

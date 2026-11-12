@@ -156,6 +156,8 @@ pub struct App {
     pub current_chain: usize,
     pub render_mode: RenderMode,
     pub show_help: bool,
+    /// Session-only molecule view; explicit menus can still be opened.
+    pub hide_text: bool,
     pub show_ligands: bool,
     pub show_interface: bool,
     pub show_interactions: bool,
@@ -335,6 +337,7 @@ impl App {
             current_chain: 0,
             render_mode,
             show_help: false,
+            hide_text: false,
             show_ligands: true,
             show_interface: false,
             show_interactions: false,
@@ -898,8 +901,10 @@ impl App {
     /// correctly for the new framebuffer dimensions.
     pub fn recalculate_zoom(&mut self, term_cols: u16, term_rows: u16) {
         let radius = self.scene_radius();
-        let viewport =
-            crate::ui::layout::screen(ratatui::layout::Rect::new(0, 0, term_cols, term_rows))[1];
+        let viewport = crate::ui::layout::screen_mode(
+            ratatui::layout::Rect::new(0, 0, term_cols, term_rows),
+            self.hide_text,
+        )[1];
         let vp_rows = f64::from(viewport.height.max(1));
         let vp_cols = f64::from(viewport.width.max(1));
         let (font_w, font_h) = self.picker.font_size();

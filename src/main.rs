@@ -2400,6 +2400,11 @@ fn run() -> Result<()> {
                         KeyCode::Char('B') => {
                             app.show_box = !app.show_box;
                         }
+                        KeyCode::Char('h') => {
+                            app.hide_text = !app.hide_text;
+                            app.needs_clear = true;
+                            mouse_drag.reset();
+                        }
                         KeyCode::Char('O') => {
                             let (cols, rows) =
                                 crossterm::terminal::size().unwrap_or((term_cols, term_rows));
@@ -2815,7 +2820,8 @@ fn run() -> Result<()> {
                 return;
             }
             // Contacts share the right-hand side used by the other controls.
-            let main_area = if app.show_interface {
+            let show_text = !app.hide_text || seek_input.is_some();
+            let main_area = if app.show_interface && show_text {
                 let horiz = Layout::default()
                     .direction(Direction::Horizontal)
                     .constraints([
@@ -2841,7 +2847,7 @@ fn run() -> Result<()> {
                 frame.area()
             };
 
-            let chunks = ui::layout::screen(main_area);
+            let chunks = ui::layout::screen_mode(main_area, !show_text);
 
             let header = if app.trajectory_mode {
                 trajectory_header.text.as_str()
@@ -2849,7 +2855,9 @@ fn run() -> Result<()> {
                 app.protein.name.as_str()
             };
             last_viewport = chunks[1];
-            ui::header::render_header(frame, chunks[0], header);
+            if show_text {
+                ui::header::render_header(frame, chunks[0], header);
+            }
             ui::viewport::render_viewport_cached(
                 frame,
                 chunks[1],
@@ -2858,10 +2866,11 @@ fn run() -> Result<()> {
                 geometry_version,
                 cli.truecolor,
             );
-            if state_source.topology.as_os_str().is_empty() {
+            if show_text && state_source.topology.as_os_str().is_empty() {
                 let area = chunks[1];
                 frame.render_widget(ratatui::widgets::Paragraph::new("No molecule loaded\n\nCtrl+O: open topology, RCSB / AlphaFold / UniProt ID\nTrajectories are optional").alignment(Alignment::Center), Rect::new(area.x, area.y + area.height / 2, area.width, area.height.saturating_sub(area.height / 2)));
             }
+            if show_text {
             ui::statusbar::render_statusbar(frame, chunks[2], &app);
             // Match the status text after its "│ " prefix, including sidebars.
             let controls = chunks[3];
@@ -2938,7 +2947,10 @@ fn run() -> Result<()> {
                 );
             }
 
-            picking.render(frame, &app, trajectory.as_ref(), last_viewport, geometry_version, &viewport_cache);
+            }
+            if show_text || picking.open {
+                picking.render(frame, &app, trajectory.as_ref(), last_viewport, geometry_version, &viewport_cache);
+            }
             images_menu.render(frame,&app);
             recorder.render(frame);
             screenshot.render(frame);

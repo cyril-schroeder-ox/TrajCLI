@@ -138,6 +138,7 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
         ("roll_left", "Shift+Left", Char('u')),
         ("roll_right", "Shift+Right", Char('i')),
         ("axes", "Ctrl+A", Char('@')),
+        ("hide_text", "h", Char('h')),
         ("rotation_frame", "Ctrl+B", Char('§')),
         ("auto_rotate_x", "X", Char('X')),
         ("auto_rotate_y", "Y", Char('Y')),
@@ -420,7 +421,7 @@ impl KeyBindings {
     }
     pub fn hints(&self) -> Hints {
         let control_hints = format!(
-            "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:help {}:quit",
+            "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:hide text {}:help {}:quit",
             self.label("auto_rotate_x"),
             self.label("auto_rotate_y"),
             self.label("auto_rotate_z"),
@@ -445,11 +446,12 @@ impl KeyBindings {
             self.label("seek"),
             self.label("set_stride"),
             self.label("mouse"),
+            self.label("hide_text"),
             self.label("help"),
             self.label("quit")
         );
         let medium_hints = format!(
-            "Ctrl+O:open {}:select {}:layers {}:materials {}:rotation {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:help {}:quit",
+            "Ctrl+O:open {}:select {}:layers {}:materials {}:rotation {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:hide text {}:help {}:quit",
             self.label("selection"),
             self.label("layers"),
             self.label("materials"),
@@ -460,6 +462,7 @@ impl KeyBindings {
             self.label("silhouette"),
             self.label("flat_colours"),
             self.label("mouse"),
+            self.label("hide_text"),
             self.label("help"),
             self.label("quit")
         );
@@ -476,9 +479,10 @@ impl KeyBindings {
             self.label("help")
         );
         let compact_hints = format!(
-            "Ctrl+O:open {}:play  {}:exports  {}:help  {}:quit",
+            "Ctrl+O:open {}:play  {}:exports  {}:hide text  {}:help  {}:quit",
             self.label("play_pause"),
             self.label("settings"),
+            self.label("hide_text"),
             self.label("help"),
             self.label("quit")
         );
@@ -774,6 +778,7 @@ mod tests {
             ('k', KeyModifiers::CONTROL, 'S'),
             ('t', KeyModifiers::CONTROL, '†'),
             ('r', KeyModifiers::CONTROL, 'r'),
+            ('h', KeyModifiers::NONE, 'h'),
         ] {
             assert_eq!(
                 bindings
@@ -783,7 +788,7 @@ mod tests {
                 KeyCode::Char(canonical)
             );
         }
-        for removed in "KT?n:yxhlr".chars() {
+        for removed in "KT?n:yxlr".chars() {
             assert!(
                 bindings
                     .translate(KeyEvent::new(KeyCode::Char(removed), KeyModifiers::NONE))

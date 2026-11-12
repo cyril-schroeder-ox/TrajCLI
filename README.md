@@ -46,6 +46,8 @@ The viewer starts in **Braille** with **NewCartoon** ribbons. Arrows rotate;
 **w/s/a/d** pan; **O** centres and fits. Zoom with **+/−** on the English layout
 or **y/x** on Swiss German. **Space** plays/pauses a trajectory; **t** seeks a
 1-based frame. **Ctrl+G** opens the guide; **Ctrl+F** searches it.
+**h** hides the interface text and labels for a full-terminal molecular view;
+press **h** again to restore them. Camera and playback controls keep working.
 
 **Esc** closes a menu. **Ctrl+C** offers Save backup / Quit / Cancel.
 [First-session walkthrough](docs/GETTING_STARTED.md) · [All controls](docs/KEYBOARD.md).

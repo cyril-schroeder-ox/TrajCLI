@@ -4,6 +4,12 @@
       "title": "Camera and orientation",
       "entries": [
         {
+          "action": "hide_text",
+          "key": "h",
+          "swiss": "h",
+          "description": "Hide/restore interface text and labels; keep molecules and controls active in the full terminal. Explicit menus remain available."
+        },
+        {
           "action": "center_fit",
           "key": "O",
           "swiss": "O",

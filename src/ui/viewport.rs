@@ -16,7 +16,7 @@ use crate::render::hd;
 use crate::render::kitty_png::KittyPngImage;
 
 /// Retain rasterized cells and encoded graphics while only controls change.
-type ViewportKey = ([u64; 31], [u64; 24], [u64; 16], [u64; 13], [u64; 6]);
+type ViewportKey = ([u64; 32], [u64; 24], [u64; 16], [u64; 13], [u64; 6]);
 #[derive(Default)]
 pub struct TextViewportCache {
     key: Option<ViewportKey>,
@@ -129,6 +129,7 @@ pub fn render_viewport_cached(
         app.render_options.bond_scale.to_bits(),
         app.render_options.nucleotide_style as u64,
         app.render_options.high_quality as u64,
+        app.hide_text as u64,
     ];
     let key = (
         key,
@@ -263,7 +264,9 @@ fn render_text_buffer(
             truecolor,
         }
         .render(buffer.area, buffer);
-        crate::render::axes::text(buffer, &app.camera, app.render_options.axes);
+        if !app.hide_text {
+            crate::render::axes::text(buffer, &app.camera, app.render_options.axes);
+        }
         return;
     }
     let mut widget = if app.render_mode == RenderMode::Ascii {
@@ -277,7 +280,9 @@ fn render_text_buffer(
     };
     widget.truecolor = truecolor;
     widget.render(buffer.area, buffer);
-    crate::render::axes::text(buffer, &app.camera, app.render_options.axes);
+    if !app.hide_text {
+        crate::render::axes::text(buffer, &app.camera, app.render_options.axes);
+    }
 }
 
 /// Render the FullHD viewport using graphics protocol (Sixel/Kitty/iTerm2) when
@@ -345,7 +350,7 @@ fn render_fullhd_viewport(
         interactions,
         hd::RenderOptions {
             dither: !is_graphics,
-            axes: if is_graphics {
+            axes: if is_graphics && !app.hide_text {
                 app.render_options.axes
             } else {
                 Default::default()
@@ -405,7 +410,9 @@ fn render_fullhd_viewport(
     // Fallback: colored braille character rendering (always works).
     let widget = framebuffer_to_braille_widget(&fb, (2.0 / app.camera.zoom.max(1e-6)) as f32);
     widget.render(area, buffer);
-    crate::render::axes::text_at(buffer, area, &app.camera, app.render_options.axes);
+    if !app.hide_text {
+        crate::render::axes::text_at(buffer, area, &app.camera, app.render_options.axes);
+    }
     cache.work_us[1] = encode_start.elapsed().as_micros();
     cache.framebuffer = Some(fb);
 }

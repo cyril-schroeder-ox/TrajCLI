@@ -14,6 +14,7 @@ and text editing follow; guide navigation and quitting are at the end.
 
 | Key | Action / context |
 | --- | --- |
+| h | Hide/restore interface text and labels; keep molecules and controls active in the full terminal. Explicit menus remain available. |
 | O | Centre and fit the scene. |
 | P | Track the geometry centre. |
 | Ctrl+R | Reset and fit the camera. |
