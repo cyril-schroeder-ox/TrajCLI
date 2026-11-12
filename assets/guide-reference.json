@@ -492,7 +492,7 @@
         },
         {
           "key": "Left / Right",
-          "description": "Change a focused choice or slider; in text, move the caret."
+          "description": "Change a focused choice or slider; in text, move the caret. Right also opens navigation-only submenu rows, including General/molecule defaults in Materials, Colours, Element colours, palette/map editing, Keyboard bindings and guide topics."
         },
         {
           "key": "Space",
@@ -609,7 +609,7 @@
           "description": "Element palette: remember the current palette as the default for future sessions."
         },
         {
-          "key": "Enter",
+          "key": "Enter / Right",
           "description": "Open a target/element's picker or browse named colours and colormaps."
         },
         {
@@ -625,7 +625,7 @@
           "description": "Picker: larger RGB/hue steps of 10."
         },
         {
-          "key": "Enter",
+          "key": "Enter / Right",
           "description": "On the 2D map: enter arrow-driven saturation/brightness editing; Enter finishes it."
         },
         {
@@ -655,7 +655,7 @@
         },
         {
           "key": "Enter",
-          "description": "M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls."
+          "description": "M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls. Right also opens General and molecule defaults; group/layer rows retain preset cycling."
         },
         {
           "key": "Up / Down",
@@ -805,7 +805,7 @@
           "description": "Find an action by name, description or its current shortcut; in a path field browse local JSON files."
         },
         {
-          "key": "Enter",
+          "key": "Enter / Right",
           "description": "Edit the selected action; type one key name, then Enter validates and remembers it."
         },
         {

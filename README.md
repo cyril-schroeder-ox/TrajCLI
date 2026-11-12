@@ -49,7 +49,9 @@ or **y/x** on Swiss German. **Space** plays/pauses a trajectory; **t** seeks a
 **h** hides the interface text and labels for a full-terminal molecular view;
 press **h** again to restore them. Camera and playback controls keep working.
 
-**Esc** closes a menu. **Ctrl+C** offers Save backup / Quit / Cancel.
+**Right Arrow** opens submenus such as Materials and Colours; **Esc** returns
+one level. Sliders, choices and text fields keep their arrow controls.
+**Ctrl+C** offers Save backup / Quit / Cancel.
 [First-session walkthrough](docs/GETTING_STARTED.md) · [All controls](docs/KEYBOARD.md).
 
 ## Build a view

@@ -202,7 +202,7 @@ impl Guide {
         }
         let sections = topics(bindings, size.width.saturating_sub(4));
         if !self.detail && self.find.is_none() {
-            if shortcuts::plain(key) && key.code == KeyCode::Enter {
+            if shortcuts::plain(key) && matches!(key.code, KeyCode::Enter | KeyCode::Right) {
                 self.detail = true;
                 self.scroll = 0;
             } else {
@@ -256,7 +256,7 @@ impl Guide {
                         .map_or("", |(title, _)| title.as_str())
                 )
             } else {
-                "Enter: topic · Ctrl+F: search · Ctrl+T: beginner tutorial".into()
+                "Enter/Right: topic · Ctrl+F: search · Ctrl+T: beginner tutorial".into()
             }),
             Rect::new(whole.x, whole.y + 1, whole.width, 1),
         );
@@ -376,7 +376,8 @@ impl Guide {
         } else if self.detail {
             "Esc: topics | Left/Right: topic | Up/Down/PgUp/PgDn: scroll | Ctrl+F: find".into()
         } else {
-            "Up/Down: topic | Enter: details | Ctrl+F: find | Esc: close | Ctrl+C: quit".into()
+            "Up/Down: topic | Enter/Right: details | Ctrl+F: find | Esc: close | Ctrl+C: quit"
+                .into()
         };
         frame.render_widget(
             Paragraph::new(footer),

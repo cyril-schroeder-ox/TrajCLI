@@ -291,11 +291,13 @@ impl Menu {
                 let target = self.rows[self.selected].target.clone();
                 self.assign(&target, None, app);
             }
-            KeyCode::Left | KeyCode::Right => {
+            KeyCode::Left | KeyCode::Right
+                if !matches!(
+                    self.rows[self.selected].target,
+                    Target::Defaults(_) | Target::General
+                ) =>
+            {
                 let row = self.rows[self.selected].clone();
-                if matches!(row.target, Target::Defaults(_) | Target::General) {
-                    return;
-                }
                 let choices = library.choices();
                 let i = row
                     .material
@@ -308,7 +310,7 @@ impl Menu {
                 );
                 self.assign(&row.target, next.checked_sub(1).map(|i| choices[i].1), app);
             }
-            KeyCode::Enter => {
+            KeyCode::Enter | KeyCode::Right => {
                 let row = self.rows[self.selected].clone();
                 let mut temporary = library.clone();
                 let menu = if matches!(row.target, Target::Defaults(_) | Target::General) {
@@ -437,7 +439,16 @@ impl Menu {
         }
         lines.extend([
             Line::raw(""),
-            Line::raw("Up/Down: choose   Left/Right: group material   Enter: open"),
+            Line::raw(
+                if matches!(
+                    self.rows[self.selected].target,
+                    Target::Defaults(_) | Target::General
+                ) {
+                    "Up/Down: choose   Enter/Right: open"
+                } else {
+                    "Up/Down: choose   Enter: open   Left/Right: group preset"
+                },
+            ),
             Line::raw("Ctrl+F: find   Ctrl+R: inherit   Esc: close"),
             Line::raw(""),
             Line::raw("Overlapping group assignments: later assignments take precedence."),

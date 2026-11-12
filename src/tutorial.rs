@@ -228,7 +228,7 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
             key("layers","add a representation for a group or selection; Enter on Representation combines several styles"),
             "A visual layer styles already loaded atoms. Use the group menu to load additional atoms first. Loading a large solvent/lipid selection can take time.".into(),
             "Selections retain original topology identities. Recompute each frame is optional for spatial groups; frozen groups keep their membership.".into(),
-            "Up/Down: navigate · Left/Right: change choices and checkboxes · Enter: choose · Ctrl+F: toggle search · Esc or the opening shortcut: return; letters remain text in input fields.".into()]),
+            "Up/Down: navigate · Right: open submenus · Left/Right: change choices and checkboxes · Enter: apply · Ctrl+F: toggle search · Esc or the opening shortcut: return one level; letters remain text in input fields.".into()]),
         4 => ("Explore a trajectory",vec![
             key("play_pause","play or pause"),format!("{} / {}: previous / next frame",b.label("previous_frame"),b.label("next_frame")),
             key("seek","go to a one-based frame number"),format!("{} / {}: first / last frame",b.label("first_frame"),b.label("last_frame")),

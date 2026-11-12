@@ -328,10 +328,10 @@ impl Menu {
                 KeyCode::Char('r') if self.selected == self.targets.len() + 2 => {
                     app.set_colormap(None)
                 }
-                KeyCode::Enter if self.selected == self.targets.len() => {
+                KeyCode::Enter | KeyCode::Right if self.selected == self.targets.len() => {
                     self.elements = Some(crate::elements::Menu::new());
                 }
-                KeyCode::Enter if self.selected == self.targets.len() + 2 => {
+                KeyCode::Enter | KeyCode::Right if self.selected == self.targets.len() + 2 => {
                     self.maps = Some(crate::colours::Browser::new(
                         crate::colours::Kind::Maps,
                         app.color_scheme.colormap(),
@@ -363,7 +363,7 @@ impl Menu {
                         app.set_appearance_color(target, Some(colour));
                     }
                 }
-                KeyCode::Enter => {
+                KeyCode::Enter | KeyCode::Right => {
                     let rgb = self.color(app, target).unwrap_or([16, 24, 32]);
                     self.edit = Some(Edit {
                         original: app.appearance.get(target),
@@ -465,10 +465,10 @@ impl Menu {
         }
         lines.push(Line::raw(""));
         for (row, label) in [
-            "Element colours: edit periodic table (Enter)".into(),
+            "Element colours: edit periodic table (Enter/Right)".into(),
             format!("Colour scheme: {} (Left/Right)", app.color_scheme.label()),
             format!(
-                "Colour map: {} (Enter)",
+                "Colour map: {} (Enter/Right)",
                 app.color_scheme
                     .colormap()
                     .map_or("Native colours", crate::colours::Map::name)
@@ -525,7 +525,9 @@ impl Menu {
             "Explicit entity / residue / layer colours keep their overrides.",
         ));
         lines.push(Line::raw(""));
-        lines.push(Line::raw("Up/Down: choose   Enter: colour picker / maps"));
+        lines.push(Line::raw(
+            "Up/Down: choose   Enter/Right: colour picker / maps",
+        ));
         lines.push(Line::raw(
             "c/v: copy/paste   Ctrl+R: standard   Ctrl+S: save map default   Esc: close",
         ));

@@ -332,10 +332,10 @@ impl Picker {
         }
         match key.code {
             KeyCode::Esc => return Some(Action::Cancel),
-            KeyCode::Enter if self.field == Field::Palette => {
+            KeyCode::Enter | KeyCode::Right if self.field == Field::Palette => {
                 self.palette = Some(Browser::new(Kind::Named, None))
             }
-            KeyCode::Enter if self.field == Field::Map => {
+            KeyCode::Enter | KeyCode::Right if self.field == Field::Map => {
                 self.map_start = Some((self.rgb, self.hsv))
             }
             KeyCode::Enter if self.valid() => return Some(Action::Apply(self.rgb)),
@@ -552,7 +552,7 @@ impl Picker {
                     }
                 ),
                 Field::Map => "2D map: saturation → / brightness ↑".into(),
-                Field::Palette => "Named colours / standard palette: Enter to choose".into(),
+                Field::Palette => "Named colours / standard palette: Enter/Right to choose".into(),
             };
             let style = Style::default().fg(if self.field == f {
                 Color::Cyan
@@ -633,7 +633,7 @@ impl Picker {
         } else if !self.valid() {
             "Enter a valid hex colour / channel (0–255) / hue (0–359)\nUp/Down: field · Ctrl+U: clear · Esc: undo"
         } else {
-            "Up/Down: field · Left/Right: slider · Shift: steps of 10\nEnter: apply / open · Ctrl+R: reset · Esc: undo"
+            "Up/Down: field · Left/Right: slider · Shift: steps of 10\nEnter: apply/open · Right: open palette/map · Ctrl+R: reset · Esc: undo"
         };
         frame.render_widget(
             Paragraph::new(help.lines().map(Line::raw).collect::<Vec<_>>()),

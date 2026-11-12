@@ -58,7 +58,7 @@ pub fn render(
         )),
         Line::raw(""),
         Line::raw(format!(
-            "{} Keyboard bindings (Enter: edit / import / export)",
+            "{} Keyboard bindings (Enter/Right: edit / import / export)",
             if selected == 12 { ">" } else { " " }
         )),
         Line::raw(""),

@@ -1939,7 +1939,7 @@ fn run() -> Result<()> {
                                 mouse::capture(mouse_enabled)?;
                                 mouse_drag.reset();
                             }
-                            KeyCode::Enter if settings_row == 12 => {
+                            KeyCode::Enter | KeyCode::Right if settings_row == 12 => {
                                 binding_menu = Some(binding_menu::Menu::new(keyboard_layout));
                             }
                             KeyCode::Enter if settings_row == 11 => {

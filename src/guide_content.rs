@@ -156,12 +156,14 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         c.key(a, t);
     }
     c.gap();
-    c.text("E → target → Enter: Named colours first, then Hex, RGB sliders, Hue and the 2D map.");
+    c.text(
+        "E → target → Enter/Right: Named colours first, then Hex, RGB sliders, Hue and the 2D map.",
+    );
     c.text("In the picker, Up/Down selects fields; Left/Right adjusts RGB/hue; Shift uses larger steps. Click or drag a slider/map when mouse capture is enabled.");
-    c.text("Enter on 2D map enables four-arrow saturation/brightness editing; Enter finishes that edit; Esc undoes it.");
+    c.text("Enter/Right on 2D map enables four-arrow saturation/brightness editing; Enter finishes that edit; Esc undoes it.");
     c.text("Named colours and Matplotlib maps: fuzzy name search; exact names rank first. Ctrl+U clears the search.");
     c.text("E → Element colours: find any of 118 elements by name/symbol, edit with the colour picker; Ctrl+R resets one element. Applied colours save for future sessions and are included in views/backups.");
-    c.text("E → Colour map → Enter: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
+    c.text("E → Colour map → Enter/Right: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
 
     c.text("E → Colour scheme → Residue type (VMD), immediately before Residue charge: basic blue, acidic red, polar green, nonpolar white. This categorical scheme combines charge class and polarity; it is separate from the continuous hydrophobicity gradient. HIS is basic, HSD/HSE polar, GLY polar and CYS nonpolar, matching VMD. Unknown molecules are grey; explicit entity colours take precedence.");
@@ -176,7 +178,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Ladder pairs compatible bases by heavy-atom geometry; it is a depiction, not a hydrogen-bond analysis. See docs/NUCLEOTIDES.md.");
 
     c.heading("Materials, sizes and neon glow");
-    c.text("M opens Materials by group, with General settings first, then molecule-type defaults and group/layer assignments. Up/Down selects a group or layer; Left/Right assigns a preset; Enter edits its material. Ctrl+R restores inheritance.");
+    c.text("M opens Materials by group, with General settings first, then molecule-type defaults and group/layer assignments. Up/Down selects a row; Enter opens its editor. Right also opens General and molecule defaults; Left/Right assigns a preset on group/layer rows. Ctrl+R restores inheritance.");
     c.text("Group assignments shade existing geometry; they do not add duplicate representations. Saved views retain them. Later assignments take precedence on overlaps; explicit layer materials remain independent.");
     c.text("M → General contains whole-view brightness and base bond width. Protein/Ligand/Ion/Surface defaults below it contain each type’s material and size controls. Custom presets are shared with L.");
     c.key(
@@ -305,7 +307,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         "Open this guide from any window; Esc returns to that window",
     );
     c.text("Ctrl+F: find a feature, shortcut or command (for example alphafold, glow, backup or colours)");
-    c.text("Guide: Up/Down chooses a topic; Enter opens details; Esc returns to topics. Ctrl+F searches everything.");
+    c.text("Guide: Up/Down chooses a topic; Enter/Right opens details; Esc returns to topics. Ctrl+F searches everything.");
     c.text("Ctrl+T opens/closes the beginner tutorial. At startup it introduces the main workflows using your active bindings. Space toggles Don't show again and remembers the choice on this host. --tutorial forces it open; --no-tutorial skips only this launch.");
 
     c.heading("Download AlphaFold / RCSB structures");
@@ -327,6 +329,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Hover identity is optional. Its black label shows chain, residue number/insertion code and atom name at the chosen granularity. It also works after returning to normal drag navigation. Turning it off restores drag-only reporting; hover events are limited to 20 per second before entering the UI queue.");
     c.text("Picking uses rendered depth, nearest atom anchors and a nearest-source-atom fallback on cartoon/surface geometry. Surface pixels represent an interpolated surface; their nearest atom is an identity anchor, not a separate physical atom at that pixel. Hidden groups are excluded. Camera/frame changes invalidate the screen index; original topology indices define groups and visual layers.");
     c.heading("Shared menu controls");
+    c.text("Right opens submenus on rows without an existing arrow action: General/molecule defaults in Materials, Colours, Element colours, the palette/2D-map rows, Keyboard bindings and guide topics. Esc returns one level. Choices, sliders, visibility toggles and text fields retain their arrow controls; Enter applies forms and confirms actions.");
     c.text(crate::shortcuts::FORM_HINT);
     c.text("Lists: Ctrl+F fuzzy find; Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");
     c.text("Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset");

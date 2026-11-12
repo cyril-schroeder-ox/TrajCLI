@@ -1,6 +1,6 @@
 # Choosing colours
 
-Open **E**, choose Background / Chain / Ligand / Ion, and press **Enter**.
+Open **E**, choose Background / Chain / Ligand / Ion, and press **Enter** or **Right**.
 **Ctrl+F** finds colour targets; in the picker it opens named-colour search.
 The same picker opens with **Enter** on a layer's Colour field in **L**.
 
@@ -8,7 +8,7 @@ The same picker opens with **Enter** on a layer's Colour field in **L**.
 - **Left/Right** adjusts an RGB channel by 1 (0–255) or hue by 1 degree.
   Hold **Shift** for steps of 10. A focused channel also accepts an exact number.
 - The **2D map** shows saturation horizontally and brightness vertically.
-  Choose a hue first. Press **Enter** on the map to move its cursor with all four
+  Choose a hue first. Press **Enter** or **Right** on the map to move its cursor with all four
   arrows; **Enter** returns to the fields, and **Esc** undoes that map edit.
 - With mouse capture enabled, click or drag an RGB/hue slider or the 2D map.
 - **Named colours** opens a swatch palette: 148 CSS names and 10 Tableau names.
@@ -27,7 +27,7 @@ all layer changes. Esc in the picker preserves the original layer form.
 ## Matplotlib maps
 
 In **E**, select **Colour scheme** and use Left/Right to choose what the colour
-encodes. Select **Colour map**, then Enter to browse all **182 Matplotlib 3.11.2
+encodes. Select **Colour map**, then Enter or Right to browse all **182 Matplotlib 3.11.2
 maps**, including `_r` reversed variants, with gradient swatches. Type a name or abbreviation to
 fuzzy-find (for example `viridis`, `cividis`, `RdBu_r` or `tab20`). Up/Down wraps;
 Enter applies and Esc cancels. Native colours restores the original palette;
@@ -71,7 +71,7 @@ required. Tables and attribution are in [assets/colours](../assets/colours/READM
 ## Element palette
 
 Open **E → Element colours** to edit any of the 118 elements. **Ctrl+F** finds an
-element by symbol or name; **Enter** opens the named-colour, hex, RGB slider and
+element by symbol or name; **Enter** or **Right** opens the named-colour, hex, RGB slider and
 2D picker with live preview. **Ctrl+R** restores the selected element's default.
 **Esc** cancels a picker preview or returns to the previous menu.
 

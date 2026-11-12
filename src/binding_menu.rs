@@ -284,7 +284,7 @@ impl Menu {
             KeyCode::PageDown => {
                 self.selected = (self.selected + 10).min(self.rows.len().saturating_sub(1))
             }
-            KeyCode::Enter => {
+            KeyCode::Enter | KeyCode::Right => {
                 let action = &self.rows[self.selected].action;
                 if KeyBindings::shared(action) {
                     self.notice =
@@ -449,7 +449,7 @@ impl Menu {
                 Line::raw(""),
                 Line::raw(self.rows[self.selected].description.clone()),
                 Line::raw(""),
-                Line::raw("Enter: edit   Ctrl+R: reset   Ctrl+F: find"),
+                Line::raw("Enter/Right: edit   Ctrl+R: reset   Ctrl+F: find"),
                 Line::raw("Ctrl+O: import   Ctrl+S: export   Esc: settings"),
             ]);
         }

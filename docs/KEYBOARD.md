@@ -117,7 +117,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Ctrl+O | Viewport: open a molecule or append trajectories. Review file order before loading. |
 | Up / Down | Move between list entries or form fields; most lists wrap. |
 | Home / End | First/last list entry when no text field is being edited. |
-| Left / Right | Change a focused choice or slider; in text, move the caret. |
+| Left / Right | Change a focused choice or slider; in text, move the caret. Right also opens navigation-only submenu rows, including General/molecule defaults in Materials, Colours, Element colours, palette/map editing, Keyboard bindings and guide topics. |
 | Space | Toggle a checkbox, selected group's visibility or layer visibility. |
 | Enter | Edit/choose the selection, apply a form, or confirm a reviewed action. |
 | Ctrl+N | Create a group, layer, named Matte material or saved view where supported. |
@@ -154,11 +154,11 @@ and text editing follow; guide navigation and quitting are at the end.
 | Shift+R | E entity targets: choose a random colour. |
 | Ctrl+R | Reset the selected entity/element colour; on Colour map restore Native colours. |
 | Ctrl+S | Element palette: remember the current palette as the default for future sessions. |
-| Enter | Open a target/element's picker or browse named colours and colormaps. |
+| Enter / Right | Open a target/element's picker or browse named colours and colormaps. |
 | Up / Down | Picker: choose Named colours, Hex, RGB channels, Hue or the 2D map. |
 | Left / Right | Picker: adjust RGB by 1 or hue by 1 degree. |
 | Shift+Left / Shift+Right | Picker: larger RGB/hue steps of 10. |
-| Enter | On the 2D map: enter arrow-driven saturation/brightness editing; Enter finishes it. |
+| Enter / Right | On the 2D map: enter arrow-driven saturation/brightness editing; Enter finishes it. |
 | Left / Right / Up / Down | While editing the 2D map: change saturation/brightness. |
 | Esc | Undo a map edit, cancel the picker preview, or return to the parent menu. |
 | Type a name | Named-colour/map browsers: fuzzy-filter swatches; Up/Down selects, Enter applies. |
@@ -169,7 +169,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | --- | --- |
 | Ctrl+F | Find a group/layer, material control or preset. |
 | Left / Right | M group list: assign a material, including Inherit. |
-| Enter | M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls. |
+| Enter | M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls. Right also opens General and molecule defaults; group/layer rows retain preset cycling. |
 | Up / Down | Parameter editor: select Target, Preset, a material parameter or a geometry control. |
 | Left / Right | Adjust the focused slider/choice; Shift uses larger steps. |
 | Enter | On a parameter: type an exact value, then Enter applies it. |
@@ -218,7 +218,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Key | Action / context |
 | --- | --- |
 | Ctrl+F | Find an action by name, description or its current shortcut; in a path field browse local JSON files. |
-| Enter | Edit the selected action; type one key name, then Enter validates and remembers it. |
+| Enter / Right | Edit the selected action; type one key name, then Enter validates and remembers it. |
 | Ctrl+U, Enter | In an action's key field: clear it and disable that binding. |
 | Ctrl+R | Reset the selected action to its current layout's default. |
 | Ctrl+O | Import a JSON binding file; review all changes before Enter applies them. |

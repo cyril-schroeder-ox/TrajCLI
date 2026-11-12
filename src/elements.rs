@@ -298,7 +298,7 @@ impl Menu {
             }
             KeyCode::Home => self.selected = 0,
             KeyCode::End => self.selected = ELEMENTS.len() - 1,
-            KeyCode::Enter => {
+            KeyCode::Enter | KeyCode::Right => {
                 self.edit = Some(Edit {
                     original: app.appearance.get(&target),
                     picker: crate::colour_picker::Picker::new(
@@ -388,7 +388,7 @@ impl Menu {
         }
         lines.extend([
             Line::raw(""),
-            Line::raw("Enter: colour picker   Ctrl+F: find name / symbol"),
+            Line::raw("Enter/Right: colour picker   Ctrl+F: find name / symbol"),
             Line::raw("Ctrl+R: reset element   Ctrl+S: save   Esc: back"),
             Line::raw(""),
             Line::raw(&self.notice),
