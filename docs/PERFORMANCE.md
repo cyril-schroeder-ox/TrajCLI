@@ -484,3 +484,15 @@ Navigation directions and camera state are recorded; typed text and molecular
 coordinates are omitted. These are application and PTY measurements, not physical
 keyboard-repeat or terminal-display paint measurements. SSH transport must be
 measured separately. No operating-system cache flush is implied by a first run.
+
+
+The Linux idle wait uses native readiness polling before draining parsed events;
+this avoids spinning through sub-millisecond timeout remainders. A first-paint
+regression check also ensures a silent terminal does not wait for the graphics
+probe timeout before showing its text view.
+
+An optional [local drawing trial](../experiments/local_render/README.md) keeps the
+trajectory reader in an owned Slurm allocation and runs the unchanged renderer on
+the client. It compresses the existing byte stream without changing coordinates
+or atom order. This is experimental; remote-only paths currently prevent saved
+views/backups and need more work for interactive file operations.
