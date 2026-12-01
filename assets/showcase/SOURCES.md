@@ -1,15 +1,17 @@
 # Gallery provenance
 
-These images were generated with **TrajCLI 0.8.18** from public,
-unchanged bundled inputs. No work trajectories or unpublished structures appear.
-The [manifest](manifest.json) records the exact binary SHA-256, input hashes,
-render settings, key sequences, image hashes and GIF frame counts.
+These images were generated with **TrajCLI 0.9.1 and 0.9.8** from public,
+unchanged bundled inputs. The new Braille comparisons use 0.9.8; earlier images
+retain their original capture version. No work trajectories or unpublished structures appear.
+The [manifest](manifest.json) records each capture's version and binary SHA-256,
+input hashes, render settings, key sequences, image hashes and GIF frame counts.
 
 | Input | Identity | Used for |
 | --- | --- | --- |
 | [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours/group menus, heme atoms and independently styled groups |
-| [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations, combined styles, PNG/GIF exports and glow (plus periodic-cell diagnostic capture) |
-| [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles in smooth renders and live terminal views; style chooser |
+| [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations in Braille and smooth output; six material presets in Braille; combined styles, PNG/GIF exports and glow (plus periodic-cell diagnostic capture) |
+| [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles in Braille, FineDots and smooth renders; style chooser |
+| [1RNA](https://www.rcsb.org/structure/1RNA) | RNA double helix | Eight nucleotide styles in Braille |
 | [1AOI](https://www.rcsb.org/structure/1AOI) | Nucleosome core particle with DNA and histones | Histones as NewCartoon; DNA as Stubs with nucleotide colours |
 | [Bundled AlphaFold file](../../examples/AF3_TNFa.pdb) | Human TNFAIP8L3, accession A0A494C051 | pLDDT colouring |
 
@@ -38,10 +40,21 @@ python3 scripts/check_docs.py
 ## How images are captured
 
 Text images decode actual ANSI output from a fixed-size PTY. Pillow rasterizes
-the bundled FineDots TTF at exact 12 × 24 cell pitch with a system-font fallback
-for UI symbols. This avoids desktop-specific font/line-spacing changes. Nothing
-is redrawn as a mock interface. Some images crop to the viewport or focused panel;
-contact sheets resize/combine outputs and add labels.
+the glyphs at exact 12 × 24 cell pitch. The new Braille comparisons use system
+fonts (Menlo with Apple Braille on macOS; DejaVu Sans Mono on Linux),
+without requiring the optional TrajCLI font. The capture checks that distinct
+Braille patterns have distinct glyphs, avoiding missing-character boxes.
+Earlier FineDots captures use the bundled TTF with a system-font UI fallback.
+Nothing is redrawn as a mock interface. Some images crop to the viewport or
+focused panel; contact sheets resize/combine outputs and add labels.
+
+The new dot comparisons use the default **Braille renderer and Low mesh quality**
+in a 100-column, 36-row terminal.
+They show six protein representations; Matte, Translucent matte, Satin, Glossy,
+Neon and Unlit materials with the same cyan residue colours; and all eight
+nucleotide styles on both DNA and RNA. Materials are selected through the live
+menu and their exact values are recorded in the manifest. Each comparison is
+shown before the smooth examples in the user gallery.
 
 Smooth PNGs use the viewer's software renderer at **High mesh quality**. Export
 comparisons use one frozen camera; their pixel and terminal appearances differ
@@ -58,6 +71,13 @@ Rebuild with Pillow, pyte and a Python environment containing MDAnalysis:
 
 ```sh
 python scripts/build_showcase.py --binary /path/to/trajcli --python /path/to/python
+```
+
+Regenerate only the Braille comparisons while preserving older captures and
+their provenance:
+
+```sh
+python scripts/build_showcase.py --binary /path/to/trajcli --python /path/to/python --section terminal
 ```
 
 ## Neon glow comparison

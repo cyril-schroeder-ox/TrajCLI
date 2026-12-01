@@ -16,8 +16,10 @@ SECTIONS = [
     ('Protein representations',
      'Ubiquitin with the same camera and secondary-structure colours. '
      '**v** changes the base representation; **L** combines styles for selections. '
+     'Start with the default Braille dot renderer, then compare smooth output. '
      '[Representations and silhouettes](RENDERING_STYLES.md).',
-     [('representations.png', 'Ribbons, tubes, atomic traces and a Gaussian surface')]),
+     [('representations-terminal.png', 'Braille dots: six protein representations'),
+      ('representations.png', 'Smooth renders: the same six representations')]),
     ('Mixed molecules and atomic detail',
      'Use different representations for different parts of a system. '
      '[Layer controls](LAYERS.md) · [Nucleotides and atoms](NUCLEOTIDES.md).',
@@ -26,11 +28,12 @@ SECTIONS = [
       ('atomic-ligand.png', 'Haemoglobin heme: ball and stick with element colours')]),
     ('DNA and RNA styles',
      '**N** chooses a nucleotide style; **E → Nucleotide** colours the bases. '
-     'Compare the same eight styles with smooth pixels or dots. '
-     'Click either sheet for full resolution. '
+     'The default Braille dot renderer comes first, with eight styles on both DNA and RNA. '
+     'The smooth DNA comparison follows. Click any sheet for full resolution. '
      '[Style definitions and selection examples](NUCLEOTIDES.md).',
-     [('nucleotides.png', 'Smooth renders'),
-      ('nucleotides-terminal.png', 'Dot rendering')]),
+     [('dna-braille.png', 'DNA in Braille dots (default renderer)'),
+      ('rna-braille.png', 'RNA in Braille dots (default renderer)'),
+      ('nucleotides.png', 'Smooth DNA renders')]),
     ('Colour by molecular property',
      '**E → Colour scheme** selects a property; **L** can assign different '
      'properties to individual selections. Hydrophobicity is residue hydropathy; '
@@ -43,10 +46,12 @@ SECTIONS = [
      '[Download models and interpret confidence](DOWNLOADS.md).',
      [('plddt.png', 'Retrieve an AlphaFold model and colour by confidence')]),
     ('Materials and glow',
-     'The same ubiquitin, camera and cyan colour with Matte and Neon materials. '
-     '**M** changes materials. Smooth output shows a soft halo; text modes '
-     'approximate it with coloured dots. [Glow controls](GLOW.md).',
-     [('glow.png', 'Matte and Neon')]),
+     'The same ubiquitin, camera and cyan colour with six material presets in Braille dots: '
+     'Matte, Translucent matte, Satin, Glossy, Neon and Unlit. **M** changes materials. '
+     'The smooth Matte/Neon comparison follows; text modes approximate the glow with coloured dots. '
+     '[Material controls](RENDERING.md) · [Glow controls](GLOW.md).',
+     [('materials-terminal.png', 'Braille dots: six materials, including Neon'),
+      ('glow.png', 'Smooth renders: Matte and Neon')]),
     ('Seamless rotation',
      'A smooth full-turn recording of ubiquitin. In **V**, choose '
      '**Capture: One full turn** and **Appearance: Smooth render**. '
@@ -78,8 +83,9 @@ def build(root=ROOT):
             if len(entries) > 1:
                 lines += [f'### {caption}', '']
             lines += [f'[![{caption}]({target})]({target})', '']
+    versions = ' and '.join(f'**{version}**' for version in manifest.get('capture_versions', [manifest['version']]))
     lines += ['---', '',
-              f"Examples captured with **{manifest['version']}** using public structures. "
+              f"Examples captured with {versions} using public structures. "
               '[Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).', '']
     (root / 'docs/GALLERY.md').write_text('\n'.join(lines))
     return len(listed)

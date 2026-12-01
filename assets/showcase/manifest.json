@@ -1,9 +1,14 @@
 {
-  "version": "trajcli 0.9.1",
-  "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0",
+  "version": "trajcli 0.9.8",
+  "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8",
+  "capture_versions": [
+    "trajcli 0.9.1",
+    "trajcli 0.9.8"
+  ],
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
     "1BNA.pdb": "df42f1506792f191b957227b061360652adcf6f813eb69d9ec553067ea584670",
+    "1RNA.pdb": "a6bbc4f9768643cb01a1b52cefdb3bc2138910c3eef8ae0c27e8f9fd1b4ce906",
     "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
     "4HHB.pdb": "c62774ac679a220a493aab5d177ab34248ab700235dc6d941f5f3cbefde334ed",
     "AF3_TNFa.pdb": "4c0bb15263e85e0e09bf0913e72569b4ee57b7db9f994e08a16a7f8b9e8c72fa"
@@ -41,7 +46,9 @@
         50
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "terminal.png",
@@ -75,7 +82,9 @@
         50
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "braille.png",
@@ -109,7 +118,9 @@
         50
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "octant.png",
@@ -143,7 +154,9 @@
         50
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "quadrant.png",
@@ -177,7 +190,9 @@
         50
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "ascii.png",
@@ -211,7 +226,9 @@
         50
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "pixels.png",
@@ -228,7 +245,9 @@
         "chain",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "newcartoon.png",
@@ -247,7 +266,9 @@
         "structure",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "cartoon.png",
@@ -266,7 +287,9 @@
         "structure",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "tube.png",
@@ -285,7 +308,9 @@
         "structure",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "backbone.png",
@@ -304,7 +329,9 @@
         "structure",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "wireframe.png",
@@ -323,7 +350,9 @@
         "structure",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "surface.png",
@@ -342,7 +371,9 @@
         "structure",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "surface-text.png",
@@ -374,7 +405,9 @@
         50
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "plddt.png",
@@ -391,7 +424,9 @@
         "plddt",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "transparent.png",
@@ -407,7 +442,9 @@
         "--snapshot-transparent",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "surface-pixels.png",
@@ -428,7 +465,9 @@
         ".25",
         "--snapshot-transparent"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "nucleosome.png",
@@ -466,7 +505,9 @@
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
         "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/nucleosome.png\r"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-plain.png",
@@ -485,7 +526,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-plain-terminal.png",
@@ -521,7 +564,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-filled.png",
@@ -540,7 +585,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-filled-terminal.png",
@@ -576,7 +623,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-slab.png",
@@ -595,7 +644,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-slab-terminal.png",
@@ -631,7 +682,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-tube-slab.png",
@@ -650,7 +703,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-tube-slab-terminal.png",
@@ -686,7 +741,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-tube-ellipsoid.png",
@@ -705,7 +762,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-tube-ellipsoid-terminal.png",
@@ -741,7 +800,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-tube-muffler.png",
@@ -760,7 +821,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-tube-muffler-terminal.png",
@@ -796,7 +859,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-ladder.png",
@@ -815,7 +880,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-ladder-terminal.png",
@@ -851,7 +918,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-stubs.png",
@@ -870,7 +939,9 @@
         "nucleotide",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "dna-stubs-terminal.png",
@@ -906,7 +977,9 @@
         54
       ],
       "viewport_crop": true,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "property-hydrophobicity.png",
@@ -927,7 +1000,9 @@
         "hydrophobicity",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "property-charge.png",
@@ -948,7 +1023,9 @@
         "charge",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "property-electrostatic.png",
@@ -969,7 +1046,9 @@
         "electrostatic",
         "--silhouette"
       ],
-      "capture": "headless molecular pixel renderer"
+      "capture": "headless molecular pixel renderer",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "periodic-box.png",
@@ -1000,13 +1079,17 @@
         50
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "glow.png",
       "structure": "1UBQ.pdb",
       "capture": "two actual transparent molecular renders, composited and labelled",
-      "settings": "glow.json"
+      "settings": "glow.json",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "atomic-ligand.png",
@@ -1017,7 +1100,9 @@
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A\u001b[A\u001b[A\u001b[A",
         "H",
         "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/atomic-ligand.png\r"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "axes-terminal.png",
@@ -1051,7 +1136,9 @@
         46
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "axes-settings.png",
@@ -1086,7 +1173,9 @@
         46
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "quit-options.png",
@@ -1123,7 +1212,9 @@
         46
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "empty-startup.png",
@@ -1154,7 +1245,9 @@
         46
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "nucleotide-menu.png",
@@ -1188,7 +1281,9 @@
         54
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "independent-properties.png",
@@ -1226,7 +1321,9 @@
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
         "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/independent-properties.png\r"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "colours.png",
@@ -1260,7 +1357,9 @@
         54
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "colour-picker.png",
@@ -1301,7 +1400,9 @@
         0,
         2160,
         696
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "named-colours.png",
@@ -1343,7 +1444,9 @@
         0,
         2160,
         624
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "colour-maps.png",
@@ -1388,7 +1491,9 @@
         0,
         2160,
         624
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "selections.png",
@@ -1432,7 +1537,9 @@
         54
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "selection-editor.png",
@@ -1477,7 +1584,9 @@
         54
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "group-materials.png",
@@ -1525,7 +1634,9 @@
         54
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "materials.png",
@@ -1580,7 +1691,9 @@
         0,
         2160,
         1248
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "help.png",
@@ -1632,7 +1745,9 @@
         28
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "guide-camera.png",
@@ -1685,7 +1800,9 @@
         28
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "guide-search.png",
@@ -1739,7 +1856,9 @@
         28
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "layers.png",
@@ -1779,7 +1898,9 @@
         54
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "layer-editor.png",
@@ -1825,7 +1946,9 @@
         24,
         2160,
         960
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "layered.png",
@@ -1862,7 +1985,9 @@
           "style": "Sidechains + CA",
           "colour": "FF6B35"
         }
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "open-inputs.png",
@@ -1897,7 +2022,9 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "note": "AlphaFold identifier entered, before review/download; no private input data"
+      "note": "AlphaFold identifier entered, before review/download; no private input data",
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "export-viewport.png",
@@ -1910,7 +2037,9 @@
         "\u001b[C",
         "\r",
         "\u001b"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "png-options.png",
@@ -1951,7 +2080,9 @@
         36
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "export-pixels.png",
@@ -1969,7 +2100,9 @@
         "\u001b[C",
         "\r",
         "\u001b"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "rotation.gif",
@@ -1997,7 +2130,9 @@
         "\u001b[D\u001b[D",
         "\r",
         "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "recording-options.png",
@@ -2051,7 +2186,9 @@
         36
       ],
       "viewport_crop": false,
-      "panel_crop": null
+      "panel_crop": null,
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
     },
     {
       "file": "pixel-recording.gif",
@@ -2085,7 +2222,2139 @@
         "\u001b[B\u001b[B",
         "\r",
         "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/pixel-recording.gif\r"
-      ]
+      ],
+      "version": "trajcli 0.9.1",
+      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+    },
+    {
+      "file": "representation-newcartoon-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "representation": "newcartoon",
+      "renderer": "braille",
+      "quality": "low",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "representation-cartoon-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "cartoon",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "representation": "cartoon",
+      "renderer": "braille",
+      "quality": "low",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "representation-tube-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "tube",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "representation": "tube",
+      "renderer": "braille",
+      "quality": "low",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "representation-backbone-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "backbone",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "representation": "backbone",
+      "renderer": "braille",
+      "quality": "low",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "representation-wireframe-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "wireframe",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "representation": "wireframe",
+      "renderer": "braille",
+      "quality": "low",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "representation-surface-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "surface",
+        "--color",
+        "structure",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box"
+      ],
+      "keys": [],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "representation": "surface",
+      "renderer": "braille",
+      "quality": "low",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "material-matte-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--residue-color",
+        "A:1=03EDF9",
+        "--residue-color",
+        "A:2=03EDF9",
+        "--residue-color",
+        "A:3=03EDF9",
+        "--residue-color",
+        "A:4=03EDF9",
+        "--residue-color",
+        "A:5=03EDF9",
+        "--residue-color",
+        "A:6=03EDF9",
+        "--residue-color",
+        "A:7=03EDF9",
+        "--residue-color",
+        "A:8=03EDF9",
+        "--residue-color",
+        "A:9=03EDF9",
+        "--residue-color",
+        "A:10=03EDF9",
+        "--residue-color",
+        "A:11=03EDF9",
+        "--residue-color",
+        "A:12=03EDF9",
+        "--residue-color",
+        "A:13=03EDF9",
+        "--residue-color",
+        "A:14=03EDF9",
+        "--residue-color",
+        "A:15=03EDF9",
+        "--residue-color",
+        "A:16=03EDF9",
+        "--residue-color",
+        "A:17=03EDF9",
+        "--residue-color",
+        "A:18=03EDF9",
+        "--residue-color",
+        "A:19=03EDF9",
+        "--residue-color",
+        "A:20=03EDF9",
+        "--residue-color",
+        "A:21=03EDF9",
+        "--residue-color",
+        "A:22=03EDF9",
+        "--residue-color",
+        "A:23=03EDF9",
+        "--residue-color",
+        "A:24=03EDF9",
+        "--residue-color",
+        "A:25=03EDF9",
+        "--residue-color",
+        "A:26=03EDF9",
+        "--residue-color",
+        "A:27=03EDF9",
+        "--residue-color",
+        "A:28=03EDF9",
+        "--residue-color",
+        "A:29=03EDF9",
+        "--residue-color",
+        "A:30=03EDF9",
+        "--residue-color",
+        "A:31=03EDF9",
+        "--residue-color",
+        "A:32=03EDF9",
+        "--residue-color",
+        "A:33=03EDF9",
+        "--residue-color",
+        "A:34=03EDF9",
+        "--residue-color",
+        "A:35=03EDF9",
+        "--residue-color",
+        "A:36=03EDF9",
+        "--residue-color",
+        "A:37=03EDF9",
+        "--residue-color",
+        "A:38=03EDF9",
+        "--residue-color",
+        "A:39=03EDF9",
+        "--residue-color",
+        "A:40=03EDF9",
+        "--residue-color",
+        "A:41=03EDF9",
+        "--residue-color",
+        "A:42=03EDF9",
+        "--residue-color",
+        "A:43=03EDF9",
+        "--residue-color",
+        "A:44=03EDF9",
+        "--residue-color",
+        "A:45=03EDF9",
+        "--residue-color",
+        "A:46=03EDF9",
+        "--residue-color",
+        "A:47=03EDF9",
+        "--residue-color",
+        "A:48=03EDF9",
+        "--residue-color",
+        "A:49=03EDF9",
+        "--residue-color",
+        "A:50=03EDF9",
+        "--residue-color",
+        "A:51=03EDF9",
+        "--residue-color",
+        "A:52=03EDF9",
+        "--residue-color",
+        "A:53=03EDF9",
+        "--residue-color",
+        "A:54=03EDF9",
+        "--residue-color",
+        "A:55=03EDF9",
+        "--residue-color",
+        "A:56=03EDF9",
+        "--residue-color",
+        "A:57=03EDF9",
+        "--residue-color",
+        "A:58=03EDF9",
+        "--residue-color",
+        "A:59=03EDF9",
+        "--residue-color",
+        "A:60=03EDF9",
+        "--residue-color",
+        "A:61=03EDF9",
+        "--residue-color",
+        "A:62=03EDF9",
+        "--residue-color",
+        "A:63=03EDF9",
+        "--residue-color",
+        "A:64=03EDF9",
+        "--residue-color",
+        "A:65=03EDF9",
+        "--residue-color",
+        "A:66=03EDF9",
+        "--residue-color",
+        "A:67=03EDF9",
+        "--residue-color",
+        "A:68=03EDF9",
+        "--residue-color",
+        "A:69=03EDF9",
+        "--residue-color",
+        "A:70=03EDF9",
+        "--residue-color",
+        "A:71=03EDF9",
+        "--residue-color",
+        "A:72=03EDF9",
+        "--residue-color",
+        "A:73=03EDF9",
+        "--residue-color",
+        "A:74=03EDF9",
+        "--residue-color",
+        "A:75=03EDF9",
+        "--residue-color",
+        "A:76=03EDF9"
+      ],
+      "keys": [
+        "M\u0006Protein defaults\r\r",
+        "\u0006Matte\r",
+        "\u0013",
+        "\u001b",
+        "\u001b"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "preset": "Matte",
+      "material": {
+        "ambient": 0.5,
+        "diffuse": 0.5,
+        "specular": 0.0,
+        "shininess": 32.0,
+        "opacity": 1.0,
+        "glow": 0.0
+      },
+      "colour": "#03EDF9",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "material-translucent-matte-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--residue-color",
+        "A:1=03EDF9",
+        "--residue-color",
+        "A:2=03EDF9",
+        "--residue-color",
+        "A:3=03EDF9",
+        "--residue-color",
+        "A:4=03EDF9",
+        "--residue-color",
+        "A:5=03EDF9",
+        "--residue-color",
+        "A:6=03EDF9",
+        "--residue-color",
+        "A:7=03EDF9",
+        "--residue-color",
+        "A:8=03EDF9",
+        "--residue-color",
+        "A:9=03EDF9",
+        "--residue-color",
+        "A:10=03EDF9",
+        "--residue-color",
+        "A:11=03EDF9",
+        "--residue-color",
+        "A:12=03EDF9",
+        "--residue-color",
+        "A:13=03EDF9",
+        "--residue-color",
+        "A:14=03EDF9",
+        "--residue-color",
+        "A:15=03EDF9",
+        "--residue-color",
+        "A:16=03EDF9",
+        "--residue-color",
+        "A:17=03EDF9",
+        "--residue-color",
+        "A:18=03EDF9",
+        "--residue-color",
+        "A:19=03EDF9",
+        "--residue-color",
+        "A:20=03EDF9",
+        "--residue-color",
+        "A:21=03EDF9",
+        "--residue-color",
+        "A:22=03EDF9",
+        "--residue-color",
+        "A:23=03EDF9",
+        "--residue-color",
+        "A:24=03EDF9",
+        "--residue-color",
+        "A:25=03EDF9",
+        "--residue-color",
+        "A:26=03EDF9",
+        "--residue-color",
+        "A:27=03EDF9",
+        "--residue-color",
+        "A:28=03EDF9",
+        "--residue-color",
+        "A:29=03EDF9",
+        "--residue-color",
+        "A:30=03EDF9",
+        "--residue-color",
+        "A:31=03EDF9",
+        "--residue-color",
+        "A:32=03EDF9",
+        "--residue-color",
+        "A:33=03EDF9",
+        "--residue-color",
+        "A:34=03EDF9",
+        "--residue-color",
+        "A:35=03EDF9",
+        "--residue-color",
+        "A:36=03EDF9",
+        "--residue-color",
+        "A:37=03EDF9",
+        "--residue-color",
+        "A:38=03EDF9",
+        "--residue-color",
+        "A:39=03EDF9",
+        "--residue-color",
+        "A:40=03EDF9",
+        "--residue-color",
+        "A:41=03EDF9",
+        "--residue-color",
+        "A:42=03EDF9",
+        "--residue-color",
+        "A:43=03EDF9",
+        "--residue-color",
+        "A:44=03EDF9",
+        "--residue-color",
+        "A:45=03EDF9",
+        "--residue-color",
+        "A:46=03EDF9",
+        "--residue-color",
+        "A:47=03EDF9",
+        "--residue-color",
+        "A:48=03EDF9",
+        "--residue-color",
+        "A:49=03EDF9",
+        "--residue-color",
+        "A:50=03EDF9",
+        "--residue-color",
+        "A:51=03EDF9",
+        "--residue-color",
+        "A:52=03EDF9",
+        "--residue-color",
+        "A:53=03EDF9",
+        "--residue-color",
+        "A:54=03EDF9",
+        "--residue-color",
+        "A:55=03EDF9",
+        "--residue-color",
+        "A:56=03EDF9",
+        "--residue-color",
+        "A:57=03EDF9",
+        "--residue-color",
+        "A:58=03EDF9",
+        "--residue-color",
+        "A:59=03EDF9",
+        "--residue-color",
+        "A:60=03EDF9",
+        "--residue-color",
+        "A:61=03EDF9",
+        "--residue-color",
+        "A:62=03EDF9",
+        "--residue-color",
+        "A:63=03EDF9",
+        "--residue-color",
+        "A:64=03EDF9",
+        "--residue-color",
+        "A:65=03EDF9",
+        "--residue-color",
+        "A:66=03EDF9",
+        "--residue-color",
+        "A:67=03EDF9",
+        "--residue-color",
+        "A:68=03EDF9",
+        "--residue-color",
+        "A:69=03EDF9",
+        "--residue-color",
+        "A:70=03EDF9",
+        "--residue-color",
+        "A:71=03EDF9",
+        "--residue-color",
+        "A:72=03EDF9",
+        "--residue-color",
+        "A:73=03EDF9",
+        "--residue-color",
+        "A:74=03EDF9",
+        "--residue-color",
+        "A:75=03EDF9",
+        "--residue-color",
+        "A:76=03EDF9"
+      ],
+      "keys": [
+        "M\u0006Protein defaults\r\r",
+        "\u0006Translucent matte\r",
+        "\u0013",
+        "\u001b",
+        "\u001b"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "preset": "Translucent matte",
+      "material": {
+        "ambient": 0.5,
+        "diffuse": 0.5,
+        "specular": 0.0,
+        "shininess": 32.0,
+        "opacity": 0.35,
+        "glow": 0.0
+      },
+      "colour": "#03EDF9",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "material-satin-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--residue-color",
+        "A:1=03EDF9",
+        "--residue-color",
+        "A:2=03EDF9",
+        "--residue-color",
+        "A:3=03EDF9",
+        "--residue-color",
+        "A:4=03EDF9",
+        "--residue-color",
+        "A:5=03EDF9",
+        "--residue-color",
+        "A:6=03EDF9",
+        "--residue-color",
+        "A:7=03EDF9",
+        "--residue-color",
+        "A:8=03EDF9",
+        "--residue-color",
+        "A:9=03EDF9",
+        "--residue-color",
+        "A:10=03EDF9",
+        "--residue-color",
+        "A:11=03EDF9",
+        "--residue-color",
+        "A:12=03EDF9",
+        "--residue-color",
+        "A:13=03EDF9",
+        "--residue-color",
+        "A:14=03EDF9",
+        "--residue-color",
+        "A:15=03EDF9",
+        "--residue-color",
+        "A:16=03EDF9",
+        "--residue-color",
+        "A:17=03EDF9",
+        "--residue-color",
+        "A:18=03EDF9",
+        "--residue-color",
+        "A:19=03EDF9",
+        "--residue-color",
+        "A:20=03EDF9",
+        "--residue-color",
+        "A:21=03EDF9",
+        "--residue-color",
+        "A:22=03EDF9",
+        "--residue-color",
+        "A:23=03EDF9",
+        "--residue-color",
+        "A:24=03EDF9",
+        "--residue-color",
+        "A:25=03EDF9",
+        "--residue-color",
+        "A:26=03EDF9",
+        "--residue-color",
+        "A:27=03EDF9",
+        "--residue-color",
+        "A:28=03EDF9",
+        "--residue-color",
+        "A:29=03EDF9",
+        "--residue-color",
+        "A:30=03EDF9",
+        "--residue-color",
+        "A:31=03EDF9",
+        "--residue-color",
+        "A:32=03EDF9",
+        "--residue-color",
+        "A:33=03EDF9",
+        "--residue-color",
+        "A:34=03EDF9",
+        "--residue-color",
+        "A:35=03EDF9",
+        "--residue-color",
+        "A:36=03EDF9",
+        "--residue-color",
+        "A:37=03EDF9",
+        "--residue-color",
+        "A:38=03EDF9",
+        "--residue-color",
+        "A:39=03EDF9",
+        "--residue-color",
+        "A:40=03EDF9",
+        "--residue-color",
+        "A:41=03EDF9",
+        "--residue-color",
+        "A:42=03EDF9",
+        "--residue-color",
+        "A:43=03EDF9",
+        "--residue-color",
+        "A:44=03EDF9",
+        "--residue-color",
+        "A:45=03EDF9",
+        "--residue-color",
+        "A:46=03EDF9",
+        "--residue-color",
+        "A:47=03EDF9",
+        "--residue-color",
+        "A:48=03EDF9",
+        "--residue-color",
+        "A:49=03EDF9",
+        "--residue-color",
+        "A:50=03EDF9",
+        "--residue-color",
+        "A:51=03EDF9",
+        "--residue-color",
+        "A:52=03EDF9",
+        "--residue-color",
+        "A:53=03EDF9",
+        "--residue-color",
+        "A:54=03EDF9",
+        "--residue-color",
+        "A:55=03EDF9",
+        "--residue-color",
+        "A:56=03EDF9",
+        "--residue-color",
+        "A:57=03EDF9",
+        "--residue-color",
+        "A:58=03EDF9",
+        "--residue-color",
+        "A:59=03EDF9",
+        "--residue-color",
+        "A:60=03EDF9",
+        "--residue-color",
+        "A:61=03EDF9",
+        "--residue-color",
+        "A:62=03EDF9",
+        "--residue-color",
+        "A:63=03EDF9",
+        "--residue-color",
+        "A:64=03EDF9",
+        "--residue-color",
+        "A:65=03EDF9",
+        "--residue-color",
+        "A:66=03EDF9",
+        "--residue-color",
+        "A:67=03EDF9",
+        "--residue-color",
+        "A:68=03EDF9",
+        "--residue-color",
+        "A:69=03EDF9",
+        "--residue-color",
+        "A:70=03EDF9",
+        "--residue-color",
+        "A:71=03EDF9",
+        "--residue-color",
+        "A:72=03EDF9",
+        "--residue-color",
+        "A:73=03EDF9",
+        "--residue-color",
+        "A:74=03EDF9",
+        "--residue-color",
+        "A:75=03EDF9",
+        "--residue-color",
+        "A:76=03EDF9"
+      ],
+      "keys": [
+        "M\u0006Protein defaults\r\r",
+        "\u0006Satin\r",
+        "\u0013",
+        "\u001b",
+        "\u001b"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "preset": "Satin",
+      "material": {
+        "ambient": 0.45,
+        "diffuse": 0.55,
+        "specular": 0.08,
+        "shininess": 24.0,
+        "opacity": 1.0,
+        "glow": 0.0
+      },
+      "colour": "#03EDF9",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "material-glossy-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--residue-color",
+        "A:1=03EDF9",
+        "--residue-color",
+        "A:2=03EDF9",
+        "--residue-color",
+        "A:3=03EDF9",
+        "--residue-color",
+        "A:4=03EDF9",
+        "--residue-color",
+        "A:5=03EDF9",
+        "--residue-color",
+        "A:6=03EDF9",
+        "--residue-color",
+        "A:7=03EDF9",
+        "--residue-color",
+        "A:8=03EDF9",
+        "--residue-color",
+        "A:9=03EDF9",
+        "--residue-color",
+        "A:10=03EDF9",
+        "--residue-color",
+        "A:11=03EDF9",
+        "--residue-color",
+        "A:12=03EDF9",
+        "--residue-color",
+        "A:13=03EDF9",
+        "--residue-color",
+        "A:14=03EDF9",
+        "--residue-color",
+        "A:15=03EDF9",
+        "--residue-color",
+        "A:16=03EDF9",
+        "--residue-color",
+        "A:17=03EDF9",
+        "--residue-color",
+        "A:18=03EDF9",
+        "--residue-color",
+        "A:19=03EDF9",
+        "--residue-color",
+        "A:20=03EDF9",
+        "--residue-color",
+        "A:21=03EDF9",
+        "--residue-color",
+        "A:22=03EDF9",
+        "--residue-color",
+        "A:23=03EDF9",
+        "--residue-color",
+        "A:24=03EDF9",
+        "--residue-color",
+        "A:25=03EDF9",
+        "--residue-color",
+        "A:26=03EDF9",
+        "--residue-color",
+        "A:27=03EDF9",
+        "--residue-color",
+        "A:28=03EDF9",
+        "--residue-color",
+        "A:29=03EDF9",
+        "--residue-color",
+        "A:30=03EDF9",
+        "--residue-color",
+        "A:31=03EDF9",
+        "--residue-color",
+        "A:32=03EDF9",
+        "--residue-color",
+        "A:33=03EDF9",
+        "--residue-color",
+        "A:34=03EDF9",
+        "--residue-color",
+        "A:35=03EDF9",
+        "--residue-color",
+        "A:36=03EDF9",
+        "--residue-color",
+        "A:37=03EDF9",
+        "--residue-color",
+        "A:38=03EDF9",
+        "--residue-color",
+        "A:39=03EDF9",
+        "--residue-color",
+        "A:40=03EDF9",
+        "--residue-color",
+        "A:41=03EDF9",
+        "--residue-color",
+        "A:42=03EDF9",
+        "--residue-color",
+        "A:43=03EDF9",
+        "--residue-color",
+        "A:44=03EDF9",
+        "--residue-color",
+        "A:45=03EDF9",
+        "--residue-color",
+        "A:46=03EDF9",
+        "--residue-color",
+        "A:47=03EDF9",
+        "--residue-color",
+        "A:48=03EDF9",
+        "--residue-color",
+        "A:49=03EDF9",
+        "--residue-color",
+        "A:50=03EDF9",
+        "--residue-color",
+        "A:51=03EDF9",
+        "--residue-color",
+        "A:52=03EDF9",
+        "--residue-color",
+        "A:53=03EDF9",
+        "--residue-color",
+        "A:54=03EDF9",
+        "--residue-color",
+        "A:55=03EDF9",
+        "--residue-color",
+        "A:56=03EDF9",
+        "--residue-color",
+        "A:57=03EDF9",
+        "--residue-color",
+        "A:58=03EDF9",
+        "--residue-color",
+        "A:59=03EDF9",
+        "--residue-color",
+        "A:60=03EDF9",
+        "--residue-color",
+        "A:61=03EDF9",
+        "--residue-color",
+        "A:62=03EDF9",
+        "--residue-color",
+        "A:63=03EDF9",
+        "--residue-color",
+        "A:64=03EDF9",
+        "--residue-color",
+        "A:65=03EDF9",
+        "--residue-color",
+        "A:66=03EDF9",
+        "--residue-color",
+        "A:67=03EDF9",
+        "--residue-color",
+        "A:68=03EDF9",
+        "--residue-color",
+        "A:69=03EDF9",
+        "--residue-color",
+        "A:70=03EDF9",
+        "--residue-color",
+        "A:71=03EDF9",
+        "--residue-color",
+        "A:72=03EDF9",
+        "--residue-color",
+        "A:73=03EDF9",
+        "--residue-color",
+        "A:74=03EDF9",
+        "--residue-color",
+        "A:75=03EDF9",
+        "--residue-color",
+        "A:76=03EDF9"
+      ],
+      "keys": [
+        "M\u0006Protein defaults\r\r",
+        "\u0006Glossy\r",
+        "\u0013",
+        "\u001b",
+        "\u001b"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "preset": "Glossy",
+      "material": {
+        "ambient": 0.3,
+        "diffuse": 0.7,
+        "specular": 0.35,
+        "shininess": 96.0,
+        "opacity": 1.0,
+        "glow": 0.0
+      },
+      "colour": "#03EDF9",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "material-neon-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--residue-color",
+        "A:1=03EDF9",
+        "--residue-color",
+        "A:2=03EDF9",
+        "--residue-color",
+        "A:3=03EDF9",
+        "--residue-color",
+        "A:4=03EDF9",
+        "--residue-color",
+        "A:5=03EDF9",
+        "--residue-color",
+        "A:6=03EDF9",
+        "--residue-color",
+        "A:7=03EDF9",
+        "--residue-color",
+        "A:8=03EDF9",
+        "--residue-color",
+        "A:9=03EDF9",
+        "--residue-color",
+        "A:10=03EDF9",
+        "--residue-color",
+        "A:11=03EDF9",
+        "--residue-color",
+        "A:12=03EDF9",
+        "--residue-color",
+        "A:13=03EDF9",
+        "--residue-color",
+        "A:14=03EDF9",
+        "--residue-color",
+        "A:15=03EDF9",
+        "--residue-color",
+        "A:16=03EDF9",
+        "--residue-color",
+        "A:17=03EDF9",
+        "--residue-color",
+        "A:18=03EDF9",
+        "--residue-color",
+        "A:19=03EDF9",
+        "--residue-color",
+        "A:20=03EDF9",
+        "--residue-color",
+        "A:21=03EDF9",
+        "--residue-color",
+        "A:22=03EDF9",
+        "--residue-color",
+        "A:23=03EDF9",
+        "--residue-color",
+        "A:24=03EDF9",
+        "--residue-color",
+        "A:25=03EDF9",
+        "--residue-color",
+        "A:26=03EDF9",
+        "--residue-color",
+        "A:27=03EDF9",
+        "--residue-color",
+        "A:28=03EDF9",
+        "--residue-color",
+        "A:29=03EDF9",
+        "--residue-color",
+        "A:30=03EDF9",
+        "--residue-color",
+        "A:31=03EDF9",
+        "--residue-color",
+        "A:32=03EDF9",
+        "--residue-color",
+        "A:33=03EDF9",
+        "--residue-color",
+        "A:34=03EDF9",
+        "--residue-color",
+        "A:35=03EDF9",
+        "--residue-color",
+        "A:36=03EDF9",
+        "--residue-color",
+        "A:37=03EDF9",
+        "--residue-color",
+        "A:38=03EDF9",
+        "--residue-color",
+        "A:39=03EDF9",
+        "--residue-color",
+        "A:40=03EDF9",
+        "--residue-color",
+        "A:41=03EDF9",
+        "--residue-color",
+        "A:42=03EDF9",
+        "--residue-color",
+        "A:43=03EDF9",
+        "--residue-color",
+        "A:44=03EDF9",
+        "--residue-color",
+        "A:45=03EDF9",
+        "--residue-color",
+        "A:46=03EDF9",
+        "--residue-color",
+        "A:47=03EDF9",
+        "--residue-color",
+        "A:48=03EDF9",
+        "--residue-color",
+        "A:49=03EDF9",
+        "--residue-color",
+        "A:50=03EDF9",
+        "--residue-color",
+        "A:51=03EDF9",
+        "--residue-color",
+        "A:52=03EDF9",
+        "--residue-color",
+        "A:53=03EDF9",
+        "--residue-color",
+        "A:54=03EDF9",
+        "--residue-color",
+        "A:55=03EDF9",
+        "--residue-color",
+        "A:56=03EDF9",
+        "--residue-color",
+        "A:57=03EDF9",
+        "--residue-color",
+        "A:58=03EDF9",
+        "--residue-color",
+        "A:59=03EDF9",
+        "--residue-color",
+        "A:60=03EDF9",
+        "--residue-color",
+        "A:61=03EDF9",
+        "--residue-color",
+        "A:62=03EDF9",
+        "--residue-color",
+        "A:63=03EDF9",
+        "--residue-color",
+        "A:64=03EDF9",
+        "--residue-color",
+        "A:65=03EDF9",
+        "--residue-color",
+        "A:66=03EDF9",
+        "--residue-color",
+        "A:67=03EDF9",
+        "--residue-color",
+        "A:68=03EDF9",
+        "--residue-color",
+        "A:69=03EDF9",
+        "--residue-color",
+        "A:70=03EDF9",
+        "--residue-color",
+        "A:71=03EDF9",
+        "--residue-color",
+        "A:72=03EDF9",
+        "--residue-color",
+        "A:73=03EDF9",
+        "--residue-color",
+        "A:74=03EDF9",
+        "--residue-color",
+        "A:75=03EDF9",
+        "--residue-color",
+        "A:76=03EDF9"
+      ],
+      "keys": [
+        "M\u0006Protein defaults\r\r",
+        "\u0006Neon\r",
+        "\u0013",
+        "\u001b",
+        "\u001b"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "preset": "Neon",
+      "material": {
+        "ambient": 0.65,
+        "diffuse": 0.35,
+        "specular": 0.0,
+        "shininess": 32.0,
+        "opacity": 1.0,
+        "glow": 0.7
+      },
+      "colour": "#03EDF9",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "material-unlit-terminal.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1UBQ.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "chain",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--residue-color",
+        "A:1=03EDF9",
+        "--residue-color",
+        "A:2=03EDF9",
+        "--residue-color",
+        "A:3=03EDF9",
+        "--residue-color",
+        "A:4=03EDF9",
+        "--residue-color",
+        "A:5=03EDF9",
+        "--residue-color",
+        "A:6=03EDF9",
+        "--residue-color",
+        "A:7=03EDF9",
+        "--residue-color",
+        "A:8=03EDF9",
+        "--residue-color",
+        "A:9=03EDF9",
+        "--residue-color",
+        "A:10=03EDF9",
+        "--residue-color",
+        "A:11=03EDF9",
+        "--residue-color",
+        "A:12=03EDF9",
+        "--residue-color",
+        "A:13=03EDF9",
+        "--residue-color",
+        "A:14=03EDF9",
+        "--residue-color",
+        "A:15=03EDF9",
+        "--residue-color",
+        "A:16=03EDF9",
+        "--residue-color",
+        "A:17=03EDF9",
+        "--residue-color",
+        "A:18=03EDF9",
+        "--residue-color",
+        "A:19=03EDF9",
+        "--residue-color",
+        "A:20=03EDF9",
+        "--residue-color",
+        "A:21=03EDF9",
+        "--residue-color",
+        "A:22=03EDF9",
+        "--residue-color",
+        "A:23=03EDF9",
+        "--residue-color",
+        "A:24=03EDF9",
+        "--residue-color",
+        "A:25=03EDF9",
+        "--residue-color",
+        "A:26=03EDF9",
+        "--residue-color",
+        "A:27=03EDF9",
+        "--residue-color",
+        "A:28=03EDF9",
+        "--residue-color",
+        "A:29=03EDF9",
+        "--residue-color",
+        "A:30=03EDF9",
+        "--residue-color",
+        "A:31=03EDF9",
+        "--residue-color",
+        "A:32=03EDF9",
+        "--residue-color",
+        "A:33=03EDF9",
+        "--residue-color",
+        "A:34=03EDF9",
+        "--residue-color",
+        "A:35=03EDF9",
+        "--residue-color",
+        "A:36=03EDF9",
+        "--residue-color",
+        "A:37=03EDF9",
+        "--residue-color",
+        "A:38=03EDF9",
+        "--residue-color",
+        "A:39=03EDF9",
+        "--residue-color",
+        "A:40=03EDF9",
+        "--residue-color",
+        "A:41=03EDF9",
+        "--residue-color",
+        "A:42=03EDF9",
+        "--residue-color",
+        "A:43=03EDF9",
+        "--residue-color",
+        "A:44=03EDF9",
+        "--residue-color",
+        "A:45=03EDF9",
+        "--residue-color",
+        "A:46=03EDF9",
+        "--residue-color",
+        "A:47=03EDF9",
+        "--residue-color",
+        "A:48=03EDF9",
+        "--residue-color",
+        "A:49=03EDF9",
+        "--residue-color",
+        "A:50=03EDF9",
+        "--residue-color",
+        "A:51=03EDF9",
+        "--residue-color",
+        "A:52=03EDF9",
+        "--residue-color",
+        "A:53=03EDF9",
+        "--residue-color",
+        "A:54=03EDF9",
+        "--residue-color",
+        "A:55=03EDF9",
+        "--residue-color",
+        "A:56=03EDF9",
+        "--residue-color",
+        "A:57=03EDF9",
+        "--residue-color",
+        "A:58=03EDF9",
+        "--residue-color",
+        "A:59=03EDF9",
+        "--residue-color",
+        "A:60=03EDF9",
+        "--residue-color",
+        "A:61=03EDF9",
+        "--residue-color",
+        "A:62=03EDF9",
+        "--residue-color",
+        "A:63=03EDF9",
+        "--residue-color",
+        "A:64=03EDF9",
+        "--residue-color",
+        "A:65=03EDF9",
+        "--residue-color",
+        "A:66=03EDF9",
+        "--residue-color",
+        "A:67=03EDF9",
+        "--residue-color",
+        "A:68=03EDF9",
+        "--residue-color",
+        "A:69=03EDF9",
+        "--residue-color",
+        "A:70=03EDF9",
+        "--residue-color",
+        "A:71=03EDF9",
+        "--residue-color",
+        "A:72=03EDF9",
+        "--residue-color",
+        "A:73=03EDF9",
+        "--residue-color",
+        "A:74=03EDF9",
+        "--residue-color",
+        "A:75=03EDF9",
+        "--residue-color",
+        "A:76=03EDF9"
+      ],
+      "keys": [
+        "M\u0006Protein defaults\r\r",
+        "\u0006Unlit\r",
+        "\u0013",
+        "\u001b",
+        "\u001b"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1UBQ.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "preset": "Unlit",
+      "material": {
+        "ambient": 1.0,
+        "diffuse": 0.0,
+        "specular": 0.0,
+        "shininess": 32.0,
+        "opacity": 1.0,
+        "glow": 0.0
+      },
+      "colour": "#03EDF9",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-plain-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "plain"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "plain",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-filled-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "filled"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "filled",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-slab-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "slab"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "slab",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-tube-slab-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-slab"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "tube-slab",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-tube-ellipsoid-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-ellipsoid"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "tube-ellipsoid",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-tube-muffler-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-muffler"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "tube-muffler",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-ladder-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "ladder"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "ladder",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "dna-stubs-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1BNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "stubs"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1BNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "stubs",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-plain-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "plain"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "plain",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-filled-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "filled"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "filled",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-slab-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "slab"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "slab",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-tube-slab-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-slab"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "tube-slab",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-tube-ellipsoid-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-ellipsoid"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "tube-ellipsoid",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-tube-muffler-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "tube-muffler"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "tube-muffler",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-ladder-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "ladder"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "ladder",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+    },
+    {
+      "file": "rna-stubs-braille.png",
+      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "options": [
+        "<repository>/examples/1RNA.pdb",
+        "--render",
+        "braille",
+        "--mode",
+        "newcartoon",
+        "--color",
+        "nucleotide",
+        "--python",
+        "python-with-MDAnalysis",
+        "--truecolor",
+        "--keyboard-layout",
+        "english",
+        "--materials",
+        "<temporary>/materials.json",
+        "--export-dir",
+        "<temporary>",
+        "--quality",
+        "low",
+        "--no-box",
+        "--nucleotide-style",
+        "stubs"
+      ],
+      "keys": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A"
+      ],
+      "cells": [
+        100,
+        36
+      ],
+      "viewport_crop": true,
+      "panel_crop": null,
+      "structure": "1RNA.pdb",
+      "renderer": "braille",
+      "quality": "low",
+      "nucleotide_style": "stubs",
+      "version": "trajcli 0.9.8",
+      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
     }
   ],
   "images": {
@@ -2179,6 +4448,24 @@
       ],
       "frames": 1
     },
+    "dna-braille.png": {
+      "sha256": "4e9d2fccec4dde205f6e1154da27e4c46b944fbf5b8c8978e48f048abf05bd45",
+      "bytes": 345375,
+      "size": [
+        1280,
+        1760
+      ],
+      "frames": 1
+    },
+    "dna-filled-braille.png": {
+      "sha256": "fcac00ece560ba4ef660934316b2d927edab199d7d223aa10048af27971d4844",
+      "bytes": 22155,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
     "dna-filled-terminal.png": {
       "sha256": "64ea14deace02cc6c36e1d8d45f883a5617127e2a2c64a0d69ed495237040b93",
       "bytes": 205135,
@@ -2194,6 +4481,15 @@
       "size": [
         1280,
         900
+      ],
+      "frames": 1
+    },
+    "dna-ladder-braille.png": {
+      "sha256": "2c41af0675f6711493492ec261ba0f3b4b71e46b3c52fafa3f4f5c21bfc8148c",
+      "bytes": 20618,
+      "size": [
+        1176,
+        744
       ],
       "frames": 1
     },
@@ -2215,6 +4511,15 @@
       ],
       "frames": 1
     },
+    "dna-plain-braille.png": {
+      "sha256": "f5134efe48a09b6661b58d164d78b39f4e9754af2b2f3db5d6d80629bb55f8b7",
+      "bytes": 16984,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
     "dna-plain-terminal.png": {
       "sha256": "3478f9bf91c80dd9c47ade2ce9bf4d0fcbb53bd352b4b1c8a3bee663916625ce",
       "bytes": 161902,
@@ -2230,6 +4535,15 @@
       "size": [
         1280,
         900
+      ],
+      "frames": 1
+    },
+    "dna-slab-braille.png": {
+      "sha256": "f4c61da48ae91807d0da6330166480bcee9ac42f32a8864c29d2a14ef1143bc6",
+      "bytes": 24335,
+      "size": [
+        1176,
+        744
       ],
       "frames": 1
     },
@@ -2251,6 +4565,15 @@
       ],
       "frames": 1
     },
+    "dna-stubs-braille.png": {
+      "sha256": "d1298960cf3a44fb26f198f22835a64460034649460b77e103c8a416ffd71884",
+      "bytes": 19502,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
     "dna-stubs-terminal.png": {
       "sha256": "2e63e6efa8d66e642ca6a8ff636b2edcfc3943676fee99f061a921d90531b406",
       "bytes": 180694,
@@ -2266,6 +4589,15 @@
       "size": [
         1280,
         900
+      ],
+      "frames": 1
+    },
+    "dna-tube-ellipsoid-braille.png": {
+      "sha256": "2dc220edf91cee4d04da5094035af34e7f6f55c279e4fe3844cc98adeccb6d12",
+      "bytes": 22103,
+      "size": [
+        1176,
+        744
       ],
       "frames": 1
     },
@@ -2287,6 +4619,15 @@
       ],
       "frames": 1
     },
+    "dna-tube-muffler-braille.png": {
+      "sha256": "6634dcac8477266b9ed659b9546d438a2ea8afab52d022193c81aa567f5af5a6",
+      "bytes": 24004,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
     "dna-tube-muffler-terminal.png": {
       "sha256": "49e27c9e262369c712e323befa2617aa5a9f25d49b9d0fa1f2048c2818c25263",
       "bytes": 216991,
@@ -2302,6 +4643,15 @@
       "size": [
         1280,
         900
+      ],
+      "frames": 1
+    },
+    "dna-tube-slab-braille.png": {
+      "sha256": "8aadec89fd43922eca95427748931b5922af99f8aab3e886493adbc4679cbd20",
+      "bytes": 24199,
+      "size": [
+        1176,
+        744
       ],
       "frames": 1
     },
@@ -2446,6 +4796,69 @@
       "size": [
         2160,
         1296
+      ],
+      "frames": 1
+    },
+    "material-glossy-terminal.png": {
+      "sha256": "34fcd40184055443e2988822ddf7b62e5eb8ead6b2cc933903bb1ffc25f93155",
+      "bytes": 23047,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "material-matte-terminal.png": {
+      "sha256": "15f2878f34056293230a02c31d5e730c7a5774393dee66c1316bc1fffdbaab6c",
+      "bytes": 23605,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "material-neon-terminal.png": {
+      "sha256": "06814e72799489c1b0708d0b6e2f6a8978319689330c7b3700aba3454bc17744",
+      "bytes": 35455,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "material-satin-terminal.png": {
+      "sha256": "89526f99440857428baf4668408fb2f9ae06c4b257b670b9f8f10458a9a01486",
+      "bytes": 23523,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "material-translucent-matte-terminal.png": {
+      "sha256": "e25b87f3121dbfe54c584937e9007cf2190a9da557ccb97857c5687951ba5b64",
+      "bytes": 12056,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "material-unlit-terminal.png": {
+      "sha256": "6b251b7821ff4ef9998a183cedead7ee57dd576858b1544759693742760b93d6",
+      "bytes": 19520,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "materials-terminal.png": {
+      "sha256": "1a89fc171b9bcaaa81bf3e95725d4ccdae941461718f9c3afe53a5a7ff6d7ff7",
+      "bytes": 385428,
+      "size": [
+        1280,
+        1320
       ],
       "frames": 1
     },
@@ -2647,12 +5060,156 @@
       ],
       "frames": 1
     },
+    "representation-backbone-terminal.png": {
+      "sha256": "8936ea675f1071ad2ea51ec45e9efbcbde4ad7cc002caa35f33776ca774362fa",
+      "bytes": 19359,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "representation-cartoon-terminal.png": {
+      "sha256": "3ef3d79435e992a7467a2c1f5a80817a79449f9d5fbaedc18ec593657b04c02b",
+      "bytes": 20815,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "representation-newcartoon-terminal.png": {
+      "sha256": "ef784a7cc92e68d0c1d52e533102c5f06fb8dbdc70f65c821e074fffec4873d7",
+      "bytes": 24181,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "representation-surface-terminal.png": {
+      "sha256": "7fb960b297f85246ffd0ce9b8febeb0817a8168db1bb75729e172e70bd35d046",
+      "bytes": 44650,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "representation-tube-terminal.png": {
+      "sha256": "c0a306994ecf1e57c2fb0956bc3e8160f7cca1fb1b9374e244e555f06fcddc83",
+      "bytes": 16623,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "representation-wireframe-terminal.png": {
+      "sha256": "47acac8514931112138cdfa12cb3453122cc583b1b059d2637ef4e5a888f1b17",
+      "bytes": 26862,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "representations-terminal.png": {
+      "sha256": "6fcc51f54bd9238e638b09d8d0371508b00cf9f062f7b6733b964c0732c60600",
+      "bytes": 464792,
+      "size": [
+        1280,
+        1320
+      ],
+      "frames": 1
+    },
     "representations.png": {
       "sha256": "61cf002dc697cd82a395ecefcb6c494b53ed9be20f3929d9324e0d166fc06253",
       "bytes": 455185,
       "size": [
         1920,
         880
+      ],
+      "frames": 1
+    },
+    "rna-braille.png": {
+      "sha256": "59ae949769a7862f44347af1820b7a2d95988a35a4a77c22c5e99327139da757",
+      "bytes": 367671,
+      "size": [
+        1280,
+        1760
+      ],
+      "frames": 1
+    },
+    "rna-filled-braille.png": {
+      "sha256": "621a1dc61ce0b65716b94dde126e9df96b722c4407a7946b32cf3b0ecf72f0d7",
+      "bytes": 22745,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-ladder-braille.png": {
+      "sha256": "38898530482d4a52d956a756fa5e769cab46cba4e608a8885f236cde31b1dee5",
+      "bytes": 23169,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-plain-braille.png": {
+      "sha256": "83079dc8b03160b6992f308772e5b26285122c618e6ef159ab9bca7a6578e17c",
+      "bytes": 17023,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-slab-braille.png": {
+      "sha256": "46564a0b6b4a2512a987fc7ead8357ca7db83741ec2d72fdb962e213b967a111",
+      "bytes": 24121,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-stubs-braille.png": {
+      "sha256": "7463347e77dd7a03a37725a422cfca24017cb887322d6bcc85b4e23cf0d5ecb1",
+      "bytes": 21737,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-tube-ellipsoid-braille.png": {
+      "sha256": "2aeceb85b53bce4f0addd97aad5f29f2dce25177503b727f668388f2d9396a0a",
+      "bytes": 25045,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-tube-muffler-braille.png": {
+      "sha256": "b2efa54dfb70bb837c804be908a71b62bb933a278f2e44e5718ed83514cc5687",
+      "bytes": 26827,
+      "size": [
+        1176,
+        744
+      ],
+      "frames": 1
+    },
+    "rna-tube-slab-braille.png": {
+      "sha256": "4595f573e09059b26c42c8da4bb4c3a69c2887b967b9641548289d63349c6bd0",
+      "bytes": 25407,
+      "size": [
+        1176,
+        744
       ],
       "frames": 1
     },

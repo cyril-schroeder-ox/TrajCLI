@@ -14,9 +14,15 @@ The same haemoglobin in five text renderers and a smooth render. **m** changes t
 
 ## Protein representations
 
-Ubiquitin with the same camera and secondary-structure colours. **v** changes the base representation; **L** combines styles for selections. [Representations and silhouettes](RENDERING_STYLES.md).
+Ubiquitin with the same camera and secondary-structure colours. **v** changes the base representation; **L** combines styles for selections. Start with the default Braille dot renderer, then compare smooth output. [Representations and silhouettes](RENDERING_STYLES.md).
 
-[![Ribbons, tubes, atomic traces and a Gaussian surface](../assets/showcase/representations.png)](../assets/showcase/representations.png)
+### Braille dots: six protein representations
+
+[![Braille dots: six protein representations](../assets/showcase/representations-terminal.png)](../assets/showcase/representations-terminal.png)
+
+### Smooth renders: the same six representations
+
+[![Smooth renders: the same six representations](../assets/showcase/representations.png)](../assets/showcase/representations.png)
 
 ## Mixed molecules and atomic detail
 
@@ -36,15 +42,19 @@ Use different representations for different parts of a system. [Layer controls](
 
 ## DNA and RNA styles
 
-**N** chooses a nucleotide style; **E → Nucleotide** colours the bases. Compare the same eight styles with smooth pixels or dots. Click either sheet for full resolution. [Style definitions and selection examples](NUCLEOTIDES.md).
+**N** chooses a nucleotide style; **E → Nucleotide** colours the bases. The default Braille dot renderer comes first, with eight styles on both DNA and RNA. The smooth DNA comparison follows. Click any sheet for full resolution. [Style definitions and selection examples](NUCLEOTIDES.md).
 
-### Smooth renders
+### DNA in Braille dots (default renderer)
 
-[![Smooth renders](../assets/showcase/nucleotides.png)](../assets/showcase/nucleotides.png)
+[![DNA in Braille dots (default renderer)](../assets/showcase/dna-braille.png)](../assets/showcase/dna-braille.png)
 
-### Dot rendering
+### RNA in Braille dots (default renderer)
 
-[![Dot rendering](../assets/showcase/nucleotides-terminal.png)](../assets/showcase/nucleotides-terminal.png)
+[![RNA in Braille dots (default renderer)](../assets/showcase/rna-braille.png)](../assets/showcase/rna-braille.png)
+
+### Smooth DNA renders
+
+[![Smooth DNA renders](../assets/showcase/nucleotides.png)](../assets/showcase/nucleotides.png)
 
 ## Colour by molecular property
 
@@ -60,9 +70,15 @@ Use different representations for different parts of a system. [Layer controls](
 
 ## Materials and glow
 
-The same ubiquitin, camera and cyan colour with Matte and Neon materials. **M** changes materials. Smooth output shows a soft halo; text modes approximate it with coloured dots. [Glow controls](GLOW.md).
+The same ubiquitin, camera and cyan colour with six material presets in Braille dots: Matte, Translucent matte, Satin, Glossy, Neon and Unlit. **M** changes materials. The smooth Matte/Neon comparison follows; text modes approximate the glow with coloured dots. [Material controls](RENDERING.md) · [Glow controls](GLOW.md).
 
-[![Matte and Neon](../assets/showcase/glow.png)](../assets/showcase/glow.png)
+### Braille dots: six materials, including Neon
+
+[![Braille dots: six materials, including Neon](../assets/showcase/materials-terminal.png)](../assets/showcase/materials-terminal.png)
+
+### Smooth renders: Matte and Neon
+
+[![Smooth renders: Matte and Neon](../assets/showcase/glow.png)](../assets/showcase/glow.png)
 
 ## Seamless rotation
 
@@ -72,4 +88,4 @@ A smooth full-turn recording of ubiquitin. In **V**, choose **Capture: One full 
 
 ---
 
-Examples captured with **trajcli 0.9.1** using public structures. [Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).
+Examples captured with **trajcli 0.9.1** and **trajcli 0.9.8** using public structures. [Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).

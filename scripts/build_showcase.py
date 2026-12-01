@@ -80,8 +80,9 @@ CELL_WIDTH, CELL_HEIGHT = 12, 24
 class GlyphAtlas(dict):
     """Rasterize the actual bundled font at exact cell pitch, with UI fallback."""
 
-    def __init__(self):
+    def __init__(self, bundled=True):
         super().__init__()
+        self.bundled = bundled
         self.font = ImageFont.truetype(str(ROOT / 'assets/fonts/TrajCLIGeometryFineDots-Regular.ttf'), 20)
         for name in ('/System/Library/Fonts/Menlo.ttc', 'DejaVuSansMono.ttf'):
             try:
@@ -91,20 +92,40 @@ class GlyphAtlas(dict):
                 continue
         else:
             self.fallback = ImageFont.load_default(size=20)
+        self.description = ('bundled FineDots TTF' if bundled else
+                            'system monospace font ' + Path(getattr(self.fallback, 'path', 'default')).name)
+        self.braille = self.font
+        if not bundled:
+            for name, size in (('/System/Library/Fonts/Apple Braille.ttf', 20),
+                               ('/System/Library/Fonts/Apple Symbols.ttf', 17),
+                               ('DejaVuSansMono.ttf', 20)):
+                try:
+                    font = ImageFont.truetype(name, size)
+                    if bytes(font.getmask('⠁')) != bytes(font.getmask('⣿')):
+                        self.braille = font
+                        self.description += f'; Braille fallback {Path(name).name} at {size}px'
+                        break
+                except OSError:
+                    continue
+            else:
+                raise RuntimeError('A font with Braille glyphs is required for terminal captures')
         data = (ROOT / 'assets/fonts/record-glyphs.bin').read_bytes()
         assert data[:8] == b'PVGF\x01\x08\x10\x00'
         self.base = {chr(int.from_bytes(data[i:i+4], 'little')) for i in range(8, len(data), 20)}
 
     def __missing__(self, char):
-        font = self.font if char in self.base or (len(char) == 1 and 0xF0000 <= ord(char) < 0xF8000) else self.fallback
+        if len(char) == 1 and 0x2800 <= ord(char) <= 0x28FF:
+            font = self.braille
+        else:
+            font = self.font if self.bundled and (char in self.base or (len(char) == 1 and 0xF0000 <= ord(char) < 0xF8000)) else self.fallback
         tile = Image.new('L', (CELL_WIDTH, CELL_HEIGHT))
         ImageDraw.Draw(tile).text((0, 18), char, font=font, fill=255, anchor='ls')
         self[char] = tile
         return tile
 
 
-def glyphs():
-    return GlyphAtlas()
+def glyphs(bundled=True):
+    return GlyphAtlas(bundled)
 
 
 class TerminalCapture:
@@ -293,7 +314,7 @@ def main():
     parser.add_argument('--binary', type=Path, default=ROOT / 'target/release/trajcli')
     parser.add_argument('--python', default='python3', help='Python with MDAnalysis')
     parser.add_argument('--output', type=Path, default=ROOT / 'assets/showcase')
-    parser.add_argument('--section', choices=('all', 'scenes', 'menus', 'exports'), default='all')
+    parser.add_argument('--section', choices=('all', 'scenes', 'menus', 'exports', 'terminal'), default='all')
     args = parser.parse_args()
     args.binary = args.binary.resolve()
     args.output = args.output.resolve()
@@ -301,8 +322,11 @@ def main():
     atlas = glyphs()
     manifest_path = args.output / 'manifest.json'
     version = subprocess.check_output([str(args.binary), '--version'], text=True).strip()
+    binary_sha256 = hashlib.sha256(args.binary.read_bytes()).hexdigest()
     previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
-    captures = {c['file']: c for c in previous.get('captures', [])} if previous.get('version') == version else {}
+    captures = {c['file']: dict(c, version=c.get('version', previous['version']),
+                              binary_sha256=c.get('binary_sha256', previous['binary_sha256']))
+                for c in previous.get('captures', [])}
 
     captures.pop('axis-triad.png', None)
     (args.output / 'axis-triad.png').unlink(missing_ok=True)
@@ -325,7 +349,7 @@ def main():
             frame = frame.crop(crop)
         frame.save(args.output / (name + '.png'), optimize=True)
         captures[name + '.png'] = dict(
-            file=name + '.png', capture='real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback',
+            file=name + '.png', capture=f'real PTY; {atlas.description} at exact 12x24 cell pitch',
             **({'structure': Path(session.command[1]).name} if not session.command[1].startswith('-') else {}),
             options=[value.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>').replace(args.python, 'python-with-MDAnalysis') for value in session.command[2:]],
             keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history], cells=[session.screen.columns, session.screen.lines],
@@ -333,9 +357,9 @@ def main():
         )
         print('Captured ' + name, flush=True)
 
-    def start(structure='1UBQ.pdb', render='fine-dots', **kwargs):
+    def start(structure='1UBQ.pdb', render='fine-dots', quality='high', extra=(), **kwargs):
         return TerminalCapture(args.binary, structure, render, python=args.python,
-                               extra=('--quality', 'high', '--no-box'), **kwargs)
+                               extra=('--quality', quality, '--no-box', *extra), **kwargs)
 
     def render(name, structure, *options):
         target = args.output / (name + '.png')
@@ -570,6 +594,69 @@ def main():
             session.close()
         contact_sheet([('FineDots · terminal view', args.output / 'export-viewport.png'), ('Smooth render · High quality', args.output / 'export-pixels.png')], args.output / 'export-styles.png', columns=2)
 
+    if args.section in ('all', 'terminal'):
+        # Braille is the first-run renderer; these captures need no custom font.
+        atlas = glyphs(bundled=False)
+        styles = ('newcartoon', 'cartoon', 'tube', 'backbone', 'wireframe', 'surface')
+        representation_images = []
+        for mode in styles:
+            session = start(render='braille', mode=mode, color='structure', quality='low',
+                            columns=100, rows=36)
+            try:
+                name = 'representation-' + mode + '-terminal'
+                capture(name, session, viewport=True, structure='1UBQ.pdb',
+                        representation=mode, renderer='braille', quality='low')
+                representation_images.append(('NewCartoon' if mode == 'newcartoon' else mode.title(),
+                                              args.output / (name + '.png')))
+            finally:
+                session.close()
+        contact_sheet(representation_images, args.output / 'representations-terminal.png', columns=2, tight=True)
+
+        material_images = []
+        cyan = [part for residue in range(1, 77)
+                for part in ('--residue-color', f'A:{residue}=03EDF9')]
+        for preset in ('Matte', 'Translucent matte', 'Satin', 'Glossy', 'Neon', 'Unlit'):
+            session = start(render='braille', quality='low', extra=cyan, columns=100, rows=36)
+            try:
+                session.send('M\x06Protein defaults\r\r')
+                session.wait('Rendering: materials and geometry')
+                session.send('\x06' + preset + '\r')
+                session.wait('Preset: ' + preset)
+                session.send('\x13')
+                material = json.loads((Path(session.temporary.name) / 'materials.json').read_text())['active']['protein']
+                session.send(ESC)
+                session.wait('Materials by group')
+                session.send(ESC)
+                name = 'material-' + preset.lower().replace(' ', '-') + '-terminal'
+                capture(name, session, viewport=True, structure='1UBQ.pdb',
+                        renderer='braille', quality='low', preset=preset, material=material,
+                        colour='#03EDF9')
+                material_images.append((preset, args.output / (name + '.png')))
+            finally:
+                session.close()
+        contact_sheet(material_images, args.output / 'materials-terminal.png', columns=2, tight=True)
+
+        for molecule, structure in (('dna', '1BNA.pdb'), ('rna', '1RNA.pdb')):
+            nucleotide_images = []
+            for style, label in (('plain', 'Plain'), ('filled', 'Filled'), ('slab', 'Slab'),
+                                 ('tube-slab', 'Tube/Slab'), ('tube-ellipsoid', 'Tube/Ellipsoid'),
+                                 ('tube-muffler', 'Tube/Muffler'), ('ladder', 'Ladder'), ('stubs', 'Stubs')):
+                session = start(structure, render='braille', color='nucleotide', quality='low',
+                                columns=100, rows=36,
+                                extra=('--nucleotide-style', style))
+                try:
+                    session.send(LEFT * 4 + UP * 2)
+                    name = f'{molecule}-{style}-braille'
+                    capture(name, session, viewport=True, structure=structure,
+                            renderer='braille', quality='low', nucleotide_style=style)
+                    nucleotide_images.append((label, args.output / (name + '.png')))
+                finally:
+                    session.close()
+            contact_sheet(nucleotide_images, args.output / f'{molecule}-braille.png', columns=2, tight=True)
+
+    for entry in captures.values():
+        entry.setdefault('version', version)
+        entry.setdefault('binary_sha256', binary_sha256)
     sources = {c['structure'] for c in captures.values() if 'structure' in c}
     inventory = {}
     for path in sorted(args.output.iterdir()):
@@ -577,7 +664,8 @@ def main():
             with Image.open(path) as image:
                 inventory[path.name] = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size, size=list(image.size), frames=getattr(image, 'n_frames', 1))
     manifest_path.write_text(json.dumps(dict(version=version,
-        binary_sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest(),
+        binary_sha256=binary_sha256,
+        capture_versions=sorted({c['version'] for c in captures.values()}),
         inputs={n: hashlib.sha256((ROOT / 'examples' / n).read_bytes()).hexdigest() for n in sorted(sources)},
         captures=list(captures.values()), images=inventory), indent=2) + '\n')
     if args.output.resolve() == (ROOT / 'assets/showcase').resolve():
