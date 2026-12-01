@@ -6,7 +6,7 @@ Only selected atom metadata and requested frames cross SSH; trajectory files
 stay remote. Streaming zlib compression is on by default and preserves bytes.
 
 ```bash
-python3 experiments/local_render/launcher.py --remote-host sandpit-tokyo-login --binary /path/to/local/trajcli /remote/production.tpr --trajectory /remote/production.xtc
+python3 experiments/local_render/launcher.py --remote-host hpc-login --binary /path/to/local/trajcli /remote/production.tpr --trajectory /remote/production.xtc
 ```
 
 Requires an already authenticated SSH route and the remote TrajCLI/MDAnalysis

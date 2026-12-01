@@ -8,12 +8,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 ROOT=Path(__file__).resolve().parents[2]
 
 class BootstrapTests(unittest.TestCase):
-    def run_bootstrap(self, corrupt=False, bundled=False):
+    def run_bootstrap(self, corrupt=False, bundled=False, corrupt_native=False):
         with tempfile.TemporaryDirectory(prefix='trajcli bootstrap ') as folder:
             root=Path(folder);checkout=root/'checkout';checkout.mkdir();(checkout/'scripts').mkdir()
             shutil.copyfile(ROOT/'install.sh',checkout/'install.sh')
@@ -27,19 +28,22 @@ class BootstrapTests(unittest.TestCase):
                 (tools/name).symlink_to(shutil.which(name))
             uname=tools/'uname';uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n');uname.chmod(0o755)
             digest='0'*64 if corrupt else hashlib.sha256(b'fixture binary').hexdigest()
-            native_digest=hashlib.sha256(b'fixture native library').hexdigest()
+            native_digest='0'*64 if corrupt_native else hashlib.sha256(b'fixture native library').hexdigest()
             if bundled:
                 (checkout/'bin').mkdir()
                 (checkout/'bin/trajcli-x86_64-unknown-linux-gnu').write_bytes(b'fixture binary')
                 (checkout/'bin/SHA256SUMS').write_text(digest+'  trajcli-x86_64-unknown-linux-gnu\n'+native_digest+'  libtrajcli_native.so\n')
                 (checkout/'bin/libtrajcli_native.so').write_bytes(b'fixture native library')
-            curl=tools/'curl';curl.write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\ncase "$2" in *SHA256SUMS) printf "%s  %s\\n%s  %s\\n" '+shlex.quote(digest)+' trajcli-x86_64-unknown-linux-gnu '+shlex.quote(native_digest)+' libtrajcli_native.so > "$2" ;; *libtrajcli_native.so) printf "fixture native library" > "$2" ;; *) printf "fixture binary" > "$2" ;; esac\n');curl.chmod(0o755)
+            version=tomllib.loads((ROOT/'Cargo.toml').read_text())['package']['version']
+            release=f'https://github.com/cyril-schroeder-ox/TrajCLI/releases/download/v{version}'
+            native_asset='libtrajcli_native-x86_64-unknown-linux-gnu.so'
+            curl=tools/'curl';curl.write_text('#!/bin/sh\nurl=\nwhile [ "$1" != -o ]; do case "$1" in https://*) url=$1 ;; esac; shift; done\ncase "$url" in '+shlex.quote(release+'/SHA256SUMS')+') printf "%s  %s\\n%s  %s\\n" '+shlex.quote(digest)+' trajcli-x86_64-unknown-linux-gnu '+shlex.quote(native_digest)+' '+native_asset+' > "$2" ;; '+shlex.quote(release+'/'+native_asset)+') printf "fixture native library" > "$2" ;; '+shlex.quote(release+'/trajcli-x86_64-unknown-linux-gnu')+') printf "fixture binary" > "$2" ;; *) echo Unexpected release request >&2; exit 97 ;; esac\n');curl.chmod(0o755)
             if bundled:curl.write_text('#!/bin/sh\necho Unexpected GitHub request >&2\nexit 97\n')
             env=dict(os.environ,PATH=str(tools),HOME=str(root))
             self.assertIsNone(shutil.which('python3',path=str(tools)))
             self.assertIsNone(shutil.which('cargo',path=str(tools)))
             result=subprocess.run(['/bin/sh',str(checkout/'install.sh'),'--prefix',str(prefix),'--minimal','--no-path-update','--no-short-name'],env=env,capture_output=True,text=True,errors="replace")
-            if corrupt:
+            if corrupt or corrupt_native:
                 self.assertNotEqual(result.returncode,0)
                 self.assertIn('checksum verification failed',result.stderr)
                 self.assertFalse((prefix/'arguments.json').exists())
@@ -61,6 +65,9 @@ class BootstrapTests(unittest.TestCase):
 
     def test_corrupt_release_is_rejected_before_installation(self):
         self.run_bootstrap(corrupt=True)
+
+    def test_corrupt_native_release_is_rejected_before_installation(self):
+        self.run_bootstrap(corrupt_native=True)
 
     def test_installed_launcher_keeps_interpreter_and_quotes_spaces(self):
         sys.path.insert(0,str(ROOT/'scripts'))

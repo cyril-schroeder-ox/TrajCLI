@@ -16,8 +16,7 @@ not need Python, Rust, Git, administrator access, Homebrew or a distro package
 manager. Prebuilt executables are provided for **Apple Silicon macOS** and
 **Linux x86-64**; Linux builds target glibc (not Alpine/musl).
 
-1. Open [the latest release](https://github.com/cyril-schroeder-ox/TrajCLI/releases/latest)
-   while signed in to an account with repository access.
+1. Open [the latest release](https://github.com/cyril-schroeder-ox/TrajCLI/releases/latest).
 2. Download `TrajCLI-VERSION-aarch64-apple-darwin.tar.gz` on Apple
    Silicon macOS, or `TrajCLI-VERSION-x86_64-unknown-linux-gnu.tar.gz`
    on Linux x86-64. Extract the archive and open its folder in a terminal.
@@ -31,8 +30,8 @@ trajcli topology.tpr trajectory.xtc --render braille
 ```
 
 The executable and source are bundled, so setup does not require GitHub credentials,
-Git or GitHub CLI. This matters while this repository is private; anonymous raw
-GitHub download commands return 404. Dependency downloads still require internet.
+Git or GitHub CLI. Release bundles can be downloaded without signing in.
+Dependency downloads still require internet.
 
 The bootstrap verifies the bundled executable's SHA-256 before installing it.
 From an unbundled public checkout it downloads the versioned release instead. It reuses a working Python 3.12, or installs

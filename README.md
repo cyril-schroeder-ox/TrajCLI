@@ -22,8 +22,8 @@ sh install.sh
 
 No preinstalled Rust, Python or Git is needed. The installer sets up the
 executable and a private Python environment for your account, without sudo.
-Open a new terminal to use `trajcli`. The repository is currently private; sign in
-to GitHub to download the bundle.
+Open a new terminal to use `trajcli`. Release bundles are public downloads;
+no GitHub account is needed.
 
 For HPC installation, minimal installs, source builds and the optional local
 font/download helper, see [installation options](docs/LINUX.md).

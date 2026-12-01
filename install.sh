@@ -1,7 +1,7 @@
 #!/bin/sh
 # Account-local bootstrap: no Git, Python, Rust or administrator access needed.
 set -eu
-version=0.9.1
+version=0.9.8
 repository=https://github.com/cyril-schroeder-ox/TrajCLI
 prefix=${HOME}/.local
 source_build=0
@@ -111,7 +111,7 @@ else
             cp "$checkout/bin/SHA256SUMS" "$scratch/SHA256SUMS"
         else
             if ! fetch "$repository/releases/download/v$version/$asset" "$scratch/$asset"; then
-                echo "Release download unavailable for $target. For a private repository, download its platform installer bundle while signed in to GitHub. Alternatively use --source with a C linker." >&2; exit 1
+                echo "Release download unavailable for $target. Download its platform installer bundle from the releases page, or use --source with a C linker." >&2; exit 1
             fi
             fetch "$repository/releases/download/v$version/SHA256SUMS" "$scratch/SHA256SUMS"
         fi
@@ -126,16 +126,18 @@ if expected is None or actual != expected:
 (root/name).chmod(0o755)
 PY
         case "$platform" in apple-darwin) native=libtrajcli_native.dylib ;; *) native=libtrajcli_native.so ;; esac
+        native_asset=$native
         if [ -f "$checkout/bin/$native" ]; then
             cp "$checkout/bin/$native" "$scratch/$native"
         elif [ ! -f "$checkout/bin/$asset" ]; then
-            fetch "$repository/releases/download/v$version/$native" "$scratch/$native"
+            native_asset=${native%.*}-$target.${native##*.}
+            fetch "$repository/releases/download/v$version/$native_asset" "$scratch/$native"
         fi
-        "$python_command" - "$scratch" "$native" <<'PY'
+        "$python_command" - "$scratch" "$native" "$native_asset" <<'PY'
 import hashlib, pathlib, sys
-root, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+root, name, asset = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 entries = dict(line.split(maxsplit=1)[::-1] for line in (root/'SHA256SUMS').read_text().splitlines() if line.strip())
-if not (root/name).is_file() or entries.get(name) != hashlib.sha256((root/name).read_bytes()).hexdigest():
+if not (root/name).is_file() or entries.get(asset) != hashlib.sha256((root/name).read_bytes()).hexdigest():
     raise SystemExit('Native library checksum verification failed; nothing installed.')
 PY
         set -- "$@" --binary "$scratch/$asset"
