@@ -112,6 +112,12 @@ impl Shader {
                 .max(0.0)
         };
         let intensity = self.material.ambient + self.material.diffuse * dot(self.light);
+        // Lift shaded midtones without clipping the base colour or flattening normals.
+        let intensity = if intensity < 1.0 {
+            intensity.sqrt()
+        } else {
+            intensity
+        };
         let specular = if self.material.specular > 0.0 {
             dot(self.half).powf(self.material.shininess) * self.material.specular
         } else {
@@ -412,6 +418,23 @@ impl Library {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shaded_colours_keep_visibility_without_changing_unlit_colours() {
+        let colour = [230, 159, 0];
+        let dark_face = super::Material::MATTE.shade(colour, [0.0, -1.0, 0.0], false);
+        assert!(dark_face[0] >= 160 && dark_face[1] >= 110);
+        assert_eq!(dark_face[2], 0);
+        assert_eq!(
+            super::Material::MATTE
+                .unlit()
+                .shade(colour, [0.0, -1.0, 0.0], false),
+            colour
+        );
+        assert_eq!(
+            super::Material::MATTE.shade([0; 3], [0.0, -1.0, 0.0], false),
+            [0; 3]
+        );
+    }
     #[test]
     fn display_brightness_is_optional_bounded_and_persistent() {
         let path = tempfile::tempdir().unwrap();

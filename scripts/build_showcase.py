@@ -25,7 +25,7 @@ import pyte
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-BACKGROUND = (16, 24, 32)
+BACKGROUND = (18, 18, 18)
 ANSI = dict(
     zip(
         (
@@ -515,8 +515,8 @@ def main():
             session.send(ESC); session.send(ESC)
             session.send('M'); session.wait('Materials by group')
             capture('group-materials', session)
-            session.send(END+'\r'); session.wait('Rendering: materials and geometry')
-            session.send(DOWN + RIGHT * 5)
+            session.send('\x06Protein defaults\r\r'); session.wait('Rendering: materials and geometry')
+            session.send('\x06Neon\r')
             session.wait('Preset: Neon')
             capture('materials', session)
             session.send(ESC)

@@ -193,7 +193,11 @@ pub fn render_viewport_cached(
             && app.picker.font_size().1 > 0;
         cache.recording_pixels = if graphics {
             cache.framebuffer.as_ref().map(|fb| {
-                fb.to_rgb_image_with_background(app.appearance.background.unwrap_or([16, 24, 32]))
+                fb.to_rgb_image_with_background(
+                    app.appearance
+                        .background
+                        .unwrap_or(crate::render::DEFAULT_BACKGROUND),
+                )
             })
         } else {
             None
@@ -377,11 +381,13 @@ fn render_fullhd_viewport(
             // Use our custom zlib-compressed Kitty transmitter.
             // This is ~10-20x smaller than ratatui-image's raw RGBA path,
             // making FullHD viable over SSH.
-            let dyn_img = if let Some(rgb) = app.appearance.background {
-                DynamicImage::ImageRgb8(fb.to_rgb_image_with_background(rgb))
-            } else {
-                DynamicImage::ImageRgba8(fb.to_rgba_image())
-            };
+            let dyn_img = DynamicImage::ImageRgb8(
+                fb.to_rgb_image_with_background(
+                    app.appearance
+                        .background
+                        .unwrap_or(crate::render::DEFAULT_BACKGROUND),
+                ),
+            );
             if let Some(widget) = KittyPngImage::new(&dyn_img, area) {
                 widget.render(area, buffer);
                 cache.work_us[1] = encode_start.elapsed().as_micros();
@@ -394,7 +400,11 @@ fn render_fullhd_viewport(
         // Sixel/iTerm2: use ratatui-image (no PNG option for Sixel).
         if proto != ProtocolType::Kitty {
             let dyn_img = DynamicImage::ImageRgb8(
-                fb.to_rgb_image_with_background(app.appearance.background.unwrap_or([0, 0, 0])),
+                fb.to_rgb_image_with_background(
+                    app.appearance
+                        .background
+                        .unwrap_or(crate::render::DEFAULT_BACKGROUND),
+                ),
             );
             if let Ok(protocol) = app.picker.new_protocol(dyn_img, area, Resize::Fit(None)) {
                 let widget = Image::new(&protocol);

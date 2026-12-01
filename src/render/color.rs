@@ -673,12 +673,12 @@ fn chain_index(id: &str) -> usize {
 /// Returns a base-type color for nucleotide residues, or `None` for non-nucleotides.
 fn nucleotide_base_color(name: &str) -> Option<Color> {
     match name {
-        "A" | "DA" | "AMP" => Some(Color::Rgb(255, 28, 51)), // Adenine — red
-        "U" | "UMP" => Some(Color::Rgb(64, 64, 255)),        // Uracil — blue
-        "T" | "DT" => Some(Color::Rgb(64, 64, 255)),         // Thymine — blue
-        "G" | "DG" | "GMP" => Some(Color::Rgb(0, 255, 0)),   // Guanine — green
-        "C" | "DC" | "CMP" => Some(Color::Rgb(255, 255, 0)), // Cytosine — yellow
-        "I" | "DI" => Some(Color::Rgb(150, 100, 180)),       // Inosine — purple
+        // Okabe–Ito colours; T/U share a colour across DNA and RNA.
+        "A" | "DA" | "AMP" => Some(Color::Rgb(230, 159, 0)), // orange
+        "U" | "UMP" | "T" | "DT" => Some(Color::Rgb(86, 180, 233)), // sky blue
+        "G" | "DG" | "GMP" => Some(Color::Rgb(0, 158, 115)), // bluish green
+        "C" | "DC" | "CMP" => Some(Color::Rgb(204, 121, 167)), // reddish purple
+        "I" | "DI" => Some(Color::Rgb(240, 228, 66)),        // yellow
         _ => None,
     }
 }
@@ -916,7 +916,7 @@ mod tests {
     #[test]
     fn structure_color_adenine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(255, 28, 51);
+        let expected = Color::Rgb(230, 159, 0);
 
         for name in &["A", "DA", "AMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -931,7 +931,7 @@ mod tests {
     #[test]
     fn structure_color_uracil_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(64, 64, 255);
+        let expected = Color::Rgb(86, 180, 233);
 
         for name in &["U", "UMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -946,7 +946,7 @@ mod tests {
     #[test]
     fn structure_color_thymine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(64, 64, 255);
+        let expected = Color::Rgb(86, 180, 233);
 
         for name in &["T", "DT"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -961,7 +961,7 @@ mod tests {
     #[test]
     fn structure_color_guanine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(0, 255, 0);
+        let expected = Color::Rgb(0, 158, 115);
 
         for name in &["G", "DG", "GMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -976,7 +976,7 @@ mod tests {
     #[test]
     fn structure_color_cytosine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(255, 255, 0);
+        let expected = Color::Rgb(204, 121, 167);
 
         for name in &["C", "DC", "CMP"] {
             let r = make_residue(name, SecondaryStructure::Coil);
@@ -991,7 +991,7 @@ mod tests {
     #[test]
     fn structure_color_inosine_variants() {
         let scheme = ColorScheme::new(ColorSchemeType::Structure, 100);
-        let expected = Color::Rgb(150, 100, 180);
+        let expected = Color::Rgb(240, 228, 66);
 
         for name in &["I", "DI"] {
             let r = make_residue(name, SecondaryStructure::Coil);

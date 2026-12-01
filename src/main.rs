@@ -2990,7 +2990,8 @@ fn run() -> Result<()> {
             if app.show_help {
                 guide.render(frame, &bindings);
             }
-            if let Some([r, g, b]) = app.appearance.background {
+            {
+                let [r, g, b] = app.appearance.background.unwrap_or(render::DEFAULT_BACKGROUND);
                 for cell in &mut frame.buffer_mut().content {
                     if cell.bg == ratatui::style::Color::Reset {
                         cell.bg = ratatui::style::Color::Rgb(r, g, b);

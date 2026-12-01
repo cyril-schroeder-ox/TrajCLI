@@ -5,9 +5,9 @@
   "quality": "high",
   "colour": "#03EDF9",
   "background": [
-    24,
     18,
-    38
+    18,
+    18
   ],
   "materials": [
     {

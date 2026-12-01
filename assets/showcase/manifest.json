@@ -1,9 +1,8 @@
 {
-  "version": "trajcli 0.9.8",
-  "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8",
+  "version": "trajcli 0.9.9",
+  "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a",
   "capture_versions": [
-    "trajcli 0.9.1",
-    "trajcli 0.9.8"
+    "trajcli 0.9.9"
   ],
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
@@ -16,7 +15,7 @@
   "captures": [
     {
       "file": "fine-dots.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -47,12 +46,12 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -83,12 +82,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "braille.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -119,12 +118,12 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "octant.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -155,12 +154,12 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "quadrant.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -191,12 +190,12 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "ascii.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -227,8 +226,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "pixels.png",
@@ -246,8 +245,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "newcartoon.png",
@@ -267,8 +266,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "cartoon.png",
@@ -288,8 +287,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "tube.png",
@@ -309,8 +308,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "backbone.png",
@@ -330,8 +329,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "wireframe.png",
@@ -351,8 +350,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "surface.png",
@@ -372,12 +371,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "surface-text.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -406,8 +405,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "plddt.png",
@@ -425,8 +424,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "transparent.png",
@@ -443,8 +442,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "surface-pixels.png",
@@ -466,8 +465,8 @@
         "--snapshot-transparent"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "nucleosome.png",
@@ -504,10 +503,10 @@
         "\u001b",
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/nucleosome.png\r"
+        "<repository>/assets/showcase/nucleosome.png\r"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-plain.png",
@@ -527,12 +526,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-plain-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -565,8 +564,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-filled.png",
@@ -586,12 +585,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-filled-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -624,8 +623,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-slab.png",
@@ -645,12 +644,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-slab-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -683,8 +682,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-slab.png",
@@ -704,12 +703,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-slab-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -742,8 +741,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-ellipsoid.png",
@@ -763,12 +762,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-ellipsoid-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -801,8 +800,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-muffler.png",
@@ -822,12 +821,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-muffler-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -860,8 +859,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-ladder.png",
@@ -881,12 +880,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-ladder-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -919,8 +918,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-stubs.png",
@@ -940,12 +939,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-stubs-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -978,8 +977,8 @@
       ],
       "viewport_crop": true,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "property-hydrophobicity.png",
@@ -1001,8 +1000,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "property-charge.png",
@@ -1024,8 +1023,8 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "property-electrostatic.png",
@@ -1047,12 +1046,12 @@
         "--silhouette"
       ],
       "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "periodic-box.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -1080,16 +1079,16 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "glow.png",
       "structure": "1UBQ.pdb",
       "capture": "two actual transparent molecular renders, composited and labelled",
       "settings": "glow.json",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "atomic-ligand.png",
@@ -1099,14 +1098,14 @@
       "keys": [
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[A\u001b[A\u001b[A\u001b[A",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/atomic-ligand.png\r"
+        "<repository>/assets/showcase/atomic-ligand.png\r"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "axes-terminal.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -1137,12 +1136,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "axes-settings.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -1174,12 +1173,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "quit-options.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -1213,12 +1212,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "empty-startup.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "--render",
         "fine-dots",
@@ -1246,12 +1245,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "nucleotide-menu.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -1282,8 +1281,8 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "independent-properties.png",
@@ -1320,14 +1319,14 @@
         "\u001b",
         "\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[D\u001b[A\u001b[AO",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/independent-properties.png\r"
+        "<repository>/assets/showcase/independent-properties.png\r"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "colours.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1358,12 +1357,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "colour-picker.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1401,12 +1400,12 @@
         2160,
         696
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "named-colours.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1445,12 +1444,12 @@
         2160,
         624
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "colour-maps.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1492,12 +1491,12 @@
         2160,
         624
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "selections.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1538,12 +1537,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "selection-editor.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1585,12 +1584,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "group-materials.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1635,12 +1634,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "materials.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1678,8 +1677,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[F\r",
-        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C"
+        "\u0006Protein defaults\r\r",
+        "\u0006Neon\r"
       ],
       "cells": [
         180,
@@ -1692,12 +1691,12 @@
         2160,
         1248
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "help.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1735,8 +1734,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[F\r",
-        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u0006Protein defaults\r\r",
+        "\u0006Neon\r",
         "\u001b",
         "\u0007"
       ],
@@ -1746,12 +1745,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "guide-camera.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1789,8 +1788,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[F\r",
-        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u0006Protein defaults\r\r",
+        "\u0006Neon\r",
         "\u001b",
         "\u0007",
         "\r"
@@ -1801,12 +1800,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "guide-search.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/4HHB.pdb",
         "--render",
@@ -1844,8 +1843,8 @@
         "\u001b",
         "\u001b",
         "M",
-        "\u001b[F\r",
-        "\u001b[B\u001b[C\u001b[C\u001b[C\u001b[C\u001b[C",
+        "\u0006Protein defaults\r\r",
+        "\u0006Neon\r",
         "\u001b",
         "\u0007",
         "\r",
@@ -1857,12 +1856,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "layers.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -1899,12 +1898,12 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "layer-editor.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -1947,8 +1946,8 @@
         2160,
         960
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "layered.png",
@@ -1966,7 +1965,7 @@
         "\u001b",
         "\u001b",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/layered.png\r"
+        "<repository>/assets/showcase/layered.png\r"
       ],
       "layers": [
         {
@@ -1986,12 +1985,12 @@
           "colour": "FF6B35"
         }
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "open-inputs.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2023,8 +2022,8 @@
       "viewport_crop": false,
       "panel_crop": null,
       "note": "AlphaFold identifier entered, before review/download; no private input data",
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "export-viewport.png",
@@ -2033,17 +2032,17 @@
       "appearance": "viewport",
       "keys": [
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "png-options.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2067,12 +2066,12 @@
       ],
       "keys": [
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C"
       ],
       "cells": [
@@ -2081,8 +2080,8 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "export-pixels.png",
@@ -2091,18 +2090,18 @@
       "appearance": "pixels",
       "keys": [
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rotation.gif",
@@ -2114,12 +2113,12 @@
       "axis": "Y",
       "keys": [
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
@@ -2129,14 +2128,14 @@
         "\u001b[B\u001b[B",
         "\u001b[D\u001b[D",
         "\r",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r"
+        "<repository>/assets/showcase/rotation.gif\r"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "recording-options.png",
-      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch and system UI fallback",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2160,12 +2159,12 @@
       ],
       "keys": [
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
@@ -2175,7 +2174,7 @@
         "\u001b[B\u001b[B",
         "\u001b[D\u001b[D",
         "\r",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r",
+        "<repository>/assets/showcase/rotation.gif\r",
         "V",
         "\u001b[C",
         "\u001b[B\u001b[B",
@@ -2187,8 +2186,8 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "pixel-recording.gif",
@@ -2200,12 +2199,12 @@
       "axis": "Y",
       "keys": [
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-viewport.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-viewport.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
         "H",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/export-pixels.png\u001b[B\u001b[B\u001b[B",
+        "<repository>/assets/showcase/export-pixels.png\u001b[B\u001b[B\u001b[B",
         "\u001b[C",
         "\r",
         "\u001b",
@@ -2215,16 +2214,16 @@
         "\u001b[B\u001b[B",
         "\u001b[D\u001b[D",
         "\r",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/rotation.gif\r",
+        "<repository>/assets/showcase/rotation.gif\r",
         "V",
         "\u001b[C",
         "\u001b[B\u001b[B",
         "\u001b[B\u001b[B",
         "\r",
-        "/Users/cyril.schroeder/Documents/Codex/2026-11-10/optimise-proteinview-light-for-speed-and/work/091/gallery/pixel-recording.gif\r"
+        "<repository>/assets/showcase/pixel-recording.gif\r"
       ],
-      "version": "trajcli 0.9.1",
-      "binary_sha256": "472400cbe8457d4aa1fb25dc0898e0cefea7b15961325ea36b592269deeb39c0"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "representation-newcartoon-terminal.png",
@@ -2261,8 +2260,8 @@
       "representation": "newcartoon",
       "renderer": "braille",
       "quality": "low",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "representation-cartoon-terminal.png",
@@ -2299,8 +2298,8 @@
       "representation": "cartoon",
       "renderer": "braille",
       "quality": "low",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "representation-tube-terminal.png",
@@ -2337,8 +2336,8 @@
       "representation": "tube",
       "renderer": "braille",
       "quality": "low",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "representation-backbone-terminal.png",
@@ -2375,8 +2374,8 @@
       "representation": "backbone",
       "renderer": "braille",
       "quality": "low",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "representation-wireframe-terminal.png",
@@ -2413,8 +2412,8 @@
       "representation": "wireframe",
       "renderer": "braille",
       "quality": "low",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "representation-surface-terminal.png",
@@ -2451,8 +2450,8 @@
       "representation": "surface",
       "renderer": "braille",
       "quality": "low",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "material-matte-terminal.png",
@@ -2656,8 +2655,8 @@
         "glow": 0.0
       },
       "colour": "#03EDF9",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "material-translucent-matte-terminal.png",
@@ -2861,8 +2860,8 @@
         "glow": 0.0
       },
       "colour": "#03EDF9",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "material-satin-terminal.png",
@@ -3066,8 +3065,8 @@
         "glow": 0.0
       },
       "colour": "#03EDF9",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "material-glossy-terminal.png",
@@ -3271,8 +3270,8 @@
         "glow": 0.0
       },
       "colour": "#03EDF9",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "material-neon-terminal.png",
@@ -3476,8 +3475,8 @@
         "glow": 0.7
       },
       "colour": "#03EDF9",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "material-unlit-terminal.png",
@@ -3681,8 +3680,8 @@
         "glow": 0.0
       },
       "colour": "#03EDF9",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-plain-braille.png",
@@ -3723,8 +3722,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "plain",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-filled-braille.png",
@@ -3765,8 +3764,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "filled",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-slab-braille.png",
@@ -3807,8 +3806,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "slab",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-slab-braille.png",
@@ -3849,8 +3848,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "tube-slab",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-ellipsoid-braille.png",
@@ -3891,8 +3890,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "tube-ellipsoid",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-tube-muffler-braille.png",
@@ -3933,8 +3932,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "tube-muffler",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-ladder-braille.png",
@@ -3975,8 +3974,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "ladder",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "dna-stubs-braille.png",
@@ -4017,8 +4016,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "stubs",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-plain-braille.png",
@@ -4059,8 +4058,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "plain",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-filled-braille.png",
@@ -4101,8 +4100,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "filled",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-slab-braille.png",
@@ -4143,8 +4142,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "slab",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-tube-slab-braille.png",
@@ -4185,8 +4184,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "tube-slab",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-tube-ellipsoid-braille.png",
@@ -4227,8 +4226,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "tube-ellipsoid",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-tube-muffler-braille.png",
@@ -4269,8 +4268,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "tube-muffler",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-ladder-braille.png",
@@ -4311,8 +4310,8 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "ladder",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     },
     {
       "file": "rna-stubs-braille.png",
@@ -4353,14 +4352,14 @@
       "renderer": "braille",
       "quality": "low",
       "nucleotide_style": "stubs",
-      "version": "trajcli 0.9.8",
-      "binary_sha256": "785b964c016fa8ca055b7dd887d2350553f724782823a082462e0ed0cb2c97f8"
+      "version": "trajcli 0.9.9",
+      "binary_sha256": "11c8ef4016f3a1d73f91848cfe92d2fcde9aa9b123abaf2fd3e14e5b8f22f13a"
     }
   ],
   "images": {
     "ascii.png": {
-      "sha256": "7838d1a792d02850c6bba2f14ada08d12b5166ae8dd9999677041bbc5fe84e1a",
-      "bytes": 58299,
+      "sha256": "f6350fee7d43f0a29bbe586162fb5e81a993189652ea994a191faf21027f615f",
+      "bytes": 58007,
       "size": [
         1896,
         1080
@@ -4368,8 +4367,8 @@
       "frames": 1
     },
     "atomic-ligand.png": {
-      "sha256": "02b1c67fffc54f0c1df1b6c7e29cc02089703fdd6f51154926addedb5ba05ef6",
-      "bytes": 131362,
+      "sha256": "e8a75830b4156c7b9be8dba55aaa7a836aab34161d34162a293cefdcd3b70385",
+      "bytes": 123547,
       "size": [
         1920,
         1080
@@ -4377,8 +4376,8 @@
       "frames": 1
     },
     "axes-settings.png": {
-      "sha256": "6f3a9a6c413632fcf109cb8a74a320b960ee3149d06b50f2372b8699e4e42864",
-      "bytes": 145748,
+      "sha256": "b906868d3ef997693a47732974234575b79b6c7db4a2ba5c0132c8a3c2028c02",
+      "bytes": 139466,
       "size": [
         1920,
         1104
@@ -4386,8 +4385,8 @@
       "frames": 1
     },
     "axes-terminal.png": {
-      "sha256": "f7e0080b045152794c758176f0917911cd4e9264be12c28a174261d34403e962",
-      "bytes": 178294,
+      "sha256": "3f4c0879237b03a8c04e30934c7e228e34ca97bed4cf6951d851568048c76ca9",
+      "bytes": 168936,
       "size": [
         1920,
         1104
@@ -4395,8 +4394,8 @@
       "frames": 1
     },
     "backbone.png": {
-      "sha256": "3000d958335f11fa1819b47f755de3131b330b1d703606437ed2c201b64ca408",
-      "bytes": 50754,
+      "sha256": "2de3f9f363bc54736d7f50c7682788a925729ec2e38bc4d74ad63ef1a25bdc6c",
+      "bytes": 60426,
       "size": [
         1280,
         900
@@ -4404,8 +4403,8 @@
       "frames": 1
     },
     "braille.png": {
-      "sha256": "dce22fd3bdb8cbfa6f128389ae05e0dddc20f8ac2bff41a8da8c92325564ad9b",
-      "bytes": 316476,
+      "sha256": "95d4437f4e536d2021158f3fc66c934b67a5300c5b229f202e72fc8904d36750",
+      "bytes": 304962,
       "size": [
         1896,
         1080
@@ -4413,8 +4412,8 @@
       "frames": 1
     },
     "cartoon.png": {
-      "sha256": "934de47b44226772a123e369db4155028b1759e297bce7ff3a220ca8f89a8832",
-      "bytes": 81472,
+      "sha256": "d353b0fd8f96322bb0351135e8c51dc7b0e3eaf16eb963216b8b01f66cb1435d",
+      "bytes": 83448,
       "size": [
         1280,
         900
@@ -4422,8 +4421,8 @@
       "frames": 1
     },
     "colour-maps.png": {
-      "sha256": "04e8db5b30d3708b44fa78493125b5e1b0600f1a594416541059b4997cfc04b7",
-      "bytes": 10199,
+      "sha256": "3ed5c75a0a8c40f2f0881715f6107f548dc3faf673dc6087e01148d4b7515c96",
+      "bytes": 10196,
       "size": [
         912,
         624
@@ -4431,8 +4430,8 @@
       "frames": 1
     },
     "colour-picker.png": {
-      "sha256": "5ce48e084082e9678c8a06fc8eaf40e509670a514a3badccb13705120b1c58eb",
-      "bytes": 10347,
+      "sha256": "40717e5343616941327470819c54ee0d9d1b64b41b3f7333132b8896d1c91446",
+      "bytes": 10617,
       "size": [
         912,
         696
@@ -4440,8 +4439,8 @@
       "frames": 1
     },
     "colours.png": {
-      "sha256": "f8c58257734f48087290f56a568814e738697948247cdb37299432134ac76f02",
-      "bytes": 673588,
+      "sha256": "ed40d0a6c3388059a23a82187e56b28eb499a68fd9763eb3e92598ee20be20ef",
+      "bytes": 652311,
       "size": [
         2160,
         1296
@@ -4449,8 +4448,8 @@
       "frames": 1
     },
     "dna-braille.png": {
-      "sha256": "4e9d2fccec4dde205f6e1154da27e4c46b944fbf5b8c8978e48f048abf05bd45",
-      "bytes": 345375,
+      "sha256": "42e2621e9fa97d123864a20b357bfdbb6948f575ff13795ea203fa3770c0523c",
+      "bytes": 373412,
       "size": [
         1280,
         1760
@@ -4458,8 +4457,8 @@
       "frames": 1
     },
     "dna-filled-braille.png": {
-      "sha256": "fcac00ece560ba4ef660934316b2d927edab199d7d223aa10048af27971d4844",
-      "bytes": 22155,
+      "sha256": "bd2e757b6fe12c425f591bed698b93b534f19f1a1a08a4b9da8b7794ca23d5c0",
+      "bytes": 23043,
       "size": [
         1176,
         744
@@ -4467,8 +4466,8 @@
       "frames": 1
     },
     "dna-filled-terminal.png": {
-      "sha256": "64ea14deace02cc6c36e1d8d45f883a5617127e2a2c64a0d69ed495237040b93",
-      "bytes": 205135,
+      "sha256": "d217c8f44c16a3a542f2d8bf22404c40857d76fd644fe0fc73503cbdff233409",
+      "bytes": 209667,
       "size": [
         1656,
         1176
@@ -4476,8 +4475,8 @@
       "frames": 1
     },
     "dna-filled.png": {
-      "sha256": "7f67acd0da2c834a2ffdba67244aa373d480631cbc58a0c1896bd3be47a6c8fb",
-      "bytes": 97070,
+      "sha256": "5fe405caaeedcc67d0c13b373f90ea3dd69a57b58e4cf8d618ef984bc90d1954",
+      "bytes": 111520,
       "size": [
         1280,
         900
@@ -4485,8 +4484,8 @@
       "frames": 1
     },
     "dna-ladder-braille.png": {
-      "sha256": "2c41af0675f6711493492ec261ba0f3b4b71e46b3c52fafa3f4f5c21bfc8148c",
-      "bytes": 20618,
+      "sha256": "a3fe948c0b75a50da8c55973efcd2d87ada6a36cf5e6959ea42f32233de4590e",
+      "bytes": 21633,
       "size": [
         1176,
         744
@@ -4494,8 +4493,8 @@
       "frames": 1
     },
     "dna-ladder-terminal.png": {
-      "sha256": "c76f772d84497bb7a1bcbc75adfaf3e123967ea34f8572615907be8f928fc184",
-      "bytes": 192006,
+      "sha256": "f783d3d3d61ff4a450683453f3f6c75b3d394ba288e0a48b9f77a1407b48b725",
+      "bytes": 197398,
       "size": [
         1656,
         1176
@@ -4503,8 +4502,8 @@
       "frames": 1
     },
     "dna-ladder.png": {
-      "sha256": "c19d6b7644c4b80c2d16b9c07c02791e3c1ccef7c14dad1a4ca4c499aa6164e9",
-      "bytes": 89566,
+      "sha256": "bfa9c4c8e5a9cf329376d77b3a2a24dd1c1334fe963cceab7cca58036538ce88",
+      "bytes": 96486,
       "size": [
         1280,
         900
@@ -4512,8 +4511,8 @@
       "frames": 1
     },
     "dna-plain-braille.png": {
-      "sha256": "f5134efe48a09b6661b58d164d78b39f4e9754af2b2f3db5d6d80629bb55f8b7",
-      "bytes": 16984,
+      "sha256": "3dad540a9a258c84db7caa24775d1efd1f6abb8ad7afcc4d59f074d65922665e",
+      "bytes": 17696,
       "size": [
         1176,
         744
@@ -4521,8 +4520,8 @@
       "frames": 1
     },
     "dna-plain-terminal.png": {
-      "sha256": "3478f9bf91c80dd9c47ade2ce9bf4d0fcbb53bd352b4b1c8a3bee663916625ce",
-      "bytes": 161902,
+      "sha256": "a1e1eeeebffe23ff03ed2d67ab6e19059f837effe72b7a86c54ab2cc17af9151",
+      "bytes": 166201,
       "size": [
         1656,
         1176
@@ -4530,8 +4529,8 @@
       "frames": 1
     },
     "dna-plain.png": {
-      "sha256": "0599e6adfa7eedd4f5df13c13f687090f6d39be43c0816047edf76c0588a60f7",
-      "bytes": 113148,
+      "sha256": "801eb728463d05f8ed7a127bd0a2c5512a1ab11c9a7d548a14b087f71e1193b6",
+      "bytes": 135850,
       "size": [
         1280,
         900
@@ -4539,8 +4538,8 @@
       "frames": 1
     },
     "dna-slab-braille.png": {
-      "sha256": "f4c61da48ae91807d0da6330166480bcee9ac42f32a8864c29d2a14ef1143bc6",
-      "bytes": 24335,
+      "sha256": "c8975c99b419ce1c1317a84ba5ebf459a77cf31503c77ed3d5c73d9aa0574f18",
+      "bytes": 25263,
       "size": [
         1176,
         744
@@ -4548,8 +4547,8 @@
       "frames": 1
     },
     "dna-slab-terminal.png": {
-      "sha256": "0cf911f5be09e4c3fa26690bd10c8164cda7b5bf7ff9aecb182ee90b8b7e7d2e",
-      "bytes": 216993,
+      "sha256": "914d7fd7c61589d222a565456591351fe4306325270d52c22a9d3f9361737676",
+      "bytes": 220809,
       "size": [
         1656,
         1176
@@ -4557,8 +4556,8 @@
       "frames": 1
     },
     "dna-slab.png": {
-      "sha256": "4e6ad333c07d1679c8e54cb6cfb8363c9d7c2cc7da4a06ad5b77984083b39877",
-      "bytes": 79430,
+      "sha256": "d4b82359dd7644427985d7d4e24155adffbcac2fffda81e632dd54a3b74eeff1",
+      "bytes": 91628,
       "size": [
         1280,
         900
@@ -4566,8 +4565,8 @@
       "frames": 1
     },
     "dna-stubs-braille.png": {
-      "sha256": "d1298960cf3a44fb26f198f22835a64460034649460b77e103c8a416ffd71884",
-      "bytes": 19502,
+      "sha256": "830e78ffa2edd61ae5ce7e4deec95033ea73b695cd91da478055f6976e70019a",
+      "bytes": 20561,
       "size": [
         1176,
         744
@@ -4575,8 +4574,8 @@
       "frames": 1
     },
     "dna-stubs-terminal.png": {
-      "sha256": "2e63e6efa8d66e642ca6a8ff636b2edcfc3943676fee99f061a921d90531b406",
-      "bytes": 180694,
+      "sha256": "929f84ccc375f3143f604478ac0a068ccb49eb4d9ad28fec109187c04569877e",
+      "bytes": 185849,
       "size": [
         1656,
         1176
@@ -4584,8 +4583,8 @@
       "frames": 1
     },
     "dna-stubs.png": {
-      "sha256": "6405bf7dc7287d47bb727c8be02bc281bd525f48f8ba1a69f7a87c670e58b227",
-      "bytes": 87625,
+      "sha256": "7166fb07939e7f994f9c296be1e540333784f8daa44c481175c6071c4a30ce6f",
+      "bytes": 94408,
       "size": [
         1280,
         900
@@ -4593,8 +4592,8 @@
       "frames": 1
     },
     "dna-tube-ellipsoid-braille.png": {
-      "sha256": "2dc220edf91cee4d04da5094035af34e7f6f55c279e4fe3844cc98adeccb6d12",
-      "bytes": 22103,
+      "sha256": "86eb0cf2a52bc94888a937ba50a510d6261d8286e3502ea37d9bf462e85c24d8",
+      "bytes": 22619,
       "size": [
         1176,
         744
@@ -4602,8 +4601,8 @@
       "frames": 1
     },
     "dna-tube-ellipsoid-terminal.png": {
-      "sha256": "7d9008db0d7f729985f88512cb448eac9877fbe5f1bb69c2e97fb66c700ddcd3",
-      "bytes": 191131,
+      "sha256": "02c99af4dde76800b82412427ae6f3fa2aefc2bfe14d106015f102844d096cbe",
+      "bytes": 189311,
       "size": [
         1656,
         1176
@@ -4611,8 +4610,8 @@
       "frames": 1
     },
     "dna-tube-ellipsoid.png": {
-      "sha256": "cd23f42deee4e3b55c4c81c8d7161750f25d3cfa41056881d870d89c0baa7d41",
-      "bytes": 91852,
+      "sha256": "661229c3c726b84d28a074bd5c9a74e3a3471eb41bbb8479c3f7551a1063d268",
+      "bytes": 95989,
       "size": [
         1280,
         900
@@ -4620,8 +4619,8 @@
       "frames": 1
     },
     "dna-tube-muffler-braille.png": {
-      "sha256": "6634dcac8477266b9ed659b9546d438a2ea8afab52d022193c81aa567f5af5a6",
-      "bytes": 24004,
+      "sha256": "dbc4451bfc2a622f8376d276400b32d434a6f2d254f045a16d25116b2538bee4",
+      "bytes": 24620,
       "size": [
         1176,
         744
@@ -4629,8 +4628,8 @@
       "frames": 1
     },
     "dna-tube-muffler-terminal.png": {
-      "sha256": "49e27c9e262369c712e323befa2617aa5a9f25d49b9d0fa1f2048c2818c25263",
-      "bytes": 216991,
+      "sha256": "38cb51a8e760f5edbbc9c30c042ad19cb4169b7349d6ba505cd6cae8a6ab399c",
+      "bytes": 217339,
       "size": [
         1656,
         1176
@@ -4638,8 +4637,8 @@
       "frames": 1
     },
     "dna-tube-muffler.png": {
-      "sha256": "2bc3f00fbc348d3aebcb0a8be8a97dd9c23172119c94c20c7f871f4eed22c635",
-      "bytes": 82228,
+      "sha256": "7954936612238a8659ce70a852772457218777b5d0eb781a112015c0295b396d",
+      "bytes": 87141,
       "size": [
         1280,
         900
@@ -4647,8 +4646,8 @@
       "frames": 1
     },
     "dna-tube-slab-braille.png": {
-      "sha256": "8aadec89fd43922eca95427748931b5922af99f8aab3e886493adbc4679cbd20",
-      "bytes": 24199,
+      "sha256": "77d722851743af59d431cac1e31c6eb93063311d6c97f42e37966beb6cf475a0",
+      "bytes": 24557,
       "size": [
         1176,
         744
@@ -4656,8 +4655,8 @@
       "frames": 1
     },
     "dna-tube-slab-terminal.png": {
-      "sha256": "02c7bba146bf516a2629d18ed83b9684eee738e1f7f4a70b8f9dadf819f682fc",
-      "bytes": 205239,
+      "sha256": "07a6c3a5a7168d8dab932a51675d8d53b9ec4a3904988c693018d5962522fe1f",
+      "bytes": 206902,
       "size": [
         1656,
         1176
@@ -4665,8 +4664,8 @@
       "frames": 1
     },
     "dna-tube-slab.png": {
-      "sha256": "9db733f4a871ef3908fad46b711ca1e343d7e5086f8b0e80464753d5919fbe2d",
-      "bytes": 71887,
+      "sha256": "be8d6f1751834a50f7d91a99304ef4334634f5cf79c1c4146ecedf3fe071e120",
+      "bytes": 77424,
       "size": [
         1280,
         900
@@ -4674,8 +4673,8 @@
       "frames": 1
     },
     "empty-startup.png": {
-      "sha256": "478d182f7d9615f9a99163ffb4c9714ae2b4f8e4e78d048f7df13795e76c0b44",
-      "bytes": 12292,
+      "sha256": "a155aee0ba1f356a8fcad6e7888fe695f2e367eb5205ea569f6cbea42dcdbb96",
+      "bytes": 12333,
       "size": [
         1920,
         1104
@@ -4683,8 +4682,8 @@
       "frames": 1
     },
     "export-pixels.png": {
-      "sha256": "1ac9ab1332894a3cf8c9dde7d5dd6ff0adc6b11ffe6237465b8af876104727aa",
-      "bytes": 142026,
+      "sha256": "d38ad3820850c14c30832acb0f35cb7f1244a4245e7515759881e1c50d90f309",
+      "bytes": 133427,
       "size": [
         1920,
         1080
@@ -4692,8 +4691,8 @@
       "frames": 1
     },
     "export-styles.png": {
-      "sha256": "d22d3855af03244a5a561cd8208db5f37d863211c0ad0dd1f2d2f65f26e12f74",
-      "bytes": 74525,
+      "sha256": "29b6a4d2775f875d42b553c10670ec52f6eb08a419a985e05f081b537c8d002d",
+      "bytes": 74458,
       "size": [
         1280,
         440
@@ -4701,8 +4700,8 @@
       "frames": 1
     },
     "export-viewport.png": {
-      "sha256": "e4c58cc4b3dc1342b8358335bca3e9c687d91c358afee12574465e2167730778",
-      "bytes": 79254,
+      "sha256": "68bf42e0e39cb6f03e89f87a92e6fd96da20697d821a8fb35611b639920b14c9",
+      "bytes": 78316,
       "size": [
         1920,
         1080
@@ -4710,8 +4709,8 @@
       "frames": 1
     },
     "fine-dots.png": {
-      "sha256": "cb7b089f76b71d74f07e77439dcec2d2f65a3dc345136111850867e44d2e19f0",
-      "bytes": 603862,
+      "sha256": "6957b75621cdacaaeaf4263f8843cd630a4cc2469f6db0e2acdfe7c475fe9d95",
+      "bytes": 592378,
       "size": [
         1896,
         1080
@@ -4719,8 +4718,8 @@
       "frames": 1
     },
     "glow.png": {
-      "sha256": "a15cf83f204f7335f5ebb548f3fc0784bd32995fd17c915b9186f1d61a9ced2e",
-      "bytes": 116917,
+      "sha256": "2a9217529fa502cbe45e4b4ce3ab2502950f028db4ad4822be3604213e2e17c5",
+      "bytes": 110840,
       "size": [
         1600,
         660
@@ -4728,8 +4727,8 @@
       "frames": 1
     },
     "group-materials.png": {
-      "sha256": "02c30d1c540d29a490cf0928188fc22b2f70b79c6b95e636d6ded376207765d2",
-      "bytes": 237094,
+      "sha256": "52cf595702f83c5a071f74e0ad47ce6ce885ab525280eec5a52a8c633ba0a91f",
+      "bytes": 229356,
       "size": [
         2160,
         1296
@@ -4737,8 +4736,8 @@
       "frames": 1
     },
     "guide-camera.png": {
-      "sha256": "ef897e7b2272b8626fb7228d88c4facf677823e973b1f7e866d30327c2441918",
-      "bytes": 14237,
+      "sha256": "8e1df8990d647a27abd62cc6f91adab5e6dc7e495c81796e45193b4cb9fc5658",
+      "bytes": 14484,
       "size": [
         1344,
         672
@@ -4746,8 +4745,8 @@
       "frames": 1
     },
     "guide-search.png": {
-      "sha256": "846efed16eb8b4930f4fa89a44209655dc7161da1466e5f03ef9742436af4adc",
-      "bytes": 14707,
+      "sha256": "7b1c5831585ddc43c507faef3781673b190c66ce9811560301c60e5c83d4e4a6",
+      "bytes": 14606,
       "size": [
         1344,
         672
@@ -4755,8 +4754,8 @@
       "frames": 1
     },
     "help.png": {
-      "sha256": "4458994be0ac18a53d4c1ea2976a8197729a154b04d8e9595a8c90d72d4b75f8",
-      "bytes": 10803,
+      "sha256": "c45584e4e4be18e1450fcc58ad5c2c9509074011294b5b16b4b91ce15f99d59c",
+      "bytes": 10904,
       "size": [
         1344,
         672
@@ -4764,8 +4763,8 @@
       "frames": 1
     },
     "independent-properties.png": {
-      "sha256": "86c5a453ff62d7b1962f76d012658a779c9851f26095a6fb2f891a9331458d06",
-      "bytes": 381792,
+      "sha256": "4181536e805a0e22239e91350f17239d9120ac21aa082d90abe479795ba7d811",
+      "bytes": 365064,
       "size": [
         1920,
         1080
@@ -4782,8 +4781,8 @@
       "frames": 1
     },
     "layered.png": {
-      "sha256": "909234a8159c1f056dbd2ff80e9936b6437078c374415a702a217bdce73b0df2",
-      "bytes": 276140,
+      "sha256": "1a4aaefe88601a065a691a242213683a2b46cf1bd0fe2ef01d81540b3c1fb422",
+      "bytes": 251541,
       "size": [
         1920,
         1080
@@ -4791,8 +4790,8 @@
       "frames": 1
     },
     "layers.png": {
-      "sha256": "80ebcc42178db9b4a5e2b41a410280b2df3d3a25735e0c59e1ec02634b4e140d",
-      "bytes": 309727,
+      "sha256": "03c8d2af64876dc136d913479f5b427bcb33badc04a7eb589ce509eca0ff44ae",
+      "bytes": 297883,
       "size": [
         2160,
         1296
@@ -4800,8 +4799,8 @@
       "frames": 1
     },
     "material-glossy-terminal.png": {
-      "sha256": "34fcd40184055443e2988822ddf7b62e5eb8ead6b2cc933903bb1ffc25f93155",
-      "bytes": 23047,
+      "sha256": "81009e6c9ca1b80c41032b878e09ea3bb066a201212bfdf94b31504b3463deda",
+      "bytes": 24162,
       "size": [
         1176,
         744
@@ -4809,8 +4808,8 @@
       "frames": 1
     },
     "material-matte-terminal.png": {
-      "sha256": "15f2878f34056293230a02c31d5e730c7a5774393dee66c1316bc1fffdbaab6c",
-      "bytes": 23605,
+      "sha256": "5c9093dbd8671fe5862fd3894dbda53a4a7f61cf799c98a3a30b25a641cd8b5c",
+      "bytes": 23325,
       "size": [
         1176,
         744
@@ -4818,8 +4817,8 @@
       "frames": 1
     },
     "material-neon-terminal.png": {
-      "sha256": "06814e72799489c1b0708d0b6e2f6a8978319689330c7b3700aba3454bc17744",
-      "bytes": 35455,
+      "sha256": "583fa2939cfb7925242ee60d884b1c8506ec9eba6dbf004fb7d26c5a28a035b0",
+      "bytes": 32699,
       "size": [
         1176,
         744
@@ -4827,8 +4826,8 @@
       "frames": 1
     },
     "material-satin-terminal.png": {
-      "sha256": "89526f99440857428baf4668408fb2f9ae06c4b257b670b9f8f10458a9a01486",
-      "bytes": 23523,
+      "sha256": "3416565d14416f89ac3650a7cb94b756039e49d2fdcaa9e4116dee29bc540010",
+      "bytes": 23636,
       "size": [
         1176,
         744
@@ -4836,8 +4835,8 @@
       "frames": 1
     },
     "material-translucent-matte-terminal.png": {
-      "sha256": "e25b87f3121dbfe54c584937e9007cf2190a9da557ccb97857c5687951ba5b64",
-      "bytes": 12056,
+      "sha256": "e72ebe3d59c1461c2f32d10e975e60c2803b2566397d58929223ccbf2f56fb1e",
+      "bytes": 12030,
       "size": [
         1176,
         744
@@ -4845,8 +4844,8 @@
       "frames": 1
     },
     "material-unlit-terminal.png": {
-      "sha256": "6b251b7821ff4ef9998a183cedead7ee57dd576858b1544759693742760b93d6",
-      "bytes": 19520,
+      "sha256": "6819d067c70004237275263f0073078fef006c6b6b7bce299c87110a5cf9993b",
+      "bytes": 19594,
       "size": [
         1176,
         744
@@ -4854,8 +4853,8 @@
       "frames": 1
     },
     "materials-terminal.png": {
-      "sha256": "1a89fc171b9bcaaa81bf3e95725d4ccdae941461718f9c3afe53a5a7ff6d7ff7",
-      "bytes": 385428,
+      "sha256": "bfcd4d8df4db7bdceeeb833d8ee21bd5cb5ef1a05d6a23d3b794af8d401c79a4",
+      "bytes": 409775,
       "size": [
         1280,
         1320
@@ -4863,8 +4862,8 @@
       "frames": 1
     },
     "materials.png": {
-      "sha256": "6d91333fef0703ea3c0ddee34cac974b264fad0886bec102b167bb85b757b5e5",
-      "bytes": 151624,
+      "sha256": "5177eeca07dacfbcce5efe232283dcd05d40fee8ad35485286fcbe5bbf4a98af",
+      "bytes": 152432,
       "size": [
         1032,
         1248
@@ -4872,8 +4871,8 @@
       "frames": 1
     },
     "named-colours.png": {
-      "sha256": "53f56325e54ed74530b7f2621b61924e7e45b4e783829bf35c75053c93434169",
-      "bytes": 9912,
+      "sha256": "25b0609d7976a7e2000d134b7604b44dfaa8d8e3fac8da6bedf9e14d77686dae",
+      "bytes": 9907,
       "size": [
         912,
         624
@@ -4881,8 +4880,8 @@
       "frames": 1
     },
     "newcartoon.png": {
-      "sha256": "8aa1101be665dfa4a4679e9a6542aa28534234a68a1d6ae659510bfc4b91922a",
-      "bytes": 99876,
+      "sha256": "e2bdcbb6554c5491e0dfc075d3706897bf232f65f788460185a29a1c203b5195",
+      "bytes": 99637,
       "size": [
         1280,
         900
@@ -4890,8 +4889,8 @@
       "frames": 1
     },
     "nucleosome.png": {
-      "sha256": "2ebfe49e9d97017ddd21d6e2fff2f5380f9cc3b52fbf84094adb2b462f1e3956",
-      "bytes": 266204,
+      "sha256": "2adb85457f3394d25cd8fab9c9a2c96308db8448d21a21798187f7b8c34aae32",
+      "bytes": 260937,
       "size": [
         1920,
         1080
@@ -4899,8 +4898,8 @@
       "frames": 1
     },
     "nucleotide-menu.png": {
-      "sha256": "c256f31f4b520f436e00cbda51a459e8313676ee7aeb683d62b47077182efb2e",
-      "bytes": 176679,
+      "sha256": "6ae51383c5232d237c0f4bf176a804a4dd318f16315ce57b4b11bfbd1375daa2",
+      "bytes": 175871,
       "size": [
         2160,
         1296
@@ -4908,8 +4907,8 @@
       "frames": 1
     },
     "nucleotides-terminal.png": {
-      "sha256": "0de217365a41b44ab1b57b12959b6e1b37f08fb5d794aa4b86b2011d49aff16f",
-      "bytes": 587240,
+      "sha256": "538af7a1db0db30ab75fdf7a61966b072957bfbb2b2f6bfb72ddb32adf267a86",
+      "bytes": 633730,
       "size": [
         2560,
         880
@@ -4917,8 +4916,8 @@
       "frames": 1
     },
     "nucleotides.png": {
-      "sha256": "5907d7cb677ebed2f088852af4291d056663fed8a3067ed517b63bb8f81b57ca",
-      "bytes": 470169,
+      "sha256": "6dffd27cc4850eb3d93c3bb063ea5b23dfd5ba36f0cbd738ce38a91cc0b5310a",
+      "bytes": 485916,
       "size": [
         2560,
         880
@@ -4926,8 +4925,8 @@
       "frames": 1
     },
     "octant.png": {
-      "sha256": "7153f019c1c64709df9bd12e36f094d369af4a9c0f0fcaf26254e7d68d50b8ed",
-      "bytes": 27542,
+      "sha256": "7a5dac6e319ac36c57fb0149cccfc3799fcc98183bdfe7e51134c8d1e69784be",
+      "bytes": 27507,
       "size": [
         1896,
         1080
@@ -4935,8 +4934,8 @@
       "frames": 1
     },
     "open-inputs.png": {
-      "sha256": "53357c4e4264b2b4992c327506e685e281cd0c9157ef82000f3f480f0b2e9bea",
-      "bytes": 18454,
+      "sha256": "36cb5081cba0852f13f7abcedfd850e4d20b2e59395200749bfe2f9bafdfb5d0",
+      "bytes": 18659,
       "size": [
         1920,
         1104
@@ -4944,8 +4943,8 @@
       "frames": 1
     },
     "periodic-box.png": {
-      "sha256": "7153887d578081aa68b62776586fecf8d46122287926ab39015ee598d5a0cada",
-      "bytes": 218215,
+      "sha256": "9623022dce583e4e082b1c92ccd194131d7b02292146481833426e16a3c05c19",
+      "bytes": 210526,
       "size": [
         1920,
         1200
@@ -4953,8 +4952,8 @@
       "frames": 1
     },
     "pixel-recording.gif": {
-      "sha256": "fc39c0d4b1408657a0a2141b78e183d9c2df095f5f5688e6667e9c2502dd5fce",
-      "bytes": 268092,
+      "sha256": "d81e2bf4eaf8439b91cc755223ee8c17e4c9494a8eda279e7cb350d217f32883",
+      "bytes": 232038,
       "size": [
         800,
         512
@@ -4962,8 +4961,8 @@
       "frames": 36
     },
     "pixels.png": {
-      "sha256": "f827e77e9d9c03e99214fe82133561a943e94c9be80b753c17ba4cab654cc0b2",
-      "bytes": 291864,
+      "sha256": "cea78afa2d7f73a628ec6c57927e5a5189542b196736a4fd75a49628f3f01de0",
+      "bytes": 290912,
       "size": [
         1280,
         900
@@ -4971,8 +4970,8 @@
       "frames": 1
     },
     "plddt.png": {
-      "sha256": "51df1dd6fff11c975bd323b1ba10f679d1568b23d091441effff94eb2fd99a11",
-      "bytes": 124506,
+      "sha256": "c0bb44efebb392d8a7f54c68a616238d14b6d72368b64c618caee03e9f45a8fa",
+      "bytes": 122134,
       "size": [
         1280,
         900
@@ -4980,8 +4979,8 @@
       "frames": 1
     },
     "png-options.png": {
-      "sha256": "46b9df4b473d248ecbe1809ac4840d78b6ac20378241a181fe4d9196ead808b3",
-      "bytes": 23144,
+      "sha256": "00a2e33e1fba8cb2d82302b8509807c2220ab7307f872f24c6ff2ea7e908bc89",
+      "bytes": 22654,
       "size": [
         1200,
         864
@@ -4989,8 +4988,8 @@
       "frames": 1
     },
     "properties.png": {
-      "sha256": "526192c6d7255592b5c4cf29529c64ef87c2a35405c1a0d16610b00eb27f812e",
-      "bytes": 277000,
+      "sha256": "decc34700db987193234d6f31480eeca1df2a98c811084595e7f0125f6554526",
+      "bytes": 274001,
       "size": [
         1920,
         440
@@ -4998,8 +4997,8 @@
       "frames": 1
     },
     "property-charge.png": {
-      "sha256": "86fb5f762c7a95c810eb98afd4da384259780bc5357dda272be7d4b6bfd4ae66",
-      "bytes": 236173,
+      "sha256": "aa436f0d77cf713a9dd2210935c055d4eb45c005f4fe0b58a2a2a06dad45738c",
+      "bytes": 230829,
       "size": [
         1280,
         900
@@ -5007,8 +5006,8 @@
       "frames": 1
     },
     "property-electrostatic.png": {
-      "sha256": "6a469d13ea7dd1e2b3f967cfcadea6157b37b13487105dceb64ff52ef3024673",
-      "bytes": 241149,
+      "sha256": "07fa38182d447852a783162a477b40d36d9c3d1e2f63454e72387f3007d49111",
+      "bytes": 238219,
       "size": [
         1280,
         900
@@ -5016,8 +5015,8 @@
       "frames": 1
     },
     "property-hydrophobicity.png": {
-      "sha256": "034a7fbf893f414210a71ec35e415e64c3b38d90452c3c4ce7f9aa7f33d38c98",
-      "bytes": 220572,
+      "sha256": "158050fc90b5db59a947f0462c7b6e03ca118028fae2e76352fc9581212f262d",
+      "bytes": 218915,
       "size": [
         1280,
         900
@@ -5025,8 +5024,8 @@
       "frames": 1
     },
     "quadrant.png": {
-      "sha256": "646f988eaff4b8476a8d779d1f5f55d5c1bbe6246a255936aa18e825764c1fee",
-      "bytes": 21977,
+      "sha256": "b33111a0f43192e769e608a9e996a81c5dfe9bc8b75bf0d994c00b66883b68b0",
+      "bytes": 21935,
       "size": [
         1896,
         1080
@@ -5034,8 +5033,8 @@
       "frames": 1
     },
     "quit-options.png": {
-      "sha256": "ae5a03e37027d63fc3ba3ff23b3bf24480dc6fd9cc113523e9e3c385069a322c",
-      "bytes": 182355,
+      "sha256": "9422f7748d9eddb1eb09c1eee2e01173cac8d78e16068f7dc15c353d30b29e36",
+      "bytes": 173211,
       "size": [
         1920,
         1104
@@ -5043,8 +5042,8 @@
       "frames": 1
     },
     "recording-options.png": {
-      "sha256": "a8fc494188740596120bc28b6d12773edc701d8876c210cc7f6fd578cfb6ee04",
-      "bytes": 13829,
+      "sha256": "1ed19c3d54ad0d361db49e0ebc63fc7e7cbf3d5cc69609fc9dca57b937de0213",
+      "bytes": 13910,
       "size": [
         1200,
         864
@@ -5052,8 +5051,8 @@
       "frames": 1
     },
     "renderers.png": {
-      "sha256": "4896244cd711379025161e51911b0bcdd56e44c14bb5956eba5b67cdad21bcb5",
-      "bytes": 853969,
+      "sha256": "b643521f7646d106298fa259514eeafbabb49f9226719a54f94df7c5835c4872",
+      "bytes": 874743,
       "size": [
         1920,
         880
@@ -5061,8 +5060,8 @@
       "frames": 1
     },
     "representation-backbone-terminal.png": {
-      "sha256": "8936ea675f1071ad2ea51ec45e9efbcbde4ad7cc002caa35f33776ca774362fa",
-      "bytes": 19359,
+      "sha256": "2ea830e7f5d89e51f172ac2a59cc526e3d28eedde71f0856aea09e7fdbacaa44",
+      "bytes": 18994,
       "size": [
         1176,
         744
@@ -5070,8 +5069,8 @@
       "frames": 1
     },
     "representation-cartoon-terminal.png": {
-      "sha256": "3ef3d79435e992a7467a2c1f5a80817a79449f9d5fbaedc18ec593657b04c02b",
-      "bytes": 20815,
+      "sha256": "bfdf72e9a72eba94d05015596a7d2e64c8730c3ffcad1b58d1fb47f472fd53aa",
+      "bytes": 20688,
       "size": [
         1176,
         744
@@ -5079,8 +5078,8 @@
       "frames": 1
     },
     "representation-newcartoon-terminal.png": {
-      "sha256": "ef784a7cc92e68d0c1d52e533102c5f06fb8dbdc70f65c821e074fffec4873d7",
-      "bytes": 24181,
+      "sha256": "0ec9f8f6ad8d68b4e428fc3ecf4d8506ffabe56ccbd36269816aa19895914dd9",
+      "bytes": 23913,
       "size": [
         1176,
         744
@@ -5088,8 +5087,8 @@
       "frames": 1
     },
     "representation-surface-terminal.png": {
-      "sha256": "7fb960b297f85246ffd0ce9b8febeb0817a8168db1bb75729e172e70bd35d046",
-      "bytes": 44650,
+      "sha256": "a4fcd13d85c499b0f52ae74b42edaef7d22a472122349591bd2d97ccfb19c296",
+      "bytes": 43533,
       "size": [
         1176,
         744
@@ -5097,8 +5096,8 @@
       "frames": 1
     },
     "representation-tube-terminal.png": {
-      "sha256": "c0a306994ecf1e57c2fb0956bc3e8160f7cca1fb1b9374e244e555f06fcddc83",
-      "bytes": 16623,
+      "sha256": "30a27b6f7087e22aedb4b5e369c1ec6eac9dd224509fa974811437b7e2b09b26",
+      "bytes": 16367,
       "size": [
         1176,
         744
@@ -5106,8 +5105,8 @@
       "frames": 1
     },
     "representation-wireframe-terminal.png": {
-      "sha256": "47acac8514931112138cdfa12cb3453122cc583b1b059d2637ef4e5a888f1b17",
-      "bytes": 26862,
+      "sha256": "a521c5fbb8142d9aec228b72ab28c919c7bee43dcf3e6288d23ee8f40851174a",
+      "bytes": 25992,
       "size": [
         1176,
         744
@@ -5115,8 +5114,8 @@
       "frames": 1
     },
     "representations-terminal.png": {
-      "sha256": "6fcc51f54bd9238e638b09d8d0371508b00cf9f062f7b6733b964c0732c60600",
-      "bytes": 464792,
+      "sha256": "2271e1cc7277b926f33b07a02468b79f48da9a4d5671a2c52829e7a82d395c91",
+      "bytes": 463029,
       "size": [
         1280,
         1320
@@ -5124,8 +5123,8 @@
       "frames": 1
     },
     "representations.png": {
-      "sha256": "61cf002dc697cd82a395ecefcb6c494b53ed9be20f3929d9324e0d166fc06253",
-      "bytes": 455185,
+      "sha256": "5040a0bc08f607cc2c8dde8602e3f9720b87795052f46a6108f5844f86e3fc5d",
+      "bytes": 436607,
       "size": [
         1920,
         880
@@ -5133,8 +5132,8 @@
       "frames": 1
     },
     "rna-braille.png": {
-      "sha256": "59ae949769a7862f44347af1820b7a2d95988a35a4a77c22c5e99327139da757",
-      "bytes": 367671,
+      "sha256": "bb7515dab9c976bb491f3dbb597ffe1d14aee6738d66911549c8e023aeca33bb",
+      "bytes": 441227,
       "size": [
         1280,
         1760
@@ -5142,8 +5141,8 @@
       "frames": 1
     },
     "rna-filled-braille.png": {
-      "sha256": "621a1dc61ce0b65716b94dde126e9df96b722c4407a7946b32cf3b0ecf72f0d7",
-      "bytes": 22745,
+      "sha256": "41462b33450ebc9822f45597fdf4c5b95c0bfa9f779057a18d0b7c68d686f692",
+      "bytes": 25069,
       "size": [
         1176,
         744
@@ -5151,8 +5150,8 @@
       "frames": 1
     },
     "rna-ladder-braille.png": {
-      "sha256": "38898530482d4a52d956a756fa5e769cab46cba4e608a8885f236cde31b1dee5",
-      "bytes": 23169,
+      "sha256": "9af5d41806e300938964162e05cfa5c9bae7b75f2c5358dd874acafd58032c45",
+      "bytes": 25563,
       "size": [
         1176,
         744
@@ -5160,8 +5159,8 @@
       "frames": 1
     },
     "rna-plain-braille.png": {
-      "sha256": "83079dc8b03160b6992f308772e5b26285122c618e6ef159ab9bca7a6578e17c",
-      "bytes": 17023,
+      "sha256": "2d50e2cb034c4da1203a1fc9cd61ecd723f4438e7d3fe068278e35e940e69c7c",
+      "bytes": 18712,
       "size": [
         1176,
         744
@@ -5169,8 +5168,8 @@
       "frames": 1
     },
     "rna-slab-braille.png": {
-      "sha256": "46564a0b6b4a2512a987fc7ead8357ca7db83741ec2d72fdb962e213b967a111",
-      "bytes": 24121,
+      "sha256": "2612203d48968e09f1c2c5e067cd14654ef2954c3f28679feaaa3241011b0055",
+      "bytes": 27011,
       "size": [
         1176,
         744
@@ -5178,8 +5177,8 @@
       "frames": 1
     },
     "rna-stubs-braille.png": {
-      "sha256": "7463347e77dd7a03a37725a422cfca24017cb887322d6bcc85b4e23cf0d5ecb1",
-      "bytes": 21737,
+      "sha256": "133a4415404cd805b36430135523653c6330ccdd3eac57a2ff2d8587eecc663a",
+      "bytes": 23880,
       "size": [
         1176,
         744
@@ -5187,8 +5186,8 @@
       "frames": 1
     },
     "rna-tube-ellipsoid-braille.png": {
-      "sha256": "2aeceb85b53bce4f0addd97aad5f29f2dce25177503b727f668388f2d9396a0a",
-      "bytes": 25045,
+      "sha256": "5f30e52de5a3bdd2cec406a40641d3461fb501556e701a4722cf0237573ef572",
+      "bytes": 28204,
       "size": [
         1176,
         744
@@ -5196,8 +5195,8 @@
       "frames": 1
     },
     "rna-tube-muffler-braille.png": {
-      "sha256": "b2efa54dfb70bb837c804be908a71b62bb933a278f2e44e5718ed83514cc5687",
-      "bytes": 26827,
+      "sha256": "5202583026146637f7102cabed859b5fc8075eb42a7d04418a33c64534c3372f",
+      "bytes": 30101,
       "size": [
         1176,
         744
@@ -5205,8 +5204,8 @@
       "frames": 1
     },
     "rna-tube-slab-braille.png": {
-      "sha256": "4595f573e09059b26c42c8da4bb4c3a69c2887b967b9641548289d63349c6bd0",
-      "bytes": 25407,
+      "sha256": "a55bb3787c9990a4d1509ac59630b4eab4c7162f8b218bc753bec51ab1786be5",
+      "bytes": 28988,
       "size": [
         1176,
         744
@@ -5214,8 +5213,8 @@
       "frames": 1
     },
     "rotation.gif": {
-      "sha256": "ce52901ae7f5438251bc34b026e11a75b0331db21e10ce8a617c4e24eb095253",
-      "bytes": 235056,
+      "sha256": "c57433b484882aa1724fbaee6e63a4e403d0d5d8bca7d68b427af050812d07ee",
+      "bytes": 210745,
       "size": [
         800,
         512
@@ -5223,8 +5222,8 @@
       "frames": 36
     },
     "selection-editor.png": {
-      "sha256": "53f52af2ec73eefada90a1befe7924b648704a3cdc43f71906e3c77d95b56c62",
-      "bytes": 170030,
+      "sha256": "c36f1de7eb9c0d058c9738cdfab9d54f1766e74153a34ef44b61d7d745566d8e",
+      "bytes": 168878,
       "size": [
         2160,
         1296
@@ -5232,8 +5231,8 @@
       "frames": 1
     },
     "selections.png": {
-      "sha256": "4cb66aeb89f33525451ebd8f6480f42100fa75881f2bfc58796b7041d75518b1",
-      "bytes": 172122,
+      "sha256": "7405a9640d495880770a5d8aaf15de74db676638c091975ba352af8a2a2c8ea6",
+      "bytes": 171760,
       "size": [
         2160,
         1296
@@ -5241,8 +5240,8 @@
       "frames": 1
     },
     "surface-pixels.png": {
-      "sha256": "fe9f348ba8235feb1fb91885309252cf5319ebe645eda0b5f5a67635dda4a658",
-      "bytes": 211086,
+      "sha256": "dafd7edfc28e470ce2de83e9b2c4202fdd12db9394ca89e0ebc637f01d87ef2d",
+      "bytes": 184779,
       "size": [
         1280,
         900
@@ -5250,8 +5249,8 @@
       "frames": 1
     },
     "surface-text.png": {
-      "sha256": "181c5b6ca8e6557377b314d4394b0bda4fa32c1fd8c67f841eef3d25960805cb",
-      "bytes": 418419,
+      "sha256": "61db858cd8082ab79755faeaed2942208b93cd1e6d6502d59e5b7ce3f7e9e063",
+      "bytes": 405290,
       "size": [
         1896,
         1080
@@ -5259,8 +5258,8 @@
       "frames": 1
     },
     "surface.png": {
-      "sha256": "841c4565be8fef2962ade8ecaba27c48b659a8691feadabc8a01b99d821eee53",
-      "bytes": 206939,
+      "sha256": "643ea87bd6c47545b0470ad8ca1b47a9409cb8203f4297cc064beb800273f6a7",
+      "bytes": 198755,
       "size": [
         1280,
         900
@@ -5268,8 +5267,8 @@
       "frames": 1
     },
     "terminal.png": {
-      "sha256": "2680c7bc39659ff4a259662533b17832ab1c604f72a4c176fdeab63af7bc51fe",
-      "bytes": 608154,
+      "sha256": "4d18e0993a1280438e9e542a71fdaf93605dd4587b64a9bc66c9803ccb4a23c5",
+      "bytes": 596368,
       "size": [
         1920,
         1200
@@ -5277,8 +5276,8 @@
       "frames": 1
     },
     "transparent.png": {
-      "sha256": "db7242257dcefbeeaf2d5578c5de4bb4d38a0382664883a550aa623a0016ec5a",
-      "bytes": 101951,
+      "sha256": "adccc9633c2aaa5cdbdf4ca104762c9ec78d2647f1c2e0c0efc9e6f5183204c0",
+      "bytes": 97260,
       "size": [
         1280,
         900
@@ -5286,8 +5285,8 @@
       "frames": 1
     },
     "tube.png": {
-      "sha256": "bf280ce8686a51fb85ee1795fccb23a979f5bf669852f96ab631112eb4318e13",
-      "bytes": 79739,
+      "sha256": "0b3512c31844762fddbe770f8489e4f5c1562caf417f3084e449e2c5d90fcd67",
+      "bytes": 81521,
       "size": [
         1280,
         900
@@ -5295,8 +5294,8 @@
       "frames": 1
     },
     "wireframe.png": {
-      "sha256": "c81ce243db47fa0e83f69e175274dff170e0e2d49c0e6133ac1f2ffb45cafec6",
-      "bytes": 88193,
+      "sha256": "ac1a4d9a92a74bc11719f0c6bf25e088567a005c6a75e16fe19cc3c2149e2274",
+      "bytes": 108910,
       "size": [
         1280,
         900

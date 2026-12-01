@@ -38,7 +38,9 @@ trajcli structure.pdb --record-style pixels
 PNG defaults to Smooth render; recording defaults to Terminal view. Both choices preserve
 framing and scientific coordinates. Transparent PNGs keep real alpha and convert
 white/light-grey geometry to black. Headless `--snapshot` always uses pixels;
-use the interactive H menu to capture text cells.
+use the interactive H menu to capture text cells. Opaque exports use the same
+`#121212` canvas as the viewer. Pass `--snapshot-transparent` for a transparent
+headless PNG.
 
 See the [terminal/pixel comparison](GALLERY.md#terminal-and-pixel-output) and
 [full-turn movie](GALLERY.md#seamless-rotation). The recording appearance is

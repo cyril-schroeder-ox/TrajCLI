@@ -78,6 +78,14 @@ fn writes_a_fullhd_png_without_terminal_setup() {
         image::load_from_memory(&bytes).unwrap().dimensions(),
         (320, 180)
     );
+    assert_eq!(
+        image::load_from_memory(&bytes)
+            .unwrap()
+            .to_rgba8()
+            .get_pixel(0, 0)
+            .0,
+        [18, 18, 18, 255]
+    );
 }
 
 #[test]

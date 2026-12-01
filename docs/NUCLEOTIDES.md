@@ -4,7 +4,7 @@
 
 Press **N**, type a style name or use Up/Down, and press Enter. Esc cancels.
 The status bar shows the selected DNA/RNA style. **E → Nucleotide** selects
-base colours: A red, T/U blue, G green and C yellow. Protein chains retain
+base colours: A orange, T/U sky blue, G bluish green and C reddish purple. Protein chains retain
 chain colours in this scheme; explicit colours keep their priority.
 
 | Style | Depiction |
@@ -50,6 +50,7 @@ ring-plane geometry and canonical heavy-atom contact distances. This geometric
 approximation does not run ChimeraX's hydrogen-bond calculation or report a
 hydrogen-bond analysis.
 
-The nucleotide palette was sampled from the reference toolbar image with its
-Display P3 profile converted to sRGB: A `#FF1C33`, T/U `#4040FF`, G `#00FF00`,
-C `#FFFF00`. Unknown/noncanonical bases retain their applicable fallback colour.
+The nucleotide palette uses the colourblind-friendly
+[Okabe–Ito colours](https://jfly.uni-koeln.de/color/): A `#E69F00`, T/U `#56B4E9`,
+G `#009E73`, C `#CC79A7`, and I `#F0E442`. DNA and RNA use the same base identities;
+unknown/noncanonical bases retain their applicable fallback colour.

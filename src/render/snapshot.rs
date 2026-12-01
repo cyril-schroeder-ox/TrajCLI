@@ -167,7 +167,11 @@ pub fn save_png(
     }
     let image = DynamicImage::ImageRgba8(crate::screenshot::export_image(
         &framebuffer,
-        None,
+        if options.transparent_contrast {
+            None
+        } else {
+            Some(super::DEFAULT_BACKGROUND)
+        },
         options.transparent_contrast,
     ));
     write_png_atomically(&image, output_path)

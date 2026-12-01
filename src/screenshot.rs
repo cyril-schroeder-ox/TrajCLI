@@ -123,7 +123,10 @@ impl Scene {
                 Vec::new()
             },
             source,
-            background: app.appearance.background.unwrap_or([16, 24, 32]),
+            background: app
+                .appearance
+                .background
+                .unwrap_or(crate::render::DEFAULT_BACKGROUND),
         }
     }
     pub(crate) fn with_quality(mut self, quality: crate::render::quality::Quality) -> Self {
@@ -721,7 +724,11 @@ pub fn render_current_pixels_into(
         if transparent {
             None
         } else {
-            Some(app.appearance.background.unwrap_or([16, 24, 32]))
+            Some(
+                app.appearance
+                    .background
+                    .unwrap_or(crate::render::DEFAULT_BACKGROUND),
+            )
         },
         transparent,
     ))

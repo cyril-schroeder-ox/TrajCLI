@@ -1,3 +1,6 @@
+/// Shared molecular-canvas background for terminals, pixel protocols and exports.
+pub const DEFAULT_BACKGROUND: [u8; 3] = [18, 18, 18];
+
 pub mod bond;
 pub mod camera;
 pub mod color;

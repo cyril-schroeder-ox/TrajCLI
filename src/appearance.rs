@@ -356,7 +356,10 @@ impl Menu {
                         crate::ui::cycle_selection(self.selected, self.targets.len() + 3, 1)
                 }
                 KeyCode::Char('c') => {
-                    self.clipboard = Some(self.color(app, target).unwrap_or([16, 24, 32]))
+                    self.clipboard = Some(
+                        self.color(app, target)
+                            .unwrap_or(crate::render::DEFAULT_BACKGROUND),
+                    )
                 }
                 KeyCode::Char('v') => {
                     if let Some(colour) = self.clipboard {
@@ -364,7 +367,9 @@ impl Menu {
                     }
                 }
                 KeyCode::Enter | KeyCode::Right => {
-                    let rgb = self.color(app, target).unwrap_or([16, 24, 32]);
+                    let rgb = self
+                        .color(app, target)
+                        .unwrap_or(crate::render::DEFAULT_BACKGROUND);
                     self.edit = Some(Edit {
                         original: app.appearance.get(target),
                         picker: crate::colour_picker::Picker::new(rgb),
@@ -511,7 +516,7 @@ impl Menu {
             crate::render::color::ColorSchemeType::Electrostatic => {
                 "Coulombic potential: red -10 · white 0 · blue +10 kcal/(mol e), dielectric 4r."
             }
-            crate::render::color::ColorSchemeType::Nucleotide => "Nucleotide bases: A red · T/U blue · G green · C yellow; other molecules keep chain colours.",
+            crate::render::color::ColorSchemeType::Nucleotide => "Nucleotide bases: A orange · T/U sky blue · G bluish green · C reddish purple; other molecules keep chain colours.",
             _ => "",
         }));
         }

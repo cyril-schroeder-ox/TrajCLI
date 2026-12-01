@@ -315,7 +315,10 @@ impl Recorder {
         } else if let Some(buffer) = cells {
             let bg = background
                 .map(|[r, g, b]| index(Color::Rgb(r, g, b), 0))
-                .unwrap_or(index(Color::Rgb(16, 24, 32), 0));
+                .unwrap_or_else(|| {
+                    let [r, g, b] = crate::render::DEFAULT_BACKGROUND;
+                    index(Color::Rgb(r, g, b), 0)
+                });
             Source::Text {
                 cols: usize::from(buffer.area.width),
                 rows: usize::from(buffer.area.height),
@@ -902,7 +905,10 @@ pub fn text_image(
                 .or_else(|| atlas.get(&symbol))
                 .unwrap_or(&atlas[&'?']);
             let fg = resolve(cell.fg, [229, 229, 229]);
-            let bg = resolve(cell.bg, background.unwrap_or([16, 24, 32]));
+            let bg = resolve(
+                cell.bg,
+                background.unwrap_or(crate::render::DEFAULT_BACKGROUND),
+            );
             for (dy, row) in bits.iter().enumerate() {
                 for dx in 0..8 {
                     let ink = row & (1 << dx) != 0;
@@ -1261,6 +1267,12 @@ fn save(clip: &Clip, path: &Path, replace: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gif_palette_preserves_default_canvas_background() {
+        let [r, g, b] = crate::render::DEFAULT_BACKGROUND;
+        let i = usize::from(super::index(Color::Rgb(r, g, b), 0)) * 3;
+        assert_eq!(&super::palette()[i..i + 3], &[r, g, b]);
+    }
     use super::*;
     fn rotation_scene() -> (crate::app::App, Rect) {
         use crate::app::{App, AppConfig, RenderMode, VizMode};

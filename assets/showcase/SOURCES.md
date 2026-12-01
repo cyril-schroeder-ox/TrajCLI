@@ -1,8 +1,10 @@
 # Gallery provenance
 
-These images were generated with **TrajCLI 0.9.1 and 0.9.8** from public,
-unchanged bundled inputs. The new Braille comparisons use 0.9.8; earlier images
-retain their original capture version. No work trajectories or unpublished structures appear.
+The published gallery was refreshed with **TrajCLI 0.9.9** from public,
+unchanged bundled inputs. Dot and smooth views use the same `#121212` canvas,
+brighter shaded midtones, and Okabe–Ito nucleotide colours. Older unpublished
+captures retain their original capture version. No work trajectories or
+unpublished structures appear.
 The [manifest](manifest.json) records each capture's version and binary SHA-256,
 input hashes, render settings, key sequences, image hashes and GIF frame counts.
 

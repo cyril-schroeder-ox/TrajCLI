@@ -1,5 +1,11 @@
 # Choosing colours
 
+The default molecular background is dark grey (`#121212`) in dot views,
+smooth pixel views and opaque PNG/GIF exports. **E → Background** changes it for
+the current view. Transparent exports remain available when explicitly requested.
+Shaded midtones are lifted to keep colours visible while retaining depth cues;
+**M → General → Brightness** still provides additional adjustment.
+
 Open **E**, choose Background / Chain / Ligand / Ion, and press **Enter** or **Right**.
 **Ctrl+F** finds colour targets; in the picker it opens named-colour search.
 The same picker opens with **Enter** on a layer's Colour field in **L**.

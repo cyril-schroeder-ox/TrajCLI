@@ -173,7 +173,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
 
     c.heading("DNA, RNA and atom-level views");
     c.key("nucleotides", "Nucleotide styles: Plain / Filled / Slab / Tube-Slab / Ellipsoid / Muffler / Ladder / Stubs; type to find a style, Enter applies, Esc cancels.");
-    c.text("E → Nucleotide colours: A red, T/U blue, G green, C yellow. In L choose a Nucleotides representation for an individual group or chain.");
+    c.text("E → Nucleotide colours: A orange, T/U sky blue, G bluish green, C reddish purple. In L choose a Nucleotides representation for an individual group or chain.");
     c.text("L also offers Ball and stick and Spheres for DNA/RNA, small ligands or any atom selection. Radius and bond controls change appearance only; J controls hydrogen visibility.");
     c.text("Ladder pairs compatible bases by heavy-atom geometry; it is a depiction, not a hydrogen-bond analysis. See docs/NUCLEOTIDES.md.");
 

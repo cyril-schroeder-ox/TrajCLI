@@ -19,9 +19,9 @@ def main():
     try:
         session=tui.Session(binary,f.ReaderTests.top,f.ReaderTests.xtc);session.resize(207,54);session.pump(.4)
         initial=save('initial')
-        session.send('E\r'+DOWN);see('Colour picker');see('Hex: #101820_')
-        session.send(DOWN+RIGHT);see('Red: 17')
-        session.send('\x1b[1;2C');see('Red: 27')
+        session.send('E\r'+DOWN);see('Colour picker');see('Hex: #121212_')
+        session.send(DOWN+RIGHT);see('Red: 19')
+        session.send('\x1b[1;2C');see('Red: 29')
         session.send('200');see('Red: 200')
         session.send(DOWN+'100'+DOWN+'50');see('#C86432');see('RGB 200, 100, 50')
         session.send(DOWN+'120'+DOWN+'\r');see('Enter: done with map')
