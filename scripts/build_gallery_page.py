@@ -74,6 +74,8 @@ def build(root=ROOT):
              '[Project home](../README.md) · [Get started](GETTING_STARTED.md) · [User guide](README.md)', '',
              'Compare appearances, choose a style and see what you can export. '
              'Each example links to the controls needed to reproduce it.', '',
+             'Dot captures use the [fitted TrajCLI font](TERMINAL_FONT.md) for even spacing '
+             'across character cells; system fonts can have different spacing.', '',
              ' · '.join(f'[{heading}](#{heading.lower().replace(" ", "-")})'
                         for heading, _, _ in SECTIONS), '']
     for heading, description, entries in SECTIONS:

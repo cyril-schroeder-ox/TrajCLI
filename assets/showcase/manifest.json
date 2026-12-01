@@ -2227,7 +2227,7 @@
     },
     {
       "file": "representation-newcartoon-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2265,7 +2265,7 @@
     },
     {
       "file": "representation-cartoon-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2303,7 +2303,7 @@
     },
     {
       "file": "representation-tube-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2341,7 +2341,7 @@
     },
     {
       "file": "representation-backbone-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2379,7 +2379,7 @@
     },
     {
       "file": "representation-wireframe-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2417,7 +2417,7 @@
     },
     {
       "file": "representation-surface-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2455,7 +2455,7 @@
     },
     {
       "file": "material-matte-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2660,7 +2660,7 @@
     },
     {
       "file": "material-translucent-matte-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -2865,7 +2865,7 @@
     },
     {
       "file": "material-satin-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -3070,7 +3070,7 @@
     },
     {
       "file": "material-glossy-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -3275,7 +3275,7 @@
     },
     {
       "file": "material-neon-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -3480,7 +3480,7 @@
     },
     {
       "file": "material-unlit-terminal.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1UBQ.pdb",
         "--render",
@@ -3685,7 +3685,7 @@
     },
     {
       "file": "dna-plain-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3727,7 +3727,7 @@
     },
     {
       "file": "dna-filled-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3769,7 +3769,7 @@
     },
     {
       "file": "dna-slab-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3811,7 +3811,7 @@
     },
     {
       "file": "dna-tube-slab-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3853,7 +3853,7 @@
     },
     {
       "file": "dna-tube-ellipsoid-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3895,7 +3895,7 @@
     },
     {
       "file": "dna-tube-muffler-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3937,7 +3937,7 @@
     },
     {
       "file": "dna-ladder-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -3979,7 +3979,7 @@
     },
     {
       "file": "dna-stubs-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1BNA.pdb",
         "--render",
@@ -4021,7 +4021,7 @@
     },
     {
       "file": "rna-plain-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4063,7 +4063,7 @@
     },
     {
       "file": "rna-filled-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4105,7 +4105,7 @@
     },
     {
       "file": "rna-slab-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4147,7 +4147,7 @@
     },
     {
       "file": "rna-tube-slab-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4189,7 +4189,7 @@
     },
     {
       "file": "rna-tube-ellipsoid-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4231,7 +4231,7 @@
     },
     {
       "file": "rna-tube-muffler-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4273,7 +4273,7 @@
     },
     {
       "file": "rna-ladder-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4315,7 +4315,7 @@
     },
     {
       "file": "rna-stubs-braille.png",
-      "capture": "real PTY; system monospace font Menlo.ttc; Braille fallback Apple Braille.ttf at 20px at exact 12x24 cell pitch",
+      "capture": "real PTY; bundled FineDots TTF at exact 12x24 cell pitch",
       "options": [
         "<repository>/examples/1RNA.pdb",
         "--render",
@@ -4448,8 +4448,8 @@
       "frames": 1
     },
     "dna-braille.png": {
-      "sha256": "42e2621e9fa97d123864a20b357bfdbb6948f575ff13795ea203fa3770c0523c",
-      "bytes": 373412,
+      "sha256": "0a9e852aaed8a8ffd7ddaeeeeefbbd7af7c654eab99f8cf0141287068342e917",
+      "bytes": 541707,
       "size": [
         1280,
         1760
@@ -4457,8 +4457,8 @@
       "frames": 1
     },
     "dna-filled-braille.png": {
-      "sha256": "bd2e757b6fe12c425f591bed698b93b534f19f1a1a08a4b9da8b7794ca23d5c0",
-      "bytes": 23043,
+      "sha256": "03cbcc55052dfc338664a88ed9e5335eb57d2f3bd51078ddefc3024ef3f757fd",
+      "bytes": 32319,
       "size": [
         1176,
         744
@@ -4484,8 +4484,8 @@
       "frames": 1
     },
     "dna-ladder-braille.png": {
-      "sha256": "a3fe948c0b75a50da8c55973efcd2d87ada6a36cf5e6959ea42f32233de4590e",
-      "bytes": 21633,
+      "sha256": "d385cc0709c8dcac27005ac73514ef358335569e551162fbb8766e49b5b52cc7",
+      "bytes": 25981,
       "size": [
         1176,
         744
@@ -4511,8 +4511,8 @@
       "frames": 1
     },
     "dna-plain-braille.png": {
-      "sha256": "3dad540a9a258c84db7caa24775d1efd1f6abb8ad7afcc4d59f074d65922665e",
-      "bytes": 17696,
+      "sha256": "253340df7383f26a81d3ccff30e9bbc916830b7994d24fd21c3a094494163244",
+      "bytes": 34562,
       "size": [
         1176,
         744
@@ -4538,8 +4538,8 @@
       "frames": 1
     },
     "dna-slab-braille.png": {
-      "sha256": "c8975c99b419ce1c1317a84ba5ebf459a77cf31503c77ed3d5c73d9aa0574f18",
-      "bytes": 25263,
+      "sha256": "fb350dc61aceaa3c431b9607bf6c9e8cb5f03efd337de6e70796197231458de1",
+      "bytes": 29100,
       "size": [
         1176,
         744
@@ -4565,8 +4565,8 @@
       "frames": 1
     },
     "dna-stubs-braille.png": {
-      "sha256": "830e78ffa2edd61ae5ce7e4deec95033ea73b695cd91da478055f6976e70019a",
-      "bytes": 20561,
+      "sha256": "2f10f45d56896e56ef5a5eac223ff2e5ae5e9c39a3437ea9971019e1ce2aff62",
+      "bytes": 25384,
       "size": [
         1176,
         744
@@ -4592,8 +4592,8 @@
       "frames": 1
     },
     "dna-tube-ellipsoid-braille.png": {
-      "sha256": "86eb0cf2a52bc94888a937ba50a510d6261d8286e3502ea37d9bf462e85c24d8",
-      "bytes": 22619,
+      "sha256": "5b5f2a0c93ea078d1d6e181ee5bffed7d5f5e4d617eb6ee85ca77646e7d67ceb",
+      "bytes": 25737,
       "size": [
         1176,
         744
@@ -4619,8 +4619,8 @@
       "frames": 1
     },
     "dna-tube-muffler-braille.png": {
-      "sha256": "dbc4451bfc2a622f8376d276400b32d434a6f2d254f045a16d25116b2538bee4",
-      "bytes": 24620,
+      "sha256": "e6e27d09d89c401ec6b8980098876f4a77cb481307f6c452a50ad0dbc73eb28e",
+      "bytes": 25816,
       "size": [
         1176,
         744
@@ -4646,8 +4646,8 @@
       "frames": 1
     },
     "dna-tube-slab-braille.png": {
-      "sha256": "77d722851743af59d431cac1e31c6eb93063311d6c97f42e37966beb6cf475a0",
-      "bytes": 24557,
+      "sha256": "3f0ba1df8da442e4286de70ea44fc32943d1392e1aa4d3c3b676bfbbe1cc6964",
+      "bytes": 25040,
       "size": [
         1176,
         744
@@ -4799,8 +4799,8 @@
       "frames": 1
     },
     "material-glossy-terminal.png": {
-      "sha256": "81009e6c9ca1b80c41032b878e09ea3bb066a201212bfdf94b31504b3463deda",
-      "bytes": 24162,
+      "sha256": "108e8bf4c7e8481fc16d45e3f1ffc0e888b3377c76e313d3c95b68413c29009b",
+      "bytes": 25072,
       "size": [
         1176,
         744
@@ -4808,8 +4808,8 @@
       "frames": 1
     },
     "material-matte-terminal.png": {
-      "sha256": "5c9093dbd8671fe5862fd3894dbda53a4a7f61cf799c98a3a30b25a641cd8b5c",
-      "bytes": 23325,
+      "sha256": "c583cd587e4c254a6df2d6cc7b4fa77b788a5ea6704f8cbf728465e17abf7aab",
+      "bytes": 24303,
       "size": [
         1176,
         744
@@ -4817,8 +4817,8 @@
       "frames": 1
     },
     "material-neon-terminal.png": {
-      "sha256": "583fa2939cfb7925242ee60d884b1c8506ec9eba6dbf004fb7d26c5a28a035b0",
-      "bytes": 32699,
+      "sha256": "f770b389d96e5ca7cf2c823a66a17b79447d429318c2ebb9e34cd8509c2a17f2",
+      "bytes": 28927,
       "size": [
         1176,
         744
@@ -4826,8 +4826,8 @@
       "frames": 1
     },
     "material-satin-terminal.png": {
-      "sha256": "3416565d14416f89ac3650a7cb94b756039e49d2fdcaa9e4116dee29bc540010",
-      "bytes": 23636,
+      "sha256": "3af9510b67e7bef9ddcd8959e38ab81cc61f6893bc2be4ef55409375ce88c233",
+      "bytes": 25346,
       "size": [
         1176,
         744
@@ -4835,8 +4835,8 @@
       "frames": 1
     },
     "material-translucent-matte-terminal.png": {
-      "sha256": "e72ebe3d59c1461c2f32d10e975e60c2803b2566397d58929223ccbf2f56fb1e",
-      "bytes": 12030,
+      "sha256": "9754eef28e3e49485d0d2816c98ea34491f9c244c38207fae95ee75f3c8955f8",
+      "bytes": 27527,
       "size": [
         1176,
         744
@@ -4844,8 +4844,8 @@
       "frames": 1
     },
     "material-unlit-terminal.png": {
-      "sha256": "6819d067c70004237275263f0073078fef006c6b6b7bce299c87110a5cf9993b",
-      "bytes": 19594,
+      "sha256": "f6c92cd23ff0e30c1e5f39e0ba48d470d79ba751359bbacd59eda28e110b467f",
+      "bytes": 18402,
       "size": [
         1176,
         744
@@ -4853,8 +4853,8 @@
       "frames": 1
     },
     "materials-terminal.png": {
-      "sha256": "bfcd4d8df4db7bdceeeb833d8ee21bd5cb5ef1a05d6a23d3b794af8d401c79a4",
-      "bytes": 409775,
+      "sha256": "0ef97d4049c763b701a600587c32c3022161715f5474c0e99b4f76c707641322",
+      "bytes": 667437,
       "size": [
         1280,
         1320
@@ -5060,8 +5060,8 @@
       "frames": 1
     },
     "representation-backbone-terminal.png": {
-      "sha256": "2ea830e7f5d89e51f172ac2a59cc526e3d28eedde71f0856aea09e7fdbacaa44",
-      "bytes": 18994,
+      "sha256": "b6beb3b675769af603bc6137b13820cb86a73fe3cde3e2304f99ac0d74e895f4",
+      "bytes": 17740,
       "size": [
         1176,
         744
@@ -5069,8 +5069,8 @@
       "frames": 1
     },
     "representation-cartoon-terminal.png": {
-      "sha256": "bfdf72e9a72eba94d05015596a7d2e64c8730c3ffcad1b58d1fb47f472fd53aa",
-      "bytes": 20688,
+      "sha256": "fb1559b2e1012cda4a0a25ce5601ce0594cc398cfe0bde668121ea7c22dfeec1",
+      "bytes": 23206,
       "size": [
         1176,
         744
@@ -5078,8 +5078,8 @@
       "frames": 1
     },
     "representation-newcartoon-terminal.png": {
-      "sha256": "0ec9f8f6ad8d68b4e428fc3ecf4d8506ffabe56ccbd36269816aa19895914dd9",
-      "bytes": 23913,
+      "sha256": "9afaa5a0c38726f2b7e48b31cd8a82719d46d9de42e1ebaa87ec32bc5b4184c8",
+      "bytes": 24641,
       "size": [
         1176,
         744
@@ -5087,8 +5087,8 @@
       "frames": 1
     },
     "representation-surface-terminal.png": {
-      "sha256": "a4fcd13d85c499b0f52ae74b42edaef7d22a472122349591bd2d97ccfb19c296",
-      "bytes": 43533,
+      "sha256": "d770675caf769aa057327a79b5888fe14fb966d66dfe96442425b2f24bb9f349",
+      "bytes": 34905,
       "size": [
         1176,
         744
@@ -5096,8 +5096,8 @@
       "frames": 1
     },
     "representation-tube-terminal.png": {
-      "sha256": "30a27b6f7087e22aedb4b5e369c1ec6eac9dd224509fa974811437b7e2b09b26",
-      "bytes": 16367,
+      "sha256": "86940c48aaac8db82ee8d28d5066c92915cee6201b60c4f11ad9949655ec7c01",
+      "bytes": 22768,
       "size": [
         1176,
         744
@@ -5105,8 +5105,8 @@
       "frames": 1
     },
     "representation-wireframe-terminal.png": {
-      "sha256": "a521c5fbb8142d9aec228b72ab28c919c7bee43dcf3e6288d23ee8f40851174a",
-      "bytes": 25992,
+      "sha256": "d1541bb1d9d93babd674d22d7459131b40cfa82d5a58d1331c6e5e2407cc0346",
+      "bytes": 23656,
       "size": [
         1176,
         744
@@ -5114,8 +5114,8 @@
       "frames": 1
     },
     "representations-terminal.png": {
-      "sha256": "2271e1cc7277b926f33b07a02468b79f48da9a4d5671a2c52829e7a82d395c91",
-      "bytes": 463029,
+      "sha256": "63af86bf580d920d27b0043e728ca0895b8ec794e79793f5779baa1dd5113aec",
+      "bytes": 711888,
       "size": [
         1280,
         1320
@@ -5132,8 +5132,8 @@
       "frames": 1
     },
     "rna-braille.png": {
-      "sha256": "bb7515dab9c976bb491f3dbb597ffe1d14aee6738d66911549c8e023aeca33bb",
-      "bytes": 441227,
+      "sha256": "3c7e66dcbed75335d841ce1755f535129d068b2f9316524723087404183a22a9",
+      "bytes": 679000,
       "size": [
         1280,
         1760
@@ -5141,8 +5141,8 @@
       "frames": 1
     },
     "rna-filled-braille.png": {
-      "sha256": "41462b33450ebc9822f45597fdf4c5b95c0bfa9f779057a18d0b7c68d686f692",
-      "bytes": 25069,
+      "sha256": "31de363a08648a971d3387e39cc73817d5e0e9f69dd2cd7da4eb7cd822f63ba6",
+      "bytes": 33227,
       "size": [
         1176,
         744
@@ -5150,8 +5150,8 @@
       "frames": 1
     },
     "rna-ladder-braille.png": {
-      "sha256": "9af5d41806e300938964162e05cfa5c9bae7b75f2c5358dd874acafd58032c45",
-      "bytes": 25563,
+      "sha256": "e3fae0c7f14e544049891984233c91fc22239273ae4622e9b177ac603e871e19",
+      "bytes": 31028,
       "size": [
         1176,
         744
@@ -5159,8 +5159,8 @@
       "frames": 1
     },
     "rna-plain-braille.png": {
-      "sha256": "2d50e2cb034c4da1203a1fc9cd61ecd723f4438e7d3fe068278e35e940e69c7c",
-      "bytes": 18712,
+      "sha256": "92322170719817c4b05931a0c40bc4d6134cb2fb621df4dc2d313e76bba609f9",
+      "bytes": 36858,
       "size": [
         1176,
         744
@@ -5168,8 +5168,8 @@
       "frames": 1
     },
     "rna-slab-braille.png": {
-      "sha256": "2612203d48968e09f1c2c5e067cd14654ef2954c3f28679feaaa3241011b0055",
-      "bytes": 27011,
+      "sha256": "896b2a4783c19a1faafd58cd764ba5c377fd0a56580da3f0adcf4a952414e801",
+      "bytes": 29143,
       "size": [
         1176,
         744
@@ -5177,8 +5177,8 @@
       "frames": 1
     },
     "rna-stubs-braille.png": {
-      "sha256": "133a4415404cd805b36430135523653c6330ccdd3eac57a2ff2d8587eecc663a",
-      "bytes": 23880,
+      "sha256": "ecefddf488c35fed2638792fce02e890bde351fd8cd52d74754d68d023daa610",
+      "bytes": 29889,
       "size": [
         1176,
         744
@@ -5186,8 +5186,8 @@
       "frames": 1
     },
     "rna-tube-ellipsoid-braille.png": {
-      "sha256": "5f30e52de5a3bdd2cec406a40641d3461fb501556e701a4722cf0237573ef572",
-      "bytes": 28204,
+      "sha256": "d571a6ea28f359c198741c13c25d70e9aa01f9df04f3fe315df963dcf0d71b24",
+      "bytes": 30413,
       "size": [
         1176,
         744
@@ -5195,8 +5195,8 @@
       "frames": 1
     },
     "rna-tube-muffler-braille.png": {
-      "sha256": "5202583026146637f7102cabed859b5fc8075eb42a7d04418a33c64534c3372f",
-      "bytes": 30101,
+      "sha256": "40960d8aca445786848bb5ab96d707ac6eaae0c6415f68df10caee967a1af728",
+      "bytes": 30260,
       "size": [
         1176,
         744
@@ -5204,8 +5204,8 @@
       "frames": 1
     },
     "rna-tube-slab-braille.png": {
-      "sha256": "a55bb3787c9990a4d1509ac59630b4eab4c7162f8b218bc753bec51ab1786be5",
-      "bytes": 28988,
+      "sha256": "7edab67b774cc0d97d7db1fccecd8702f241bc4840f241869dd9c1a3327e29bb",
+      "bytes": 28751,
       "size": [
         1176,
         744

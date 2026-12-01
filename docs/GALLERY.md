@@ -4,6 +4,8 @@
 
 Compare appearances, choose a style and see what you can export. Each example links to the controls needed to reproduce it.
 
+Dot captures use the [fitted TrajCLI font](TERMINAL_FONT.md) for even spacing across character cells; system fonts can have different spacing.
+
 [Terminal and pixel output](#terminal-and-pixel-output) · [Protein representations](#protein-representations) · [Mixed molecules and atomic detail](#mixed-molecules-and-atomic-detail) · [DNA and RNA styles](#dna-and-rna-styles) · [Colour by molecular property](#colour-by-molecular-property) · [Retrieve public structures](#retrieve-public-structures) · [Materials and glow](#materials-and-glow) · [Seamless rotation](#seamless-rotation)
 
 ## Terminal and pixel output

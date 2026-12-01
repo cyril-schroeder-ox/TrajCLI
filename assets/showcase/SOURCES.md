@@ -42,11 +42,14 @@ python3 scripts/check_docs.py
 ## How images are captured
 
 Text images decode actual ANSI output from a fixed-size PTY. Pillow rasterizes
-the glyphs at exact 12 × 24 cell pitch. The new Braille comparisons use system
-fonts (Menlo with Apple Braille on macOS; DejaVu Sans Mono on Linux),
-without requiring the optional TrajCLI font. The capture checks that distinct
-Braille patterns have distinct glyphs, avoiding missing-character boxes.
-Earlier FineDots captures use the bundled TTF with a system-font UI fallback.
+the glyphs at exact 12 × 24 cell pitch, using the bundled **TrajCLI Geometry
+Fine Dots** font at 20 px with an 18 px baseline. Its Braille dots keep a uniform
+6 px pitch within and across character rows and columns. This uses the fitted
+font geometry described in the [terminal font guide](../../docs/TERMINAL_FONT.md),
+rather than a system Braille fallback with different cell metrics. A system font
+is used only for UI symbols absent from the bundled face. Regression checks
+cover cross-cell Braille spacing and all 256 distinct dot patterns. The font
+is loaded directly from the repository; capture requires no font installation.
 Nothing is redrawn as a mock interface. Some images crop to the viewport or
 focused panel; contact sheets resize/combine outputs and add labels.
 

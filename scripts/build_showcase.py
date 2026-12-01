@@ -80,9 +80,8 @@ CELL_WIDTH, CELL_HEIGHT = 12, 24
 class GlyphAtlas(dict):
     """Rasterize the actual bundled font at exact cell pitch, with UI fallback."""
 
-    def __init__(self, bundled=True):
+    def __init__(self):
         super().__init__()
-        self.bundled = bundled
         self.font = ImageFont.truetype(str(ROOT / 'assets/fonts/TrajCLIGeometryFineDots-Regular.ttf'), 20)
         for name in ('/System/Library/Fonts/Menlo.ttc', 'DejaVuSansMono.ttf'):
             try:
@@ -92,40 +91,23 @@ class GlyphAtlas(dict):
                 continue
         else:
             self.fallback = ImageFont.load_default(size=20)
-        self.description = ('bundled FineDots TTF' if bundled else
-                            'system monospace font ' + Path(getattr(self.fallback, 'path', 'default')).name)
-        self.braille = self.font
-        if not bundled:
-            for name, size in (('/System/Library/Fonts/Apple Braille.ttf', 20),
-                               ('/System/Library/Fonts/Apple Symbols.ttf', 17),
-                               ('DejaVuSansMono.ttf', 20)):
-                try:
-                    font = ImageFont.truetype(name, size)
-                    if bytes(font.getmask('⠁')) != bytes(font.getmask('⣿')):
-                        self.braille = font
-                        self.description += f'; Braille fallback {Path(name).name} at {size}px'
-                        break
-                except OSError:
-                    continue
-            else:
-                raise RuntimeError('A font with Braille glyphs is required for terminal captures')
+        # At 20 px this fitted face has 12x24 cells and an 18 px baseline.
+        # System Braille fallbacks have different pitches and create row/column seams.
+        self.description = 'bundled FineDots TTF'
         data = (ROOT / 'assets/fonts/record-glyphs.bin').read_bytes()
         assert data[:8] == b'PVGF\x01\x08\x10\x00'
         self.base = {chr(int.from_bytes(data[i:i+4], 'little')) for i in range(8, len(data), 20)}
 
     def __missing__(self, char):
-        if len(char) == 1 and 0x2800 <= ord(char) <= 0x28FF:
-            font = self.braille
-        else:
-            font = self.font if self.bundled and (char in self.base or (len(char) == 1 and 0xF0000 <= ord(char) < 0xF8000)) else self.fallback
+        font = self.font if char in self.base or (len(char) == 1 and 0xF0000 <= ord(char) < 0xF8000) else self.fallback
         tile = Image.new('L', (CELL_WIDTH, CELL_HEIGHT))
         ImageDraw.Draw(tile).text((0, 18), char, font=font, fill=255, anchor='ls')
         self[char] = tile
         return tile
 
 
-def glyphs(bundled=True):
-    return GlyphAtlas(bundled)
+def glyphs():
+    return GlyphAtlas()
 
 
 class TerminalCapture:
@@ -595,8 +577,7 @@ def main():
         contact_sheet([('FineDots · terminal view', args.output / 'export-viewport.png'), ('Smooth render · High quality', args.output / 'export-pixels.png')], args.output / 'export-styles.png', columns=2)
 
     if args.section in ('all', 'terminal'):
-        # Braille is the first-run renderer; these captures need no custom font.
-        atlas = glyphs(bundled=False)
+        # Use the same fitted atlas as other text captures, including ordinary Braille.
         styles = ('newcartoon', 'cartoon', 'tube', 'backbone', 'wireframe', 'surface')
         representation_images = []
         for mode in styles:
