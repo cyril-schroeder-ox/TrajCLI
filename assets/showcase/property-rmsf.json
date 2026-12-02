@@ -4319,12 +4319,13 @@
   "display": {
     "reference": "1XTG.pdb",
     "chain": "A",
+    "selection": "protein and chainID A",
     "coordinates": "crystal reference",
     "camera": {
       "auto_rotate": false,
       "auto_rotate_x": false,
       "auto_rotate_z": false,
-      "distance": 121.21627530430202,
+      "distance": 121.06117444938435,
       "pan_x": 0.0,
       "pan_y": 0.0,
       "projection": "Orthographic",
@@ -4339,11 +4340,11 @@
       "rotation_frame": "Screen",
       "rotation_speed": 0.6,
       "target": [
-        0.5078703333979618,
-        -0.5571181680556987,
-        0.5437378063611314
+        0.5571757277606272,
+        -0.5148744601013936,
+        0.4210063417410791
       ],
-      "zoom": 2.0046812970450665
+      "zoom": 2.0072496496521124
     },
     "common_crop": [
       422,

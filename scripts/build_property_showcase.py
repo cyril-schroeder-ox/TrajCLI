@@ -68,7 +68,7 @@ def build_properties(binary,output,python=None):
     version=subprocess.check_output([str(binary),'--version'],text=True).strip();digest=hashlib.sha256(binary.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix='trajcli-property-gallery-') as temporary,ThreadPoolExecutor(1) as pool:
         work=Path(temporary);os.chmod(work,0o700);top=work/'1XTG.pdb';shutil.copyfile(reference,top)
-        session=Session(binary,str(top),None,['--no-tutorial','--no-water-cache','--no-terminal-title','--pbc','none','--control-socket',str(work/'viewer.sock')],selection='chainID A')
+        session=Session(binary,str(top),None,['--no-tutorial','--no-water-cache','--no-terminal-title','--pbc','none','--control-socket',str(work/'viewer.sock')],selection='protein and chainID A')
         view=Viewer(work/'viewer.sock',timeout=240);commands=[]
         def call(command):
             commands.append(command);future=pool.submit(view.command,command);deadline=time.monotonic()+245
@@ -76,12 +76,17 @@ def build_properties(binary,output,python=None):
             if not future.done():raise TimeoutError(command)
             return future.result()
         def capture(name,label):
+            # Pin the same camera through the API for every panel, including
+            # normalization of floating-point saved-view round trips.
+            for field in ['target','distance','rot_x','rot_y','rot_z','zoom','pan_x','pan_y']:
+                call('set camera.'+field+' '+shlex.quote(json.dumps(shared_camera[field])))
             target=output/f'property-{name}.png';call('export '+shlex.quote(str(target))+' 1280 900 --overwrite')
             state=call('state');cameras.append(state['camera']);panels.append((label,target))
-            captures.append(dict(file=target.name,structure='1XTG.pdb',selection='chainID A',display_coordinates='crystal reference',capture='public command API and molecular pixel renderer',version=version,binary_sha256=digest,camera=state['camera'],commands=[c.replace(str(output),'<gallery>').replace(str(work),'<work>') for c in commands],property_context=state['colors']['computed']))
+            captures.append(dict(file=target.name,structure='1XTG.pdb',selection='protein and chainID A',display_coordinates='crystal reference',capture='public command API and molecular pixel renderer',version=version,binary_sha256=digest,camera=state['camera'],commands=[c.replace(str(output),'<gallery>').replace(str(work),'<work>') for c in commands],property_context=state['colors']['computed']))
         try:
-            call("select 'chainID A'")
+            call("select 'protein and chainID A'")
             for command in ['pause','background "#121212"','style surface','set quality high','set surface-spacing 1.25','set surface-opacity 1','set silhouette on','set brightness 1','box off','reset','rotate x 18','rotate y -25','fit']:call(command)
+            shared_camera=call('state')['camera']
             specifications=[('hydrophobicity','Hydrophobicity','color hydrophobicity'),('charge','Residue charge','color charge'),('electrostatic','Potential · formal approximation','color potential'),('bfactor','Experimental B-factor','color bfactor'),('sasa','Relative solvent accessibility','property sasa')]
             for name,label,command in specifications:
                 call(command)
@@ -96,7 +101,7 @@ def build_properties(binary,output,python=None):
         finally:session.close()
     crop=property_sheet(panels,output/'properties.png')
     for capture in captures:capture['common_crop']=crop
-    data['display']=dict(reference='1XTG.pdb',chain='A',coordinates='crystal reference',camera=cameras[0],common_crop=crop,residue_mapping=mapping,render_binary_sha256=digest)
+    data['display']=dict(reference='1XTG.pdb',chain='A',selection='protein and chainID A',coordinates='crystal reference',camera=cameras[0],common_crop=crop,residue_mapping=mapping,render_binary_sha256=digest)
     provenance.write_text(json.dumps(data,indent=2)+'\n')
     manifest_path=output/'manifest.json'
     if manifest_path.exists():
