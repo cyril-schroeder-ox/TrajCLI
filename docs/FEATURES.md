@@ -33,7 +33,7 @@ below links to a task guide with instructions and limitations.
 | Model and screen rotations | Arrows pitch/yaw; Shift+Left/Right roll. Switch the whole set between screen-fixed and moving molecule axes. |
 | Continuous rotation | Combine forward/reverse X/Y/Z rotation with adjustable speed, independent of trajectory playback. |
 | Projection and following | Switch orthographic/perspective projection and optionally follow the geometry centre. |
-| Mouse navigation | Capture mouse input for rotation, panning and zoom; disable capture to select terminal text. |
+| Mouse navigation | Click-drag rotates the front surface with the pointer; right/middle-drag pans, and the wheel or two-finger scroll zooms. Trackpad secondary-click-drag pans. Pinch gestures are not exposed by terminal mouse input. Disable capture to select terminal text. |
 | System axes | Show labelled red/yellow/blue X/Y/Z vectors at corners or edge centres. |
 
 ## Play and analyse trajectories

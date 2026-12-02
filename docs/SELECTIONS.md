@@ -168,7 +168,7 @@ selection. Choose **Colour**, **Representation** or **Save picks as a custom
 group** to review the corresponding editor; Enter applies and Esc cancels.
 Colour picks initially use a sphere layer so even one isolated atom is visible;
 the same editor allows a different representation. Ordinary drag-to-rotate is
-available after closing selection mode; wheel zoom and right-drag pan remain.
+available after closing selection mode; wheel/two-finger-scroll zoom and right/secondary-click-drag pan remain. Pinch gestures are not passed through the terminal mouse input API.
 
 **Hover identity** is optional and works in ordinary navigation as well as
 selection mode. Its black label shows the chain, residue/insertion code and atom

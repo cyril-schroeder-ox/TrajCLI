@@ -1060,7 +1060,7 @@
         },
         {
           "name": "Mouse navigation",
-          "description": "Capture mouse input for rotation, panning and zoom; disable capture to select terminal text."
+          "description": "Click-drag rotates the front surface with the pointer; right/middle-drag pans, and the wheel or two-finger scroll zooms. Trackpad secondary-click-drag pans. Pinch gestures are not exposed by terminal mouse input. Disable capture to select terminal text."
         },
         {
           "name": "System axes",

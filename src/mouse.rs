@@ -53,11 +53,11 @@ impl Drag {
                             use crate::render::camera::RotationAxis;
                             app.camera.rotate_by(
                                 RotationAxis::Y,
-                                -dx / f64::from(area.width.max(1)) * std::f64::consts::PI * 1.5,
+                                dx / f64::from(area.width.max(1)) * std::f64::consts::PI * 1.5,
                             );
                             app.camera.rotate_by(
                                 RotationAxis::X,
-                                dy / f64::from(area.height.max(1)) * std::f64::consts::PI * 1.5,
+                                -dy / f64::from(area.height.max(1)) * std::f64::consts::PI * 1.5,
                             );
                         }
                         MouseButton::Right | MouseButton::Middle => {
@@ -89,6 +89,84 @@ mod tests {
     use super::*;
     use crate::app::{AppConfig, RenderMode, VizMode};
     use crossterm::event::KeyModifiers;
+    #[test]
+    fn front_surface_follows_click_drag_in_all_directions() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::Cartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            120,
+            40,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        let area = Rect::new(0, 0, 120, 36);
+        for projection in [
+            crate::render::camera::Projection::Orthographic,
+            crate::render::camera::Projection::Perspective,
+        ] {
+            for (dx, dy) in [
+                (4i16, 0i16),
+                (-4, 0),
+                (0, 3),
+                (0, -3),
+                (4, 3),
+                (4, -3),
+                (-4, 3),
+                (-4, -3),
+            ] {
+                app.camera = crate::render::camera::Camera::default();
+                app.camera.projection = projection;
+                // The renderer's near surface is negative camera Z. Assert on
+                // projected screen motion, not the internal Euler-angle signs.
+                let before = app.camera.projection_cache().project(0., 0., -10.);
+                let mut drag = Drag::default();
+                let event = |kind, column, row| MouseEvent {
+                    kind,
+                    column,
+                    row,
+                    modifiers: KeyModifiers::NONE,
+                };
+                drag.handle(
+                    event(MouseEventKind::Down(MouseButton::Left), 60, 18),
+                    area,
+                    [2., 4.],
+                    &mut app,
+                );
+                drag.handle(
+                    event(
+                        MouseEventKind::Drag(MouseButton::Left),
+                        (60 + dx) as u16,
+                        (18 + dy) as u16,
+                    ),
+                    area,
+                    [2., 4.],
+                    &mut app,
+                );
+                let after = app.camera.projection_cache().project(0., 0., -10.);
+                if dx != 0 {
+                    assert!(
+                        (after.x - before.x) * f64::from(dx) > 0.,
+                        "horizontal drag reversed: {projection:?} {dx},{dy}"
+                    );
+                }
+                if dy != 0 {
+                    assert!(
+                        (before.y - after.y) * f64::from(dy) > 0.,
+                        "vertical drag reversed: {projection:?} {dx},{dy}"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn drag_rotate_pan_zoom_and_outside_events_preserve_molecular_coordinates() {
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
