@@ -1,0 +1,30 @@
+{
+  "version": "0.10.1",
+  "checks": [
+    {
+      "command": "projection perspective",
+      "status": "passed",
+      "observed": "Perspective"
+    },
+    {
+      "command": "projection orthographic",
+      "status": "passed",
+      "observed": "Orthographic"
+    },
+    {
+      "command": "background '#123456'",
+      "status": "rejected",
+      "error": "Line 1: Unknown command or arguments; type help"
+    },
+    {
+      "command": "color background '#123456'",
+      "status": "rejected",
+      "error": "Line 1: Unknown command or arguments; type help"
+    },
+    {
+      "check": "state exposes background",
+      "supported": false
+    }
+  ],
+  "binary_sha256": "8c20ec6c6e9b70519790af1aaf528ea4784e7192d7880660f0a52b0f32687945"
+}

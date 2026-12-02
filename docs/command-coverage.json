@@ -1,0 +1,3386 @@
+{
+  "baseline": "v0.10.1",
+  "revision": "b82c5b55594537779fa991e587bd20a2a070d9ed",
+  "scope": "All Cli fields plus built-in help/version, every reference shortcut and feature, command catalogue, Python methods, and source-level menu fields. This is direct-operation coverage, not coverage achievable by manually editing state files.",
+  "source_sha256": {
+    "src/main.rs": "23387de22482a68f7d8f33aa31eb379a546c4f3ccafd44f55583544996a3e7be",
+    "src/commands.rs": "d6728b385f12b487ae4baad8af8944401372949e4e7957127908a9dd1b852961",
+    "src/command_bar.rs": "6450dcd3964cad2de07683f9cff205b06b8fc47d82be4507d1a54baebc622989",
+    "src/app.rs": "ece47e452f9bbd501137feea9696b86a1534ad113e9e05b0736e02f096f73711",
+    "src/keybindings.rs": "5cad1ac403977deef1f12412ab00181c116ae36380cc45eb38affec106d7ed81",
+    "src/appearance.rs": "88ae28f800a7552d3ae62708599f8a49d2700995485e2671812e0ff9c4db39d2",
+    "src/material_menu.rs": "9f78fd32c9149ba53c30be5d431e0b0b2e4e2bcdfe6536d7a5e030251638a29e",
+    "src/group_material_menu.rs": "d912dab04cd5c8567b7f7dc1bf5acf4e3a6c9b227a257009d434348eefde1119",
+    "src/layer_menu.rs": "b6a48101ece5a08ac0d9fce4b7fb7e584e40dc5e8e4dc49a6aef32cab6b51bb4",
+    "src/settings.rs": "6f22dba5fa4fe0876b8af49c0f116c10ae5ff9372242f5b6e4f22f7013b1b9f6",
+    "src/screenshot.rs": "8ce9f653eab485c6ae1c3a2de574e2c7f7667758bfa7862ae98ac93a24cae07f",
+    "src/recording.rs": "2d69f4ed83d2a5278241f540433c8ff0b5e7e0af35648f72919f455cbd63a924",
+    "src/coordinate_export.rs": "b3aba65d8563ed3b6a4e262105d707232c87302812d768779e3f602b833e8eae",
+    "src/visualization_state.rs": "7f9a58445d8dde304281e1f68441e0feb9929e77d7a28ba6a297d74181871115",
+    "assets/guide-reference.json": "4cf5e7c5ffede6dcb845a4e4024afad0a056832f42f79b30515768981d9cc4ec",
+    "python/trajcli/__init__.py": "2c823239c9821d81e5ef5426325ebdd535342a976c0d328e353b6223fe97aeb4"
+  },
+  "launch": [
+    {
+      "id": "script",
+      "name": "--script",
+      "status": "Full",
+      "equivalent": "source FILE / the same command dispatcher; --command is launch-time submission"
+    },
+    {
+      "id": "command",
+      "name": "--command",
+      "status": "Full",
+      "equivalent": "source FILE / the same command dispatcher; --command is launch-time submission"
+    },
+    {
+      "id": "control_socket",
+      "name": "--control-socket",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "tutorial",
+      "name": "--tutorial",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "no_tutorial",
+      "name": "--no-tutorial",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "load_state",
+      "name": "--load-state",
+      "status": "Partial",
+      "equivalent": "load PATH restores on the current source; cannot reopen referenced source files"
+    },
+    {
+      "id": "backup",
+      "name": "--backup",
+      "status": "Missing",
+      "equivalent": "No restore-latest/reopen/apply-settings command; load is an exact current-source restore"
+    },
+    {
+      "id": "apply_state",
+      "name": "--apply-state",
+      "status": "Missing",
+      "equivalent": "No restore-latest/reopen/apply-settings command; load is an exact current-source restore"
+    },
+    {
+      "id": "file",
+      "name": "FILE",
+      "status": "Missing",
+      "equivalent": "No input open/fetch/append/review command; use launch options or Ctrl+O"
+    },
+    {
+      "id": "trajectory_files",
+      "name": "TRAJECTORY...",
+      "status": "Missing",
+      "equivalent": "No input open/fetch/append/review command; use launch options or Ctrl+O"
+    },
+    {
+      "id": "append_trajectory",
+      "name": "--append-trajectory",
+      "status": "Missing",
+      "equivalent": "No input open/fetch/append/review command; use launch options or Ctrl+O"
+    },
+    {
+      "id": "yes",
+      "name": "--yes",
+      "status": "Missing",
+      "equivalent": "No input open/fetch/append/review command; use launch options or Ctrl+O"
+    },
+    {
+      "id": "trajectory",
+      "name": "--trajectory",
+      "status": "Missing",
+      "equivalent": "No input open/fetch/append/review command; use launch options or Ctrl+O"
+    },
+    {
+      "id": "python",
+      "name": "--python",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "select",
+      "name": "--select",
+      "status": "Full",
+      "equivalent": "select EXPRESSION"
+    },
+    {
+      "id": "align",
+      "name": "--align",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "pbc",
+      "name": "--pbc",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "show_box",
+      "name": "--box",
+      "status": "Full",
+      "equivalent": "box on/off"
+    },
+    {
+      "id": "no_box",
+      "name": "--no-box",
+      "status": "Full",
+      "equivalent": "box on/off"
+    },
+    {
+      "id": "image_reference",
+      "name": "--image-reference",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "contact_a",
+      "name": "--contact-a",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "contact_b",
+      "name": "--contact-b",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "contact_cutoff",
+      "name": "--contact-cutoff",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "speed",
+      "name": "--speed",
+      "status": "Full",
+      "equivalent": "speed N / frame INDEX / projection orthographic|perspective"
+    },
+    {
+      "id": "fps",
+      "name": "--fps",
+      "status": "Partial",
+      "equivalent": "speed N is available; no legacy FPS-to-speed conversion command"
+    },
+    {
+      "id": "stride",
+      "name": "--stride",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "load_stride",
+      "name": "--load-stride",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "axes",
+      "name": "--axes",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "axes_position",
+      "name": "--axes-position",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "nucleotide_style",
+      "name": "--nucleotide-style",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "no_water_cache",
+      "name": "--no-water-cache",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "keys",
+      "name": "--keys",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "keyboard_layout",
+      "name": "--keyboard-layout",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "bind",
+      "name": "--bind",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "projection",
+      "name": "--projection",
+      "status": "Full",
+      "equivalent": "speed N / frame INDEX / projection orthographic|perspective"
+    },
+    {
+      "id": "ions_cutoff",
+      "name": "--ions-cutoff",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "ions_around",
+      "name": "--ions-around",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "reverse",
+      "name": "--reverse",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "no_loop",
+      "name": "--no-loop",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "frame",
+      "name": "--frame",
+      "status": "Full",
+      "equivalent": "speed N / frame INDEX / projection orthographic|perspective"
+    },
+    {
+      "id": "trajectory_info",
+      "name": "--trajectory-info",
+      "status": "Partial",
+      "equivalent": "state gives selected display state; topology mapping, frame metrics and full provenance are absent"
+    },
+    {
+      "id": "detail",
+      "name": "--detail",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "hd",
+      "name": "--hd",
+      "status": "Full",
+      "equivalent": "render MODE; pixels requires terminal graphics; hd maps to halfblock"
+    },
+    {
+      "id": "fullhd",
+      "name": "--fullhd",
+      "status": "Full",
+      "equivalent": "render MODE; pixels requires terminal graphics; hd maps to halfblock"
+    },
+    {
+      "id": "no_terminal_title",
+      "name": "--no-terminal-title",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "render_mode",
+      "name": "--render",
+      "status": "Full",
+      "equivalent": "render MODE; pixels requires terminal graphics; hd maps to halfblock"
+    },
+    {
+      "id": "truecolor",
+      "name": "--truecolor",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "color",
+      "name": "--color",
+      "status": "Full",
+      "equivalent": "color SCHEME; electrostatic is named potential in the bar"
+    },
+    {
+      "id": "colormap",
+      "name": "--colormap",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "residue_color",
+      "name": "--residue-color",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "mode",
+      "name": "--mode",
+      "status": "Full",
+      "equivalent": "style MODE"
+    },
+    {
+      "id": "fetch",
+      "name": "--fetch",
+      "status": "Missing",
+      "equivalent": "No input open/fetch/append/review command; use launch options or Ctrl+O"
+    },
+    {
+      "id": "panel_server",
+      "name": "--panel-server",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "output",
+      "name": "--output",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "panel_width",
+      "name": "--panel-width",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "panel_height",
+      "name": "--panel-height",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "snapshot",
+      "name": "--snapshot",
+      "status": "Partial",
+      "equivalent": "export PATH.png [WIDTH HEIGHT] renders pixels; interactive viewer remains open"
+    },
+    {
+      "id": "export_coordinates",
+      "name": "--export-coordinates",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "export_select",
+      "name": "--export-select",
+      "status": "Partial",
+      "equivalent": "select changes the displayed subset, but there is no coordinate-export command or separate export selection"
+    },
+    {
+      "id": "export_range",
+      "name": "--export-range",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "export_stride",
+      "name": "--export-stride",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "export_dir",
+      "name": "--export-dir",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "screenshot_style",
+      "name": "--screenshot-style",
+      "status": "Partial",
+      "equivalent": "export always uses Pixels; no terminal-view choice"
+    },
+    {
+      "id": "quality",
+      "name": "--quality",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "record_style",
+      "name": "--record-style",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "hydrogens",
+      "name": "--hydrogens",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "silhouette",
+      "name": "--silhouette",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "flat_colours",
+      "name": "--flat-colours",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "brightness",
+      "name": "--brightness",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "silhouette_width",
+      "name": "--silhouette-width",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "silhouette_depth_jump",
+      "name": "--silhouette-depth-jump",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "tube_radius_scale",
+      "name": "--tube-radius-scale",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "bond_scale",
+      "name": "--bond-scale",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "ion_radius_scale",
+      "name": "--ion-radius-scale",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "ligand_radius_scale",
+      "name": "--ligand-radius-scale",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "materials",
+      "name": "--materials",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "helix_width",
+      "name": "--helix-width",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "sheet_width",
+      "name": "--sheet-width",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "surface_spacing",
+      "name": "--surface-spacing",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "surface_opacity",
+      "name": "--surface-opacity",
+      "status": "Missing",
+      "equivalent": "No direct command for this option; existing launch option/menu remains available"
+    },
+    {
+      "id": "snapshot_width",
+      "name": "--snapshot-width",
+      "status": "Partial",
+      "equivalent": "export PATH.png [WIDTH HEIGHT] renders pixels; interactive viewer remains open"
+    },
+    {
+      "id": "snapshot_height",
+      "name": "--snapshot-height",
+      "status": "Partial",
+      "equivalent": "export PATH.png [WIDTH HEIGHT] renders pixels; interactive viewer remains open"
+    },
+    {
+      "id": "snapshot_transparent",
+      "name": "--snapshot-transparent",
+      "status": "Missing",
+      "equivalent": "No transparent-export or interface-analysis command"
+    },
+    {
+      "id": "snapshot_interface_chain",
+      "name": "--snapshot-interface-chain",
+      "status": "Missing",
+      "equivalent": "No transparent-export or interface-analysis command"
+    },
+    {
+      "id": "snapshot_interactions",
+      "name": "--snapshot-interactions",
+      "status": "Missing",
+      "equivalent": "No transparent-export or interface-analysis command"
+    },
+    {
+      "id": "snapshot_hide_ligands",
+      "name": "--snapshot-hide-ligands",
+      "status": "Full",
+      "equivalent": "ligands off then export"
+    },
+    {
+      "id": "log",
+      "name": "--log",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "no_mouse",
+      "name": "--no-mouse",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "threads",
+      "name": "--threads",
+      "status": "Process/UI",
+      "equivalent": "Process/service/terminal setup or UI preference; no in-bar equivalent. Some have viewer settings controls"
+    },
+    {
+      "id": "help",
+      "name": "--help / -h",
+      "status": "Partial",
+      "equivalent": "help lists the bar API, not the launch-option help"
+    },
+    {
+      "id": "version",
+      "name": "--version / -V",
+      "status": "Full",
+      "equivalent": "state.version"
+    }
+  ],
+  "shortcuts": [
+    {
+      "id": "Camera and orientation/0",
+      "section": "Camera and orientation",
+      "action": "hide_text",
+      "key": "h",
+      "description": "Hide/restore interface text and labels; keep molecules and controls active in the full terminal. Explicit menus remain available.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/1",
+      "section": "Camera and orientation",
+      "action": "center_fit",
+      "key": "O",
+      "description": "Centre and fit the scene.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/2",
+      "section": "Camera and orientation",
+      "action": "follow_center",
+      "key": "P",
+      "description": "Track the geometry centre.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/3",
+      "section": "Camera and orientation",
+      "action": "reset",
+      "key": "Ctrl+R",
+      "description": "Reset and fit the camera.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/4",
+      "section": "Camera and orientation",
+      "action": "zoom_in",
+      "key": "+",
+      "description": "Zoom in.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/5",
+      "section": "Camera and orientation",
+      "action": "zoom_out",
+      "key": "-",
+      "description": "Zoom out.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/6",
+      "section": "Camera and orientation",
+      "action": "projection",
+      "key": "o",
+      "description": "Switch orthographic/perspective projection.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/7",
+      "section": "Camera and orientation",
+      "action": "rotation_frame",
+      "key": "Ctrl+B",
+      "description": "Toggle screen-fixed / molecule-fixed rotation axes; applies to rotation keys, mouse and continuous spin.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/8",
+      "section": "Camera and orientation",
+      "action": "rotate_left",
+      "key": "left",
+      "description": "Rotate left about the chosen Y axis.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/9",
+      "section": "Camera and orientation",
+      "action": "rotate_right",
+      "key": "right",
+      "description": "Rotate right about the chosen Y axis.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/10",
+      "section": "Camera and orientation",
+      "action": "rotate_up",
+      "key": "up",
+      "description": "Rotate up about the chosen X axis.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/11",
+      "section": "Camera and orientation",
+      "action": "rotate_down",
+      "key": "down",
+      "description": "Rotate down about the chosen X axis.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/12",
+      "section": "Camera and orientation",
+      "action": "roll_left",
+      "key": "Shift+Left",
+      "description": "Roll left about the chosen Z axis.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/13",
+      "section": "Camera and orientation",
+      "action": "roll_right",
+      "key": "Shift+Right",
+      "description": "Roll right about the chosen Z axis.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/14",
+      "section": "Camera and orientation",
+      "action": "pan_up",
+      "key": "w",
+      "description": "Pan up.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/15",
+      "section": "Camera and orientation",
+      "action": "pan_down",
+      "key": "s",
+      "description": "Pan down.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/16",
+      "section": "Camera and orientation",
+      "action": "pan_left",
+      "key": "a",
+      "description": "Pan left.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/17",
+      "section": "Camera and orientation",
+      "action": "pan_right",
+      "key": "d",
+      "description": "Pan right.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Camera and orientation/18",
+      "section": "Camera and orientation",
+      "action": "mouse",
+      "key": "Q",
+      "description": "Toggle mouse capture; left-drag rotates, right/middle-drag pans, wheel zooms.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/19",
+      "section": "Camera and orientation",
+      "action": "axes",
+      "key": "Ctrl+A",
+      "description": "Show/hide labelled X/Y/Z axes; position is set in D.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/20",
+      "section": "Camera and orientation",
+      "action": "pick",
+      "key": "Ctrl+E",
+      "description": "Open/close mouse selection: chain/residue/side-chain/atom granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/21",
+      "section": "Camera and orientation",
+      "action": "pick_mode",
+      "key": "p",
+      "description": "Start selecting at the size shown; press again while selecting to cycle Chain → Residue → Side chain → Atom. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/22",
+      "section": "Camera and orientation",
+      "action": "pick_lock",
+      "key": "k",
+      "description": "Keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size. Esc in the main view clears all picks. Menus and text editors retain their own controls.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Camera and orientation/23",
+      "section": "Camera and orientation",
+      "action": "command_bar",
+      "key": "/",
+      "description": "Open the command bar; Enter runs a command, Up/Down recalls history, Esc closes it.",
+      "status": "Process/UI",
+      "equivalent": "Command-entry/guide/tutorial UI; help is a command catalogue, not the task guide"
+    },
+    {
+      "id": "Continuous rotation/0",
+      "section": "Continuous rotation",
+      "action": "auto_rotate_x",
+      "key": "X",
+      "description": "Toggle forward X rotation.",
+      "status": "Missing",
+      "equivalent": "No per-axis/reverse spin command; rotate is a one-off rotation, not continuous spin"
+    },
+    {
+      "id": "Continuous rotation/1",
+      "section": "Continuous rotation",
+      "action": "auto_rotate_y",
+      "key": "Y",
+      "description": "Toggle forward Y rotation.",
+      "status": "Full",
+      "equivalent": "spin on/off (forward Y)"
+    },
+    {
+      "id": "Continuous rotation/2",
+      "section": "Continuous rotation",
+      "action": "auto_rotate_z",
+      "key": "Z",
+      "description": "Toggle forward Z rotation.",
+      "status": "Missing",
+      "equivalent": "No per-axis/reverse spin command; rotate is a one-off rotation, not continuous spin"
+    },
+    {
+      "id": "Continuous rotation/3",
+      "section": "Continuous rotation",
+      "action": "reverse_rotate_x",
+      "key": "7",
+      "description": "Toggle reverse X rotation.",
+      "status": "Missing",
+      "equivalent": "No per-axis/reverse spin command; rotate is a one-off rotation, not continuous spin"
+    },
+    {
+      "id": "Continuous rotation/4",
+      "section": "Continuous rotation",
+      "action": "reverse_rotate_y",
+      "key": "8",
+      "description": "Toggle reverse Y rotation.",
+      "status": "Missing",
+      "equivalent": "No per-axis/reverse spin command; rotate is a one-off rotation, not continuous spin"
+    },
+    {
+      "id": "Continuous rotation/5",
+      "section": "Continuous rotation",
+      "action": "reverse_rotate_z",
+      "key": "9",
+      "description": "Toggle reverse Z rotation.",
+      "status": "Missing",
+      "equivalent": "No per-axis/reverse spin command; rotate is a one-off rotation, not continuous spin"
+    },
+    {
+      "id": "Continuous rotation/6",
+      "section": "Continuous rotation",
+      "action": "rotation_slower",
+      "key": "5",
+      "description": "Halve rotation speed.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Continuous rotation/7",
+      "section": "Continuous rotation",
+      "action": "rotation_faster",
+      "key": "6",
+      "description": "Double rotation speed.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Continuous rotation/8",
+      "section": "Continuous rotation",
+      "action": "stop_rotation",
+      "key": "z",
+      "description": "Stop all rotation, retaining the current orientation.",
+      "status": "Full",
+      "equivalent": "spin off stops all camera auto-rotation flags"
+    },
+    {
+      "id": "Playback and frames/0",
+      "section": "Playback and frames",
+      "action": "play_pause",
+      "key": "space",
+      "description": "Play/pause the trajectory.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/1",
+      "section": "Playback and frames",
+      "action": "play_forward",
+      "key": "F",
+      "description": "Play forward.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Playback and frames/2",
+      "section": "Playback and frames",
+      "action": "reverse",
+      "key": "R",
+      "description": "Reverse playback direction.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Playback and frames/3",
+      "section": "Playback and frames",
+      "action": "loop",
+      "key": "Ctrl+L",
+      "description": "Toggle loop / once. The header shows the active mode; once stops at the endpoint. Saved views retain it.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Playback and frames/4",
+      "section": "Playback and frames",
+      "action": "previous_frame",
+      "key": "comma",
+      "description": "Previous frame.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/5",
+      "section": "Playback and frames",
+      "action": "next_frame",
+      "key": "period",
+      "description": "Next frame.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/6",
+      "section": "Playback and frames",
+      "action": "back_ten",
+      "key": "pageup",
+      "description": "Back ten frames.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/7",
+      "section": "Playback and frames",
+      "action": "forward_ten",
+      "key": "pagedown",
+      "description": "Forward ten frames.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/8",
+      "section": "Playback and frames",
+      "action": "first_frame",
+      "key": "home",
+      "description": "First frame.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/9",
+      "section": "Playback and frames",
+      "action": "last_frame",
+      "key": "end",
+      "description": "Last frame.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/10",
+      "section": "Playback and frames",
+      "action": "seek",
+      "key": "t",
+      "description": "Seek to a displayed frame, numbered from 1.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/11",
+      "section": "Playback and frames",
+      "action": "slower",
+      "key": "1",
+      "description": "Reduce playback speed.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/12",
+      "section": "Playback and frames",
+      "action": "faster",
+      "key": "2",
+      "description": "Increase playback speed.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/13",
+      "section": "Playback and frames",
+      "action": "stop_playback",
+      "key": "0",
+      "description": "Set playback speed to zero.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Playback and frames/14",
+      "section": "Playback and frames",
+      "action": "set_stride",
+      "key": "Ctrl+K",
+      "description": "Enter playback frame stride.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Playback and frames/15",
+      "section": "Playback and frames",
+      "action": "stride_down",
+      "key": "3",
+      "description": "Halve playback stride.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Playback and frames/16",
+      "section": "Playback and frames",
+      "action": "stride_up",
+      "key": "4",
+      "description": "Double playback stride.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Playback and frames/17",
+      "section": "Playback and frames",
+      "action": "alignment",
+      "key": "A",
+      "description": "Toggle alignment when configured.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/0",
+      "section": "Appearance and analysis",
+      "action": "representation",
+      "key": "v",
+      "description": "Cycle Backbone, Tube, Cartoon, NewCartoon, Wireframe and Surface.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Appearance and analysis/1",
+      "section": "Appearance and analysis",
+      "action": "render",
+      "key": "m",
+      "description": "Cycle Braille, FineDots, Octant, Quadrant, shaded (HD) and ASCII.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Appearance and analysis/2",
+      "section": "Appearance and analysis",
+      "action": "fullhd",
+      "key": "Ctrl+P",
+      "description": "Toggle native pixel graphics when the terminal supports them.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Appearance and analysis/3",
+      "section": "Appearance and analysis",
+      "action": "colour",
+      "key": "c",
+      "description": "Cycle the colour scheme.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Appearance and analysis/4",
+      "section": "Appearance and analysis",
+      "action": "palette",
+      "key": "C",
+      "description": "Cycle the native chain palette.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/5",
+      "section": "Appearance and analysis",
+      "action": "silhouette",
+      "key": "b",
+      "description": "Toggle borders/silhouettes.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/6",
+      "section": "Appearance and analysis",
+      "action": "flat_colours",
+      "key": "U",
+      "description": "Toggle flat/unlit colours.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/7",
+      "section": "Appearance and analysis",
+      "action": "hydrogens",
+      "key": "J",
+      "description": "Show/hide hydrogen atoms.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/8",
+      "section": "Appearance and analysis",
+      "action": "ligands",
+      "key": "g",
+      "description": "Show/hide loaded ligands and ions.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Appearance and analysis/9",
+      "section": "Appearance and analysis",
+      "action": "box",
+      "key": "B",
+      "description": "Show/hide the periodic cell, preserving the camera.",
+      "status": "Full",
+      "equivalent": "Mapped to explicit text/fit/reset/zoom/projection/rotate/pan/style/render/color/ligands/box/play/pause/frame/speed/spin commands. Relative/end-frame actions require querying state and computing a zero-based target"
+    },
+    {
+      "id": "Appearance and analysis/10",
+      "section": "Appearance and analysis",
+      "action": "previous_chain",
+      "key": "[",
+      "description": "Select the previous chain.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/11",
+      "section": "Appearance and analysis",
+      "action": "next_chain",
+      "key": "]",
+      "description": "Select the next chain.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/12",
+      "section": "Appearance and analysis",
+      "action": "interface",
+      "key": "f",
+      "description": "Analyse/toggle the selected chain's interface. Esc closes the right-hand contacts panel or cancels pending analysis.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/13",
+      "section": "Appearance and analysis",
+      "action": "interactions",
+      "key": "I",
+      "description": "Toggle classified interaction lines.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Appearance and analysis/14",
+      "section": "Appearance and analysis",
+      "action": "periodic_images",
+      "key": "Ctrl+W",
+      "description": "Show periodic copies along cell vectors X/a, Y/b and Z/c; display only, up to 27 cells.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Open windows and export/0",
+      "section": "Open windows and export",
+      "action": "selection",
+      "key": "G",
+      "description": "Open groups and atom selections.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/1",
+      "section": "Open windows and export",
+      "action": "layers",
+      "key": "L",
+      "description": "Open representation layers.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/2",
+      "section": "Open windows and export",
+      "action": "materials",
+      "key": "M",
+      "description": "Open materials by group, presets and geometry controls.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/3",
+      "section": "Open windows and export",
+      "action": "appearance",
+      "key": "E",
+      "description": "Open colours, element palette and colormaps.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/4",
+      "section": "Open windows and export",
+      "action": "nucleotides",
+      "key": "N",
+      "description": "Choose a DNA/RNA style with fuzzy search.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/5",
+      "section": "Open windows and export",
+      "action": "views",
+      "key": "S",
+      "description": "Open saved visualization versions.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/6",
+      "section": "Open windows and export",
+      "action": "screenshot",
+      "key": "H",
+      "description": "Open PNG export; Ctrl+Y there opens molecular coordinate export.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/7",
+      "section": "Open windows and export",
+      "action": "record",
+      "key": "V",
+      "description": "Open recording setup; stop an active recording and offer to save.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Open windows and export/8",
+      "section": "Open windows and export",
+      "action": "record_style",
+      "key": "W",
+      "description": "Switch the next recording's Terminal view/Smooth render appearance.",
+      "status": "Partial",
+      "equivalent": "Only a subset of the domain operation is exposed; opening/controlling the menu itself has no command"
+    },
+    {
+      "id": "Open windows and export/9",
+      "section": "Open windows and export",
+      "action": "settings",
+      "key": "D",
+      "description": "Open viewer settings, keyboard bindings, backups and download setup.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Open inputs and shared menu commands/0",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Ctrl+O",
+      "description": "Viewport: open a molecule or append trajectories. Review file order before loading.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Open inputs and shared menu commands/1",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Up / Down",
+      "description": "Move between list entries or form fields; most lists wrap.",
+      "status": "Process/UI",
+      "equivalent": "Shared focus, edit, navigation or confirmation mechanics"
+    },
+    {
+      "id": "Open inputs and shared menu commands/2",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Home / End",
+      "description": "First/last list entry when no text field is being edited.",
+      "status": "Process/UI",
+      "equivalent": "Shared focus, edit, navigation or confirmation mechanics"
+    },
+    {
+      "id": "Open inputs and shared menu commands/3",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Left / Right",
+      "description": "Change a focused choice or slider; in text, move the caret. Right also opens navigation-only submenu rows, including General/molecule defaults in Materials, Colours, Element colours, palette/map editing, Keyboard bindings and guide topics.",
+      "status": "Process/UI",
+      "equivalent": "Shared focus, edit, navigation or confirmation mechanics"
+    },
+    {
+      "id": "Open inputs and shared menu commands/4",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Space",
+      "description": "Toggle a checkbox, selected group's visibility or layer visibility.",
+      "status": "Partial",
+      "equivalent": "layer show/hide exists; no generic checkbox or group-visibility command"
+    },
+    {
+      "id": "Open inputs and shared menu commands/5",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Enter",
+      "description": "Edit/choose the selection, apply a form, or confirm a reviewed action.",
+      "status": "Process/UI",
+      "equivalent": "Shared focus, edit, navigation or confirmation mechanics"
+    },
+    {
+      "id": "Open inputs and shared menu commands/6",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Ctrl+N",
+      "description": "Create a group, layer, named Matte material or saved view where supported.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Open inputs and shared menu commands/7",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Ctrl+D",
+      "description": "Duplicate a group, layer, material or saved view where supported.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Open inputs and shared menu commands/8",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Ctrl+S",
+      "description": "Save material/settings choices or overwrite a selected saved view with confirmation.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Open inputs and shared menu commands/9",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Ctrl+R",
+      "description": "Reset the focused choice, parameter or colour; viewport resets the camera.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Open inputs and shared menu commands/10",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Ctrl+Q",
+      "description": "Cycle Low/Medium/High mesh quality. PNG/recording setup owns its export quality.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Open inputs and shared menu commands/11",
+      "section": "Open inputs and shared menu commands",
+      "action": null,
+      "key": "Esc",
+      "description": "Cancel the current edit or return one level; while recording in the viewport, discard the recording.",
+      "status": "Process/UI",
+      "equivalent": "Shared focus, edit, navigation or confirmation mechanics"
+    },
+    {
+      "id": "Groups and representation layers/0",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "Find a group/layer or representation/material choice in its editor.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/1",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "u",
+      "description": "G list: toggle per-frame recomputation of a custom group.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/2",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "L",
+      "description": "G list: create a layer from the selected group's expression.",
+      "status": "Partial",
+      "equivalent": "layer add NAME STYLE EXPRESSION; no command resolving a group name automatically"
+    },
+    {
+      "id": "Groups and representation layers/3",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Tab",
+      "description": "Complete a selection expression at the caret in G or L; never changes fields.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/4",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Left / Right",
+      "description": "G editor Operation: Replace/Add/Remove. Recompute: choose off/on.",
+      "status": "Partial",
+      "equivalent": "select/add/remove and initial group/group-live choice; no edit of existing group recompute flag"
+    },
+    {
+      "id": "Groups and representation layers/5",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Space",
+      "description": "G editor Recompute: toggle off/on. Built-in group membership remains fixed.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/6",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Delete",
+      "description": "L list: remove the selected layer; the base row cannot be deleted.",
+      "status": "Full",
+      "equivalent": "layer delete NAME"
+    },
+    {
+      "id": "Groups and representation layers/7",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Enter",
+      "description": "L editor Representation: open the combined-style checklist.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/8",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Space",
+      "description": "Style checklist: add/remove a style; the last remaining style stays.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/9",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Enter",
+      "description": "Style checklist: select that style's independent appearance controls.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/10",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Esc",
+      "description": "Style checklist: undo the pending style-list changes.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/11",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Left / Right",
+      "description": "L editor Appearance for/Representation: choose a combined style; other choices adjust that style.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Groups and representation layers/12",
+      "section": "Groups and representation layers",
+      "action": null,
+      "key": "Enter",
+      "description": "L editor Colour: open the shared colour picker; apply returns to the layer form.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/0",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "E: find a target, an element, or named colours from the picker.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/1",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "c / v",
+      "description": "E entity targets: copy/paste their colour.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/2",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Shift+R",
+      "description": "E entity targets: choose a random colour.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/3",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Ctrl+R",
+      "description": "Reset the selected entity/element colour; on Colour map restore Native colours.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/4",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Ctrl+S",
+      "description": "Element palette: remember the current palette as the default for future sessions.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/5",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Enter / Right",
+      "description": "Open a target/element's picker or browse named colours and colormaps.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Colours and element palette/6",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Up / Down",
+      "description": "Picker: choose Named colours, Hex, RGB channels, Hue or the 2D map.",
+      "status": "Process/UI",
+      "equivalent": "Color-picker navigation/edit mechanics; the chosen color operation is audited separately"
+    },
+    {
+      "id": "Colours and element palette/7",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Left / Right",
+      "description": "Picker: adjust RGB by 1 or hue by 1 degree.",
+      "status": "Process/UI",
+      "equivalent": "Color-picker navigation/edit mechanics; the chosen color operation is audited separately"
+    },
+    {
+      "id": "Colours and element palette/8",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Shift+Left / Shift+Right",
+      "description": "Picker: larger RGB/hue steps of 10.",
+      "status": "Process/UI",
+      "equivalent": "Color-picker navigation/edit mechanics; the chosen color operation is audited separately"
+    },
+    {
+      "id": "Colours and element palette/9",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Enter / Right",
+      "description": "On the 2D map: enter arrow-driven saturation/brightness editing; Enter finishes it.",
+      "status": "Process/UI",
+      "equivalent": "Color-picker navigation/edit mechanics; the chosen color operation is audited separately"
+    },
+    {
+      "id": "Colours and element palette/10",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Left / Right / Up / Down",
+      "description": "While editing the 2D map: change saturation/brightness.",
+      "status": "Process/UI",
+      "equivalent": "Color-picker navigation/edit mechanics; the chosen color operation is audited separately"
+    },
+    {
+      "id": "Colours and element palette/11",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Esc",
+      "description": "Undo a map edit, cancel the picker preview, or return to the parent menu.",
+      "status": "Process/UI",
+      "equivalent": "Color-picker navigation/edit mechanics; the chosen color operation is audited separately"
+    },
+    {
+      "id": "Colours and element palette/12",
+      "section": "Colours and element palette",
+      "action": null,
+      "key": "Type a name",
+      "description": "Named-colour/map browsers: fuzzy-filter swatches; Up/Down selects, Enter applies.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/0",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "Find a group/layer, material control or preset.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/1",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Left / Right",
+      "description": "M group list: assign a material, including Inherit.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/2",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Enter",
+      "description": "M group list: open material parameters; General opens whole-view controls; molecule defaults open type-specific controls. Right also opens General and molecule defaults; group/layer rows retain preset cycling.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/3",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Up / Down",
+      "description": "Parameter editor: select Target, Preset, a material parameter or a geometry control.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/4",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Left / Right",
+      "description": "Adjust the focused slider/choice; Shift uses larger steps.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/5",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Enter",
+      "description": "On a parameter: type an exact value, then Enter applies it.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/6",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Ctrl+N",
+      "description": "Create a named material from neutral Matte values.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/7",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Ctrl+D",
+      "description": "Duplicate the current material into a separate named preset.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/8",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "c / v",
+      "description": "Copy/paste material values between targets.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/9",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Ctrl+S",
+      "description": "Save the material library/choices on the viewer host.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Materials and geometry/10",
+      "section": "Materials and geometry",
+      "action": null,
+      "key": "Ctrl+R",
+      "description": "Reset the focused material field; in the group list restore Inherit.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/0",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "Find a saved version.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/1",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Ctrl+N",
+      "description": "Save the current view as a new compressed state file.",
+      "status": "Full",
+      "equivalent": "save PATH (no overwrite)"
+    },
+    {
+      "id": "Saved views and backups/2",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Ctrl+D",
+      "description": "Duplicate the selected saved version.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/3",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Ctrl+S",
+      "description": "Replace the selected version with the current view, with confirmation.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/4",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Ctrl+O",
+      "description": "S list: load a view in this session. In Save new: enter an explicit destination path.",
+      "status": "Partial",
+      "equivalent": "load PATH on current source only; no menu/file browser command"
+    },
+    {
+      "id": "Saved views and backups/5",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "a",
+      "description": "Apply the selected state's settings to the current inputs/frame.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/6",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Shift+O",
+      "description": "Reopen the topology/trajectories referenced by the selected state.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/7",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "p",
+      "description": "Choose relative/absolute input paths for the next save.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/8",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Ctrl+R",
+      "description": "Restore relative input paths for the next save.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/9",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Enter",
+      "description": "Confirm a save filename or reviewed load action.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Saved views and backups/10",
+      "section": "Saved views and backups",
+      "action": null,
+      "key": "Left / Right, Enter",
+      "description": "File-replacement prompt: choose Yes/No and confirm; No is initially selected.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/0",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "Find PNG/recording options or viewer settings.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/1",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Up / Down",
+      "description": "Select an export/settings field.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/2",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Left / Right",
+      "description": "Change resolution, mesh quality, appearance, capture mode, axis, frame count/rate or other numeric choice.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/3",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Ctrl+Q",
+      "description": "In H/V setup: change that export's mesh quality independently of output pixels.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/4",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Ctrl+R",
+      "description": "Reset the focused PNG/recording/settings value where supported.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/5",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Space",
+      "description": "Toggle PNG transparency or a settings checkbox.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/6",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Enter",
+      "description": "PNG form: export. Recording setup: start capture. Filename form: save.",
+      "status": "Partial",
+      "equivalent": "export PNG exists; recording/start/save controls are absent"
+    },
+    {
+      "id": "PNG, recording and viewer settings/7",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Esc",
+      "description": "Cancel setup, cancel a full-turn render, or discard an unsaved recording. Nested menus close first.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/8",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Left / Right",
+      "description": "D Keyboard layout: switch English/Swiss German and remember the choice.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "PNG, recording and viewer settings/9",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Enter",
+      "description": "D Keyboard bindings: edit/import/export the current viewport binding map.",
+      "status": "Partial",
+      "equivalent": "export PNG exists; recording/start/save controls are absent"
+    },
+    {
+      "id": "PNG, recording and viewer settings/10",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Enter",
+      "description": "D Download folder: request local download setup. D Back up now: write the rolling session backup.",
+      "status": "Partial",
+      "equivalent": "export PNG exists; recording/start/save controls are absent"
+    },
+    {
+      "id": "PNG, recording and viewer settings/11",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Enter",
+      "description": "D Axes position: open the fuzzy position picker.",
+      "status": "Partial",
+      "equivalent": "export PNG exists; recording/start/save controls are absent"
+    },
+    {
+      "id": "PNG, recording and viewer settings/12",
+      "section": "PNG, recording and viewer settings",
+      "action": null,
+      "key": "Ctrl+S",
+      "description": "D: save rendering choices for later sessions.",
+      "status": "Missing",
+      "equivalent": "No direct equivalent for this contextual operation; see feature/menu matrices"
+    },
+    {
+      "id": "Keyboard binding editor/0",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "Find an action by name, description or its current shortcut; in a path field browse local JSON files.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Keyboard binding editor/1",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Enter / Right",
+      "description": "Edit the selected action; type one key name, then Enter validates and remembers it.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Keyboard binding editor/2",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Ctrl+U, Enter",
+      "description": "In an action's key field: clear it and disable that binding.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Keyboard binding editor/3",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Ctrl+R",
+      "description": "Reset the selected action to its current layout's default.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Keyboard binding editor/4",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Ctrl+O",
+      "description": "Import a JSON binding file; review all changes before Enter applies them.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Keyboard binding editor/5",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Ctrl+S",
+      "description": "Export the current complete binding map to a shareable JSON file.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Keyboard binding editor/6",
+      "section": "Keyboard binding editor",
+      "action": null,
+      "key": "Esc",
+      "description": "Cancel editing/import review or return to viewer settings. Invalid/conflicting maps leave active bindings unchanged.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/0",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Left / Right",
+      "description": "Move the underlined caret one character.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/1",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Ctrl+Left / Ctrl+Right",
+      "description": "Move to the previous/next word or path component.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/2",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Home / End",
+      "description": "Move to the start/end of the field.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/3",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Backspace / Delete",
+      "description": "Delete one character before/after the caret.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/4",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Ctrl+Backspace / Ctrl+Delete",
+      "description": "Delete the previous/next word, stopping at punctuation or path separators.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/5",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Shift+Backspace / Shift+Delete",
+      "description": "Clear the whole field, if the terminal sends distinct modified-key codes.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/6",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Ctrl+U",
+      "description": "Clear the whole field reliably.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/7",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Ctrl+A / Ctrl+E",
+      "description": "Terminal editor compatibility: start/end of field.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/8",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Ctrl+Home / Ctrl+End",
+      "description": "Terminal editor compatibility: start/end of field.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/9",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Alt+Left / Alt+Right",
+      "description": "Terminal editor compatibility: previous/next word.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/10",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Alt+Backspace / Alt+Delete",
+      "description": "Delete the previous/next word when the terminal forwards Alt (Option on Mac).",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Text editing in every field/11",
+      "section": "Text editing in every field",
+      "action": null,
+      "key": "Ctrl+W / Ctrl+H",
+      "description": "Delete the previous word or path component. Ctrl+W is the portable SSH shortcut.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide, search and quitting/0",
+      "section": "Guide, search and quitting",
+      "action": "help",
+      "key": "Ctrl+G",
+      "description": "Open the guide; standard Ctrl+G works from menus while viewport remaps stay out of text fields. Shared control; not rebound in the viewport editor.",
+      "status": "Process/UI",
+      "equivalent": "Command-entry/guide/tutorial UI; help is a command catalogue, not the task guide"
+    },
+    {
+      "id": "Guide, search and quitting/1",
+      "section": "Guide, search and quitting",
+      "action": "close_help",
+      "key": "escape",
+      "description": "Guide: return from details to topics, or close the topic overview. Shared control; not rebound in the viewport editor.",
+      "status": "Process/UI",
+      "equivalent": "Command-entry/guide/tutorial UI; help is a command catalogue, not the task guide"
+    },
+    {
+      "id": "Guide, search and quitting/2",
+      "section": "Guide, search and quitting",
+      "action": "quit",
+      "key": "Ctrl+C",
+      "description": "Open Save latest backup and quit / Quit without saving / Cancel. Shared control; not rebound in the viewport editor.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Guide, search and quitting/3",
+      "section": "Guide, search and quitting",
+      "action": "quit_immediate",
+      "key": "Ctrl+X",
+      "description": "Exit immediately without a prompt; pending writes can be abandoned. Shared control; not rebound in the viewport editor.",
+      "status": "Missing",
+      "equivalent": "No direct corresponding command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/0",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Ctrl+F",
+      "description": "From the viewport: search the guide. In a menu: search that menu. In help: edit the guide search.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/1",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Type text",
+      "description": "Fuzzy search ignores case, accepts skipped letters and favours exact/contiguous matches.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/2",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Up / Down",
+      "description": "Choose a guide topic/search result; wraps.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/3",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Enter",
+      "description": "Open the chosen topic/result or accept a finder choice.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/4",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Left / Right",
+      "description": "Guide detail page: previous/next topic; wraps.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/5",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "PageUp / PageDown",
+      "description": "Scroll guide details or page supported lists/results (G and generic fuzzy finders).",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/6",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Home / End",
+      "description": "Guide browsing: first/last topic or scroll position. While typing a search query: start/end of the query.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/7",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Ctrl+U",
+      "description": "Clear a search query.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/8",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "Esc",
+      "description": "Leave search first, then details, then the guide; the underlying editor is preserved.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/9",
+      "section": "Guide and fuzzy-search navigation",
+      "action": "tutorial",
+      "key": "Ctrl+T",
+      "description": "Open/close the beginner tutorial from any window. Tutorial: Enter/Right next, Left back, Up/Down scroll, Space remembers Don't show again, Esc starts viewing, G opens the guide.",
+      "status": "Process/UI",
+      "equivalent": "Command-entry/guide/tutorial UI; help is a command catalogue, not the task guide"
+    },
+    {
+      "id": "Guide and fuzzy-search navigation/10",
+      "section": "Guide and fuzzy-search navigation",
+      "action": null,
+      "key": "D → Search wildcards",
+      "description": "Left/Right toggles wildcard searches everywhere: * matches zero or more characters, ? one. On by default and remembered; ordinary queries stay fuzzy. Molecular selection expressions keep MDAnalysis syntax.",
+      "status": "Process/UI",
+      "equivalent": "Editor/search/navigation or binding configuration; not a molecular domain command"
+    }
+  ],
+  "features": [
+    {
+      "section": "Open and manage inputs",
+      "name": "Beginner tutorial",
+      "description": "Startup walkthrough with active shortcuts, remembered Don't show again and Ctrl+T to reopen. --tutorial forces it; --no-tutorial skips this launch.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Empty startup",
+      "description": "Start without data and load inputs inside the viewer.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Topology-only views",
+      "description": "Inspect a static structure without a trajectory.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Local molecular inputs",
+      "description": "PDB/mmCIF/XYZ structures and topology/coordinate formats supported by the trajectory reader, including TPR/XTC.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Public structures",
+      "description": "Retrieve RCSB PDB IDs and available AlphaFold DB models using UniProt accessions, isoforms or explicit model IDs; cache downloads on the viewer host.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Replace a system",
+      "description": "Open a different topology with optional trajectories; Save backup/Discard/Cancel protects the previous session.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Append trajectories",
+      "description": "Load additional trajectories against the current topology with atom-count/order checks and source-file/frame labels.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Wildcards and ordering",
+      "description": "Accept ?, * and recursive ** patterns; show the resolved file list/order and require confirmation before loading.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Sample during loading",
+      "description": "Load every Nth source frame through the CLI or Open dialog; appends can use a separate interval.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Open and manage inputs",
+      "name": "Background preparation",
+      "description": "Show frame-loading progress and commit a successfully prepared replacement/append as one transaction.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "Rotation reference frame",
+      "description": "Switch between fixed screen axes (default) and moving molecular axes; rotation keys, mouse and spin use that frame. Saved views retain it.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "Frame the molecule",
+      "description": "Centre, fit, reset, pan and zoom without modifying source coordinates.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "Model and screen rotations",
+      "description": "Arrows pitch/yaw; Shift+Left/Right roll. Switch the whole set between screen-fixed and moving molecule axes.",
+      "status": "Partial",
+      "equivalent": "rotate x/y/z DEGREES; cannot choose the screen/molecule rotation reference frame"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "Continuous rotation",
+      "description": "Combine forward/reverse X/Y/Z rotation with adjustable speed, independent of trajectory playback.",
+      "status": "Partial",
+      "equivalent": "spin on/off controls Y forward rotation; no per-axis spin, direction or speed setters"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "Projection and following",
+      "description": "Switch orthographic/perspective projection and optionally follow the geometry centre.",
+      "status": "Partial",
+      "equivalent": "projection orthographic/perspective works; follow-center toggle missing"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "Mouse navigation",
+      "description": "Capture mouse input for rotation, panning and zoom; disable capture to select terminal text.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Orient and navigate",
+      "name": "System axes",
+      "description": "Show labelled red/yellow/blue X/Y/Z vectors at corners or edge centres.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Play and analyse trajectories",
+      "name": "Playback",
+      "description": "Pause/play, reverse, loop/once, step by one/ten frames and seek using displayed 1-based frame numbers.",
+      "status": "Partial",
+      "equivalent": "play/pause and absolute zero-based frame seek; no reverse, forward-direction, loop or relative-step commands"
+    },
+    {
+      "section": "Play and analyse trajectories",
+      "name": "Speed and stride",
+      "description": "Adjust playback speed separately from frame stride and loading-time sampling.",
+      "status": "Partial",
+      "equivalent": "speed 0..10; playback stride missing"
+    },
+    {
+      "section": "Play and analyse trajectories",
+      "name": "Periodic reconstruction",
+      "description": "Use continuous/whole/no reconstruction; continuous sampling can process intermediate source frames when needed.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Play and analyse trajectories",
+      "name": "Alignment",
+      "description": "Align to a configured atom selection and toggle it during playback.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Play and analyse trajectories",
+      "name": "Periodic cell",
+      "description": "Show a valid cell automatically, toggle its complete outline and preserve camera framing.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Play and analyse trajectories",
+      "name": "Frame provenance",
+      "description": "Display trajectory filename, local source frame and simulation time for each loaded segment.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Protein styles",
+      "description": "Backbone, Tube, Cartoon, NewCartoon, Wireframe and standalone Surface.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Atomic detail",
+      "description": "Ball and stick and Spheres for ligands, ions, polymers or arbitrary atom selections.",
+      "status": "Partial",
+      "equivalent": "layer add with sticks/spheres; sizes, hydrogens and other atomic controls missing"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "DNA/RNA styles",
+      "description": "Plain, Filled, Slab, Tube/Slab, Tube/Ellipsoid, Tube/Muffler, Ladder and Stubs; choose globally or per layer.",
+      "status": "Partial",
+      "equivalent": "layer add supports all eight nucleotide styles; no global nucleotide-style setter"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Terminal renderers",
+      "description": "Braille, denser FineDots, Octant, Quadrant, shaded half-blocks and ASCII.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Native pixels",
+      "description": "Automatically detect Kitty/Sixel/iTerm2 graphics and cell size; select pixel graphics without supplying a manual resolution flag.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Mesh quality",
+      "description": "Low/Medium/High geometric detail, independent of output pixel dimensions.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Borders and flat colours",
+      "description": "Live silhouettes with width/depth controls; flat/unlit colours avoid lighting and depth shading.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Size controls",
+      "description": "Per-style atom radii, bond widths and tube/cartoon dimensions; global ligand/ion controls.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Visibility",
+      "description": "Toggle hydrogens, loaded ligands/ions and the base representation independently.",
+      "status": "Partial",
+      "equivalent": "base/text/box/ligands on/off; hydrogen visibility missing"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Sugar representations",
+      "description": "3D SNFG shape/colour symbols and filled covalent sugar rings for recognised residues; incomplete rings retain atomic detail.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Represent molecules",
+      "name": "Lipid representations",
+      "description": "Headgroup spheres and skeletal tails/sterol rings from supplied connectivity, with conservative intra-residue distance fallback.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Selection expressions",
+      "description": "Select atom/index, residue, chain, segment, molecule type and species; combine Boolean and distance expressions with explicit Å/nm units.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Expression completion",
+      "description": "Complete selections at the caret with Tab.",
+      "status": "Partial",
+      "equivalent": "command-name Tab completion only; selection-expression completion exists in G/L editors"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Frozen/live groups",
+      "description": "Choose fixed atom membership by default or recompute custom selections each frame; see the update checkbox in the list.",
+      "status": "Partial",
+      "equivalent": "create fixed or live groups; no group list/edit/rename/duplicate/delete or recompute-toggle command"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Edit and duplicate",
+      "description": "Copy groups or layers and change their expressions/names independently.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Combined representations",
+      "description": "Attach several styles to one selection, add/remove styles without duplicating that selection.",
+      "status": "Partial",
+      "equivalent": "one initial representation per layer; no add/remove styles within the same layer"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Independent appearances",
+      "description": "Each combined style keeps its own colour scheme, exact colour, material, opacity and size controls.",
+      "status": "Partial",
+      "equivalent": "layer color RGB and material preset; no per-style property map/opacity/radius/bond settings"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Shared scene",
+      "description": "Layers share camera and depth buffers in the live view and exports; the base view can be hidden.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Select groups and combine styles",
+      "name": "Periodic selections",
+      "description": "Distance-based trajectory selections use the current periodic cell; missing cells are reported.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Colour schemes",
+      "description": "Structure, element, chain, B-factor, sequence/rainbow, pLDDT, nucleotide, hydrophobicity, residue charge, electrostatic potential and VMD residue type (basic blue, acidic red, polar green, nonpolar white).",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Colour picker",
+      "description": "Named swatches, hex input, RGB sliders, hue and a 2D saturation/brightness map with live preview and cancellation.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Named colours",
+      "description": "Fuzzy-find standard CSS/Tableau colour names.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Element palette",
+      "description": "Edit all 118 elements, reset defaults, save for later sessions and embed choices in saved views/backups.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Colormaps",
+      "description": "Search 182 bundled Matplotlib maps, including reversed variants; no Matplotlib runtime dependency.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Independent property colouring",
+      "description": "Assign separate schemes to different groups/styles, such as hydrophobicity Surface and potential NewCartoon.",
+      "status": "Partial",
+      "equivalent": "global color SCHEME exists; per-layer/per-style property choice missing"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Exact overrides",
+      "description": "Choose background/entity/residue/style colours; copy/paste entity colours or randomise an entity colour.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Property definitions",
+      "description": "Hydrophobicity uses Kyte–Doolittle teal–white–ochre; charge/potential use red–white–blue. Potential labels whether complete topology partial charges or a formal-charge approximation is used.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Choose colours",
+      "name": "Confidence colouring",
+      "description": "Use AlphaFold pLDDT bands; predicted confidence is not an experimental B-factor or binding measurement.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Create and assign materials",
+      "name": "Presets and creation",
+      "description": "Matte, Translucent matte, Soft matte, Satin, Glossy, Neon and Unlit; create fresh presets or duplicate/edit existing ones.",
+      "status": "Partial",
+      "equivalent": "material PRESET and layer material NAME PRESET; preset creation/duplication missing"
+    },
+    {
+      "section": "Create and assign materials",
+      "name": "Parameter editing",
+      "description": "Sliders, coarse steps, exact numeric entry and copy/paste for ambient/diffuse/specular, shininess, opacity and glow. General has Brightness (whole view): 0.25–3, neutral at 1; reset with Ctrl+R. This display adjustment preserves the scientific colour map; high values can clip highlights.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Create and assign materials",
+      "name": "Group assignments",
+      "description": "Apply materials to existing geometry by selection; later stored group assignments win overlaps.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Create and assign materials",
+      "name": "Per-style overrides",
+      "description": "An explicit style material overrides group assignments; Inherit falls back to a matching group or category default.",
+      "status": "Partial",
+      "equivalent": "one newly created layer can receive a material; combined-style override editing missing"
+    },
+    {
+      "section": "Create and assign materials",
+      "name": "Neon glow",
+      "description": "Soft bloom in pixel renders and an approximation in text views; glow strength is independently adjustable.",
+      "status": "Partial",
+      "equivalent": "can choose existing Neon preset; glow-strength parameter missing"
+    },
+    {
+      "section": "Create and assign materials",
+      "name": "Persistent library",
+      "description": "Save custom materials on the viewer host, use a shared library path, and embed used materials in saved views.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Inspect contacts and properties",
+      "name": "Interface analysis",
+      "description": "Analyse contacts for the selected chain; use the current periodic cell when available.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Inspect contacts and properties",
+      "name": "Interaction lines",
+      "description": "Show distance/element-based interaction classifications; these are heuristics, not measured affinity.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Inspect contacts and properties",
+      "name": "Electrostatic potential",
+      "description": "Compute a Coulombic potential using the documented charge/dielectric assumptions; it is not a Poisson–Boltzmann calculation.",
+      "status": "Partial",
+      "equivalent": "color potential selects the existing field coloring; analysis parameters/diagnostics are not exposed"
+    },
+    {
+      "section": "Inspect contacts and properties",
+      "name": "Nucleotide pairing",
+      "description": "Ladder depiction matches compatible bases by heavy-atom geometry; it is not a hydrogen-bond analysis.",
+      "status": "Partial",
+      "equivalent": "ladder layer style invokes existing geometry; no pairing inspect/configure operation"
+    },
+    {
+      "section": "Save, reuse and recover",
+      "name": "Complete saved views",
+      "description": "Preserve orientation, camera/framing, exact frame, representations, colours, groups, materials and referenced input files.",
+      "status": "Partial",
+      "equivalent": "save/load current-source exact state; reopen referenced files and apply-settings missing"
+    },
+    {
+      "section": "Save, reuse and recover",
+      "name": "Reuse on another system",
+      "description": "Apply saved settings to currently loaded data or reopen the recorded topology/trajectories.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Save, reuse and recover",
+      "name": "Versions and paths",
+      "description": "Duplicate/overwrite named versions; choose relative or absolute input paths.",
+      "status": "Partial",
+      "equivalent": "save/load explicit paths; no version browse/duplicate/overwrite/path-mode controls"
+    },
+    {
+      "section": "Save, reuse and recover",
+      "name": "Compressed states",
+      "description": "Compress/decompress state files transparently; trajectories are referenced, not embedded.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Save, reuse and recover",
+      "name": "Rolling backup",
+      "description": "Optional periodic full-session backup, initially every five minutes and off for new users; overwrite one latest file and restore with --backup or inside S.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Save, reuse and recover",
+      "name": "Safe quitting",
+      "description": "Offer save/discard/cancel on normal quit, with a separate immediate-exit shortcut.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Export and share",
+      "name": "PNG images",
+      "description": "Save the actual terminal viewport or a smooth pixel render, with resolution, mesh-quality and transparency controls.",
+      "status": "Partial",
+      "equivalent": "export pixel PNG dimensions; no terminal-view capture, transparency, export quality or overwrite controls"
+    },
+    {
+      "section": "Export and share",
+      "name": "GIF and MP4",
+      "description": "Record playback/rotation; GIF is built in and MP4 uses optional FFmpeg.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Export and share",
+      "name": "Seamless rotations",
+      "description": "Render one full turn with configurable axis/frame count/rate and no duplicate endpoint; retain the live camera.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Export and share",
+      "name": "Background writing",
+      "description": "Requested image/video writes finish in the background and report success/failure; replace-file prompts default to No.",
+      "status": "Partial",
+      "equivalent": "PNG worker completion is awaited; no video, overwrite prompt control or cancel command"
+    },
+    {
+      "section": "Export and share",
+      "name": "Local downloads",
+      "description": "Optional client companion transfers completed exports to a chosen local folder while computation/data remain on the remote host.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Export and share",
+      "name": "Headless PNG and panel server",
+      "description": "Render snapshots without terminal setup; an NDJSON panel server supports persistent programmatic render sessions.",
+      "status": "Missing",
+      "equivalent": "No complete direct bar operation; see the launch, shortcut and menu-field matrices"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Task guide",
+      "description": "Compact topic overview ordered from orientation to saving, with a complete shortcut page and functionality index.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Fuzzy search",
+      "description": "Find help text, menu entries, groups, styles, presets, colours, files, views and settings; query editing shares the standard text editor.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Text editing",
+      "description": "Underlined caret, character/word navigation, punctuation-aware deletion, whole-field clearing and UTF-8-safe edits.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Keyboard layouts",
+      "description": "English and Swiss German profiles, with the user's remembered preference taking priority.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Custom bindings",
+      "description": "Edit keys in D; import/review/share JSON maps; apply live with collision checks and persist across sessions. CLI --keys/--bind remain available.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Portable installation",
+      "description": "Prebuilt macOS/Linux bundles and a private Python environment; optional source toolchain, fonts and video support.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Terminal fonts",
+      "description": "Optional local font companion restores the original shell font; macOS Terminal has fitted even sizes from 6–20 pt. GNOME Console has an optional app-wide font helper.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Remote execution",
+      "description": "Read trajectories beside their storage, use Slurm CPU allocation where appropriate, or explicitly choose permitted local execution.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Find, customise and install",
+      "name": "Documentation gallery",
+      "description": "Browse curated rendered/terminal comparisons and movies on one page, with reproducible input/settings provenance.",
+      "status": "Process/UI",
+      "equivalent": "UI mechanics, preferences, installation or execution environment; not molecular scripting operations"
+    },
+    {
+      "section": "Commands and scripting",
+      "name": "Command bar",
+      "description": "Press / for commands. help lists every command name; help NAME shows syntax; help all shows the full reference. Long results display scrolling controls (Mac: Fn+Up/Down).",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Commands and scripting",
+      "name": "Command files",
+      "description": "Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    },
+    {
+      "section": "Commands and scripting",
+      "name": "Python API",
+      "description": "The optional --control-socket PATH accepts commands from the Python client through a private Unix socket. See docs/SCRIPTING.md for setup and examples.",
+      "status": "Full",
+      "equivalent": "Use the corresponding documented bar commands; Python command()/run() shares the dispatcher"
+    }
+  ],
+  "menu_fields": [
+    {
+      "section": "Appearance",
+      "name": "Background RGB",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Per-chain RGB",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Per-ligand RGB",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Per-ion RGB",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Element RGB/default palette",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Named-color selection",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Colormap selection/editing",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Appearance",
+      "name": "Copy/paste/random/reset colors",
+      "status": "Missing",
+      "equivalent": "No direct command; E appearance menu. Loading a preconfigured saved view is indirect restoration, not a setter",
+      "source": "src/appearance.rs; src/colour_picker.rs; src/elements.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Ambient light",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Diffuse shading",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Highlight strength",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Shininess",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Opacity",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Glow strength",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Helix width",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Sheet width",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Surface grid spacing",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Ion radius",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Ligand atom radius",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Bond width",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Tube/coil radius",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material parameters",
+      "name": "Whole-view brightness",
+      "status": "Missing",
+      "equivalent": "Existing presets can be applied, but these numeric fields cannot be set through commands",
+      "source": "src/material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Create",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Duplicate",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Rename/update",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Copy/paste",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Save library",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Group assignment",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Material library",
+      "name": "Inherit/reset assignment",
+      "status": "Missing",
+      "equivalent": "material PRESET only applies a preset globally; no library-management/group-assignment operations",
+      "source": "src/materials.rs; src/group_material_menu.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Expression",
+      "status": "Partial",
+      "equivalent": "Values can be supplied on creation; material and fixed RGB can be changed later. No expression/name/style editing or per-style property/element-color selection",
+      "source": "src/layer_menu.rs; src/commands.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Name",
+      "status": "Partial",
+      "equivalent": "Values can be supplied on creation; material and fixed RGB can be changed later. No expression/name/style editing or per-style property/element-color selection",
+      "source": "src/layer_menu.rs; src/commands.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Representation",
+      "status": "Partial",
+      "equivalent": "Values can be supplied on creation; material and fixed RGB can be changed later. No expression/name/style editing or per-style property/element-color selection",
+      "source": "src/layer_menu.rs; src/commands.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Material",
+      "status": "Partial",
+      "equivalent": "Values can be supplied on creation; material and fixed RGB can be changed later. No expression/name/style editing or per-style property/element-color selection",
+      "source": "src/layer_menu.rs; src/commands.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Colour",
+      "status": "Partial",
+      "equivalent": "Values can be supplied on creation; material and fixed RGB can be changed later. No expression/name/style editing or per-style property/element-color selection",
+      "source": "src/layer_menu.rs; src/commands.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Opacity",
+      "status": "Missing",
+      "equivalent": "No direct command",
+      "source": "src/layer_menu.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Radius",
+      "status": "Missing",
+      "equivalent": "No direct command",
+      "source": "src/layer_menu.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Bond width",
+      "status": "Missing",
+      "equivalent": "No direct command",
+      "source": "src/layer_menu.rs"
+    },
+    {
+      "section": "Layer fields",
+      "name": "Add/remove combined styles",
+      "status": "Missing",
+      "equivalent": "No direct command",
+      "source": "src/layer_menu.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "PNG path/width/height",
+      "status": "Full",
+      "equivalent": "export PATH.png [WIDTH HEIGHT]",
+      "source": "src/screenshot.rs; src/commands.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "PNG transparency",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "PNG terminal/pixel appearance",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "PNG quality",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Overwrite confirmation",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Recording appearance",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Recording mode",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Recording dimensions",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Recording quality",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Recording start/stop/discard/save",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Rotation axis/frame count/FPS",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Coordinate path/selection/frame range/stride",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Export fields",
+      "name": "Coordinate cancellation",
+      "status": "Missing",
+      "equivalent": "No direct command; export only writes opaque pixel PNG with current quality and refuses existing paths",
+      "source": "src/screenshot.rs; src/recording.rs; src/coordinate_export.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Mouse capture",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Keyboard layout/bindings",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Search wildcards",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Silhouettes/width/depth jump",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Flat colors",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Automatic backup enable/interval/now",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Axes visible/position",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Save rendering defaults",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    },
+    {
+      "section": "Settings",
+      "name": "Download folder/setup",
+      "status": "Missing",
+      "equivalent": "No direct setter",
+      "source": "src/settings.rs; src/main.rs"
+    }
+  ],
+  "commands": [
+    {
+      "name": "help",
+      "syntax": "help [COMMAND|all]"
+    },
+    {
+      "name": "state",
+      "syntax": "state"
+    },
+    {
+      "name": "select",
+      "syntax": "select EXPRESSION"
+    },
+    {
+      "name": "add",
+      "syntax": "add EXPRESSION"
+    },
+    {
+      "name": "remove",
+      "syntax": "remove EXPRESSION"
+    },
+    {
+      "name": "group",
+      "syntax": "group NAME EXPRESSION (add a fixed group)"
+    },
+    {
+      "name": "group-live",
+      "syntax": "group-live NAME EXPRESSION (add a group updated each frame)"
+    },
+    {
+      "name": "style",
+      "syntax": "style backbone|tube|cartoon|newcartoon|wireframe|surface"
+    },
+    {
+      "name": "color",
+      "syntax": "color structure|element|chain|bfactor|rainbow|plddt|hydrophobicity|restype|charge|potential|nucleotide"
+    },
+    {
+      "name": "material",
+      "syntax": "material PRESET"
+    },
+    {
+      "name": "render",
+      "syntax": "render ascii|braille|fine-dots|octant|quadrant|halfblock|pixels"
+    },
+    {
+      "name": "layer",
+      "syntax": "layer add NAME STYLE EXPRESSION\nlayer color NAME #RRGGBB\nlayer material NAME PRESET\nlayer show|hide|delete NAME"
+    },
+    {
+      "name": "base",
+      "syntax": "base on|off"
+    },
+    {
+      "name": "rotate",
+      "syntax": "rotate x|y|z DEGREES"
+    },
+    {
+      "name": "pan",
+      "syntax": "pan DX DY (viewport units)"
+    },
+    {
+      "name": "zoom",
+      "syntax": "zoom FACTOR"
+    },
+    {
+      "name": "fit",
+      "syntax": "fit"
+    },
+    {
+      "name": "reset",
+      "syntax": "reset"
+    },
+    {
+      "name": "projection",
+      "syntax": "projection orthographic|perspective"
+    },
+    {
+      "name": "spin",
+      "syntax": "spin on|off"
+    },
+    {
+      "name": "box",
+      "syntax": "box on|off"
+    },
+    {
+      "name": "text",
+      "syntax": "text on|off"
+    },
+    {
+      "name": "ligands",
+      "syntax": "ligands on|off"
+    },
+    {
+      "name": "play",
+      "syntax": "play"
+    },
+    {
+      "name": "pause",
+      "syntax": "pause"
+    },
+    {
+      "name": "frame",
+      "syntax": "frame INDEX (zero-based)"
+    },
+    {
+      "name": "speed",
+      "syntax": "speed 0..10"
+    },
+    {
+      "name": "save",
+      "syntax": "save PATH (saved view, no overwrite)"
+    },
+    {
+      "name": "load",
+      "syntax": "load PATH (restore view on current source)"
+    },
+    {
+      "name": "export",
+      "syntax": "export PATH.png [WIDTH HEIGHT] (pixel rendering, no overwrite)"
+    },
+    {
+      "name": "source",
+      "syntax": "source PATH (run a command file)"
+    }
+  ],
+  "python_methods": [
+    "command",
+    "run",
+    "source",
+    "state",
+    "select",
+    "style",
+    "color",
+    "material",
+    "layer",
+    "layer_color",
+    "rotate",
+    "zoom",
+    "fit",
+    "frame",
+    "play",
+    "pause",
+    "save",
+    "load",
+    "export"
+  ]
+}

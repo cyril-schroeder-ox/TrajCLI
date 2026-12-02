@@ -48,6 +48,7 @@ and **All functionalities** on one scrollable page each.
 
 - [All keyboard shortcuts, including Swiss German and menu controls](KEYBOARD.md)
 - [All functionalities, grouped by task](FEATURES.md)
+- [Command/API coverage audit](COMMAND_AUDIT.md)
 - [Visual comparisons and movies](GALLERY.md)
 - [Text editing and terminal key setup](TERMINAL_KEYS.md)
 - [Performance and memory](PERFORMANCE.md)

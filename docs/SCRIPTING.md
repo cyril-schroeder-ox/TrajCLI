@@ -21,6 +21,10 @@ while a menu is open wait until it closes.
 
 ## Coverage
 
+The [full versioned audit](COMMAND_AUDIT.md) inventories every launch option,
+shortcut, documented capability and nested menu field, with exact equivalents
+and gaps. Projection is supported; background-color assignment is not.
+
 The command reference below lists the complete command-bar API. Commands shown
 by `trajcli --help` are launch options; keyboard and menu controls are documented
 in the [keyboard reference](KEYBOARD.md). The command bar currently exposes a
