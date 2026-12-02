@@ -1,8 +1,9 @@
 {
-  "version": "trajcli 0.9.10",
-  "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d",
+  "version": "trajcli 0.9.11",
+  "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c",
   "capture_versions": [
-    "trajcli 0.9.10"
+    "trajcli 0.9.10",
+    "trajcli 0.9.11"
   ],
   "inputs": {
     "1AOI.pdb": "b162fdb4fb9d0386f908f018b57bb23dc79e1992969ffcbb251a6a048f92083a",
@@ -2037,8 +2038,8 @@
         "\r",
         "\u001b"
       ],
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "version": "trajcli 0.9.11",
+      "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c"
     },
     {
       "file": "png-options.png",
@@ -2080,8 +2081,8 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "version": "trajcli 0.9.11",
+      "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c"
     },
     {
       "file": "export-pixels.png",
@@ -2100,15 +2101,15 @@
         "\r",
         "\u001b"
       ],
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "version": "trajcli 0.9.11",
+      "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c"
     },
     {
       "file": "rotation.gif",
       "structure": "1UBQ.pdb",
       "capture": "viewer full-turn recorder",
       "appearance": "viewport",
-      "frames": 36,
+      "frames": 72,
       "fps": 20,
       "axis": "Y",
       "keys": [
@@ -2126,12 +2127,12 @@
         "\u001b[B\u001b[B",
         "\u001b[C",
         "\u001b[B\u001b[B",
-        "\u001b[D\u001b[D",
+        "\u001b[D",
         "\r",
         "<repository>/assets/showcase/rotation.gif\r"
       ],
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "version": "trajcli 0.9.11",
+      "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c"
     },
     {
       "file": "recording-options.png",
@@ -2172,7 +2173,7 @@
         "\u001b[B\u001b[B",
         "\u001b[C",
         "\u001b[B\u001b[B",
-        "\u001b[D\u001b[D",
+        "\u001b[D",
         "\r",
         "<repository>/assets/showcase/rotation.gif\r",
         "V",
@@ -2186,15 +2187,15 @@
       ],
       "viewport_crop": false,
       "panel_crop": null,
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "version": "trajcli 0.9.11",
+      "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c"
     },
     {
       "file": "pixel-recording.gif",
       "structure": "1UBQ.pdb",
       "capture": "viewer full-turn recorder",
       "appearance": "pixels",
-      "frames": 36,
+      "frames": 72,
       "fps": 20,
       "axis": "Y",
       "keys": [
@@ -2212,7 +2213,7 @@
         "\u001b[B\u001b[B",
         "\u001b[C",
         "\u001b[B\u001b[B",
-        "\u001b[D\u001b[D",
+        "\u001b[D",
         "\r",
         "<repository>/assets/showcase/rotation.gif\r",
         "V",
@@ -2222,8 +2223,8 @@
         "\r",
         "<repository>/assets/showcase/pixel-recording.gif\r"
       ],
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "version": "trajcli 0.9.11",
+      "binary_sha256": "5a2b9726fdd2533fd37fe200ac068a847394f4a1a7ab381f5b407bc57f853f7c"
     },
     {
       "file": "representation-newcartoon-terminal.png",
@@ -4952,13 +4953,13 @@
       "frames": 1
     },
     "pixel-recording.gif": {
-      "sha256": "d81e2bf4eaf8439b91cc755223ee8c17e4c9494a8eda279e7cb350d217f32883",
-      "bytes": 232038,
+      "sha256": "099ad2fdcce2934cd02cd7a35520cab85e23879cb9005f6485e70016459fdde1",
+      "bytes": 462805,
       "size": [
         800,
         512
       ],
-      "frames": 36
+      "frames": 72
     },
     "pixels.png": {
       "sha256": "cea78afa2d7f73a628ec6c57927e5a5189542b196736a4fd75a49628f3f01de0",
@@ -5042,8 +5043,8 @@
       "frames": 1
     },
     "recording-options.png": {
-      "sha256": "1ed19c3d54ad0d361db49e0ebc63fc7e7cbf3d5cc69609fc9dca57b937de0213",
-      "bytes": 13910,
+      "sha256": "a7f99608cbee1cbdb857e138444920e2a3cbbaaa3c4d86fbdaaec787915f14e6",
+      "bytes": 13922,
       "size": [
         1200,
         864
@@ -5213,13 +5214,13 @@
       "frames": 1
     },
     "rotation.gif": {
-      "sha256": "c57433b484882aa1724fbaee6e63a4e403d0d5d8bca7d68b427af050812d07ee",
-      "bytes": 210745,
+      "sha256": "fd2912adb2bf88fef1ffc0ac143201f8500ca7f0dffb48abb30db08955614e3b",
+      "bytes": 418347,
       "size": [
         800,
         512
       ],
-      "frames": 36
+      "frames": 72
     },
     "selection-editor.png": {
       "sha256": "c36f1de7eb9c0d058c9738cdfab9d54f1766e74153a34ef44b61d7d745566d8e",

@@ -64,8 +64,9 @@ so its two-colour appearance reflects its sequence.
 
 Smooth PNGs use the viewer's software renderer at **High mesh quality**. Export
 comparisons use one frozen camera; their pixel and terminal appearances differ
-as they do in the application. Both GIFs come from the built-in **36-frame,
-full-turn, infinitely looping recorder**, without a duplicated endpoint. The
+as they do in the application. Both GIFs come from the built-in **72-frame,
+20 fps full-turn recorder** (3.6 seconds per turn, infinitely looping), without
+a duplicated endpoint. The
 layer example highlights `resid 40:45` as **Residues 40-45**, an illustrative
 selection with no claim of a binding site or interface calculation.
 

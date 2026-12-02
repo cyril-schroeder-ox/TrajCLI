@@ -563,12 +563,13 @@ impl Recorder {
                                     as u8
                         }
                         4 => {
-                            let values = [36, 60, 120, 180];
+                            let values = [36, 60, 72, 120, 180];
                             let i = values
                                 .iter()
                                 .position(|&v| v == self.turn.frames)
-                                .unwrap_or(2);
-                            self.turn.frames = values[crate::ui::cycle_selection(i, 4, delta)];
+                                .unwrap_or(3);
+                            self.turn.frames =
+                                values[crate::ui::cycle_selection(i, values.len(), delta)];
                         }
                         5 => {
                             let values = [10, 20, 25, 30];
