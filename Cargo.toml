@@ -1,6 +1,6 @@
 [package]
 name = "trajcli"
-version = "0.9.9"
+version = "0.9.10"
 edition = "2024"
 description = "Terminal molecular structure and trajectory viewer"
 license = "MIT"

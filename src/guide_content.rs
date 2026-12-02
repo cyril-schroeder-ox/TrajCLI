@@ -139,7 +139,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         ),
         (
             "colour",
-            "Colour scheme: structure / element / chain / B-factor / sequence / pLDDT / hydrophobicity / residue charge / potential / residue type (VMD)",
+            "Colour scheme: structure / element / chain / B-factor / sequence / pLDDT / hydrophobicity / residue type (VMD) / residue charge / potential",
         ),
         ("palette", "Cycle the native chain palette"),
         ("materials", "Materials / atom radius / bond width / glow"),
@@ -166,7 +166,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("E → Colour map → Enter/Right: search 182 Matplotlib maps, including reversed _r variants; Native colours resets the map.");
     c.text("Maps colour chain IDs, sequence position, B-factors (5–80 Å²) or pLDDT (0–100). Explicit colour overrides take precedence.");
 
-    c.text("E → Colour scheme → Residue type (VMD), immediately before Residue charge: basic blue, acidic red, polar green, nonpolar white. This categorical scheme combines charge class and polarity; it is separate from the continuous hydrophobicity gradient. HIS is basic, HSD/HSE polar, GLY polar and CYS nonpolar, matching VMD. Unknown molecules are grey; explicit entity colours take precedence.");
+    c.text("E → Colour scheme → Residue type (VMD): basic blue, acidic red, polar green, nonpolar white. This categorical scheme combines charge class and polarity; it is separate from the continuous hydrophobicity gradient. HIS is basic, HSD/HSE polar, GLY polar and CYS nonpolar, matching VMD. Unknown molecules are grey; explicit entity colours take precedence.");
     c.text("E → Colour scheme: hydrophobicity uses Kyte–Doolittle values, Teal (hydrophilic) through White to Ochre (hydrophobic).");
     c.text("Residue charge uses red (negative), white (neutral), blue (positive). Potential calculates a Coulombic field, with the same colours at -10/0/+10 kcal/(mol e).");
     c.text("Potential uses topology partial charges when complete; otherwise the status explicitly says formal approximation. See docs/PROPERTIES.md for charge assumptions and limits.");
@@ -179,11 +179,11 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
 
     c.heading("Materials, sizes and neon glow");
     c.text("M opens Materials by group, with General settings first, then molecule-type defaults and group/layer assignments. Up/Down selects a row; Enter opens its editor. Right also opens General and molecule defaults; Left/Right assigns a preset on group/layer rows. Ctrl+R restores inheritance.");
-    c.text("Group assignments shade existing geometry; they do not add duplicate representations. Saved views retain them. Later assignments take precedence on overlaps; explicit layer materials remain independent.");
+    c.text("Group assignments set materials on the base representation. Later assignments take precedence on overlaps; explicit layer materials are independent. Saved views store these assignments.");
     c.text("M → General contains whole-view brightness and base bond width. Protein/Ligand/Ion/Surface defaults below it contain each type’s material and size controls. Custom presets are shared with L.");
     c.key(
         "materials",
-        "Open Rendering; choose Protein, Ligand spheres, Ion spheres or Gaussian surface",
+        "Materials: General, molecule defaults and group/layer assignments",
     );
     c.text("Ctrl+F finds a material preset. Up/Down selects a slider; Left/Right adjusts it, Shift uses larger steps. Click or drag sliders when mouse capture is enabled; Enter types an exact value.");
     c.text("Choose Neon for a bright core and coloured halo, or adjust Glow strength on any material. Zero disables glow.");
@@ -199,7 +199,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
         "selection",
         "Species / atom selection: visible groups and per-frame recompute",
     );
-    c.text("Ctrl+F finds groups by name or expression. Ctrl+N creates a group; Enter edits its selection; Ctrl+D duplicates it. Expression comes before Name.");
+    c.text("Ctrl+F finds groups by name or expression. Ctrl+N creates a group; Enter edits its selection; Ctrl+D duplicates it.");
     c.text("Space shows/hides a group. The Recompute column [x] updates a custom selection each frame; [ ] freezes membership (default).");
     c.text("u toggles Recompute on a custom group; built-in groups have fixed membership. L creates a representation layer from the chosen group.");
     c.gap();
@@ -252,7 +252,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("PBC at startup: --pbc continuous (default), whole or none. Alignment example: --align 'protein and name CA'.");
 
     c.heading("Chains and contacts");
-    c.text("Contacts and control menus stay on the right so you can inspect the structure. Esc closes contacts or cancels a pending calculation; inside a nested menu Esc closes that menu first.");
+    c.text("Esc closes contacts or cancels a pending calculation; inside a nested menu Esc closes that menu first.");
     for (a, t) in [
         ("previous_chain", "Previous chain"),
         ("next_chain", "Next chain"),
@@ -317,7 +317,6 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("RCSB PDB — four-character PDB ID: trajcli --fetch 1UBQ --local");
     c.gap();
     c.text("In the viewer: Ctrl+O → Topology / ID → enter 1UBQ or P69905 → Enter → review → Enter to load. Keep Operation on Replace system.");
-    c.text("The same download commands also work from the shell. The fetched cache path is shown before the new system is loaded.");
     c.text("AlphaFold models start coloured by pLDDT confidence; RCSB models start coloured by chain. --color overrides this.");
     c.text("For a local predicted model: trajcli model.cif --color plddt --local");
     c.text("pLDDT is confidence (0–100), not a measured B-factor or evidence of binding.");
@@ -329,7 +328,7 @@ pub fn lines(bindings: &KeyBindings, width: u16) -> Vec<Line<'static>> {
     c.text("Hover identity is optional. Its black label shows chain, residue number/insertion code and atom name at the chosen granularity. It also works after returning to normal drag navigation. Turning it off restores drag-only reporting; hover events are limited to 20 per second before entering the UI queue.");
     c.text("Picking uses rendered depth, nearest atom anchors and a nearest-source-atom fallback on cartoon/surface geometry. Surface pixels represent an interpolated surface; their nearest atom is an identity anchor, not a separate physical atom at that pixel. Hidden groups are excluded. Camera/frame changes invalidate the screen index; original topology indices define groups and visual layers.");
     c.heading("Shared menu controls");
-    c.text("Right opens submenus on rows without an existing arrow action: General/molecule defaults in Materials, Colours, Element colours, the palette/2D-map rows, Keyboard bindings and guide topics. Esc returns one level. Choices, sliders, visibility toggles and text fields retain their arrow controls; Enter applies forms and confirms actions.");
+    c.text("Right opens rows that lead to a submenu. Left/Right adjusts choices and sliders or moves the caret in text fields. Enter applies values and confirms actions. Esc returns one menu level.");
     c.text(crate::shortcuts::FORM_HINT);
     c.text("Lists: Ctrl+F fuzzy find; Ctrl+N new; Enter edit; Ctrl+D duplicate; Delete removes a layer");
     c.text("Ctrl+S save library/selected view; Ctrl+O open saved view; Ctrl+R reset");

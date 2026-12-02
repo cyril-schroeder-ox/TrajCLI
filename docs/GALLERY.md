@@ -86,4 +86,4 @@ A smooth full-turn recording of ubiquitin. In **V**, choose **Capture: One full 
 
 ---
 
-Examples captured with **trajcli 0.9.9** using public structures. [Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).
+Examples captured with **trajcli 0.9.10** using public structures. [Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).

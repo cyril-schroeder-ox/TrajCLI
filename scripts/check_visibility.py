@@ -33,6 +33,9 @@ for name in sorted({name for _,_,entries in SECTIONS for name,_ in entries}):
    image.seek(frame)
    images[f'{name}:{frame}']=list(image.convert('RGB').getpixel((0,0)))
 failures=[]
+for first,second in [('dna-braille.png','nucleotides.png'),('representations-terminal.png','representations.png')]:
+ with Image.open(REPO/'assets/showcase'/first) as first_image, Image.open(REPO/'assets/showcase'/second) as second_image:
+  if first_image.size!=second_image.size or first_image.width!=1280:failures.append(first+': comparison layouts differ')
 for r in results:
  # Keep headroom above 3:1 for thin, anti-aliased dot glyphs.
  if r['median_contrast']<4:failures.append(r['source']+': median dot contrast below 4:1')

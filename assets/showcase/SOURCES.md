@@ -49,7 +49,8 @@ is used only for UI symbols absent from the bundled face. Regression checks
 cover cross-cell Braille spacing and all 256 distinct dot patterns. The font
 is loaded directly from the repository; capture requires no font installation.
 Images are cropped to the viewport or focused panel where indicated;
-contact sheets resize/combine captures and add labels.
+contact sheets resize/combine captures. Comparison sheets use two columns,
+640 × 400 px image panels and a 40 px heading band at the top of each panel.
 
 The dot comparisons use the default **Braille renderer and Low mesh quality**
 in a 100-column, 36-row terminal.

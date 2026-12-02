@@ -255,7 +255,7 @@ class TerminalCapture:
             self.temporary.cleanup()
 
 
-def contact_sheet(images, output, columns=3, tight=False):
+def contact_sheet(images, output, columns=2, tight=False):
     width, height, caption = 640, 400, 40
     canvas = Image.new(
         "RGB",
@@ -281,9 +281,9 @@ def contact_sheet(images, output, columns=3, tight=False):
         image.thumbnail((width, height), Image.Resampling.LANCZOS)
         x, y = (i % columns) * width, (i // columns) * (height + caption)
         canvas.paste(
-            image, (x + (width - image.width) // 2, y + (height - image.height) // 2)
+            image, (x + (width - image.width) // 2, y + caption + (height - image.height) // 2)
         )
-        draw.text((x + 20, y + height + 8), name, font=font, fill=(216, 230, 240))
+        draw.text((x + 20, y + 8), name, font=font, fill=(216, 230, 240))
     canvas.save(output, optimize=True)
 
 
@@ -424,8 +424,8 @@ def main():
                 nucleotide_terminal_images.append((label,args.output/(name+'-terminal.png')))
             finally:
                 session.close()
-        contact_sheet(nucleotide_images, args.output / 'nucleotides.png', columns=4, tight=True)
-        contact_sheet(nucleotide_terminal_images, args.output / 'nucleotides-terminal.png', columns=4, tight=True)
+        contact_sheet(nucleotide_images, args.output / 'nucleotides.png', columns=2, tight=True)
+        contact_sheet(nucleotide_terminal_images, args.output / 'nucleotides-terminal.png', columns=2, tight=True)
         for scheme in ('hydrophobicity','charge','electrostatic'):
             render('property-'+scheme,'1UBQ.pdb','--mode','surface','--surface-opacity','1','--color',scheme,'--silhouette')
         contact_sheet([('Hydrophobicity',args.output/'property-hydrophobicity.png'),('Residue charge',args.output/'property-charge.png'),('Potential · formal approximation',args.output/'property-electrostatic.png')],args.output/'properties.png',tight=True)
