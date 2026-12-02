@@ -18,7 +18,7 @@ chain colours in this scheme; explicit colours keep their priority.
 | Ladder | Backbone and geometrically matched Watson–Crick rungs; unpaired bases remain stubs |
 | Stubs | Backbone and separate half-rungs |
 
-Compare all eight styles in [Braille dot views of DNA and RNA, followed by smooth renders](GALLERY.md#dna-and-rna-styles).
+Compare the eight shared DNA/RNA styles in [Braille and smooth views](GALLERY.md#dna-and-rna-styles).
 
 These modes follow the visual conventions of the
 [ChimeraX nucleotide representations](https://www.cgl.ucsf.edu/chimerax/docs/user/commands/nucleotides.html).

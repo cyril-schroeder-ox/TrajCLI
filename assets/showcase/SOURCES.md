@@ -13,7 +13,7 @@ input hashes, render settings, key sequences, image hashes and GIF frame counts.
 | [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours/group menus, heme atoms and independently styled groups |
 | [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations in Braille and smooth output; six material presets in Braille; combined styles, PNG/GIF exports and glow (plus periodic-cell diagnostic capture) |
 | [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles in Braille, FineDots and smooth renders; style chooser |
-| [1RNA](https://www.rcsb.org/structure/1RNA) | RNA double helix | Eight nucleotide styles in Braille |
+| [1RNA](https://www.rcsb.org/structure/1RNA) | RNA duplex containing 14 A and 14 U residues | Eight nucleotide styles in Braille (capture inventory) |
 | [1AOI](https://www.rcsb.org/structure/1AOI) | Nucleosome core particle with DNA and histones | Histones as NewCartoon; DNA as Stubs with nucleotide colours |
 | [Bundled AlphaFold file](../../examples/AF3_TNFa.pdb) | Human TNFAIP8L3, accession A0A494C051 | pLDDT colouring |
 
@@ -53,13 +53,15 @@ is loaded directly from the repository; capture requires no font installation.
 Nothing is redrawn as a mock interface. Some images crop to the viewport or
 focused panel; contact sheets resize/combine outputs and add labels.
 
-The new dot comparisons use the default **Braille renderer and Low mesh quality**
+The dot comparisons use the default **Braille renderer and Low mesh quality**
 in a 100-column, 36-row terminal.
 They show six protein representations; Matte, Translucent matte, Satin, Glossy,
 Neon and Unlit materials with the same cyan residue colours; and all eight
 nucleotide styles on both DNA and RNA. Materials are selected through the live
-menu and their exact values are recorded in the manifest. Each comparison is
-shown before the smooth examples in the user gallery.
+menu and their exact values are recorded in the manifest. The gallery uses the
+DNA comparison to illustrate the shared nucleotide styles; the RNA captures
+remain in the inventory. 1BNA contains A, C, G and T; 1RNA contains only A and U,
+so its two-colour appearance reflects its sequence.
 
 Smooth PNGs use the viewer's software renderer at **High mesh quality**. Export
 comparisons use one frozen camera; their pixel and terminal appearances differ

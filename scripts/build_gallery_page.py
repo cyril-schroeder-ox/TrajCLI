@@ -16,10 +16,10 @@ SECTIONS = [
     ('Protein representations',
      'Ubiquitin with the same camera and secondary-structure colours. '
      '**v** changes the base representation; **L** combines styles for selections. '
-     'Start with the default Braille dot renderer, then compare smooth output. '
+     'Braille and smooth views show the same six representations. '
      '[Representations and silhouettes](RENDERING_STYLES.md).',
-     [('representations-terminal.png', 'Braille dots: six protein representations'),
-      ('representations.png', 'Smooth renders: the same six representations')]),
+     [('representations-terminal.png', 'Protein representations in Braille'),
+      ('representations.png', 'Smooth representations')]),
     ('Mixed molecules and atomic detail',
      'Use different representations for different parts of a system. '
      '[Layer controls](LAYERS.md) · [Nucleotides and atoms](NUCLEOTIDES.md).',
@@ -28,12 +28,11 @@ SECTIONS = [
       ('atomic-ligand.png', 'Haemoglobin heme: ball and stick with element colours')]),
     ('DNA and RNA styles',
      '**N** chooses a nucleotide style; **E → Nucleotide** colours the bases. '
-     'The default Braille dot renderer comes first, with eight styles on both DNA and RNA. '
-     'The smooth DNA comparison follows. Click any sheet for full resolution. '
+     'The same eight styles apply to DNA and RNA. The DNA example shows all four base colours; '
+     'thymine and uracil share a colour. Click a sheet for full resolution. '
      '[Style definitions and selection examples](NUCLEOTIDES.md).',
-     [('dna-braille.png', 'DNA in Braille dots (default renderer)'),
-      ('rna-braille.png', 'RNA in Braille dots (default renderer)'),
-      ('nucleotides.png', 'Smooth DNA renders')]),
+     [('dna-braille.png', 'Nucleotide styles in Braille (DNA example)'),
+      ('nucleotides.png', 'Nucleotide styles in smooth rendering (DNA example)')]),
     ('Colour by molecular property',
      '**E → Colour scheme** selects a property; **L** can assign different '
      'properties to individual selections. Hydrophobicity is residue hydropathy; '
@@ -48,9 +47,9 @@ SECTIONS = [
     ('Materials and glow',
      'The same ubiquitin, camera and cyan colour with six material presets in Braille dots: '
      'Matte, Translucent matte, Satin, Glossy, Neon and Unlit. **M** changes materials. '
-     'The smooth Matte/Neon comparison follows; text modes approximate the glow with coloured dots. '
+     'Text modes approximate glow with coloured dots. '
      '[Material controls](RENDERING.md) · [Glow controls](GLOW.md).',
-     [('materials-terminal.png', 'Braille dots: six materials, including Neon'),
+     [('materials-terminal.png', 'Material presets in Braille'),
       ('glow.png', 'Smooth renders: Matte and Neon')]),
     ('Seamless rotation',
      'A smooth full-turn recording of ubiquitin. In **V**, choose '
