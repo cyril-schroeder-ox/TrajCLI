@@ -2,7 +2,7 @@
 
 **G loads atoms; L styles them.** A layer defines one visual selection
 and one or more representations. Each style has independent colour,
-material, opacity and size controls; several layers can still cover the same atoms.
+material, opacity and size controls; several layers can cover the same atoms.
 They share the base camera, coordinates, periodic cell and depth buffer in the
 live view, screenshots and recordings.
 
@@ -61,7 +61,7 @@ filled in. Menus pause trajectory playback; press Space after closing to resume.
 | Delete | Remove the selected layer |
 | Esc | Close |
 
-The base row preserves the existing `v` representation control. Hide it when you
+Use `v` to change the base representation. Hide it when you
 want all visible representations to come from explicit layers. Layers remain
 independent when you change the base style. Up to 16 layers are available per
 session; saved views retain them across runs.
@@ -97,7 +97,7 @@ retaining CA as an anchor. The global `J` hydrogen toggle also applies to layers
 
 Colour choices are **inherit**, **element**, or a **single RRGGBB hex colour**.
 The `g` ligand toggle affects the base representation; explicit layers use their
-own visibility. Each style has an independent material preset, opacity, atom-radius multiplier and bond-width multiplier. Radius uses 0.1–5; bond width uses 0.1–5, with 1 retaining the previous size. Presets include named
+own visibility. Each style has an independent material preset, opacity, atom-radius multiplier and bond-width multiplier. Radius uses 0.1–5; bond width uses 0.1–5, with 1 using the default size. Presets include named
 copies made in M; subsequent edits in M do not alter an existing layer's copy.
 
 A typical scene uses:

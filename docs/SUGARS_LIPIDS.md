@@ -49,7 +49,7 @@ Coarse-grained lipids need supplied bead connectivity; unsupported cases retain
 atomic/bead detail. No tails or missing atoms are synthesised.
 
 Supplied topology/CONECT connectivity takes precedence. Only without connectivity
-is the existing covalent-distance rule used within each residue, with a 512-atom
-fallback limit. Minimum-image geometry uses the viewer's existing cell. Global
-mesh budgets fail explicitly rather than truncate molecules. Default atomistic
-views and default loaded selections are unchanged.
+is a covalent-distance rule used within each residue, with a 512-atom
+fallback limit. Minimum-image geometry uses the viewer's periodic cell. Global
+mesh budgets fail explicitly rather than truncate molecules. Load the required
+sugar/lipid atoms through G before adding these layers.

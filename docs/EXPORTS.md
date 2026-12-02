@@ -25,8 +25,8 @@ Native terminal graphics use the rendered pixels.
 **Smooth render** (CLI: `pixels`) uses the molecular renderer with the same frame, camera, colours,
 periodic box and interactions. PNG uses full export-resolution geometry. Pixel
 recording renders the current geometry to a pixel canvas; it costs extra rendering
-work when the on-screen view is text. The normal viewport recording stays cheap.
-GIF has a 256-colour limit; the existing MP4 path converts that recording via FFmpeg.
+work when the on-screen view is text. Terminal-view recording reuses the text-cell image.
+GIF has a 256-colour limit; MP4 encoding uses FFmpeg.
 
 ```sh
 trajcli structure.pdb --screenshot-style viewport
@@ -36,7 +36,7 @@ trajcli structure.pdb --record-style pixels
 ```
 
 PNG defaults to Smooth render; recording defaults to Terminal view. Both choices preserve
-framing and scientific coordinates. Transparent PNGs keep real alpha and convert
+framing and scientific coordinates. Transparent PNGs preserve alpha and convert
 white/light-grey geometry to black. Headless `--snapshot` always uses pixels;
 use the interactive H menu to capture text cells. Opaque exports use the same
 `#121212` canvas as the viewer. Pass `--snapshot-transparent` for a transparent
@@ -54,7 +54,7 @@ absolute paths select an explicit destination. Files appear under their final
 names only after encoding finishes. Existing paths open a **Replace? Yes / No**
 prompt; No is selected initially. Use Left/Right then Enter to confirm a choice, or Escape to cancel. The same confirmation is used for PNG,
 GIF and MP4. Encoding happens in a temporary file; the old file is replaced only
-when the new export finishes successfully. Headless snapshots still refuse to
+when the new export finishes successfully. Headless snapshots refuse to
 overwrite existing files.
 
 Override the viewer-host folder when needed:
@@ -120,7 +120,7 @@ A one-shot download uses the remembered settings:
 trajcli-sync
 ```
 
-Explicit configuration remains available:
+To configure the connection and folders directly:
 
 ```sh
 trajcli-sync --host USER@HPC --remote-dir '~/trajcli-exports' --local-dir "$HOME/Pictures/TrajCLI" --save
@@ -169,7 +169,7 @@ trajcli topology.pdb run.dcd --export-coordinates subset.xtc --export-select 'se
 trajcli topology.gro run.trr --export-coordinates subset.trr --export-select 'protein' --export-range 1:100
 ```
 
-`--frame` remains zero-based. `--export-range FIRST:LAST` is one-based and
+`--frame` is zero-based. `--export-range FIRST:LAST` is one-based and
 inclusive, addressing the loaded frames after any `--load-stride`. Without a
 range, export writes the current/requested frame. PDB and GRO write one frame;
 XTC, TRR and DCD write trajectories. PDB field overflow is rejected. GRO atom and

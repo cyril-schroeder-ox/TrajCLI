@@ -34,7 +34,7 @@ Selections use MDAnalysis syntax, including `segid`, `resname`, `resid`, `name`,
 `index` (zero-based) and `bynum` (one-based). They always address the **original
 full topology**. Hiding solvent never renumbers the trajectory.
 
-Inspect the topology's real segment labels and original atom indices first:
+Inspect the topology's segment labels and original atom indices first:
 
 ```bash
 trajcli-md simulation.tpr --trajectory simulation.xtc --trajectory-info
@@ -98,7 +98,8 @@ Chain/species colouring starts with the seven chromatic Wong/Okabe–Ito colours
 
 Palette reference: [Wong, Nature Methods 8, 441 (2011)](https://doi.org/10.1038/nmeth.1618), with the [2023 attribution correction crediting Okabe and Ito](https://doi.org/10.1038/s41592-023-01974-0).
 
-The text viewport uses the terminal's background. In macOS Terminal, choose Terminal > Settings > Profiles > Text > Background (Color & Effects) to change it; SSH does not change this local setting. See [Apple's profile settings](https://support.apple.com/guide/terminal/trmltxt/mac).
+The viewport and opaque exports default to a dark-grey background (`#121212`).
+Use **E → Background** to change it. See [colour controls](docs/COLOURS.md).
 
 For a stable reference frame, supply a fit selection, typically C-alpha atoms
 from a single protein or a stable structural domain:
@@ -132,7 +133,7 @@ Triclinic and variable cells are supported. Continuous unwrapping assumes a
 molecule moves by less than half a fractional cell per saved interval. Sparse
 trajectories can violate this condition; image history then cannot be recovered
 uniquely. A short XTC with complete saved frames is supported; malformed frames
-or reader errors are reported rather than fabricated.
+or reader errors stop playback and display an error.
 
 The initial molecule images come from frame zero. If a complex is already split
 between periodic images at frame zero, explicitly request initial image placement:
@@ -186,7 +187,7 @@ trajcli /path/to/topology.pdb --trajectory /path/to/simulation.xtc
 A topology file alone opens a static structure, even when a neighboring XTC exists. Static TPR coordinates are extracted with local GROMACS (`TRAJCLI_GMX` overrides its executable); PDB uses the native reader.
 
 For directories, a matching `production.xtc` / `production.tpr` pair takes precedence over equilibration files. Otherwise, the launcher accepts a single XTC, or a unique XTC/TPR pair with matching basenames when processed trajectory copies are also present. Multiple matching pairs require an explicit filename. For an XTC filename it first looks for a TPR with the same basename, then accepts a unique TPR in the same directory.
-Ambiguity stops before any allocation; no campaign/chain identities are hardcoded.
+Ambiguous inputs require an explicit topology/trajectory pair before allocation.
 The installer configures the command path for future shells. Open a new terminal
 after installation.
 
@@ -226,7 +227,7 @@ and [font guide](docs/TERMINAL_FONT.md).
 
 ## Automatic water-free cache
 
-On a compute node, trajectories create/reuse `.trajcli-cache/<fingerprint>.xtc` beside the original XTC. The cache retains selected atoms, full bonded fragments needed for PBC, alignment/measurement/image-reference atoms, and candidate ions when nearby ions are enabled. Hidden waters, lipids and other unrelated solutes are not decoded on subsequent playback. This speeds subsequent decoding rather than merely hiding water. The first launch makes one pass through the original trajectory, with a status message. Original topology and trajectory files are never modified. Cache identity includes source paths, sizes, nanosecond modification/change times, decoder version and retained atom indices; creation is locked and installed atomically. Selections and displayed identities continue to use original indices. Cached coordinates retain raw periodic images; whole-molecule and continuous reconstruction still run during playback.
+On a compute node, trajectories create/reuse `.trajcli-cache/<fingerprint>.xtc` beside the original XTC. The cache retains selected atoms, full bonded fragments needed for PBC, alignment/measurement/image-reference atoms, and candidate ions when nearby ions are enabled. Hidden waters, lipids and other unrelated solutes are not decoded on subsequent playback. The first launch makes one pass through the original trajectory, with a status message. Original topology and trajectory files are never modified. Cache identity includes source paths, sizes, nanosecond modification/change times, decoder version and retained atom indices; creation is locked and installed atomically. Selections and displayed identities continue to use original indices. Cached coordinates retain raw periodic images; whole-molecule and continuous reconstruction still run during playback.
 
 Explicitly requested waters (including fit/contact groups and required bonded fragments) disable stripping. `--no-water-cache` streams the original file. A non-writable cache directory falls back to original streaming. This is a rebuildable cache and uses extra remote disk space. It does not change the default protein/nucleic rendering selection; include ligands with `--select` when needed.
 

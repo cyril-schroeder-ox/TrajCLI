@@ -31,7 +31,7 @@ trajcli topology.tpr trajectory.xtc --render braille
 
 The executable and source are bundled, so setup does not require GitHub credentials,
 Git or GitHub CLI. Release bundles can be downloaded without signing in.
-Dependency downloads still require internet.
+Dependency downloads require internet.
 
 The bootstrap verifies the bundled executable's SHA-256 before installing it.
 From an unbundled public checkout it downloads the versioned release instead. It reuses a working Python 3.12, or installs
@@ -58,7 +58,7 @@ python3 scripts/install.py --binary /path/to/trajcli --with-trajectories --with-
 The source route installs a private stable Rust toolchain using rustup if Cargo
 is missing. It needs a C linker/toolchain (`cc`) already available; macOS Intel
 and Linux ARM currently use this route and are not runtime-validated release
-binary targets. Existing source builds need Rust 1.88 or newer. A managed HPC
+binary targets. Source builds need Rust 1.88 or newer. A managed HPC
 may restrict downloads or compilation; install on a permitted node or use the
 prebuilt route. GROMACS is needed for topology-only TPR conversion; ordinary
 TPR trajectories use MDAnalysis.
@@ -108,9 +108,9 @@ rather than blocking playback, retaining elapsed-time gaps. The count is shown.
 The canvas is fixed at the initial viewport size; resizing can pad/crop it.
 Recordings show the molecular viewport without menus/header/footer. Text exports
 use the bundled geometric glyph outlines, so no font installation is needed for
-GIF/MP4 output. A terminal-native background is exported as dark `#101820` unless
-a viewer background was selected. GIF uses an ANSI-256 palette; MP4 is converted
-from that recording with FFmpeg, so it retains the same colour quantization.
+GIF/MP4 output. The viewer and opaque exports default to dark grey (`#121212`);
+**E → Background** selects a different colour. GIF uses an ANSI-256 palette;
+MP4 is converted from that recording with FFmpeg, so it retains the same colour quantization.
 
 ## Selections and screenshots
 
@@ -141,8 +141,8 @@ when macOS asks. In both cases keep running `trajcli` directly in the existing H
 SSH session. No local Rust build or trajectory environment is needed.
 
 `--with-terminal-font` includes the same setup with a full local installation.
-The older `trajcli-terminal -- COMMAND` wrapper remains available for explicit local
-commands. See [setup and troubleshooting](TERMINAL_FONT.md).
+`trajcli-terminal -- COMMAND` wraps a local command with terminal font setup.
+See [setup and troubleshooting](TERMINAL_FONT.md).
 
 ## Validation
 
@@ -159,5 +159,5 @@ Selection-cache progress stays inside the viewer rather than writing over it.
 
 The Ctrl+G help screen groups controls by task; arrows/PageUp/PageDown scroll it.
 
-`docs/ci.yml.example` provides a Linux/macOS CI template. Enable it with an account
-that can write GitHub workflow files. Community tests use synthetic inputs and bundled public examples.
+`docs/ci.yml.example` provides a Linux/macOS CI template. The tests use synthetic
+inputs and bundled public examples.

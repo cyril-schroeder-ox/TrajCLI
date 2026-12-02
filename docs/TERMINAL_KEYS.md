@@ -16,13 +16,12 @@ searches, names and numeric entries. The caret is underlined.
 Word boundaries include whitespace and punctuation such as `/`, `\`, `.`, `_`
 and `-`. Repeated word deletion skips separators before removing the next word.
 UTF-8 text remains valid. Ordinary Left/Right moves the caret; Ctrl+Left/Right
-moves between word boundaries. Tab still completes selection expressions.
+moves between word boundaries. Tab completes selection expressions.
 
 ## Terminal encoding
 
 TrajCLI requests unambiguous modified-key reporting from terminals that
-support it, and restores the previous reporting mode on exit. CSI-u and xterm
-modified Delete sequences are covered by real PTY tests. Over SSH, keys are sent
+support it, and restores the previous reporting mode on exit. It accepts CSI-u and xterm modified Delete sequences. Over SSH, keys are sent
 as bytes: a terminal that sends identical bytes for Backspace and Shift+Backspace
 cannot be distinguished by the remote application.
 
@@ -44,6 +43,5 @@ explain the supported customization. The editor accepts these encodings:
 | Ctrl+Delete | `ESC[3;5~` |
 | Shift+Delete | `ESC[3;2~` |
 
-The Mac font companion changes fonts only; it does not silently replace your
-Terminal profile or intercept your keyboard. Physical Apple Terminal key delivery
-requires checking on that terminal; the PTY tests verify decoding and editor behavior.
+The Mac font companion controls font selection, not keyboard mappings.
+Configure modified-key sequences in the terminal application.

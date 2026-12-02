@@ -2,9 +2,9 @@
 
 The default molecular background is dark grey (`#121212`) in dot views,
 smooth pixel views and opaque PNG/GIF exports. **E → Background** changes it for
-the current view. Transparent exports remain available when explicitly requested.
+the current view. Enable transparency in H for an interactive PNG, or use `--snapshot-transparent`.
 Shaded midtones are lifted to keep colours visible while retaining depth cues;
-**M → General → Brightness** still provides additional adjustment.
+**M → General → Brightness** adjusts whole-view brightness.
 
 Open **E**, choose Background / Chain / Ligand / Ion, and press **Enter** or **Right**.
 **Ctrl+F** finds colour targets; in the picker it opens named-colour search.
@@ -49,7 +49,7 @@ Maps apply to these schemes:
 | pLDDT | Mean residue confidence, range 0–100; ligand fallback colours stay unchanged |
 | Hydrophobicity | Kyte–Doolittle value, fixed range -4.5 to +4.5 |
 | Residue charge | Formal side-chain charge, fixed range -1 to +1 e |
-| Electrostatics | The existing potential, fixed range -10 to +10 kcal/(mol e) |
+| Electrostatics | Calculated potential, fixed range -10 to +10 kcal/(mol e) |
 | Structure / Nucleotide / Element | Stable categories within the selected scheme; explicit element palette entries retain priority |
 
 Selecting a map keeps the current property. Each property remembers its own map

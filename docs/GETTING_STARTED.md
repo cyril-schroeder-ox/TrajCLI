@@ -25,9 +25,6 @@ red/yellow/blue XYZ triad; D places it at any edge or corner.
 w/s/a/d pan; O centres and fits. Zoom with +/− on the English
 layout or y/x on Swiss German. **Ctrl+G** opens a short topic list: choose with
 Up/Down, Enter or Right for details, Esc to go back. **Ctrl+F** finds features and controls.
-Each Escape returns to the immediate parent: for example, a material value
-returns to its editor, then to Materials by group, then to the viewer. The parent
-keeps its selected row. Coordinate export returns to the PNG menu that opened it.
 
 ## Download a public model
 

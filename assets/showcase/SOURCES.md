@@ -1,10 +1,8 @@
 # Gallery provenance
 
-The published gallery was refreshed with **TrajCLI 0.9.9** from public,
-unchanged bundled inputs. Dot and smooth views use the same `#121212` canvas,
-brighter shaded midtones, and Okabe–Ito nucleotide colours. Older unpublished
-captures retain their original capture version. No work trajectories or
-unpublished structures appear.
+Gallery images use public bundled structures, the `#121212` canvas and
+Okabe–Ito nucleotide colours. Capture versions are recorded per image, including
+older images kept in the inventory.
 The [manifest](manifest.json) records each capture's version and binary SHA-256,
 input hashes, render settings, key sequences, image hashes and GIF frame counts.
 
@@ -50,8 +48,8 @@ rather than a system Braille fallback with different cell metrics. A system font
 is used only for UI symbols absent from the bundled face. Regression checks
 cover cross-cell Braille spacing and all 256 distinct dot patterns. The font
 is loaded directly from the repository; capture requires no font installation.
-Nothing is redrawn as a mock interface. Some images crop to the viewport or
-focused panel; contact sheets resize/combine outputs and add labels.
+Images are cropped to the viewport or focused panel where indicated;
+contact sheets resize/combine captures and add labels.
 
 The dot comparisons use the default **Braille renderer and Low mesh quality**
 in a 100-column, 36-row terminal.

@@ -21,7 +21,7 @@ N/CA/C; MainChain additionally contains oxygen atoms. The GROMACS SideChain grou
 includes alpha hydrogens; the visual **Side chain** picking mode excludes atoms
 attached to the backbone. Residue-name classification is an educated guess and
 does not read a custom GROMACS residuetypes.dat or reconstruct force-field data.
-Protein stays first in the list to preserve existing keyboard workflows.
+Protein is the first standard group in the list.
 
 **Ctrl+W** opens periodic images. Set copies along X/a, Y/b and Z/c with arrows,
 and choose both directions or positive directions only. Zero keeps the original
@@ -137,7 +137,7 @@ Changing frames/selections discards stale analyses and restores normal colours.
 A missing/invalid trajectory cell prevents analysis. Static cells, including PDB
 CRYST1, are used when supplied; no cell is invented for non-periodic structures.
 This implements translational periodicity, not crystallographic space-group mates.
-Hydrogen-bond/salt-bridge/hydrophobic labels remain the inherited distance/element
+Hydrogen-bond/salt-bridge/hydrophobic labels use distance/element
 heuristics; PBC-correct distances do not add angular or protonation validation.
 
 [Selection reference, completion and representation layers](LAYERS.md) cover
@@ -186,7 +186,7 @@ backend lazily; ambiguous model/order checks fail visibly rather than selecting
 an unrelated atom. Highly fragmented selections must fit the existing 64 KiB
 selection-expression limit; no part of a pick is silently dropped.
 
-Side-chain picks include supplied side-chain hydrogens and exclude the alpha carbon, peptide backbone and their hydrogens. Explicit topology bonds determine hydrogen ownership when available; otherwise standard atom names are used. Glycine has no side-chain atoms. Non-protein molecules use Residue or Chain. Picks include the whole entity within the loaded membership, including atoms currently hidden by the display style; they do not silently load excluded atoms. The existing “Sidechains + CA” representation keeps its alpha-carbon anchor.
+Side-chain picks include supplied side-chain hydrogens and exclude the alpha carbon, peptide backbone and their hydrogens. Explicit topology bonds determine hydrogen ownership when available; otherwise standard atom names are used. Glycine has no side-chain atoms. Non-protein molecules use Residue or Chain. Picks include the whole entity within the loaded membership, including atoms currently hidden by the display style; they do not silently load excluded atoms. The “Sidechains + CA” representation keeps its alpha-carbon anchor.
 
 The bottom bar always shows the picking size. Press `p` to start selecting at the size already shown, without opening a menu. Further presses cycle **Chain → Residue → Side chain → Atom → Chain** while selection is active. The hint reads **p:select** while rotating and **p:next** while selecting. Press `k` to keep accumulated picks and return to rotation; press it again to resume adding picks at the same selection size. Clicks add entities immediately; clicking a fully selected entity again removes it. In the main view, `Esc` clears all picks and keyboard focus and returns to rotation. In a menu or editor, `Esc` closes that first and preserves picks; press `Esc` again in the main view to clear them. **Clear picks** in the selection panel also clears all picks and focus while keeping the panel active. Clearing picks leaves saved groups, applied colours and representation layers intact. `Ctrl+E` opens the picking actions. The selection-size and keep/edit keys can be remapped in Keyboard bindings, and the displayed shortcut follows the mapping.
 

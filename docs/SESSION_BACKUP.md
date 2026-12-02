@@ -26,7 +26,7 @@ trajcli topology.tpr trajectory.xtc --backup --local
 `--backup` restores the latest backup and reopens its source files. Explicit
 input paths must match the backed-up session. It does not enable the timer.
 In an existing viewer, **S → Latest automatic backup → Ctrl+O: load view**
-restores it. The existing **a: apply settings** action applies the visualization
+restores it. **a: apply settings** applies the visualization
 to the current files/frame instead. Esc closes the window.
 
 Backup preferences live in `$XDG_CONFIG_HOME/trajcli/backup.json`, or

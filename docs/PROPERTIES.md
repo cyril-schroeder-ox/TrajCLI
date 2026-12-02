@@ -42,8 +42,7 @@ chosen Matplotlib map; categorical map changes preserve the classifications.
 
 Use E's scheme selector or `c`: Hydrophobicity → Residue type (VMD) → Residue charge → Potential. Layers can choose `restype` independently, so it
 also works for selected chains, residues, sidechains and atoms, including surfaces.
-Explicit entity colours retain precedence. The continuous Kyte–Doolittle
-hydrophobicity scheme remains available alongside it.
+Explicit entity colours retain precedence. Use Hydrophobicity for the continuous Kyte–Doolittle scale.
 
 ## Calculated potential and charge provenance
 
@@ -77,8 +76,7 @@ A signed Barnes–Hut octree accelerates field evaluation (opening ratio 0.3,
 separate positive/negative centres). Leaves are evaluated directly; distances
 below 0.5 Å are regularised. The field is rebuilt after coordinate/selection
 changes and reused while rotating a paused frame. Derived fields are rebuilt
-on load instead of making saved-view files larger. No new runtime dependencies
-are required.
+on load and are not embedded in saved-view files.
 
 Explicit entity/residue colours override atom and ribbon property colours. Potential
 surfaces sample the field; explicit layer colour overrides also apply to those

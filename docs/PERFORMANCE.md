@@ -1,17 +1,18 @@
 # Performance and memory
 
-The changes apply to arbitrary compatible simulations and selections. There are
-no campaign, atom-range, chain-name or two-protein shortcuts in the algorithms.
+Playback performance depends on atom count, selection, representation, PBC
+processing, storage and terminal transport. The measurements below identify
+the tested versions, inputs and scope.
 
-## Design and implemented changes
+## Execution model
 
-The useful architecture is a streaming pipeline with bounded memory: load topology
+TrajCLI uses a streaming pipeline with bounded memory: load topology
 once, retain a stable mapping, decode only a dependency-complete selection cache,
 reconstruct periodic molecules in batches, transfer contiguous numeric arrays, and
 redraw only changed geometry. Local reader/renderer overlap avoids blocking input.
 The terminal receives characters and colours; simulation files remain remote.
 
-Implemented:
+The pipeline includes:
 
 1. **Sparse secondary structure:** a 3D donor grid and sparse bridge graph replace
    quadratic residue matrices/scans. The original dense algorithm remains a
@@ -34,14 +35,11 @@ Implemented:
    reference images and the same global alignment as the proteins.
 6. **Render scheduling:** unchanged paused views do not rasterize or write terminal
    output. All primitive renderers reuse cached camera trigonometry. Large
-   structures retain the existing reduced mesh detail/backbone default.
+   structures use reduced mesh detail/backbone defaults.
 
-A full native Rust XTC/TPR decoder plus a flat topology store could remove more
-Python/topology overhead. That would require a new parser/dependency review and
-format/mapping validation. The changes here focus on proven hot-path improvements
-while retaining the tested decoding and scientific handling. Terminal bandwidth,
-mesh generation and shared-storage speed still limit some workloads; a requested
-240 fps is not a guarantee of that displayed rate.
+Trajectory decoding uses MDAnalysis. Terminal bandwidth, mesh generation and
+shared-storage speed can limit throughput; a playback speed setting does not
+guarantee a particular displayed frame rate.
 
 ## Local component measurements
 
@@ -67,8 +65,7 @@ coordinates, JSON used 6,089,930 bytes versus 1,200,000 packed bytes (5.07x fewe
 Encoding alone took 70.67 ms versus 0.064 ms; this excludes pipe reads, rendering,
 trajectory decoding, and terminal transport.
 
-Reproduce with the two benchmark commands in the repository's `TRAJECTORY.md`.
-Scalar benchmark output is saved in [general-core-performance.json](benchmarks-local.json).
+Component results are recorded in [benchmarks-local.json](benchmarks-local.json).
 
 ## Optional glow
 
@@ -80,7 +77,7 @@ claim of a measured end-to-end speedup.
 
 ## Version 0.8.21
 
-Large meshes now project and shade triangles in parallel using the existing
+Large meshes project and shade triangles in parallel using the
 bounded Rayon pool. Indexed writes into one reused buffer and stable compaction
 preserve batch order, depth ties and transparency accumulation order. Small
 meshes and single-worker runs retain serial projection. Smooth surfaces skip the
@@ -91,8 +88,7 @@ The Python reader fetches topology attributes in bulk while preserving selected
 atom order, duplicates, original indices and optional-field fallbacks. Full-frame
 finite-coordinate validation reads the timestep directly instead of first
 copying the entire AtomGroup coordinate array. PBC reconstruction, fitting,
-contacts, selections and the wire protocol are unchanged. No dependencies or
-persistent caches were added.
+contacts, selections and the wire protocol are unchanged.
 
 Reproducible component/scaling benchmarks are opt-in:
 
@@ -213,7 +209,7 @@ adoption differed from original streaming by at most
 0.00001526 A, below the bound derived from source float32
 spacing and the existing cache quantisation; warm cached output remained exact.
 
-There is no claimed new rasterisation speedup in this release. The legacy
+These measurements concern startup and reading, not rasterisation. The
 dictionary-returning metadata diagnostic costs about 20.2 ms versus 17.9 ms;
 production keeps compact rows and avoids that expansion. Normal real-data frame
 latencies changed little. Raw per-run timings, CPU and traced allocations are in
@@ -247,8 +243,8 @@ Standalone Python diagnostics can explicitly set `PROTEINVIEW_NATIVE_PBC` to the
 built library. `PROTEINVIEW_DISABLE_NATIVE=1` selects the NumPy oracle. That
 compatibility path also handles a separately copied bare executable, unsupported
 library loading, allocation failure before writes, or forests above ten million
-atoms. Complete supported release installations are checked for native use;
-that fallback is not accepted as a passing deployment.
+atoms. A fallback indicates that the native library is not in use. Check its path
+and platform compatibility.
 
 Run `scripts/benchmark_native.py --library /path/to/libproteinview_native.so
 --output /path/to/result.json` beside the source on allocated CPUs. It measures
@@ -260,13 +256,13 @@ decoding, topology setup and rendering. Full reader measurements use
 ## First usable terminal frame (0.8.23)
 
 Silent SSH/text terminals previously delayed the complete first paint by the
-one-second graphics reply budget, even for native PDB input. Detection now runs
+one-second graphics reply budget, even for native PDB input. Detection runs
 on the sole input thread while the viewer paints and accepts controls. The same
 protocols, reply budget and native image quality are retained; a requested pixel
 view starts as text and switches when capabilities arrive. Cancellation joins
 the input thread promptly. This removes fixed latency rather than speeding up
 trajectory decoding; first-frame validation still completes before molecular
-coordinates appear. No added dependency or persistent cache is required.
+coordinates appear.
 
 Reproduce on an allocated HPC CPU node, beside the input files:
 
@@ -331,8 +327,7 @@ all-selected million-atom Backbone case. These sum 50 ms RSS samples, may count
 shared pages twice and can miss brief peaks; they exclude the harness/page cache.
 Complex surfaces, large pixel exports and more concurrent processes need more
 memory. The additional native library is about 290 KiB on Linux / 279 KiB on Mac;
-its scratch is 24 MB per million-atom call, released on return. No new package or
-GPU is required. Full samples, CPU times, memory definitions and hashes:
+its scratch is 24 MB per million-atom call, released on return. No GPU is required. Full samples, CPU times, memory definitions and hashes:
 [benchmarks-0.8.23.json](benchmarks-0.8.23.json).
 
 ## Current-frame potential reuse (0.8.24)
@@ -346,7 +341,7 @@ opening criterion, dielectric and normalisation are unchanged. Samples use exact
 float64 coordinate bit patterns and store the original float64 result before
 mapping to RGB. Each of sixteen shards admits at most 16,384 samples (262,144
 sites total, about 16 MiB including table capacity). After a shard fills, missing
-sites are calculated normally. No quality or work is dropped.
+sites are calculated normally.
 
 The optional mouse picker builds a screen index only on mouse activity; its
 camera/frame stamp must match a completed viewport paint. Retained cells are
@@ -419,11 +414,11 @@ Save session and request more memory; only then is a Slurm allocation requested.
 A session must have a loaded source to save; initial CLI load failures report
 the estimate and a larger-memory retry suggestion.
 
-Standard protein groups now reuse one packed classification of atom names.
+Standard protein groups reuse one packed classification of atom names.
 An interleaved synthetic 1,000,002-atom test reduced group construction median
 CPU time from 2.95 to 2.40 seconds, with every group expression and original
 index array checked for exact equivalence. This measures group construction,
-not full trajectory startup, and adds no dependency.
+not full trajectory startup.
 
 The [0.8.24 measurement record](benchmarks-0.8.24.json) separates repeat-query
 gains from full startup, records the million-atom overhead of the expanded
@@ -493,4 +488,4 @@ An optional [local drawing trial](../experiments/local_render/README.md) keeps t
 trajectory reader in an owned Slurm allocation and runs the unchanged renderer on
 the client. It compresses the existing byte stream without changing coordinates
 or atom order. This is experimental; remote-only paths currently prevent saved
-views/backups and need more work for interactive file operations.
+views/backups and do not support interactive file operations.

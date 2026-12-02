@@ -65,16 +65,16 @@ state lives in modules so loading, rendering and menu code have distinct owners:
 
 ## Startup and connectivity
 
-Binary readers send positional atom records in the existing serde field order,
+Binary readers send positional atom records in serde field order,
 then immediately compute/send the initial frame while Rust constructs the model.
-The public Python metadata method still defaults to named records. Secondary
+The public Python metadata method defaults to named records. Secondary
 structure is computed before any base or visible overlay needs it.
 
 Connected components use MDAnalysis' compiled fragment finder, avoiding its
 per-atom fragment-object index. A sorted CSR graph and directed super-root build
-the same sorted-neighbour BFS parents as the scalar implementation. SciPy is an
-existing MDAnalysis requirement. First-frame make_whole validation still checks
-every required fragment at the existing tolerance. Runtime reconstruction keeps
+the same sorted-neighbour BFS parents as the scalar implementation. SciPy is
+supplied by MDAnalysis. First-frame make_whole validation checks every required
+fragment at the configured tolerance. Runtime reconstruction keeps
 the original arithmetic and bounded history/checkpoint budgets. At most two
 canonical bond arrays and one universe's required-fragment list are cached;
 temporary graph and MDAnalysis bond-lookup scratch are released after validation.
@@ -86,11 +86,11 @@ the owner, which rechecks source fingerprints and coverage, prepares all rebound
 groups, and switches between requests. Origin, fit reference, current images,
 history, global frame numbers and original indices survive the handover. Warm
 caches are reused before startup. Nonbinary diagnostics remain synchronous.
-Every displayed frame still validates the full decoded coordinate array,
+Every displayed frame validates the full decoded coordinate array,
 including hidden atoms. The background pass validates future frames before
-publishing a cache; invalid future data cannot be adopted and still produce an
-error when requested from the original stream. Startup no longer waits for
-that future-frame pass before showing an already validated initial frame.
+publishing a cache. Invalid future data are rejected from the cache and produce
+an error if requested from the original stream. The initial frame is displayed
+after validation while the background pass continues.
 Cancellation signals both worker and cache builder; an owned workspace journals
 uniquely named partials before creation so forced shutdown can remove its own
 unfinished files without touching another session's cache.
@@ -111,7 +111,7 @@ unfinished files without touching another session's cache.
 
 ## Verification
 
-Meaningful regression checks cover index stability, cache expansion, empty and
+Regression checks cover index stability, cache expansion, empty and
 invalid selections, retained images/alignment on reverse seeks, periodic `within`
 queries and units, dynamic binary payload lengths, camera invariance, interface
 and pocket distances, and transparent black geometry. A deterministic synthetic
@@ -175,7 +175,7 @@ table also embedded in the reader's group catalogue. It builds specialised
 selection-layer geometry without editing the model or widening selections.
 Supplied bonds take precedence; bounded intra-residue inference is a fallback.
 Inter-residue symbol links require supplied bonds. Incomplete rings retain atoms.
-Existing mesh caches, frame invalidation, depth, materials and budgets apply.
+This geometry uses the shared mesh caches, depth buffer, materials and budgets.
 
 `tutorial.rs` owns a host-local opt-out file and a nine-page, active-binding
 walkthrough. The guide hosts it, preserving its underlying topic/editor state.
@@ -187,13 +187,13 @@ constructing the tutorial or reading/writing its preference.
 
 The UI constructs a text picker immediately. Graphics queries are written on the
 main thread before drawing so they cannot interleave a frame's escape sequences.
-The sole input thread then polls replies for the existing one-second budget while
+The sole input thread then polls replies for the one-second budget while
 the main thread paints and accepts controls. It forwards ordinary, enhanced and
 mouse input in order, preserves split reports, and stops promptly on shutdown.
 It never changes descriptor flags: stdin and stdout can share an open file
 description, making an asynchronous O_NONBLOCK change unsafe for rendering.
 A requested pixel view is remembered and activated once the picker arrives;
-unavailable terminals retain the existing text fallback. Snapshots do not probe.
+unavailable terminals use text rendering. Snapshots do not probe.
 
 `ui::layout::right_panel` supplies the same top/right bounds to control rendering
 and mouse hit-testing, including nested finders and sliders. Contacts reserve a
@@ -218,7 +218,7 @@ It admits only a viewport whose complete paint stamp matches the current
 camera/frame/geometry/material/font state. Molecular depth samples exclude PBC
 context pixels. A missing atom anchor uses inverse orthographic/perspective
 projection and nearest visible source-atom distance; the cell is memoised.
-Named groups and layers go through existing reviewed selection transactions.
+Named groups and layers go through validated selection transactions.
 Mapping checks stream atom identities without a million-atom tuple allocation.
 Optional hover input is rate-limited before entering the UI channel. No picking
 index or hover stream is created in normal default viewing.

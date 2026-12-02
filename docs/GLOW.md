@@ -2,10 +2,7 @@
 
 [Guide index](README.md) · [Colours](COLOURS.md) · [Materials](RENDERING.md)
 
-Glow adds a soft coloured halo around emitting molecular shapes. Its visual
-reference is the bright core and layered shadows of
-[SynthWave ’84](https://marketplace.visualstudio.com/items?itemName=RobbOwen.synthwave-vscode).
-TrajCLI implements its own bloom in the molecular renderer.
+Glow adds a soft coloured halo around emitting molecular shapes.
 
 See the [Matte/Neon comparison](GALLERY.md#materials-and-glow) with the same
 structure, camera and colour.
@@ -30,7 +27,7 @@ sessions. Saved views and automatic backups preserve glow as well.
 Native pixel graphics and smooth PNG / GIF / MP4 exports show the soft halo.
 Braille, FineDots, Octant, Quadrant and ASCII approximate it with dim coloured
 samples around the bright shape. A text cell's colour limits and the terminal's
-palette still apply; `--truecolor` preserves more colour levels. Pixel output
+palette apply; `--truecolor` preserves more colour levels. Pixel output
 provides the smoothest result.
 
 Transparent PNGs retain a partially transparent halo, so they can be composited
@@ -40,7 +37,7 @@ analysis results.
 
 ## Cost
 
-The normal path allocates no glow buffers. When enabled, a one-byte emission
+With glow disabled, no glow buffers are allocated. When enabled, a one-byte emission
 mask per framebuffer pixel records visible emitting geometry. Bloom runs on a
 downsampled grid bounded to 640 samples on the longest axis, using two separable
 blur stages and bilinear upsampling. The scratch buffers are reused between

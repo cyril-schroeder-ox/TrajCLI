@@ -16,13 +16,11 @@ Press **m** once from Braille to select **FineDots**, or start with
 `--render fine-dots`. FineDots uses **3 columns × 5 rows** of independently
 addressable dots per character, compared with Braille's 2 × 4. That gives **87.5%
 more dot positions in the same screen area**. Camera framing and text size stay
-the same. Braille remains the startup default and is still available in the cycle.
+the same. Braille is the startup default.
 
-FineDots requires the new **TrajCLI Geometry Fine Dots** font on the computer
-displaying the terminal. Re-run the terminal-only setup below to update an older
-helper. The new helper uses this font throughout the viewer: all 618 original
-glyphs, including text and ordinary Braille, are preserved exactly. Only the new
-renderer uses the additional dotted alphabet. The original font remains installed.
+FineDots requires **TrajCLI Geometry Fine Dots** on the computer displaying
+the terminal. The helper uses this font for molecular graphics, text and menus.
+Run the terminal-only setup below to install or update it.
 
 Use any **even font size from 6 to 20 pt** in macOS Terminal:
 
@@ -38,15 +36,9 @@ size are restored on exit. Other sizes remain selectable, but may show seams
 from Terminal rounding. This fitting targets macOS Terminal's default line spacing;
 other terminal applications can use different metrics.
 
-The original 10 pt face also fits 20 pt. Six additional fitted faces cover the
-remaining even sizes. Each is about 2.9 MB on disk; dot patterns reuse one circle
-outline. No font-building library is needed to install or run the viewer. Text
-exports use 240 bytes of reusable dot masks rather than embedding the fonts.
-
-The dot pitch continues across character rows. Visible geometry is kept even
-when its depth changes sharply within a character; the nearest depth band is
-used only to choose its foreground colour. This prevents artificial horizontal
-bands on sloping surfaces without enlarging dots or changing the text font.
+The 10 and 20 pt sizes share a font face; the other supported even sizes use
+faces fitted to their rounded character cells. Setup includes these faces.
+Text exports include their glyph masks and require no installed font.
 
 ## One-time setup
 
@@ -63,8 +55,6 @@ This installs no local viewer, Rust toolchain, MDAnalysis or video tools. A full
 viewer installation can include the helper with `--with-terminal-font`.
 Use viewer 0.6.4 or newer for full-session font control and automatic export signals.
 
-Paste the Python command, rather than a script's contents. An interactive zsh
-session can interpret the `!` in a pasted `#!/bin/sh` as history expansion.
 On macOS, `scripts/enable-terminal-font.command` is also a double-click option.
 
 ## macOS Terminal
@@ -86,10 +76,9 @@ starts, remove `~/Library/LaunchAgents/org.proteinview.font-companion.plist` aft
 stopping. The font stays installed. Diagnostics are in
 `~/Library/Application Support/TrajCLI/terminal-helper/companion.log`.
 
-Tests cover installation, title detection, multiple windows, manual overrides,
-timeouts and recovery. Native font switching needs Terminal Automation permission. `--status` reports
-fresh appearance checks and how many selected tabs are verified using the font;
-a running helper alone is not treated as proof of successful switching.
+Font switching requires Terminal Automation permission. `--status` reports
+whether the selected tabs use the expected font; check this if spacing or
+automatic switching looks incorrect.
 Re-running the installer safely updates an existing helper and waits for its
 previous instance to stop before registering the replacement.
 
@@ -147,11 +136,9 @@ settings journal under `$XDG_STATE_HOME/trajcli`, and the user service under
 and `~/.config`. The font is installed in `$XDG_DATA_HOME/fonts/TrajCLI`.
 Empty/relative XDG values use the standard fallback.
 
-**Validation:** automated tests cover leases, multiple windows, preference
-restoration, manual overrides, crash recovery and service installation. The
-backend follows the upstream Console schema and AT-SPI API. A live GNOME desktop
-was unavailable for this round, so native Console switching on X11/Wayland remains
-to be checked; headless Linux tests do not establish that result.
+**Support status:** automatic Console switching is experimental. It has
+automated coverage but has not been verified on a live X11/Wayland desktop.
+Check helper status after setup; manual font selection is available if needed.
 
 ## Other terminals and troubleshooting
 
@@ -161,7 +148,7 @@ on the terminal application, rather than the Linux distro. Supported Kitty/Sixel
 pixel graphics provide another font-independent option. The viewer queries support
 and cell size at startup on macOS/Linux; Ctrl+P switches to pixels without a
 `--fullhd` flag. Braille remains the startup default. Unsupported terminals stay
-in text mode instead of labelling a text fallback as pixel graphics.
+in text mode.
 
 The viewer publishes a renderer/runtime title once per second, even when paused.
 The helper waits for a clock advance before switching; frozen titles release the

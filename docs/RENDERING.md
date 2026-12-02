@@ -64,7 +64,7 @@ editable. Selecting a different preset does not overwrite your saved materials.
 Width multipliers change the ribbon cross-section, preserving coordinates,
 backbone paths and camera framing. Materials apply to cartoon triangles,
 ligand/ion spheres and surface triangles; backbone/wireframe lines and ligand
-bonds retain their existing line shading.
+bonds use line shading.
 
 Choices and custom materials are stored in
 `$XDG_CONFIG_HOME/trajcli/materials.json` (normally
@@ -84,11 +84,11 @@ trajcli structure.pdb --mode surface --surface-spacing 2 --surface-opacity 0.35
 In **M → Ion defaults** or **M → Ligand defaults**, then
 use Up/Down to select the radius multiplier. Left/Right changes it by 0.1;
 Enter opens exact numeric entry. Ctrl+R restores the default. Multipliers range
-from 0.1 to 5; 1 preserves the existing size. Ions start at a visual radius of
+from 0.1 to 5; 1 uses the default size. Ions start at a visual radius of
 0.9 Å; ligand atom radii depend on element. These controls affect the base view.
 
 **M → General** exposes the base bond-width multiplier (0.1–3).
-Cartoon helix/sheet widths and surface grid spacing remain available. Geometry
+Cartoon helix/sheet widths and surface grid spacing are also adjustable. Geometry
 settings are independent of shading presets. Ctrl+S saves them in the material
 library for future sessions; saved views also retain them.
 
@@ -121,7 +121,7 @@ surface-area measurement. It does not reproduce VMD's implementation or settings
 
 The default spacing is 2 Å and opacity is 1 (opaque). Existing saved views and
 material preferences retain their chosen opacity. Smaller spacing gives a finer,
-more expensive mesh. Low uses the existing detail policy: 80 samples per axis
+more expensive mesh. Low limits the grid to 80 samples per axis
 for text and 128 for smooth exports. Medium and High refine the grid.
 Gradient normals and interpolated vertex shading preserve smooth lighting.
 Surfaces coarsen as a whole when the scene budget is reached; very small features
@@ -134,7 +134,7 @@ Quality controls polygon density independently of pixel resolution:
 
 | Quality | Cartoon spline / ring subdivisions | Layer sphere latitude / longitude |
 | --- | --- | --- |
-| Low | Existing detail (14 / 12 for a full-detail small structure) | 6 / 8 |
+| Low | 14 / 12 for a full-detail small structure | 6 / 8 |
 | Medium | 2× subdivisions in each direction | 12 / 16 |
 | High | 4× subdivisions in each direction | 24 / 32 |
 
@@ -156,7 +156,7 @@ budgets, in addition to topology, grids, pixels and reader memory. Typical small
 scenes use much less. The budget bounds geometry, not total process RAM.
 Cached geometry is borrowed directly during rendering, avoiding combined copies.
 
-The envelope uses the visible selection and its existing PBC-processed
+The envelope uses the visible selection and its PBC-processed
 coordinates, without independently wrapping atoms or refitting the camera.
 Ligand visibility and hydrogen visibility also affect the envelope. Periodic
 selection distances continue to use the original topology and current cell.
@@ -183,10 +183,9 @@ render** for the rasterized molecular scene. These choices use the same camera,
 widths and material settings.
 
 Braille and other text views approximate translucency with a fixed spatial
-pattern: fewer occupied dots let the underlying cartoon show through. This
-reuses the existing font and does not animate the pattern. Multiple dot sizes
-would require extra glyph encodings and font support without providing true
-alpha blending; they are not needed for this inexpensive approximation.
+pattern: fewer occupied dots let the underlying cartoon show through. The
+pattern is fixed across frames and uses the selected text renderer. Text cells
+do not provide per-dot alpha blending.
 
 Silhouettes use geometric coverage before transparency dithering, preserving
 coloured interiors for translucent materials in terminal views.

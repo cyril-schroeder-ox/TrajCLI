@@ -52,12 +52,11 @@ Supply a topology followed by one or more trajectory files or patterns:
 trajcli topology.tpr traj1.xtc traj2.xtc --local
 trajcli topology.tpr 'replicate_*/production?.xtc' --local
 trajcli topology.tpr '**/*.xtc' --local
-trajcli topology.tpr '**/**' --local
 ```
 
 Quote patterns so **trajcli** expands them; an unquoted shell-expanded list keeps the
 shell's order. `?` matches one character, `*` matches within a path component,
-and `**` recurses into directories. Repeated recursive components are accepted.
+and `**` recurses into directories.
 Broad wildcard matches keep supported trajectory extensions and skip directories
 and the topology file. Hidden directories follow Python glob defaults.
 

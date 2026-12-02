@@ -18,9 +18,8 @@ For local files or additional trajectories, see [Loading inputs](INPUTS.md).
 
 ## From the shell
 
-Public structure downloads work in the normal build using Python's standard
-library and HTTPS certificate verification. No optional Rust HTTP runtime is
-needed.
+Public structure downloads require Python with HTTPS support and a working
+certificate store. The standard installation includes Python.
 
 ```sh
 trajcli --fetch 1UBQ --local
@@ -31,7 +30,7 @@ trajcli --fetch AF-P69905-F1 --color plddt --local
 ## Confidence colours
 
 Four-character IDs use RCSB PDB. UniProt accessions use AlphaFold DB's API to
-resolve its current model URL; model-version numbers are not hardcoded.
+resolve its current model URL.
 A bare accession selects its canonical sequence even if isoform models are also
 returned. Isoforms work as `P78369-2` or `AF-P78369-2-F1`. If several fragments
 exist for the same sequence, specify the exact AF entry. AlphaFold downloads

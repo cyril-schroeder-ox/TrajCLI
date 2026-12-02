@@ -77,8 +77,8 @@ loaded automatically from `$XDG_CONFIG_HOME/trajcli/materials.json`, or
 `~/.config/trajcli/materials.json` when XDG_CONFIG_HOME is unset/not absolute.
 `--materials PATH` selects a different library.
 
-The library lives on the viewer host: a Tokyo library is separate from a Mac
-library. Saved views embed their own definitions and active values. Loading one
+The library is stored on the viewer host, so local and remote installations
+have separate libraries. Saved views embed their own definitions and active values. Loading one
 imports them into that session, retaining other non-conflicting custom materials;
 it does not overwrite the host's shared library unless you explicitly save from
 the materials menu. If a material name has changed since a view was saved, the

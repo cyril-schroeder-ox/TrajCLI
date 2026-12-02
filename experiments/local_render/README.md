@@ -1,6 +1,6 @@
 # Local drawing, remote trajectory reading (experimental)
 
-Run the Rust viewer on your own computer, with its existing Python reader in a
+Run the Rust viewer on your own computer, with the Python reader in a
 Slurm allocation beside the trajectory. Camera motion and menus are local.
 Only selected atom metadata and requested frames cross SSH; trajectory files
 stay remote. Streaming zlib compression is on by default and preserves bytes.
@@ -31,15 +31,14 @@ You can create several groups. Custom names last for this launch only.
 This prompt checks topology-based selections; expressions that need trajectory
 coordinates (for example, distance-based `around` selections) require the
 viewer’s normal selection tools after loading.
-For unattended launches, the existing `--select 'EXPRESSION'` option accepts
+For unattended launches, the `--select 'EXPRESSION'` option accepts
 the same selection language directly.
 
 This trial covers remote frame reading, seeking, selections, local controls and
 local PNGs. CLI coordinate export is excluded because its destination would be
 interpreted remotely. Saved views and backups currently reject remote-only paths during their local
-file checks. Interactive file opening and coordinate export also need transport
-work before this becomes a default mode. Use this trial for inspection and local
-PNG output; quit with Ctrl+X to skip the normal save-on-exit prompt.
+file checks. Interactive file opening and coordinate export are not supported.
+Use this mode for inspection and local PNG output; quit with Ctrl+X to skip the normal save-on-exit prompt.
 It disables reduced-trajectory cache creation for the trial. Frame decoding,
 atom order, PBC, colours and rendering quality use the normal viewer paths.
 
@@ -52,6 +51,5 @@ Selections, layers and state-changing requests disable this cache for the rest
 of that reader session so membership changes remain authoritative. An uncached
 request can wait for one already-running prefetch request.
 
-Measurements are PTY response timings, not physical monitor paint. SSH still
-limits frame delivery and seeks. Local drawing is useful for camera motion
-while a remote frame is loading; it does not remove the network round trip.
+SSH latency and bandwidth limit frame delivery and seeks. Camera motion stays
+local while a remote frame is loading; it does not remove the network round trip.

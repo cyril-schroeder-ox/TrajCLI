@@ -20,8 +20,6 @@ unchanged. Reopen the tutorial and clear the checkbox to enable startup again.
 `trajcli --tutorial` opens it even after opting out; `trajcli --no-tutorial` skips it for
 one launch without changing the remembered choice. Headless exports, metadata,
 help/version and panel-server requests do not open it or write its preference.
-Developer PTY runs use `TRAJCLI_NO_TUTORIAL=1`; the dedicated tutorial suite
-explicitly tests normal startup and persistence in isolated configuration folders.
 
 The walkthrough does not install anything. Playback and spin wait while it is
 open; existing frames, camera, group membership and scientific calculations stay
@@ -37,5 +35,3 @@ package; the optional font setup installs them on the local terminal computer.
 **Ctrl+T** opens/closes this tour from any window. **Ctrl+K** sets the playback
 stride. Old exported default key maps are migrated on reading; their files are
 not rewritten. Ctrl+F/O/N/D/S/U/Y are reserved for shared menu/text actions.
-
-The first page displays the white TrajCLI wordmark. Its frame stays the same size on all nine pages; narrow or short terminals use a compact text mark. No additional font or image protocol is required.
