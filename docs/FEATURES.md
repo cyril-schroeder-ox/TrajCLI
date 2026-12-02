@@ -163,3 +163,13 @@ below links to a task guide with instructions and limitations.
 | Terminal fonts | Optional local font companion restores the original shell font; macOS Terminal has fitted even sizes from 6–20 pt. GNOME Console has an optional app-wide font helper. |
 | Remote execution | Read trajectories beside their storage, use Slurm CPU allocation where appropriate, or explicitly choose permitted local execution. |
 | Documentation gallery | Browse curated rendered/terminal comparisons and movies on one page, with reproducible input/settings provenance. |
+
+## Commands and scripting
+
+[Instructions and details](SCRIPTING.md)
+
+| Feature | What it does |
+| --- | --- |
+| Command bar | Press / to enter selections, representations, camera and playback commands. Tab completes command names; PgUp/PgDn scroll results. |
+| Command files | Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error. |
+| Python API | The optional --control-socket PATH accepts commands from the Python client through a private Unix socket. See docs/SCRIPTING.md for setup and examples. |

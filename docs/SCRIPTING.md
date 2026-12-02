@@ -1,0 +1,138 @@
+# Commands and scripting
+
+Press **/** in the viewer to open the command bar. Enter runs a command; Esc
+closes the bar. Up/Down recalls this session's commands, Tab completes command
+names, and PgUp/PgDn scroll the result. While typing, letters and arrows edit the
+command instead of operating the molecule. Typing `help` lists the commands.
+
+The bar, command files and Python client use the same command dispatcher.
+Selections and exports finish before the next command starts. A batch stops on
+its first error; earlier successful changes remain applied. Commands submitted
+while a menu is open wait until it closes.
+
+## Command files
+
+Write one command per line. Blank lines and lines starting with `#` are ignored.
+Quote names, expressions or paths containing spaces. Quotes follow shell-style
+rules, but commands do not run a shell or expand variables. There are no inline
+comments or semicolon-separated statements.
+
+```text
+# inspection.traj
+pause
+select 'protein or nucleic'
+color nucleotide
+style newcartoon
+layer add active-site spheres 'chainID B and resid 42:48'
+layer color active-site '#F0E442'
+rotate y 30
+save 'inspection.pvstate.json.gz'
+export 'inspection.png' 1280 960
+```
+
+Run `trajcli structure.pdb --script inspection.traj`, or enter
+`source 'inspection.traj'` in the bar. Repeat `--script` to run several files;
+repeat `--command 'rotate y 30'` for individual startup commands. All `--script`
+files run before the `--command` arguments. Nested `source` calls are rejected.
+Startup commands wait for the tutorial and other open menus to close; use
+`--no-tutorial` to launch directly into the molecule.
+
+Paths refer to the viewer's current working directory on its host. The
+experimental local renderer retains its existing restrictions on operations
+that need remote source files.
+
+## Commands
+
+| Command | Effect |
+| --- | --- |
+| `help`, `state` | List commands; report camera, styles, layers, loaded atom count and playback state. |
+| `select EXPRESSION` | Replace visible atoms using an MDAnalysis selection. |
+| `add EXPRESSION`, `remove EXPRESSION` | Add or remove matching atoms. |
+| `group NAME EXPRESSION` | Add atoms and save their current membership as a named group. |
+| `group-live NAME EXPRESSION` | Add a named group whose membership is recomputed each displayed frame. |
+| `style MODE` | Set `backbone`, `tube`, `cartoon`, `newcartoon`, `wireframe` or `surface`. |
+| `color SCHEME` | Set `structure`, `element`, `chain`, `bfactor`, `rainbow`, `plddt`, `hydrophobicity`, `restype`, `charge`, `potential` or `nucleotide`. `colour` is an alias. |
+| `material PRESET` | Apply a built-in or saved material preset to base geometry. Quote names containing spaces. |
+| `render MODE` | Set `ascii`, `braille`, `fine-dots`, `octant`, `quadrant`, `halfblock` or `pixels`. Pixel mode depends on terminal graphics support; Fine Dots and octants need suitable fonts. |
+| `layer add NAME STYLE EXPRESSION` | Create an overlay over loaded atoms. Supports the base styles plus `sticks`, `spheres`, `sidechains`, `plain`, `filled`, `slab`, `tube-slab`, `tube-ellipsoid`, `tube-muffler`, `ladder` and `stubs`. |
+| `layer color NAME '#RRGGBB'` | Give a layer a fixed color. |
+| `layer material NAME PRESET` | Set a layer's material. |
+| `layer show NAME`, `layer hide NAME`, `layer delete NAME` | Show, hide or delete a layer. |
+| `base on`, `base off` | Show or hide base geometry independently of layers. |
+| `rotate x\|y\|z DEGREES` | Rotate about the current screen/molecule reference frame. |
+| `pan DX DY`, `zoom FACTOR` | Pan in viewport units; multiply the current zoom by a positive factor. |
+| `fit`, `reset` | Fit the scene; reset orientation and fit. |
+| `projection orthographic\|perspective`, `spin on\|off` | Set projection or Y-axis rotation. |
+| `box on\|off`, `text on\|off`, `ligands on\|off` | Set display visibility. The command bar stays accessible when text is hidden. |
+| `play`, `pause`, `frame INDEX`, `speed 0..10` | Control a loaded trajectory. Frame indices start at zero; speed uses the viewer's existing scale. |
+| `save PATH`, `load PATH` | Save an exact view or restore it on the current source. Use `--load-state PATH` at launch to reopen its source files. |
+| `export PATH.png [WIDTH HEIGHT]` | Export the current molecular scene as a pixel-rendered PNG, default 1280 × 960, independently of the terminal render mode. |
+| `source PATH` | Run a command file. |
+
+Selection expressions query the full source topology and can load atoms that
+were excluded initially. Representation layers operate on loaded atoms: use
+`add 'EXPRESSION'` before creating a layer if necessary. Opening the selection
+backend for a static structure requires Python with MDAnalysis, as in the G menu.
+Spatial expressions use the selection backend's distance units and periodic
+boundary rules; see [trajectory selections](../TRAJECTORY.md).
+
+Saved views and PNG exports refuse existing destinations. Commands do not
+modify input structures or trajectories. Command files are limited to 1 MiB and
+4096 lines; each command is limited to 65536 bytes. State and export operations
+retain the viewer's memory and image-size limits.
+
+## Python API
+
+Install the dependency-free client from the source checkout or installer bundle:
+
+```sh
+python3 -m pip install ./python
+```
+
+In the terminal that will display the molecule, create a private control
+directory and launch TrajCLI:
+
+```sh
+control_dir=$(mktemp -d)
+chmod 700 "$control_dir"
+trajcli structure.pdb --no-tutorial --control-socket "$control_dir/viewer.sock"
+# The socket is removed when the viewer exits normally.
+rmdir "$control_dir"
+```
+
+From another terminal or Python script, connect using the actual socket path:
+
+```python
+from trajcli import Viewer
+
+view = Viewer('/path/to/private/directory/viewer.sock')
+view.pause()
+view.select('protein or nucleic')
+view.color('nucleotide')
+view.layer('site', 'chainID B and resid 42:48', style='spheres')
+view.layer_color('site', '#F0E442')
+view.rotate('y', 30)
+print(view.state()['atoms'])
+view.save('inspection.pvstate.json.gz')
+view.export('inspection.png', width=1280, height=960)
+```
+
+`Viewer()` can also read the path from `TRAJCLI_CONTROL_SOCKET`.
+`view.command(text)` accepts any command above. `view.run([...])` submits a batch
+in order and returns its final result. `view.source(path)` runs a command file
+on the viewer's host. Methods raise `CommandError` for a command failure and
+standard Python socket errors for connection failures. The default timeout is
+120 seconds; increase it with `Viewer(path, timeout=600)` for large selections.
+A client timeout does not cancel commands that have already been submitted.
+
+The control endpoint is a Unix socket in a directory with permissions 700; the
+socket has permissions 600. It is opt-in and opens no TCP port. Connect from the
+same host and user account. Python runs outside the viewer: loops and other
+Python code stay in the user's script, while the viewer executes validated
+commands. No Python interpreter or shell is embedded in the command bar.
+
+For clients in other languages, send one newline-terminated JSON request per
+connection: `{"command":"state"}` or `{"commands":["rotate y 30","state"]}`.
+The newline-terminated response is `{"ok":true,"result":...}` or
+`{"ok":false,"error":"..."}`. Requests are limited to 1 MiB; at most eight
+connections are handled concurrently. Within a batch, commands execute serially.

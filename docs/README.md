@@ -17,6 +17,7 @@ and **All functionalities** on one scrollable page each.
 | Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#camera-and-orientation) |
 | Play, seek, align or reconstruct periodic trajectories | [Trajectory guide](../TRAJECTORY.md) |
 | Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
+| Control the viewer with commands or Python | [Commands and scripting](SCRIPTING.md) |
 | Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
 | Understand pLDDT colouring | [Public structures](DOWNLOADS.md#confidence-colours) |
 | Use dense dots or native pixel graphics | [Terminal font and graphics](TERMINAL_FONT.md) |

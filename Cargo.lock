@@ -1670,7 +1670,7 @@ dependencies = [
 
 [[package]]
 name = "trajcli"
-version = "0.9.12"
+version = "0.10.0"
 dependencies = [
  "anyhow",
  "base64",

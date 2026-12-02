@@ -37,6 +37,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | Ctrl+E | Open/close mouse selection: chain/residue/side-chain/atom granularity, optional hover identity, colours, representations and named groups. Text editors retain Ctrl+E to move to the end. |
 | p | Start selecting at the size shown; press again while selecting to cycle Chain → Residue → Side chain → Atom. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks. |
 | k | Keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size. Esc in the main view clears all picks. Menus and text editors retain their own controls. |
+| / | Open the command bar; Enter runs a command, Up/Down recalls history, Esc closes it. |
 
 ## Continuous rotation
 

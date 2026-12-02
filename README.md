@@ -74,6 +74,13 @@ terminal renderer are independent.
 
 [Compare the appearances](docs/GALLERY.md) · [Selections](docs/SELECTIONS.md) · [Layers](docs/LAYERS.md) · [Property colours](docs/PROPERTIES.md).
 
+## Commands and Python
+
+Press **/** to enter commands such as `color nucleotide`, `rotate y 30` or
+`select 'chainID B'`. Use `--script view.traj` to replay a command file, or
+`--control-socket PATH` to control the running viewer from Python.
+See [commands and scripting](docs/SCRIPTING.md) for setup and the command reference.
+
 ## Save and share
 
 **S → Ctrl+N** saves the camera, frame, groups, representations, colours and

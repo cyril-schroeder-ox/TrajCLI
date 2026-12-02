@@ -200,7 +200,7 @@ impl Scene {
             fb: crate::render::framebuffer::Framebuffer::new(1, 1),
         })
     }
-    fn save(
+    pub(crate) fn save(
         self,
         path: &Path,
         width: u32,

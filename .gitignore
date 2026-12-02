@@ -23,3 +23,7 @@ __pycache__/
 *.trr
 *.tpr
 *.cpt
+
+# Python client packaging artifacts.
+/python/build/
+/python/*.egg-info/

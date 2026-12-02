@@ -6,7 +6,10 @@ mod binding_menu;
 mod branding;
 mod colour_picker;
 mod colours;
+mod command_bar;
+mod commands;
 mod completion;
+mod control_socket;
 mod coordinate_export;
 mod data_menu;
 mod elements;
@@ -88,6 +91,18 @@ macro_rules! log {
     about = "Molecular structures and trajectories in your terminal"
 )]
 struct Cli {
+    /// Execute a command file after the molecule loads (repeatable)
+    #[arg(long, action=clap::ArgAction::Append, conflicts_with_all=["panel_server", "snapshot", "trajectory_info", "export_coordinates"])]
+    script: Vec<PathBuf>,
+
+    /// Execute a viewer command after loading (repeatable; follows --script)
+    #[arg(long, action=clap::ArgAction::Append, conflicts_with_all=["panel_server", "snapshot", "trajectory_info", "export_coordinates"])]
+    command: Vec<String>,
+
+    /// Accept Python/JSON control through a Unix socket in a private directory
+    #[arg(long, conflicts_with_all=["panel_server", "snapshot", "trajectory_info", "export_coordinates"])]
+    control_socket: Option<PathBuf>,
+
     /// Open the beginner walkthrough, even after choosing Don't show again
     #[arg(long, conflicts_with = "no_tutorial")]
     tutorial: bool,
@@ -433,6 +448,26 @@ fn main() -> Result<()> {
 
 fn run() -> Result<()> {
     let mut cli = Cli::parse();
+    let mut commands = commands::Engine::default();
+    let mut startup_commands = cli
+        .script
+        .iter()
+        .map(|path| {
+            format!(
+                "source {}",
+                serde_json::to_string(&path.to_string_lossy()).expect("path string")
+            )
+        })
+        .collect::<Vec<_>>();
+    startup_commands.extend(cli.command.iter().cloned());
+    if !startup_commands.is_empty() {
+        commands.submit(startup_commands, None)?;
+    }
+    let control_server = cli
+        .control_socket
+        .as_deref()
+        .map(control_socket::Server::bind)
+        .transpose()?;
     if cli.backup {
         cli.load_state = Some(backup::state_path());
     }
@@ -1258,6 +1293,7 @@ fn run() -> Result<()> {
     let mut downloads_requested = false;
     let mut selections =
         scene_selection::Controller::new(cli.python.clone(), file_path.clone(), native_origin);
+    let mut command_bar = command_bar::Bar::default();
     let mut seek_input: Option<String> = None;
     let mut seek_cursor = text_input::Cursor::default();
     let mut stride_input = false;
@@ -1420,6 +1456,7 @@ fn run() -> Result<()> {
             recording_changed = true;
         }
         if let Some(error) = selections.initialization_error.take() {
+            commands.backend_failed(&error);
             if pending_append.take().is_some() {
                 data_menu.loading = false;
                 data_menu.notice = error.clone();
@@ -1550,6 +1587,8 @@ fn run() -> Result<()> {
                 }
                 event::AppEvent::Mouse(mouse) => {
                     if mouse_enabled
+                        && !command_bar.open
+                        && !commands.owns_scene()
                         && !quit_menu.open
                         && !memory_menu.open
                         && nucleotide_menu.is_none()
@@ -1574,6 +1613,8 @@ fn run() -> Result<()> {
                         }
                     }
                     if mouse_enabled
+                        && !command_bar.open
+                        && !commands.owns_scene()
                         && !quit_menu.open
                         && !memory_menu.open
                         && nucleotide_menu.is_none()
@@ -1644,6 +1685,48 @@ fn run() -> Result<()> {
                     picking.source(&state_source.topology);
                     let key = shortcuts::normalize(key);
                     let command = bindings.translate(key).map(|k| k.code);
+                    if command_bar.open {
+                        if let Some(line) = command_bar.handle(key)
+                            && let Err(error) = commands.submit(vec![line], None)
+                        {
+                            commands.message = format!("{error:#}");
+                            commands.failed = true;
+                        }
+                        if !command_bar.open {
+                            app.needs_clear = true;
+                        }
+                        continue;
+                    }
+                    if command == Some(KeyCode::Char('/'))
+                        && !app.show_help
+                        && !settings_open
+                        && !images_menu.open
+                        && !selections.is_open()
+                        && appearance_menu.is_none()
+                        && material_menu.is_none()
+                        && nucleotide_menu.is_none()
+                        && !data_menu.open
+                        && !states.open
+                        && !screenshot.is_open()
+                        && !coordinate_export.open
+                        && !recorder.modal()
+                        && !quit_menu.open
+                        && !memory_menu.open
+                        && seek_input.is_none()
+                        && binding_menu.is_none()
+                    {
+                        command_bar.show();
+                        app.needs_clear = true;
+                        continue;
+                    }
+                    if commands.owns_scene()
+                        && !shortcuts::ctrl(key, 'c')
+                        && !matches!(command, Some(KeyCode::Char('q' | '!')))
+                        && !quit_menu.open
+                        && !memory_menu.open
+                    {
+                        continue;
+                    }
                     if command == Some(KeyCode::Char('!')) {
                         immediate_quit = true;
                         app.should_quit = true;
@@ -2585,7 +2668,8 @@ fn run() -> Result<()> {
                 Instant::now(),
                 !states.open && !states.busy() && !selections.is_open(),
             );
-            if let Some(frame) = reader.poll(!hold && !guide.tutorial_active() && !memory_menu.open)
+            if let Some(frame) = reader
+                .poll(!hold && !command_bar.open && !guide.tutorial_active() && !memory_menu.open)
             {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
@@ -2618,6 +2702,59 @@ fn run() -> Result<()> {
                 }
                 reader.recycle_positions(frame.positions);
             }
+        }
+
+        if let Some(server) = &control_server {
+            while let Ok(request) = server.requests.try_recv() {
+                let reply = request.reply.clone();
+                if let Err(error) = commands.submit(request.lines, Some(request.reply)) {
+                    let _ =
+                        reply.send(serde_json::json!({"ok":false,"error":format!("{error:#}")}));
+                }
+            }
+        }
+        let commands_ready = !graphics_pending
+            && last_viewport.width > 0
+            && last_viewport.height > 0
+            && !app.show_help
+            && !settings_open
+            && !images_menu.open
+            && !selections.is_open()
+            && appearance_menu.is_none()
+            && material_menu.is_none()
+            && nucleotide_menu.is_none()
+            && !data_menu.open
+            && !states.open
+            && !states.busy()
+            && !screenshot.is_open()
+            && !screenshot.busy()
+            && !coordinate_export.open
+            && !recorder.busy()
+            && !recorder.modal()
+            && !quit_menu.open
+            && !memory_menu.open
+            && binding_menu.is_none()
+            && seek_input.is_none()
+            && trajectory.as_ref().is_none_or(|r| !r.is_busy());
+        if (commands_ready || commands.waiting()) && !quit_menu.open && !memory_menu.open {
+            had_input |= commands.tick(&mut commands::ContextData {
+                app: &mut app,
+                trajectory: &mut trajectory,
+                selections: &mut selections,
+                library: &mut material_library,
+                states: &mut states,
+                source: &state_source,
+                viewport: last_viewport,
+                terminal: {
+                    let area = command_bar.area(Rect::new(0, 0, term_cols, term_rows));
+                    (area.width, area.height)
+                },
+            });
+        }
+
+        if std::mem::take(&mut commands.show_error) {
+            command_bar.show();
+            app.needs_clear = true;
         }
 
         if trajectory.as_ref().is_some_and(|r| !r.is_busy())
@@ -2655,7 +2792,9 @@ fn run() -> Result<()> {
             && last_viewport.width > 0
             && last_viewport.height > 0
             && trajectory.as_ref().is_none_or(|r| !r.is_busy())
-            && !selections.is_open();
+            && !selections.is_open()
+            && !commands.busy()
+            && !command_bar.open;
         let backup_due = backups.due(Instant::now(), backup_ready);
         if last_paint.is_some()
             && !had_input
@@ -2790,6 +2929,8 @@ fn run() -> Result<()> {
             hover_reporting = false;
         }
         let want_hover = mouse_enabled
+            && !command_bar.open
+            && !commands.owns_scene()
             && picking.hover
             && !app.show_help
             && !settings_open
@@ -2821,6 +2962,7 @@ fn run() -> Result<()> {
             }
             // Contacts share the right-hand side used by the other controls.
             let show_text = !app.hide_text || seek_input.is_some();
+            let content_area = command_bar.area(frame.area());
             let main_area = if app.show_interface && show_text {
                 let horiz = Layout::default()
                     .direction(Direction::Horizontal)
@@ -2828,7 +2970,7 @@ fn run() -> Result<()> {
                         Constraint::Min(20),
                         Constraint::Length(ui::interface_panel::SIDEBAR_WIDTH),
                     ])
-                    .split(frame.area());
+                    .split(content_area);
 
                 let summary = app.interface_analysis.summary(&app.protein);
                 let chain_names = app.chain_names();
@@ -2844,7 +2986,7 @@ fn run() -> Result<()> {
                 );
                 horiz[0]
             } else {
-                frame.area()
+                content_area
             };
 
             let chunks = ui::layout::screen_mode(main_area, !show_text);
@@ -2990,6 +3132,7 @@ fn run() -> Result<()> {
             if app.show_help {
                 guide.render(frame, &bindings);
             }
+            command_bar.render(frame, &commands.message, commands.failed, commands.busy());
             {
                 let [r, g, b] = app.appearance.background.unwrap_or(render::DEFAULT_BACKGROUND);
                 for cell in &mut frame.buffer_mut().content {
@@ -3079,13 +3222,18 @@ fn run() -> Result<()> {
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;
 
+    drop(control_server);
     if let Some(path) = states.reopen {
-        let status = std::process::Command::new(std::env::current_exe()?)
+        let mut reopen = std::process::Command::new(std::env::current_exe()?);
+        reopen
             .arg("--load-state")
             .arg(path)
             .arg("--python")
-            .arg(&cli.python)
-            .status()?;
+            .arg(&cli.python);
+        if let Some(socket) = &cli.control_socket {
+            reopen.arg("--control-socket").arg(socket);
+        }
+        let status = reopen.status()?;
         if status.code() == Some(75) && crate::branding::var_os("TRAJCLI_RELAUNCH_FILE").is_some() {
             memory_recovery::relay_restart();
         } else {

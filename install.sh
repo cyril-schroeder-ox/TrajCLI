@@ -1,7 +1,7 @@
 #!/bin/sh
 # Account-local bootstrap: no Git, Python, Rust or administrator access needed.
 set -eu
-version=0.9.12
+version=0.10.0
 repository=https://github.com/cyril-schroeder-ox/TrajCLI
 prefix=${HOME}/.local
 source_build=0

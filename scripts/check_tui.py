@@ -34,8 +34,7 @@ class Session:
             [
                 str(binary),
                 topology,
-                "--trajectory",
-                trajectory,
+                *(["--trajectory", trajectory] if trajectory is not None else []),
                 "--python",
                 os.sys.executable,
                 "--materials",

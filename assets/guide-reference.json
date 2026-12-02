@@ -140,6 +140,12 @@
           "key": "k",
           "swiss": "k",
           "description": "Keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size. Esc in the main view clears all picks. Menus and text editors retain their own controls."
+        },
+        {
+          "action": "command_bar",
+          "key": "/",
+          "swiss": "/",
+          "description": "Open the command bar; Enter runs a command, Up/Down recalls history, Esc closes it."
         }
       ]
     },
@@ -1356,6 +1362,24 @@
         {
           "name": "Documentation gallery",
           "description": "Browse curated rendered/terminal comparisons and movies on one page, with reproducible input/settings provenance."
+        }
+      ]
+    },
+    {
+      "title": "Commands and scripting",
+      "guide": "SCRIPTING.md",
+      "entries": [
+        {
+          "name": "Command bar",
+          "description": "Press / to enter selections, representations, camera and playback commands. Tab completes command names; PgUp/PgDn scroll results."
+        },
+        {
+          "name": "Command files",
+          "description": "Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error."
+        },
+        {
+          "name": "Python API",
+          "description": "The optional --control-socket PATH accepts commands from the Python client through a private Unix socket. See docs/SCRIPTING.md for setup and examples."
         }
       ]
     }

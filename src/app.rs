@@ -454,6 +454,16 @@ impl App {
         self.mesh_dirty = true;
     }
 
+    pub fn set_color_scheme(&mut self, scheme: ColorSchemeType) {
+        self.color_scheme = ColorScheme::new(scheme, self.protein.residue_count())
+            .with_residue_colors(self.residue_colors.clone())
+            .with_entity_colors(self.appearance.entities.clone())
+            .with_chain_palette(self.color_scheme.chain_palette())
+            .with_property_maps_from(&self.color_scheme);
+        self.saved_color_scheme_type = scheme;
+        self.mesh_dirty = true;
+    }
+
     pub fn cycle_color(&mut self) {
         if self.show_interface {
             // While interface mode is active, cycle the saved scheme so the

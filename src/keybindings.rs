@@ -106,6 +106,7 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
     let swiss = layout == KeyboardLayout::Swiss;
     vec![
         ("quit", "Ctrl+C", Char('q')),
+        ("command_bar", "/", Char('/')),
         ("quit_immediate", "Ctrl+X", Char('!')),
         ("zoom_in", if swiss { "y" } else { "+" }, Char('y')),
         ("zoom_out", if swiss { "x" } else { "-" }, Char('x')),
@@ -421,7 +422,7 @@ impl KeyBindings {
     }
     pub fn hints(&self) -> Hints {
         let control_hints = format!(
-            "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:hide text {}:help {}:quit",
+            "Ctrl+O:open {}/{}/{}:spin {}/{}/{}:reverse {}:stop {}:colours {}:borders {}:flat {}:select {}:layers {}:materials {}:views {}:PNG {}:record {}:settings {}:box {}:fit {}:centre {}:play {}:seek {}:stride {}:mouse {}:hide text {}:commands {}:help {}:quit",
             self.label("auto_rotate_x"),
             self.label("auto_rotate_y"),
             self.label("auto_rotate_z"),
@@ -447,11 +448,12 @@ impl KeyBindings {
             self.label("set_stride"),
             self.label("mouse"),
             self.label("hide_text"),
+            self.label("command_bar"),
             self.label("help"),
             self.label("quit")
         );
         let medium_hints = format!(
-            "Ctrl+O:open {}:select {}:layers {}:materials {}:rotation {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:hide text {}:help {}:quit",
+            "Ctrl+O:open {}:select {}:layers {}:materials {}:rotation {}:views {}:PNG {}:record {}:borders {}:flat {}:mouse {}:hide text {}:commands {}:help {}:quit",
             self.label("selection"),
             self.label("layers"),
             self.label("materials"),
@@ -463,6 +465,7 @@ impl KeyBindings {
             self.label("flat_colours"),
             self.label("mouse"),
             self.label("hide_text"),
+            self.label("command_bar"),
             self.label("help"),
             self.label("quit")
         );
@@ -479,10 +482,11 @@ impl KeyBindings {
             self.label("help")
         );
         let compact_hints = format!(
-            "Ctrl+O:open {}:play  {}:exports  {}:hide text  {}:help  {}:quit",
+            "Ctrl+O:open {}:play  {}:exports  {}:hide text  {}:commands  {}:help  {}:quit",
             self.label("play_pause"),
             self.label("settings"),
             self.label("hide_text"),
+            self.label("command_bar"),
             self.label("help"),
             self.label("quit")
         );
