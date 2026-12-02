@@ -16,6 +16,8 @@ pub struct Bar {
     history_at: Option<usize>,
     draft: String,
     scroll: u16,
+    choices: Vec<String>,
+    cycle: Option<(Vec<String>, usize, String)>,
 }
 impl Bar {
     pub fn show(&mut self) {
@@ -23,7 +25,50 @@ impl Bar {
         self.scroll = 0;
         self.cursor.reset();
     }
+    pub fn prefix(&self) -> &str {
+        &self.input[..self.cursor.position(&self.input)]
+    }
+    pub fn refresh(&mut self, choices: Vec<String>) {
+        self.choices = choices;
+    }
     pub fn handle(&mut self, key: KeyEvent) -> Option<String> {
+        if matches!(key.code, KeyCode::Tab | KeyCode::BackTab) {
+            let backwards = key.code == KeyCode::BackTab;
+            let (choices, index, suffix) = if let Some((choices, index, suffix)) = self.cycle.take()
+            {
+                let n = choices.len();
+                let next = if backwards {
+                    (index + n - 1) % n
+                } else {
+                    (index + 1) % n
+                };
+                (choices, next, suffix)
+            } else {
+                let choices = self.choices.clone();
+                if choices.is_empty() {
+                    return None;
+                }
+                let index = if backwards { choices.len() - 1 } else { 0 };
+                (
+                    choices,
+                    index,
+                    crate::command_completion::suffix(
+                        &self.input,
+                        self.cursor.position(&self.input),
+                    ),
+                )
+            };
+            let separator = if suffix.is_empty() { " " } else { "" };
+            self.input = format!("{}{separator}{suffix}", choices[index]);
+            self.cursor
+                .place(choices[index].len() + suffix.chars().next().map_or(1, char::len_utf8));
+
+            if choices.len() > 1 {
+                self.cycle = Some((choices, index, suffix));
+            }
+            return None;
+        }
+        self.cycle = None;
         match key.code {
             KeyCode::Esc => {
                 self.open = false;
@@ -77,19 +122,6 @@ impl Bar {
             }
             KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(3),
             KeyCode::PageDown => self.scroll = self.scroll.saturating_add(3),
-            KeyCode::Tab => {
-                if !self.input.chars().any(char::is_whitespace) {
-                    let matches = crate::commands::HELP
-                        .iter()
-                        .map(|(n, _)| *n)
-                        .filter(|n| n.starts_with(&self.input))
-                        .collect::<Vec<_>>();
-                    if matches.len() == 1 {
-                        self.input = format!("{} ", matches[0]);
-                        self.cursor.reset();
-                    }
-                }
-            }
             _ => {
                 self.cursor
                     .handle(&mut self.input, key, crate::commands::MAX_LINE, |_| true);
@@ -179,17 +211,54 @@ impl Bar {
         }
         if area.height >= 2 {
             frame.render_widget(
-                Paragraph::new(if busy {
-                    "Running · commands queue in order · Esc: close"
+                Paragraph::new(if !self.choices.is_empty() || self.cycle.is_some() {
+                    let (choices, index) = self
+                        .cycle
+                        .as_ref()
+                        .map(|(v, i, _)| (v.as_slice(), *i))
+                        .unwrap_or((&self.choices, 0));
+                    format!(
+                        "Tab: accept/cycle · Shift+Tab: reverse · {}/{} · {}",
+                        index + 1,
+                        choices.len(),
+                        choices
+                            .iter()
+                            .take(6)
+                            .map(|s| {
+                                let text = s.trim();
+                                let n = text.chars().count();
+                                if n > 48 {
+                                    format!("…{}", text.chars().skip(n - 48).collect::<String>())
+                                } else {
+                                    text.to_owned()
+                                }
+                            })
+                            .collect::<Vec<_>>()
+                            .join(" · ")
+                    )
+                } else if busy {
+                    "Running · commands queue in order · Esc: close".into()
                 } else {
-                    "Enter: run · Tab: complete command · ↑↓: history · Esc: close"
+                    "Enter: run · Tab: complete · Shift+Tab: reverse · ↑↓: history · Esc: close"
+                        .into()
                 })
                 .style(Style::default().fg(Color::DarkGray)),
                 Rect::new(area.x, area.bottom() - 2, area.width, 1),
             );
         }
         frame.render_widget(
-            Paragraph::new(self.cursor.line("> ", &self.input, "", area.width)),
+            Paragraph::new(
+                self.cursor.suggested_line(
+                    "> ",
+                    &self.input,
+                    self.choices
+                        .first()
+                        .and_then(|s| s.strip_prefix(&self.input))
+                        .unwrap_or(""),
+                    area.width,
+                ),
+            )
+            .style(Style::default().fg(Color::White)),
             Rect::new(area.x, area.bottom() - 1, area.width, 1),
         );
     }
@@ -232,6 +301,7 @@ mod tests {
         b.handle(KeyCode::Down.into());
         assert_eq!(b.input, "");
         b.input = "rot".into();
+        b.refresh(vec!["rotate".into()]);
         b.handle(KeyCode::Tab.into());
         assert_eq!(b.input, "rotate ");
         b.handle(KeyCode::Esc.into());
@@ -287,7 +357,9 @@ mod tests {
             .map(|cell| cell.symbol())
             .collect::<String>();
         assert!(
-            text.contains("source PATH") && text.contains("PgUp/PgDn") && text.contains("Fn+↑/↓")
+            text.contains(crate::commands::HELP.last().unwrap().1)
+                && text.contains("PgUp/PgDn")
+                && text.contains("Fn+↑/↓")
         );
         let end = b.scroll;
         assert!(end > 0);
@@ -299,5 +371,51 @@ mod tests {
                 .iter()
                 .all(|line| line.width() <= 3)
         );
+    }
+    #[test]
+    fn completion_replaces_the_token_at_the_caret_and_preserves_following_arguments() {
+        let mut b = Bar::default();
+        b.show();
+        b.input = "layer set site style caXXX 1".into();
+        b.cursor.place("layer set site style ca".len());
+        b.refresh(vec!["layer set site style cartoon".into()]);
+        b.handle(KeyCode::Tab.into());
+        assert_eq!(b.input, "layer set site style cartoon 1");
+        assert_eq!(b.prefix(), "layer set site style cartoon ");
+        b.input = "layer material site 'TrXX matte' tail".into();
+        b.cursor.place("layer material site 'Tr".len());
+        b.refresh(vec!["layer material site 'Translucent matte'".into()]);
+        b.handle(KeyCode::Tab.into());
+        assert_eq!(b.input, "layer material site 'Translucent matte' tail");
+    }
+    #[test]
+    fn tab_cycles_arguments_and_ghost_text_is_not_committed() {
+        let mut b = Bar::default();
+        b.show();
+        b.input = "projection ".into();
+        b.refresh(vec![
+            "projection orthographic".into(),
+            "projection perspective".into(),
+        ]);
+        b.handle(KeyCode::Tab.into());
+        assert_eq!(b.input, "projection orthographic ");
+        b.refresh(Vec::new());
+        b.handle(KeyCode::Tab.into());
+        assert_eq!(b.input, "projection perspective ");
+        b.handle(KeyCode::BackTab.into());
+        assert_eq!(b.input, "projection orthographic ");
+        b.handle(KeyCode::Esc.into());
+        b.show();
+        b.input = "pro".into();
+        b.refresh(vec!["projection".into()]);
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 24)).unwrap();
+        terminal.draw(|f| b.render(f, "", false, false)).unwrap();
+        assert_eq!(b.input, "pro");
+        let buffer = terminal.backend().buffer();
+        assert_eq!(buffer[(2, 23)].symbol(), "p");
+        assert_eq!(buffer[(2, 23)].fg, Color::White);
+        assert_eq!(buffer[(5, 23)].symbol(), "j");
+        assert_eq!(buffer[(5, 23)].fg, Color::Gray);
     }
 }

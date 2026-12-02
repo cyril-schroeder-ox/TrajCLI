@@ -856,6 +856,8 @@ fn color_name(color: ColorSchemeType) -> &'static str {
         ColorSchemeType::ResidueType => "restype",
         ColorSchemeType::ResidueCharge => "charge",
         ColorSchemeType::Electrostatic => "electrostatic",
+        ColorSchemeType::Sasa => "sasa",
+        ColorSchemeType::Rmsf => "rmsf",
         ColorSchemeType::Nucleotide => "nucleotide",
     }
 }

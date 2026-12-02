@@ -36,9 +36,10 @@ SECTIONS = [
     ('Colour by molecular property',
      '**E → Colour scheme** selects a property; **L** can assign different '
      'properties to individual selections. Hydrophobicity is residue hydropathy; '
-     'the potential shown here uses a formal-charge approximation. '
+     'the potential shown here uses a formal-charge approximation. Accessibility is a frame snapshot; '
+     'RMSF uses a fitted frame window. The RMSF panel uses chain A from a 100 ns molecular dynamics trajectory. '
      '[Definitions, units and limitations](PROPERTIES.md).',
-     [('properties.png', 'Hydrophobicity, residue charge and approximate potential')]),
+     [('properties.png', 'Hydrophobicity, residue charge, potential, B-factor, solvent accessibility and RMSF')]),
     ('Retrieve public structures',
      '**Ctrl+O** accepts an AlphaFold/UniProt accession or RCSB PDB ID. '
      'AlphaFold models open in pLDDT confidence colours; RCSB models open in chain colours. '

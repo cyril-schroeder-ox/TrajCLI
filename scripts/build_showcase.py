@@ -426,9 +426,11 @@ def main():
                 session.close()
         contact_sheet(nucleotide_images, args.output / 'nucleotides.png', columns=2, tight=True)
         contact_sheet(nucleotide_terminal_images, args.output / 'nucleotides-terminal.png', columns=2, tight=True)
-        for scheme in ('hydrophobicity','charge','electrostatic'):
-            render('property-'+scheme,'1UBQ.pdb','--mode','surface','--surface-opacity','1','--color',scheme,'--silhouette')
-        contact_sheet([('Hydrophobicity',args.output/'property-hydrophobicity.png'),('Residue charge',args.output/'property-charge.png'),('Potential · formal approximation',args.output/'property-electrostatic.png')],args.output/'properties.png',tight=True)
+        from build_property_showcase import build_properties
+        build_properties(args.binary,args.output,args.python)
+        updated=json.loads(manifest_path.read_text())
+        for capture in updated['captures']:
+            if capture['file'].startswith('property-'):captures[capture['file']]=capture
         session = TerminalCapture(args.binary, '1UBQ.pdb', 'fine-dots', python=args.python,
                                   extra=('--quality', 'high'))
         try:

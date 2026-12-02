@@ -73,6 +73,28 @@ class Viewer:
     def state(self) -> dict:
         return self.command("state")
 
+    def get(self, setting: str | None = None) -> Any:
+        return self.command("get" if setting is None else f"get {_quote(setting)}")
+
+    def set(self, setting: str, value: Any) -> Any:
+        text = json.dumps(value) if isinstance(value, (bool, list, dict)) else str(value)
+        return self.command(f"set {_quote(setting)} {_quote(text)}")
+
+    def undo(self) -> Any:
+        return self.command("undo")
+
+    def redo(self) -> Any:
+        return self.command("redo")
+
+    def history(self) -> dict:
+        return self.command("history")
+
+    def property(self, kind: str, *arguments: Any) -> Any:
+        return self.command(" ".join(["property", _quote(kind), *(_quote(v) for v in arguments)]))
+
+    def configure(self, **options: Any) -> Any:
+        return self.command(f"configure {_quote(json.dumps(options))}")
+
     def select(self, expression: str, *, mode: str = "replace", name: str | None = None,
                live: bool = False) -> Any:
         if name is not None:
@@ -85,6 +107,14 @@ class Viewer:
         if verb is None:
             raise ValueError("mode must be replace, add or remove")
         return self.command(f"{verb} {_quote(expression)}")
+
+    def show(self, group_or_selection: str = "all") -> Any:
+        """Show matching loaded atoms without changing group definitions."""
+        return self.command(f"show {_quote(group_or_selection)}")
+
+    def hide(self, group_or_selection: str = "all") -> Any:
+        """Hide matching atoms from base geometry and representation layers."""
+        return self.command(f"hide {_quote(group_or_selection)}")
 
     def style(self, style: str) -> Any:
         return self.command(f"style {_quote(style)}")

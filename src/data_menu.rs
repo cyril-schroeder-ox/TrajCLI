@@ -58,6 +58,10 @@ pub struct Menu {
     file_choices: Vec<String>,
     pub loading: bool,
     pub notice: String,
+    command_resolving: Option<(Receiver<Result<Plan>>, String, String, bool)>,
+    pub command_append: Option<(Vec<String>, u32)>,
+    pub command_loading: bool,
+    pub command_result: Option<std::result::Result<(), String>>,
 }
 impl Menu {
     pub fn show(&mut self, topology: &Path) {
@@ -76,7 +80,82 @@ impl Menu {
         self.finder = None;
         self.notice.clear();
     }
+    #[allow(clippy::too_many_arguments)]
+    pub fn command_open(
+        &mut self,
+        topology: String,
+        patterns: Vec<String>,
+        append: bool,
+        load_stride: u32,
+        python: String,
+        pbc: String,
+        water_cache: bool,
+        existing: Vec<String>,
+    ) -> Result<()> {
+        ensure!(
+            !self.command_loading && !self.replacing(),
+            "An input operation is already running"
+        );
+        ensure!(load_stride > 0, "Load stride must be positive");
+        let (tx, rx) = mpsc::channel();
+        let worker_python = python.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(resolve_plan(
+                topology,
+                patterns,
+                append,
+                load_stride,
+                &worker_python,
+                existing,
+            ));
+        });
+        self.command_resolving = Some((rx, python, pbc, water_cache));
+        self.command_loading = true;
+        self.command_result = None;
+        Ok(())
+    }
+    pub fn command_finished(&mut self, result: std::result::Result<(), String>) {
+        if self.command_loading {
+            self.command_loading = false;
+            self.command_result = Some(result);
+        }
+    }
+    pub fn cancel_command(&mut self) {
+        if let Some(token) = &self.cancel {
+            let _ = std::fs::write(token.path().join("cancel"), b"cancel");
+        }
+        self.command_resolving = None;
+        self.loaded = None;
+        self.command_append = None;
+        self.loading = false;
+        self.command_finished(Err("Input operation cancelled; current scene kept".into()));
+    }
     pub fn poll(&mut self) -> bool {
+        let resolved =
+            self.command_resolving
+                .as_ref()
+                .and_then(|(rx, _, _, _)| match rx.try_recv() {
+                    Ok(v) => Some(v),
+                    Err(mpsc::TryRecvError::Empty) => None,
+                    Err(_) => Some(Err(anyhow::anyhow!("Input resolver stopped"))),
+                });
+        if let Some(resolved) = resolved {
+            let (_, python, pbc, cache) = self.command_resolving.take().unwrap();
+            match resolved {
+                Ok(plan) if plan.append => {
+                    self.command_append = Some((plan.trajectories, plan.load_stride));
+                    self.loading = true;
+                }
+                Ok(plan) => {
+                    if let Err(e) = self.start_replace(plan, python, pbc, cache) {
+                        self.command_finished(Err(format!("{e:#}")));
+                    }
+                }
+                Err(e) => self.command_finished(Err(format!("{e:#}"))),
+            }
+            return true;
+        }
+
         let response = self.resolving.as_ref().and_then(|rx| match rx.try_recv() {
             Ok(r) => Some(r),
             Err(mpsc::TryRecvError::Empty) => None,
@@ -685,4 +764,52 @@ fn local_files(text: &str) -> Vec<String> {
         .collect::<Vec<_>>();
     paths.sort();
     paths
+}
+
+/// Resolve explicitly submitted inputs in a worker before replacing any scene.
+fn resolve_plan(
+    source: String,
+    patterns: Vec<String>,
+    append: bool,
+    load_stride: u32,
+    python: &str,
+    mut existing: Vec<String>,
+) -> Result<Plan> {
+    ensure!(
+        !source.is_empty(),
+        "Supply a topology path or public structure identifier"
+    );
+    let (topology, confidence) = if Path::new(&source).is_file() {
+        (
+            Path::new(&source)
+                .canonicalize()?
+                .to_string_lossy()
+                .into_owned(),
+            false,
+        )
+    } else {
+        ensure!(!append, "Current topology is unavailable");
+        let fetched = crate::parser::fetch::fetch_structure(&source, python)?;
+        (
+            fetched.path.to_string_lossy().into_owned(),
+            fetched.provider == "alphafold",
+        )
+    };
+    existing.push(topology.clone());
+    let trajectories = if patterns.is_empty() {
+        Vec::new()
+    } else {
+        crate::trajectory::resolve_paths(python, &patterns, if append { &existing } else { &[] })?
+    };
+    ensure!(
+        !append || !trajectories.is_empty(),
+        "No new trajectories matched"
+    );
+    Ok(Plan {
+        topology,
+        trajectories,
+        append,
+        confidence,
+        load_stride,
+    })
 }

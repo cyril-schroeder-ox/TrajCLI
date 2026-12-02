@@ -13,6 +13,9 @@ fn preferences_path() -> std::path::PathBuf {
     crate::branding::directory("XDG_CONFIG_HOME", ".config").join("search.json")
 }
 
+pub fn set_wildcards(enabled: bool) {
+    WILDCARDS.store(enabled, std::sync::atomic::Ordering::Relaxed);
+}
 pub fn wildcards() -> bool {
     WILDCARDS.load(Ordering::Relaxed)
 }

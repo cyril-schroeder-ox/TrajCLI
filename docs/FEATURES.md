@@ -74,8 +74,8 @@ below links to a task guide with instructions and limitations.
 | Feature | What it does |
 | --- | --- |
 | Selection expressions | Select atom/index, residue, chain, segment, molecule type and species; combine Boolean and distance expressions with explicit Å/nm units. |
-| Expression completion | Complete selections at the caret with Tab. |
-| Frozen/live groups | Choose fixed atom membership by default or recompute custom selections each frame; see the update checkbox in the list. |
+| Expression completion | Tab completes command names, supported arguments and selection expressions at the caret. A grey suffix previews a match; repeated Tab cycles forward and Shift+Tab cycles backward. |
+| Frozen/live groups | Choose fixed membership or recompute custom selections each frame. show/hide changes visibility independently of loaded membership; state lists groups with loaded and visible atom counts. |
 | Edit and duplicate | Copy groups or layers and change their expressions/names independently. |
 | Combined representations | Attach several styles to one selection, add/remove styles without duplicating that selection. |
 | Independent appearances | Each combined style keeps its own colour scheme, exact colour, material, opacity and size controls. |
@@ -170,6 +170,6 @@ below links to a task guide with instructions and limitations.
 
 | Feature | What it does |
 | --- | --- |
-| Command bar | Press / for commands. help lists every command name; help NAME shows syntax; help all shows the full reference. Long results display scrolling controls (Mac: Fn+Up/Down). |
+| Command bar | Press / for commands. help lists commands; help NAME gives syntax; help all shows the full reference. Settings, selections, visibility, materials, playback, inputs and exports share the same API. Long results scroll with Page Up/Down (Mac: Fn+Up/Down). |
 | Command files | Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error. |
 | Python API | The optional --control-socket PATH accepts commands from the Python client through a private Unix socket. See docs/SCRIPTING.md for setup and examples. |

@@ -22,6 +22,8 @@ pub enum ColorSchemeType {
     Electrostatic,
     Nucleotide,
     ResidueType,
+    Sasa,
+    Rmsf,
 }
 
 impl ColorSchemeType {
@@ -42,7 +44,9 @@ impl ColorSchemeType {
             Self::Hydrophobicity => Self::ResidueType,
             Self::ResidueCharge => Self::Electrostatic,
             Self::Electrostatic => Self::Nucleotide,
-            Self::Nucleotide => Self::Structure,
+            Self::Nucleotide => Self::Sasa,
+            Self::Sasa => Self::Rmsf,
+            Self::Rmsf => Self::Structure,
             Self::ResidueType => Self::ResidueCharge,
             // Interface is toggled separately via 'f' key
             Self::Interface => Self::Structure,
@@ -55,6 +59,8 @@ impl ColorSchemeType {
             Self::Chain => "Chain",
             Self::Element => "Element",
             Self::BFactor => "B-Factor",
+            Self::Sasa => "Relative accessibility",
+            Self::Rmsf => "RMSF",
             Self::Rainbow => "Rainbow",
             Self::Interface => "Interface",
             Self::Plddt => "pLDDT",
@@ -71,6 +77,10 @@ impl ColorSchemeType {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ColorScheme {
     pub scheme_type: ColorSchemeType,
+    #[serde(default)]
+    computed: std::sync::Arc<
+        std::collections::BTreeMap<ColorSchemeType, std::sync::Arc<super::scalar::Scalar>>,
+    >,
     #[serde(skip)]
     field: Option<std::sync::Arc<super::properties::Field>>,
     #[serde(skip)]
@@ -115,6 +125,7 @@ impl ColorScheme {
     pub fn new(scheme_type: ColorSchemeType, total_residues: usize) -> Self {
         Self {
             scheme_type,
+            computed: Default::default(),
             field: None,
             field_cache: None,
             groups: None,
@@ -142,6 +153,7 @@ impl ColorScheme {
             .unwrap_or_default();
         Self {
             scheme_type: ColorSchemeType::Interface,
+            computed: Default::default(),
             field: None,
             field_cache: None,
             groups: None,
@@ -156,6 +168,68 @@ impl ColorScheme {
         }
     }
 
+    pub fn describe(&self) -> serde_json::Value {
+        let mut settings = self.clone();
+        settings.clear_calculated();
+        let mut value = serde_json::to_value(settings).expect("finite colour settings");
+        value["computed"]=serde_json::json!(self.computed.iter().map(|(kind,data)|{let mut details=data.details.clone();if let Some(v)=details.as_object_mut(){v.remove("absolute_sasa_angstrom2");}serde_json::json!({"kind":kind,"label":data.label,"units":data.units,"low":data.low,"high":data.high,"details":details,"residues":data.values.values().map(|r|r.values().map(|c|c.len()).sum::<usize>()).sum::<usize>()})}).collect::<Vec<_>>());
+        value
+    }
+    pub fn property_page(&self, start: usize, count: usize) -> anyhow::Result<serde_json::Value> {
+        let data = self
+            .computed
+            .get(&self.scheme_type)
+            .ok_or_else(|| anyhow::anyhow!("Select a calculated sasa or rmsf property first"))?;
+        anyhow::ensure!(count <= 10000, "At most 10000 values per page");
+        let rows=data.values.iter().flat_map(|(chain,residues)|residues.iter().flat_map(move |(resid,codes)|codes.iter().map(move |(icode,value)|serde_json::json!({"chain":chain,"residue":resid,"insertion_code":icode,"value":value})))).skip(start).take(count).collect::<Vec<_>>();
+        Ok(serde_json::json!({"label":data.label,"units":data.units,"start":start,"values":rows}))
+    }
+    pub fn calculated(&self) -> impl Iterator<Item = &std::sync::Arc<super::scalar::Scalar>> {
+        self.computed.values()
+    }
+    pub fn with_calculated_from(mut self, previous: &Self) -> Self {
+        self.computed = previous.computed.clone();
+        self
+    }
+    pub fn clear_calculated(&mut self) {
+        self.computed = Default::default();
+    }
+    pub fn history_value(&self) -> serde_json::Value {
+        let mut settings = self.clone();
+        settings.clear_calculated();
+        let mut value = serde_json::to_value(settings).expect("finite colour settings");
+        value["calculated_revision"] = serde_json::json!(
+            self.computed
+                .iter()
+                .map(|(kind, data)| (*kind, std::sync::Arc::as_ptr(data) as usize))
+                .collect::<Vec<_>>()
+        );
+        value
+    }
+    pub fn set_calculated(&mut self, data: super::scalar::Scalar) -> anyhow::Result<()> {
+        data.validate()?;
+        let kind = data.kind;
+        std::sync::Arc::make_mut(&mut self.computed).insert(kind, std::sync::Arc::new(data));
+        self.set_scheme_type(kind);
+        Ok(())
+    }
+    fn scalar_color(&self, residue: &Residue, chain: &Chain) -> Color {
+        let Some(data) = self.computed.get(&self.scheme_type) else {
+            return Color::Rgb(160, 160, 160);
+        };
+        let Some(value) = data.value(
+            &chain.id,
+            residue.seq_num,
+            residue.insertion_code.as_deref(),
+        ) else {
+            return Color::Rgb(160, 160, 160);
+        };
+        static DEFAULT: std::sync::LazyLock<crate::colours::Map> =
+            std::sync::LazyLock::new(|| crate::colours::Map::find("viridis").unwrap());
+        let map = self.colormap.unwrap_or(*DEFAULT);
+        let [r, g, b] = map.sample(((value - data.low) / (data.high - data.low)).clamp(0.0, 1.0));
+        Color::Rgb(r, g, b)
+    }
     pub fn chain_palette(&self) -> usize {
         self.chain_palette
     }
@@ -179,6 +253,7 @@ impl ColorScheme {
         self
     }
     pub fn with_property_maps_from(mut self, previous: &Self) -> Self {
+        self.computed = previous.computed.clone();
         self.property_colormaps = previous.property_colormaps.clone();
         if let Some(map) = previous.colormap {
             self.property_colormaps.insert(previous.scheme_type, map);
@@ -288,6 +363,20 @@ impl ColorScheme {
         self.groups.as_ref().is_some_and(|g| g.glow)
     }
     pub fn label(&self) -> &str {
+        if matches!(
+            self.scheme_type,
+            ColorSchemeType::Sasa | ColorSchemeType::Rmsf
+        ) {
+            return self.computed.get(&self.scheme_type).map_or(
+                if self.scheme_type == ColorSchemeType::Sasa {
+                    "Accessibility · run / property sasa"
+                } else {
+                    "RMSF · run / property rmsf FIRST LAST STRIDE"
+                },
+                |data| data.label.as_str(),
+            );
+        }
+
         if self.scheme_type == ColorSchemeType::Electrostatic {
             if self.field.as_ref().is_some_and(|f| f.partial) {
                 "Potential (partial charges)"
@@ -333,6 +422,7 @@ impl ColorScheme {
                     });
                 Color::Rgb(r, g, b)
             }
+            ColorSchemeType::Sasa | ColorSchemeType::Rmsf => self.scalar_color(residue, chain),
             ColorSchemeType::BFactor => self.bfactor_color(residue),
             ColorSchemeType::Rainbow => self.rainbow_color(residue),
             ColorSchemeType::Interface => self.interface_color(residue, chain),
@@ -508,7 +598,9 @@ impl ColorScheme {
             } else {
                 ligand.chain_id.clone()
             }),
-            ColorSchemeType::ResidueType
+            ColorSchemeType::Sasa
+            | ColorSchemeType::Rmsf
+            | ColorSchemeType::ResidueType
             | ColorSchemeType::Hydrophobicity
             | ColorSchemeType::ResidueCharge
             | ColorSchemeType::Electrostatic => Color::Rgb(160, 160, 160),
@@ -1174,10 +1266,7 @@ mod tests {
                 ColorSchemeType::Electrostatic.next(pl),
                 ColorSchemeType::Nucleotide
             );
-            assert_eq!(
-                ColorSchemeType::Nucleotide.next(pl),
-                ColorSchemeType::Structure
-            );
+            assert_eq!(ColorSchemeType::Nucleotide.next(pl), ColorSchemeType::Sasa);
         }
 
         // pLDDT follows Rainbow when confidence data are available.

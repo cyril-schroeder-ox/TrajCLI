@@ -98,7 +98,7 @@ def main():
         checks.append('backup capture preserves active trajectory playback')
         # Full-turn export uses frozen geometry and exact camera state.
         before=save('turn-before');session.resize(60,22);session.pump(.3)
-        session.send('V'+DOWN*2+RIGHT+DOWN*2+LEFT*2);see('Frames per turn: 36')
+        session.send('V'+DOWN*2+RIGHT+DOWN*2+LEFT*3);see('Frames per turn: 36')
         session.send('\r');see('Save recording')
         session.send('turn.gif\r');see('Saved ');assert (folder/'turn.gif').is_file()
         from PIL import Image

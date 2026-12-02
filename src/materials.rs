@@ -371,6 +371,20 @@ impl Library {
         );
         Ok(())
     }
+    pub fn sync_options(&mut self, o: crate::render::hd::RenderOptions) {
+        self.active = o.materials;
+        self.helix_width = o.helix_width;
+        self.sheet_width = o.sheet_width;
+        self.surface_spacing = o.surface_spacing;
+        self.ion_radius_scale = o.ion_radius_scale;
+        self.ligand_radius_scale = o.ligand_radius_scale;
+        self.bond_scale = o.bond_scale;
+        self.tube_radius_scale = o.tube_radius_scale;
+        self.silhouette = o.silhouette;
+        self.flat_colours = o.flat_colours;
+        self.brightness = o.brightness;
+        self.axes = o.axes;
+    }
     pub fn choices(&self) -> Vec<(String, Material)> {
         let mut items = presets();
         items.extend(self.custom.iter().map(|(n, m)| (n.clone(), *m)));

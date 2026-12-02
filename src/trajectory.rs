@@ -29,12 +29,14 @@ pub struct TopAtom {
     insertion_code: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
 pub struct SelectionGroup {
     pub label: String,
     pub expression: String,
     pub count: usize,
     pub selected: usize,
+    #[serde(default)]
+    pub visible: usize,
     #[serde(default)]
     pub custom: bool,
     #[serde(default)]
@@ -63,6 +65,10 @@ pub struct Topology {
     #[serde(default)]
     pub decoded_atoms: usize,
     #[serde(default)]
+    pub loaded_atoms: usize,
+    #[serde(default)]
+    pub hidden_atoms: usize,
+    #[serde(default)]
     pub pbc_kernel: String,
     #[serde(default)]
     pub water_cache: Option<String>,
@@ -73,6 +79,8 @@ pub struct Topology {
     pub segments: serde_json::Value,
     #[serde(default)]
     pub catalog: Vec<SelectionGroup>,
+    #[serde(default)]
+    pub config: serde_json::Value,
     #[serde(default)]
     pub selection: String,
     #[serde(default)]
@@ -101,6 +109,16 @@ pub struct CacheUpdate {
 pub struct Frame {
     #[serde(default)]
     pub reader_state: Option<serde_json::Value>,
+    #[serde(default)]
+    pub history_before: Option<std::sync::Arc<serde_json::Value>>,
+    #[serde(default)]
+    pub history_after: Option<std::sync::Arc<serde_json::Value>>,
+    #[serde(default)]
+    pub history_error: Option<String>,
+    #[serde(default)]
+    pub property: Option<crate::render::scalar::Scalar>,
+    #[serde(default, rename = "aligned")]
+    pub alignment: Option<bool>,
     #[serde(default)]
     pub cache_update: Option<CacheUpdate>,
     #[serde(default)]
@@ -160,8 +178,33 @@ fn read_message(reader: &mut impl BufRead) -> Result<WorkerMessage> {
         read <= 128 * 1024 * 1024,
         "Trajectory response exceeds 128 MiB"
     );
-    let message: WorkerMessage =
-        serde_json::from_str(&line).context("Invalid trajectory worker response")?;
+    #[derive(Deserialize)]
+    struct HeaderKind {
+        #[serde(rename = "type")]
+        kind: String,
+        count: Option<usize>,
+        error: Option<String>,
+    }
+    let header: HeaderKind =
+        serde_json::from_str(&line).context("Invalid trajectory worker header")?;
+    // Deserialize frames directly: serde's tagged/flattened intermediate loses
+    // numeric JSON map keys in saved residue settings and calculated properties.
+    let message = match header.kind.as_str() {
+        "topology" => WorkerMessage::Topology(
+            serde_json::from_str(&line).context("Invalid trajectory topology")?,
+        ),
+        "frame" => {
+            WorkerMessage::Frame(serde_json::from_str(&line).context("Invalid trajectory frame")?)
+        }
+        "frame_binary" => WorkerMessage::Binary {
+            count: header.count.context("Missing binary atom count")?,
+            frame: serde_json::from_str(&line).context("Invalid binary frame header")?,
+        },
+        "error" => WorkerMessage::Error {
+            error: header.error.context("Missing trajectory error")?,
+        },
+        _ => bail!("Unknown trajectory worker response"),
+    };
     if let WorkerMessage::Error { error } = message {
         bail!("Trajectory: {error}");
     }
@@ -436,6 +479,8 @@ fn worker_script() -> String {
         .expect("static molecule catalogue");
     let cif = serde_json::to_string(include_str!("../scripts/trajcli_cif.py"))
         .expect("static mmCIF reader");
+    let properties = serde_json::to_string(include_str!("trajectory_properties.py"))
+        .expect("static property calculator");
     let native = std::env::current_exe().ok().and_then(|p| {
         let name = if cfg!(target_os = "macos") {
             "libtrajcli_native.dylib"
@@ -452,10 +497,19 @@ fn worker_script() -> String {
             serde_json::to_string(&p.to_string_lossy()).expect("native path")
         )
     });
-    format!(
-        "import types,sys,json\n{native}MOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('trajcli_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['trajcli_inputs']=_inputs\n_cif=types.ModuleType('trajcli_cif')\nexec({cif},_cif.__dict__)\nsys.modules['trajcli_cif']=_cif\n{}",
+    let script = format!(
+        "import types,sys,json\n{native}PROPERTY_CODE={properties}\nMOLECULE_NAMES=json.loads({molecules})\n_inputs=types.ModuleType('trajcli_inputs')\nexec({inputs},_inputs.__dict__)\nsys.modules['trajcli_inputs']=_inputs\n_cif=types.ModuleType('trajcli_cif')\nexec({cif},_cif.__dict__)\nsys.modules['trajcli_cif']=_cif\n{}",
         include_str!("trajectory_reader.py")
-    )
+    );
+    // Keep Linux's per-argument limit and SSH startup traffic independent of source size.
+    use base64::Engine as _;
+    let mut compressed = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+    compressed
+        .write_all(script.as_bytes())
+        .expect("compress embedded reader");
+    let encoded = base64::engine::general_purpose::STANDARD
+        .encode(compressed.finish().expect("finish embedded reader"));
+    format!("import base64,zlib;exec(zlib.decompress(base64.b64decode('{encoded}')))")
 }
 
 #[cfg(test)]
@@ -594,6 +648,9 @@ pub fn speed_from_legacy_fps(fps: f64) -> Result<u8> {
 
 enum FrameRequest {
     Shutdown,
+    Configure(serde_json::Value, usize, bool),
+    Visibility(String, bool, usize, bool),
+    Property(serde_json::Value, usize, bool),
     Append(Vec<String>, String, usize, bool, u32),
     Capture(usize, bool),
     Restore(std::sync::Arc<serde_json::Value>, bool, usize, bool),
@@ -625,6 +682,7 @@ pub struct Trajectory {
     pub mapping: Vec<usize>,
     pub frame: usize,
     pub target: usize,
+    pub manual_seek_revision: u64,
     pub playing: bool,
     pub selecting: bool,
     pub appending: bool,
@@ -731,10 +789,25 @@ impl Trajectory {
                             | FrameRequest::Layers(..)
                             | FrameRequest::Restore(..)
                             | FrameRequest::Capture(..)
+                            | FrameRequest::Visibility(..)
+                            | FrameRequest::Configure(..)
+                            | FrameRequest::Property(..)
                     );
                     let response = (|| -> Result<Frame> {
                         let (message, positions) = match request {
                             FrameRequest::Shutdown => unreachable!(),
+                            FrameRequest::Visibility(expression, visible, frame, aligned) => (
+                                serde_json::json!({"visibility":expression,"visible":visible,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
+                            FrameRequest::Property(options, frame, aligned) => (
+                                serde_json::json!({"property":options,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
+                            FrameRequest::Configure(updates, frame, aligned) => (
+                                serde_json::json!({"configure":updates,"frame":frame,"aligned":aligned}),
+                                Vec::new(),
+                            ),
                             FrameRequest::Append(paths, cancel, frame, aligned, load_stride) => (
                                 serde_json::json!({"append_trajectories": paths, "load_stride":load_stride, "cancel":cancel,"frame":frame,"aligned":aligned}),
                                 Vec::new(),
@@ -815,6 +888,7 @@ impl Trajectory {
                 mapping,
                 frame: initial,
                 target: initial,
+                manual_seek_revision: 0,
                 playing: false,
                 selecting: false,
                 appending: false,
@@ -943,6 +1017,31 @@ impl Trajectory {
         Ok(frame)
     }
 
+    pub fn property(&mut self, options: serde_json::Value) -> Result<()> {
+        ensure!(!self.is_busy(), "Wait for the current operation");
+        self.requests
+            .send(FrameRequest::Property(options, self.frame, self.aligned))?;
+        self.busy = true;
+        self.selecting = false;
+        self.playing = false;
+        self.error = None;
+        Ok(())
+    }
+    pub fn configure(&mut self, updates: serde_json::Value) -> Result<()> {
+        ensure!(!self.is_busy(), "Wait for the current operation");
+        let aligned = updates
+            .get("fit")
+            .map_or(self.aligned, |fit| !fit.is_null());
+        self.requests
+            .send(FrameRequest::Configure(updates, self.frame, aligned))?;
+        self.playing = false;
+        self.dirty = false;
+        self.error = None;
+        self.busy = true;
+        self.selecting = true;
+        Ok(())
+    }
+
     pub fn select(
         &mut self,
         expression: String,
@@ -979,6 +1078,21 @@ impl Trajectory {
         Ok(())
     }
 
+    pub fn visibility(&mut self, expression: String, visible: bool) -> Result<()> {
+        ensure!(!self.selecting, "A selection is already loading");
+        self.playing = false;
+        self.dirty = false;
+        self.error = None;
+        self.requests.send(FrameRequest::Visibility(
+            expression,
+            visible,
+            self.frame,
+            self.aligned,
+        ))?;
+        self.selecting = true;
+        self.busy = true;
+        Ok(())
+    }
     pub fn set_layers(&mut self, specs: Vec<crate::layers::Spec>) -> Result<()> {
         ensure!(!self.selecting, "A selection is already loading");
         self.playing = false;
@@ -1063,6 +1177,7 @@ impl Trajectory {
     }
 
     pub fn seek(&mut self, target: usize) {
+        self.manual_seek_revision = self.manual_seek_revision.wrapping_add(1);
         self.playing = false;
         self.target = target.min(self.topology.frames - 1);
         self.dirty = true;
@@ -1113,7 +1228,7 @@ impl Trajectory {
                     self.selecting = false;
                     self.appending = false;
                     self.append_cancel = None;
-                    self.error = Some(error.to_string());
+                    self.error = Some(format!("{error:#}"));
                     self.playing = false;
                     self.dirty = false;
                 }
@@ -1381,6 +1496,11 @@ mod tests {
         assert_eq!(mapping, vec![1, 2, 0]);
         let frame = Frame {
             reader_state: None,
+            history_before: None,
+            history_after: None,
+            history_error: None,
+            property: None,
+            alignment: None,
             cache_update: None,
             restored_state: false,
             membership_update: false,
@@ -1412,6 +1532,11 @@ mod tests {
         let (mut protein, mapping) = topology().protein().unwrap();
         let mut frame = Frame {
             reader_state: None,
+            history_before: None,
+            history_after: None,
+            history_error: None,
+            property: None,
+            alignment: None,
             cache_update: None,
             restored_state: false,
             membership_update: false,
@@ -1446,6 +1571,13 @@ mod tests {
 #[cfg(test)]
 mod binary_tests {
     use super::*;
+    #[test]
+    fn numeric_property_keys_survive_the_frame_protocol() {
+        let header=br#"{"type":"frame_binary","frame":0,"time_ps":0,"count":0,"property":{"kind":"Sasa","label":"snapshot","units":"fraction","low":0,"high":1,"values":{"A":{"42":{"":0.5}}},"details":{}}}
+"#;
+        let frame = read_frame(&mut std::io::Cursor::new(header), 0).unwrap();
+        assert_eq!(frame.property.unwrap().value("A", 42, None), Some(0.5));
+    }
     #[test]
     fn packed_frames_preserve_values_and_reject_short_or_wrong_frames() {
         let header = b"{\"type\":\"frame_binary\",\"frame\":0,\"time_ps\":100,\"count\":1}\n";

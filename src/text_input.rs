@@ -17,6 +17,49 @@ impl Cursor {
         }
         p
     }
+    pub fn position(&self, s: &str) -> usize {
+        self.pos(s)
+    }
+    pub fn place(&mut self, at: usize) {
+        self.at = Some(at);
+        self.editing = true;
+    }
+    pub fn at_end(&self, s: &str) -> bool {
+        self.pos(s) == s.len()
+    }
+    pub fn suggested_line(&self, prefix: &str, s: &str, ghost: &str, width: u16) -> Line<'static> {
+        let mut line = self.line(prefix, s, "", width);
+        if !self.at_end(s) || ghost.is_empty() {
+            return line;
+        }
+        let mut remaining = usize::from(width)
+            .saturating_sub(line.width())
+            .saturating_add(1);
+        let mut visible = String::new();
+        for c in ghost.chars() {
+            let mut utf8 = [0; 4];
+            let n = Span::raw(&*c.encode_utf8(&mut utf8)).width();
+            if n > remaining {
+                break;
+            }
+            visible.push(c);
+            remaining -= n;
+        }
+        if !visible.is_empty() {
+            let first = visible.chars().next().unwrap().len_utf8();
+            line.spans[3] = Span::styled(
+                visible[..first].to_owned(),
+                Style::default()
+                    .fg(ratatui::style::Color::Gray)
+                    .add_modifier(Modifier::UNDERLINED),
+            );
+            line.spans[4] = Span::styled(
+                visible[first..].to_owned(),
+                Style::default().fg(ratatui::style::Color::Gray),
+            );
+        }
+        line
+    }
     pub fn reset(&mut self) {
         *self = Self::default();
     }

@@ -443,6 +443,25 @@ impl SavedState {
         source: &Source,
         viewport: Rect,
     ) -> Self {
+        Self::capture_inner(
+            app,
+            library,
+            reader,
+            source,
+            viewport,
+            Arc::new(native_identity(app)),
+            true,
+        )
+    }
+    fn capture_inner(
+        app: &App,
+        library: &materials::Library,
+        reader: Option<&Trajectory>,
+        source: &Source,
+        viewport: Rect,
+        identity: Arc<serde_json::Value>,
+        secondary: bool,
+    ) -> Self {
         Self {
             version: 1,
             source: source.clone(),
@@ -474,15 +493,123 @@ impl SavedState {
                 has_alignment: r.has_alignment,
             }),
             reader: None,
-            native_identity: Arc::new(native_identity(app)),
-            secondary: app
-                .protein
-                .chains
-                .iter()
-                .flat_map(|c| c.residues.iter().map(|r| r.secondary_structure))
-                .collect(),
+            native_identity: identity,
+            secondary: if secondary {
+                app.protein
+                    .chains
+                    .iter()
+                    .flat_map(|c| c.residues.iter().map(|r| r.secondary_structure))
+                    .collect()
+            } else {
+                Vec::new()
+            },
             viewport: [viewport.width, viewport.height],
         }
+    }
+    /// Runtime history needs settings only; source boundaries guard native identity.
+    pub fn capture_history(
+        app: &App,
+        library: &materials::Library,
+        reader: Option<&Trajectory>,
+        source: &Source,
+        viewport: Rect,
+    ) -> Self {
+        Self::capture_inner(
+            app,
+            library,
+            reader,
+            source,
+            viewport,
+            Arc::new(serde_json::Value::Null),
+            false,
+        )
+    }
+    pub fn attach_history_reader(&mut self, reader: &Trajectory, state: Arc<serde_json::Value>) {
+        if self.playback.is_none() {
+            self.playback = Some(Playback {
+                frame: reader.frame,
+                speed: reader.speed,
+                stride: reader.stride,
+                reverse: reader.reverse,
+                looping: reader.looping,
+                aligned: reader.aligned,
+                has_alignment: reader.has_alignment,
+            });
+        }
+        self.reader = Some(state);
+    }
+    pub fn strip_calculated(&mut self) {
+        self.colors.clear_calculated();
+    }
+    pub fn calculated_memory(&self) -> impl Iterator<Item = &Arc<crate::render::scalar::Scalar>> {
+        self.colors.calculated()
+    }
+    pub fn history_key(
+        &self,
+        include_camera_angles: bool,
+        include_frame: bool,
+    ) -> serde_json::Value {
+        // Do not serialize memberships or per-atom identity for each key/mouse event.
+        let mut value = serde_json::json!({
+            "camera":self.camera, "render_mode":self.render_mode,"viz_mode":self.viz_mode,
+            "options":self.render_options,"appearance":self.appearance,"colors":self.colors.history_value(),
+            "residue_colors":self.residue_colors,"saved_color":self.saved_color_scheme,
+            "chain":self.current_chain,"follow":self.follow_center,"box":self.show_box,
+            "ligands":self.show_ligands,"interface":self.show_interface,"interactions":self.show_interactions,
+            "detail":self.full_detail,"base":self.base_visible,"layers":self.layers,
+            "materials":self.materials,"playback":self.playback,
+        });
+        if let Some(appearance) = value["appearance"].as_object_mut() {
+            appearance.remove("revision");
+        }
+        if !include_camera_angles {
+            for key in ["rot_x", "rot_y", "rot_z"] {
+                value["camera"].as_object_mut().unwrap().remove(key);
+            }
+        }
+        if !include_frame && let Some(p) = value["playback"].as_object_mut() {
+            p.remove("frame");
+        }
+        value
+    }
+    pub fn keep_continuous_camera(&mut self, app: &App) {
+        if self.camera.is_auto_rotating() || app.camera.is_auto_rotating() {
+            self.camera.rot_x = app.camera.rot_x;
+            self.camera.rot_y = app.camera.rot_y;
+            self.camera.rot_z = app.camera.rot_z;
+        }
+        if self.follow_center && app.follow_center {
+            self.camera.target = app.camera.target;
+        }
+    }
+    pub fn apply_history_visual(
+        &self,
+        app: &mut App,
+        library: &mut materials::Library,
+        reader: Option<&mut Trajectory>,
+    ) -> Result<()> {
+        self.apply_visual(app, library, reader, true)?;
+        app.color_scheme = app.color_scheme.clone().with_calculated_from(&self.colors);
+        app.layers.items = self.layers.clone();
+        *library = self.materials.clone();
+        Ok(())
+    }
+    pub fn apply_history_frame(
+        &self,
+        app: &mut App,
+        library: &mut materials::Library,
+        reader: &mut Trajectory,
+        frame: &mut Frame,
+    ) -> Result<()> {
+        self.apply_frame(app, library, reader, frame, true)?;
+        app.color_scheme = app.color_scheme.clone().with_calculated_from(&self.colors);
+        app.layers.items = self.layers.clone();
+        if let Some(playback) = &self.playback {
+            reader.has_alignment = playback.has_alignment;
+            reader.aligned = playback.aligned;
+        }
+        *library = self.materials.clone();
+        Ok(())
     }
     fn resolved_layers(&self) -> Vec<layers::Layer> {
         self.layers
@@ -496,7 +623,7 @@ impl SavedState {
             })
             .collect()
     }
-    fn validate(&self) -> Result<()> {
+    pub fn validate(&self) -> Result<()> {
         ensure!(self.version == 1, "Unsupported visualization state version");
         let c = &self.camera;
         ensure!(
@@ -519,6 +646,9 @@ impl SavedState {
         );
         crate::elements::validate(&self.appearance.entities.elements)?;
         crate::elements::validate(&self.colors.element_palette())?;
+        for field in self.colors.calculated() {
+            field.validate()?;
+        }
         self.materials.validate()?;
         ensure!(
             (0.25..=3.0).contains(&self.render_options.brightness),
@@ -658,6 +788,7 @@ impl SavedState {
         settings: bool,
     ) -> Result<()> {
         self.validate()?;
+        app.dismiss_interface();
         let residues = self.residue_colors.clone();
         let mut imported = self.materials.clone();
         for (name, material) in &library.custom {
@@ -677,11 +808,18 @@ impl SavedState {
         app.render_mode = self.render_mode;
         app.viz_mode = self.viz_mode;
         app.render_options = self.render_options;
+        app.render_options
+            .periodic_images
+            .set_cell(app.box_geometry);
         app.appearance = self.appearance.clone();
         app.residue_colors = residues.clone();
-        app.color_scheme = if settings {
+        app.color_scheme = if settings || self.show_interface {
             crate::render::color::ColorScheme::new(
-                self.colors.scheme_type,
+                if self.show_interface {
+                    self.saved_color_scheme
+                } else {
+                    self.colors.scheme_type
+                },
                 app.protein.residue_count(),
             )
             .with_chain_palette(self.colors.chain_palette())
@@ -691,6 +829,9 @@ impl SavedState {
         } else {
             self.colors.clone()
         };
+        if settings {
+            app.color_scheme.clear_calculated();
+        }
         app.saved_color_scheme_type = self.saved_color_scheme;
         app.current_chain = self
             .current_chain
@@ -1087,6 +1228,9 @@ impl Manager {
             _ => {}
         }
         None
+    }
+    pub fn paths_relative(&mut self, relative: bool) {
+        self.relative_paths = relative;
     }
     pub fn execute(
         &mut self,

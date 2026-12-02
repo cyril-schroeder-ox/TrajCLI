@@ -27,3 +27,5 @@ pub mod nucleotides;
 
 pub mod axes;
 pub mod molecules;
+
+pub mod scalar;

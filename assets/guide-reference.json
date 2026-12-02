@@ -146,6 +146,23 @@
           "key": "/",
           "swiss": "/",
           "description": "Open the command bar; Enter runs a command, Up/Down recalls history, Esc closes it."
+        },
+        {
+          "action": "undo",
+          "key": "Ctrl+Z",
+          "swiss": "Ctrl+Z",
+          "description": "Undo the last view or selection change. History retains up to 50 actions; each mouse drag counts once. Text editors keep their own controls."
+        },
+        {
+          "action": "redo",
+          "key": "Ctrl+Y",
+          "swiss": "Ctrl+Y",
+          "description": "Redo an undone change. In the H menu, Ctrl+Y retains coordinate export."
+        },
+        {
+          "key": "Ctrl+Shift+Z",
+          "swiss": "Ctrl+Shift+Z",
+          "description": "Redo when the terminal reports Shift separately; Ctrl+Y is the portable alternative."
         }
       ]
     },
@@ -1141,11 +1158,11 @@
         },
         {
           "name": "Expression completion",
-          "description": "Complete selections at the caret with Tab."
+          "description": "Tab completes command names, supported arguments and selection expressions at the caret. A grey suffix previews a match; repeated Tab cycles forward and Shift+Tab cycles backward."
         },
         {
           "name": "Frozen/live groups",
-          "description": "Choose fixed atom membership by default or recompute custom selections each frame; see the update checkbox in the list."
+          "description": "Choose fixed membership or recompute custom selections each frame. show/hide changes visibility independently of loaded membership; state lists groups with loaded and visible atom counts."
         },
         {
           "name": "Edit and duplicate",
@@ -1371,7 +1388,7 @@
       "entries": [
         {
           "name": "Command bar",
-          "description": "Press / for commands. help lists every command name; help NAME shows syntax; help all shows the full reference. Long results display scrolling controls (Mac: Fn+Up/Down)."
+          "description": "Press / for commands. help lists commands; help NAME gives syntax; help all shows the full reference. Settings, selections, visibility, materials, playback, inputs and exports share the same API. Long results scroll with Page Up/Down (Mac: Fn+Up/Down)."
         },
         {
           "name": "Command files",

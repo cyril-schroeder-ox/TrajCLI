@@ -93,6 +93,8 @@ impl Server {
     }
 }
 fn serve(mut stream: UnixStream, tx: &SyncSender<Request>, stop: &AtomicBool) -> Result<()> {
+    // Darwin inherits O_NONBLOCK on accept; wait for the client's first bytes.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
     let result = (|| -> Result<Value> {
@@ -138,6 +140,25 @@ impl Drop for Server {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn nonblocking_accepted_stream_waits_for_delayed_input() {
+        let (server, mut client) = UnixStream::pair().unwrap();
+        server.set_nonblocking(true).unwrap();
+        let (tx, rx) = mpsc::sync_channel(1);
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker = std::thread::spawn(move || serve(server, &tx, &stop));
+        std::thread::sleep(Duration::from_millis(30));
+        client.write_all(b"{\"command\":\"help\"}\n").unwrap();
+        let request = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        request
+            .reply
+            .send(json!({"ok":true,"result":"ready"}))
+            .unwrap();
+        let mut response = String::new();
+        BufReader::new(client).read_line(&mut response).unwrap();
+        assert!(response.contains("ready"));
+        worker.join().unwrap().unwrap();
+    }
     #[test]
     fn private_socket_roundtrip_and_cleanup() {
         let dir = tempfile::tempdir().unwrap();

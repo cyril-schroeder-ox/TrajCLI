@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Session:
-    def __init__(self, binary, topology, trajectory, extra_args=()):
+    def __init__(self, binary, topology, trajectory, extra_args=(), *, selection="segid A", config_dir=None):
+        directory = Path(config_dir) if config_dir is not None else Path(topology).parent
         self.master, slave = pty.openpty()
         self.resize(207, 49)
         self.decoder = codecs.getincrementaldecoder("utf8")()
@@ -38,11 +39,11 @@ class Session:
                 "--python",
                 os.sys.executable,
                 "--materials",
-                str(Path(topology).parent / "materials.json"),
+                str(directory / "materials.json"),
                 "--export-dir",
-                str(Path(topology).parent),
+                str(directory),
                 "--select",
-                "segid A",
+                selection,
                 *extra_args,
             ],
             stdin=slave,
@@ -50,9 +51,9 @@ class Session:
             stderr=slave,
             start_new_session=True,
             env=dict(os.environ, TERM="xterm-256color", PYTHONWARNINGS="ignore",
-                     XDG_CONFIG_HOME=str(Path(topology).parent / "config"),
-                     XDG_STATE_HOME=str(Path(topology).parent / "state"),
-                     XDG_CACHE_HOME=str(Path(topology).parent / "cache")),
+                     XDG_CONFIG_HOME=str(directory / "config"),
+                     XDG_STATE_HOME=str(directory / "state"),
+                     XDG_CACHE_HOME=str(directory / "cache")),
         )
         os.close(slave)
         self.wait("TrajCLI")  # Static structures have no trajectory/stride header.

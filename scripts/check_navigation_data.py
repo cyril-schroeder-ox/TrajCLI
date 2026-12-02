@@ -23,7 +23,7 @@ def main():
         assert screen().index('Camera framing')<screen().index('Download AlphaFold')
         assert 'trajcli --fetch P69905' not in screen()
         session.send('\r');see('Topics > Camera framing');see('Rotate left')
-        session.send(ESC);see('Enter: details')
+        session.send(ESC);see('Enter/Right: details')
         session.send('\x06alphafold');see('matches');see('AlphaFold');session.send('\r');see('Topics >');see('AlphaFold')
         session.send(ESC);session.send(ESC)
         checks.append('compact orientation-first topic overview, nested details, global fuzzy help and reliable Esc back navigation')

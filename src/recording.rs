@@ -129,6 +129,7 @@ pub struct Recorder {
     state: State,
     pub notice: String,
     last_notice: Instant,
+    script_destination: Option<(PathBuf, bool)>,
 }
 impl Default for Recorder {
     fn default() -> Self {
@@ -147,6 +148,7 @@ impl Default for Recorder {
             state: State::Idle,
             notice: String::new(),
             last_notice: Instant::now(),
+            script_destination: None,
         }
     }
 }
@@ -158,6 +160,94 @@ impl Recorder {
             ..Self::default()
         }
     }
+    pub fn script_start(&mut self, area: Rect, style: crate::exports::Style) -> Result<()> {
+        ensure!(
+            !self.busy(),
+            "A recording already exists; save or discard it first"
+        );
+        self.style = style;
+        self.start(area)
+    }
+    pub fn script_save(&mut self, path: PathBuf, replace: bool) -> Result<()> {
+        let path = output_path(&path.to_string_lossy(), self.directory.as_deref())?;
+        ensure!(
+            !path.exists() || replace,
+            "Destination already exists; add overwrite explicitly"
+        );
+        ensure!(
+            !path
+                .extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case("mp4"))
+                || ffmpeg().is_some(),
+            "MP4 requires FFmpeg"
+        );
+        ensure!(
+            matches!(
+                self.state,
+                State::Naming { .. } | State::Finishing(_) | State::Turning { .. }
+            ),
+            "Stop a recording before saving it"
+        );
+        self.script_destination = Some((path, replace));
+        self.save_dismissed = true;
+        Ok(())
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn script_movie(
+        &mut self,
+        app: &crate::app::App,
+        area: Rect,
+        path: PathBuf,
+        axis: u8,
+        frames: u16,
+        fps: u8,
+        style: crate::exports::Style,
+        replace: bool,
+    ) -> Result<()> {
+        ensure!(!self.busy(), "Save or discard the current recording first");
+
+        ensure!(
+            (1..=360).contains(&frames) && (1..=60).contains(&fps),
+            "Frames: 1..360; FPS: 1..60"
+        );
+        let path = output_path(&path.to_string_lossy(), self.directory.as_deref())?;
+        ensure!(
+            !path.exists() || replace,
+            "Destination already exists; add --overwrite explicitly"
+        );
+        self.turn = Turntable { axis, frames, fps };
+        self.style = style;
+        self.turn_requested = true;
+        self.start_requested(app, area);
+        ensure!(
+            matches!(self.state, State::Turning { .. }),
+            "{}",
+            self.notice
+        );
+        self.script_destination = Some((path, replace));
+        self.save_dismissed = true;
+        Ok(())
+    }
+    pub fn script_result(&self) -> Option<Result<()>> {
+        match &self.state {
+            State::Finishing(_)
+            | State::Turning { .. }
+            | State::Saving(_)
+            | State::Discarding(_) => None,
+            State::Naming { error, .. } if self.script_destination.is_none() => {
+                Some(Err(anyhow::anyhow!("Recording save failed: {error}")))
+            }
+            State::Naming { .. } => None,
+            State::Idle if self.notice.starts_with("Saved ") => Some(Ok(())),
+            _ => Some(Err(anyhow::anyhow!("{}", self.notice))),
+        }
+    }
+    pub fn script_status(&self) -> serde_json::Value {
+        serde_json::json!({"active":self.active(),"busy":self.busy(),"status":self.notice,"style":self.style.label(),"quality":self.quality.label()})
+    }
+    pub fn set_directory(&mut self, directory: Option<PathBuf>) {
+        self.directory = directory;
+    }
     pub fn toggle_style(&mut self) {
         if self.busy() {
             self.notice = "Stop/save the recording before changing its appearance".into();
@@ -167,6 +257,12 @@ impl Recorder {
         }
     }
 
+    pub fn dismiss_setup(&mut self) {
+        if matches!(self.state, State::Setup) {
+            self.state = State::Idle;
+            self.finder = None;
+        }
+    }
     pub fn configuring(&self) -> bool {
         matches!(self.state, State::Setup)
     }
@@ -365,6 +461,7 @@ impl Recorder {
         }
     }
     pub fn cancel(&mut self) {
+        self.script_destination = None;
         if self.active() {
             self.stop();
         }
@@ -485,6 +582,22 @@ impl Recorder {
                 changed = true;
             }
             _ => {}
+        }
+        if matches!(self.state, State::Naming { .. })
+            && let Some((path, replace)) = self.script_destination.take()
+        {
+            let State::Naming { clip, .. } = std::mem::replace(&mut self.state, State::Idle) else {
+                unreachable!()
+            };
+            let (tx, rx) = mpsc::channel();
+            std::thread::spawn(move || {
+                let result = save(&clip, &path, replace);
+                let _ = tx.send((clip, path, result));
+            });
+            self.state = State::Saving(rx);
+            self.notice = "Saving recording…".into();
+            self.save_dismissed = true;
+            changed = true;
         }
         changed
     }

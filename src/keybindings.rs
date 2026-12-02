@@ -107,6 +107,8 @@ fn defaults(layout: KeyboardLayout) -> Vec<(&'static str, &'static str, KeyCode)
     vec![
         ("quit", "Ctrl+C", Char('q')),
         ("command_bar", "/", Char('/')),
+        ("undo", "Ctrl+Z", Char('↶')),
+        ("redo", "Ctrl+Y", Char('↷')),
         ("quit_immediate", "Ctrl+X", Char('!')),
         ("zoom_in", if swiss { "y" } else { "+" }, Char('y')),
         ("zoom_out", if swiss { "x" } else { "-" }, Char('x')),
@@ -338,7 +340,7 @@ impl KeyBindings {
                             KeyCode::Char('f' | 'o' | 'n' | 'd' | 's' | 'u' | 'y'),
                             KeyModifiers::CONTROL
                         )
-                    ),
+                    ) || action == "redo",
                     "Ctrl+F/O/N/D/S/U/Y are reserved for shared menu and text commands"
                 );
                 if let Some(previous) = owners.insert(code, action) {
@@ -355,7 +357,7 @@ impl KeyBindings {
     pub fn shared(action: &str) -> bool {
         matches!(
             action,
-            "quit" | "quit_immediate" | "help" | "tutorial" | "close_help"
+            "quit" | "quit_immediate" | "help" | "tutorial" | "close_help" | "undo" | "redo"
         )
     }
     pub fn read_map(path: &Path) -> Result<BTreeMap<String, String>> {
@@ -419,6 +421,27 @@ impl KeyBindings {
         .map_err(|e| e.error)
         .context("Save key bindings")?;
         Ok(())
+    }
+    pub fn mapping(&self) -> &BTreeMap<String, String> {
+        &self.labels
+    }
+    pub fn action_names() -> Vec<&'static str> {
+        defaults(KeyboardLayout::English)
+            .into_iter()
+            .map(|(name, _, _)| name)
+            .collect()
+    }
+    pub fn history_label(&self, key: KeyEvent) -> String {
+        self.translate(key)
+            .and_then(|k| {
+                defaults(KeyboardLayout::English)
+                    .into_iter()
+                    .find(|(_, _, code)| *code == k.code)
+            })
+            .map_or_else(
+                || "menu setting".into(),
+                |(name, _, _)| name.replace('_', " "),
+            )
     }
     pub fn hints(&self) -> Hints {
         let control_hints = format!(

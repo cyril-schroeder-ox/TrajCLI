@@ -17,7 +17,7 @@ use std::hash::BuildHasher;
 use std::sync::Arc;
 
 /// Cosmetic randomness needs no new runtime dependency or cryptographic RNG.
-fn random_color() -> [u8; 3] {
+pub fn random_color() -> [u8; 3] {
     let bytes = RandomState::new()
         .hash_one(std::time::SystemTime::now())
         .to_le_bytes();
@@ -134,6 +134,34 @@ pub fn parse_hex(text: &str) -> Option<[u8; 3]> {
 pub fn hex(rgb: [u8; 3]) -> String {
     format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
 }
+pub fn resolved_color(app: &App, target: &Target) -> Option<[u8; 3]> {
+    app.appearance.get(target).or_else(|| match target {
+        Target::Element(s) => Some(crate::elements::default_rgb(s)),
+        Target::Background => None,
+        Target::Chain(id) => app
+            .protein
+            .chains
+            .iter()
+            .find(|c| &c.id == id)
+            .and_then(|c| {
+                c.residues.first().map(|r| {
+                    crate::render::color::color_to_rgb(app.color_scheme.residue_color(r, c))
+                })
+            }),
+        Target::Ligand(name) => app
+            .protein
+            .ligands
+            .iter()
+            .find(|l| &l.name == name)
+            .map(|l| crate::render::color::color_to_rgb(app.color_scheme.ligand_color(l))),
+        Target::Ion(element) => app
+            .protein
+            .ligands
+            .iter()
+            .find(|l| l.atoms.first().is_some_and(|a| a.element.trim() == element))
+            .map(|l| crate::render::color::color_to_rgb(app.color_scheme.ligand_color(l))),
+    })
+}
 struct Edit {
     original: Option<[u8; 3]>,
     picker: crate::colour_picker::Picker,
@@ -187,32 +215,7 @@ impl Menu {
         }
     }
     fn color(&self, app: &App, target: &Target) -> Option<[u8; 3]> {
-        app.appearance.get(target).or_else(|| match target {
-            Target::Element(s) => Some(crate::elements::default_rgb(s)),
-            Target::Background => None,
-            Target::Chain(id) => app
-                .protein
-                .chains
-                .iter()
-                .find(|c| &c.id == id)
-                .and_then(|c| {
-                    c.residues.first().map(|r| {
-                        crate::render::color::color_to_rgb(app.color_scheme.residue_color(r, c))
-                    })
-                }),
-            Target::Ligand(name) => app
-                .protein
-                .ligands
-                .iter()
-                .find(|l| &l.name == name)
-                .map(|l| crate::render::color::color_to_rgb(app.color_scheme.ligand_color(l))),
-            Target::Ion(element) => app
-                .protein
-                .ligands
-                .iter()
-                .find(|l| l.atoms.first().is_some_and(|a| a.element.trim() == element))
-                .map(|l| crate::render::color::color_to_rgb(app.color_scheme.ligand_color(l))),
-        })
+        resolved_color(app, target)
     }
     pub fn text_entry(&self) -> bool {
         self.finder.is_some()
@@ -316,7 +319,7 @@ impl Menu {
                     if app.show_interface {
                         app.toggle_interface();
                     }
-                    let count = if app.has_plddt { 11 } else { 10 };
+                    let count = if app.has_plddt { 13 } else { 12 };
                     for _ in 0..if key.code == KeyCode::Left {
                         count - 1
                     } else {

@@ -323,6 +323,13 @@ impl Capture {
             });
         }
     }
+    pub fn dismiss(&mut self) {
+        self.menu = None;
+        self.finder = None;
+    }
+    pub fn set_directory(&mut self, directory: Option<PathBuf>) {
+        self.directory = directory;
+    }
     pub fn text_entry(&self) -> bool {
         self.finder.is_some()
             || self
@@ -626,7 +633,7 @@ fn save_image(path: &Path, image: &DynamicImage, replace: bool) -> Result<()> {
     crate::exports::commit(temp, path, replace)?;
     Ok(())
 }
-fn save_viewport(
+pub(crate) fn save_viewport(
     image: RgbaImage,
     path: &Path,
     width: u32,

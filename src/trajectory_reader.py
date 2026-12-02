@@ -286,6 +286,9 @@ class BondForest:
 
 # Sequence order is also the Rust TopAtom deserialization order. Compact rows
 # remove repeated JSON field names; public metadata() keeps the object form.
+if 'PROPERTY_CODE' not in globals():
+    PROPERTY_CODE=Path(__file__).with_name('trajectory_properties.py').read_text()
+
 ATOM_FIELDS = ("index", "name", "element", "chain", "residue", "resid", "resname",
                "kind", "b_factor", "charge", "insertion_code")
 
@@ -482,6 +485,8 @@ class Reader:
         self.layer_wire_cache = {}
         self.selection_history_limit = 64 * 1024**2
         self._selection_mask = None
+        self.hidden_indices = np.array([], dtype=np.uint32)
+        self._display_cache = None
         self.layer_specs = []
         self.layer_static = {}
         self.completion_values = self._completion_values() if _source is None else _source.completion_values
@@ -1012,11 +1017,34 @@ class Reader:
         result["resnr"] = result.get("resnum", [])
         return result
 
+    def displayed(self):
+        """Visible loaded atoms; hiding never changes analysis or selection membership."""
+        key = (self.selected, self.hidden_indices)
+        if self._display_cache is None or any(a is not b for a, b in zip(key, self._display_cache[:2])):
+            flags = ~np.isin(self.original_indices[self.selected.indices], self.hidden_indices)
+            self._display_cache = (*key, self.selected[flags], flags)
+        return self._display_cache[2]
+
+    def set_visibility(self, expression, visible, target, aligned=True):
+        if type(visible) is not bool or not isinstance(expression, str) or not expression.strip() or len(expression)>65536:
+            raise ValueError("Use show/hide GROUP_OR_SELECTION")
+        group = self.custom_groups.get(expression.removeprefix("Custom: "))
+        builtin = next((g for g in self.catalog if g[0] == expression), None)
+        matched = group["indices"] if group is not None else builtin[2] if builtin else self._query(expression, target)
+        previous = self.hidden_indices
+        self.hidden_indices = (np.setdiff1d(previous, matched) if visible else np.union1d(previous, matched)).astype(np.uint32)
+        try:
+            return self, self.frame(target, aligned, arrays=True)
+        except Exception:
+            self.hidden_indices = previous
+            raise
+
     def _wire_map(self):
-        if self.wire_selection is not self.selected:
+        displayed = self.displayed()
+        if self.wire_selection is not displayed:
             self.wire_lookup = np.full(self.original_count, -1, dtype=np.int32)
-            self.wire_lookup[self.original_indices[self.selected.indices]] = np.arange(len(self.selected))
-            self.wire_selection = self.selected
+            self.wire_lookup[self.original_indices[displayed.indices]] = np.arange(len(displayed))
+            self.wire_selection = displayed
             self.layer_wire_cache.clear()
         return self.wire_lookup
 
@@ -1318,6 +1346,7 @@ class Reader:
         candidate = Reader(selection=expression, origin=self.origin,
                            reference=self.reference, _source=self, _indices=indices, **config)
         candidate.selection_text = expression
+        candidate.hidden_indices = self.hidden_indices.copy()
         candidate.layer_specs = self.layer_specs.copy()
         candidate.layer_static = self.layer_static.copy()
         candidate.completion_values = self.completion_values
@@ -1346,7 +1375,7 @@ class Reader:
         # Check a conservative serialized bound before converting shared arrays
         # into independent Python lists (copies of large groups can otherwise
         # multiply the transient object graph even with a small runtime history).
-        arrays = [self.original_indices[self.selected.indices]]
+        arrays = [self.original_indices[self.selected.indices], self.hidden_indices]
         arrays += [g["indices"] for g in self.custom_groups.values()]
         arrays += [s["indices"] for s in self.selection_steps if s.get("indices") is not None]
         arrays += list(self.layer_static.values())
@@ -1358,6 +1387,7 @@ class Reader:
         if estimate > 64 * 1024 * 1024:
             raise ValueError("View state exceeds its 64 MiB serialization budget; reduce groups or selections")
         return dict(
+            hidden_indices=self.hidden_indices.tolist(),
             version=1, identity=self.topology_identity(), config=dict(self.config, topology=None, trajectory=None),
             frame=self.logical_current, selection_text=self.selection_text,
             indices=self.original_indices[self.selected.indices].tolist(),
@@ -1370,6 +1400,34 @@ class Reader:
             layer_specs=self.layer_specs,
             layer_static={str(key): value.tolist() for key, value in self.layer_static.items()},
         )
+
+    atom_fields=ATOM_FIELDS
+
+    def configure(self, updates, target, aligned=True):
+        types = dict(pbc=str, fit=(str,type(None)), image_reference=(str,type(None)),
+                     group_a=(str,type(None)), group_b=(str,type(None)), cutoff=(int,float),
+                     ions_cutoff=(int,float,type(None)), ions_around=(str,type(None)),
+                     water_cache=bool, load_stride=int)
+        if not isinstance(updates,dict) or not updates or set(updates)-set(types):
+            raise ValueError("Unknown or empty reader configuration")
+        for key,value in updates.items():
+            if not isinstance(value,types[key]) or (type(value) is bool and key!='water_cache'):
+                raise ValueError(f"Invalid type for {key}")
+        for key in ('fit','image_reference','group_a','group_b','ions_around'):
+            if key in updates and isinstance(updates[key],str) and (not updates[key].strip() or len(updates[key])>65536):
+                raise ValueError(f"{key} requires a nonempty expression up to 65536 characters, or null")
+        if updates.get('pbc',self.pbc) not in ('none','whole','continuous'):
+            raise ValueError("PBC must be none, whole or continuous")
+        if updates.get('load_stride',1)<1:
+            raise ValueError("Load stride must be positive")
+        state=self.capture_state()
+        state['config'].update(updates)
+        if 'load_stride' in updates:
+            state['config']['trajectory_steps']=[updates['load_stride']]*len(self.parts)
+        if any(k in updates for k in ('fit','pbc','image_reference')):
+            state['reference']=None
+            state['origin']=None
+        return self.restore_state(state,target=target,aligned=aligned)
 
     def restore_state(self, state, settings=False, target=None, aligned=True, trajectory_override=None, cancel=None, trajectory_steps=None):
         """Construct a replacement before committing; state files contain data only."""
@@ -1452,6 +1510,7 @@ class Reader:
             raise ValueError("Saved alignment reference does not match fit atoms")
         if not len(selected):
             candidate, _ = candidate.reselect("not all", "replace", target, aligned)
+        candidate.hidden_indices = indices(state.get("hidden_indices", [])) if not settings else np.array([], dtype=np.uint32)
         candidate.custom_groups = groups
         candidate.selection_steps = steps
         candidate.selection_text = state["selection_text"]
@@ -1466,13 +1525,17 @@ class Reader:
         if not len(bonds):
             return []
         lookup = np.full(self.original_count, -1, dtype=np.intp)
-        lookup[self.original_indices[self.selected.indices]] = np.arange(len(self.selected))
+        displayed = self.displayed()
+        lookup[self.original_indices[displayed.indices]] = np.arange(len(displayed))
         mapped = lookup[bonds]
         return mapped[(mapped>=0).all(axis=1)].tolist()
 
     def metadata(self, compact=False):
         selected_mask = np.zeros(self.original_count, dtype=bool)
         selected_mask[self.original_indices[self.selected.indices]] = True
+        visible_mask = np.zeros(self.original_count, dtype=bool)
+        visible_mask[self.original_indices[self.displayed().indices]] = True
+        records = self.atom_records if not len(self.hidden_indices) else [row for row, keep in zip(self.atom_records, self._display_cache[3]) if keep]
         custom = [
             (
                 f"Custom: {name}",
@@ -1484,17 +1547,20 @@ class Reader:
         return dict(
             type="topology",
             protocol=1,
+            config={k:v for k,v in self.config.items() if k not in ('topology','trajectory')},
             units="angstrom",
             time_units="ps",
             name=self.original_name,
             atom_count=self.original_count,
+            loaded_atoms=len(self.selected),
+            hidden_atoms=len(self.selected)-len(self.displayed()),
             decoded_atoms=len(self.u.atoms),
             pbc_kernel=("rust" if self.forest.native_calls else "numpy") if self.forest is not None else "none",
             water_cache=self.cache_path,
             water_cache_files=self.cache_paths,
             frames=self.frame_count,
             trajectories=[] if self.config["static_scene"] else self.sampled_parts,
-            atoms=self.atom_records if compact else [dict(zip(ATOM_FIELDS, row)) for row in self.atom_records],
+            atoms=records if compact else [dict(zip(ATOM_FIELDS, row)) for row in records],
             pbc=self.pbc,
             alignment=self.fit is not None,
             mapping="XTC order equals supplied full topology order; XTC has no atom identities",
@@ -1508,6 +1574,7 @@ class Reader:
                     expression=g[1],
                     custom=g[0].startswith("Custom: "),
                     recompute=self.custom_groups[g[0][8:]]["recompute"] if g[0].startswith("Custom: ") else False,
+                    visible=int(visible_mask[g[2]].sum()),
                     count=len(g[2]),
                     selected=int(selected_mask[g[2]].sum()),
                 )
@@ -1615,9 +1682,9 @@ class Reader:
         ts = self.u.trajectory.ts
         if not np.isfinite(ts.positions).all():
             raise ValueError("Non-finite trajectory coordinates")
-        coords = self.selected.positions.astype(np.float64)
+        coords = self.displayed().positions.astype(np.float64)
         if self.origin is None:
-            self.origin = coords.mean(axis=0)
+            self.origin = self.selected.positions.astype(np.float64).mean(axis=0)
         if self.fit is not None and self.reference is None:
             self.reference = self.fit.positions.astype(np.float64) - self.origin
             rotation(self.reference, self.reference)
@@ -1675,6 +1742,8 @@ class Reader:
                         nearest[i] = value
             for i, (_, j) in sorted(nearest.items()):
                 atom = self.ions[i]
+                if self.original_indices[atom.index] in self.hidden_indices:
+                    continue
                 delta = atom.position - reference[j]
                 if box is not None:
                     delta = minimize_vectors(delta[None, :], box)[0]
@@ -1851,6 +1920,14 @@ def _serve(reader, binary, initial, stop):
             break
         try:
             cache_activated = reader.activate_pending_cache()
+            history_before = None
+            history_error = None
+            history_change = any(key in request for key in ("selection", "visibility", "layers", "restore_state", "configure"))
+            if history_change:
+                try:
+                    history_before = reader.capture_state()
+                except ValueError as error:
+                    history_error = str(error)
             if "append_trajectories" in request:
                 try:
                     reader, frame = reader.append_trajectories(request["append_trajectories"], request["frame"], request.get("aligned", True), request.get("cancel"), request.get("load_stride", 1))
@@ -1861,6 +1938,16 @@ def _serve(reader, binary, initial, stop):
             elif "capture_state" in request:
                 frame = reader.frame(request["frame"], request.get("aligned", True), arrays=binary)
                 frame["reader_state"] = reader.capture_state()
+            elif "property" in request:
+                namespace={}
+                exec(PROPERTY_CODE,namespace)
+                result=namespace['calculate'](reader,request['property'],request['frame'])
+                frame=reader.frame(request['frame'],request.get('aligned',True),arrays=binary)
+                frame['property']=result
+            elif "configure" in request:
+                reader,frame=reader.configure(request["configure"],request["frame"],request.get("aligned",True))
+                frame["membership_update"]=True
+                emit(reader.metadata(compact=binary))
             elif "restore_state" in request:
                 reader, frame = reader.restore_state(request["restore_state"], request.get("settings", False),
                                                       request["frame"], request.get("aligned", True))
@@ -1869,6 +1956,10 @@ def _serve(reader, binary, initial, stop):
                 emit(reader.metadata(compact=binary))
             elif "layers" in request:
                 reader, frame = reader.set_layers(request["layers"], request["frame"], request.get("aligned", True))
+                emit(reader.metadata(compact=binary))
+            elif "visibility" in request:
+                reader, frame = reader.set_visibility(request["visibility"], request["visible"], request["frame"], request.get("aligned", True))
+                frame["membership_update"] = True
                 emit(reader.metadata(compact=binary))
             elif "selection" in request:
                 if request.get("mode") in ("duplicate","edit"):
@@ -1891,10 +1982,21 @@ def _serve(reader, binary, initial, stop):
                 if changed:
                     frame["membership_update"] = True
                     emit(reader.metadata(compact=binary))
+            if history_change:
+                try:
+                    history_after = reader.capture_state()
+                    if history_error is None:
+                        frame["history_before"] = history_before
+                        frame["history_after"] = history_after
+                except ValueError as error:
+                    history_error = str(error)
+                if history_error is not None:
+                    frame["history_error"] = history_error
+            frame["aligned"]=bool(request.get("aligned",True) and reader.fit is not None)
             if cache_activated:
                 frame["cache_update"] = dict(decoded_atoms=len(reader.u.atoms), water_cache=reader.cache_path)
             masks = frame["layer_masks"]
-            frame["layer_masks_changed"] = masks != last_masks or request.get("restore_state") is not None or "selection" in request or "layers" in request
+            frame["layer_masks_changed"] = masks != last_masks or request.get("restore_state") is not None or "selection" in request or "visibility" in request or "layers" in request
             if not frame["layer_masks_changed"]:
                 frame["layer_masks"] = []
             last_masks = masks
@@ -1902,7 +2004,8 @@ def _serve(reader, binary, initial, stop):
                 positions = np.ascontiguousarray(frame.pop("positions"), dtype="<f4")
                 frame.update(type="frame_binary", count=len(positions))
                 emit(frame)
-                sys.stdout.buffer.write(memoryview(positions).cast("B"))
+                if positions.size:
+                    sys.stdout.buffer.write(memoryview(positions).cast("B"))
                 sys.stdout.buffer.flush()
             else:
                 if isinstance(frame["positions"], np.ndarray):

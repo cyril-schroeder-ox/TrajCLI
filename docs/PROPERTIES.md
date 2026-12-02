@@ -1,4 +1,4 @@
-# Residue type, hydrophobicity, residue charge and electrostatic potential
+# Molecular property colours
 
 Open **E**, select **Colour scheme**, and use Left/Right. These schemes
 work in terminal views, pixel rendering, PNGs and recordings, and are retained
@@ -6,10 +6,12 @@ in saved views. The `c` viewport shortcut cycles the same schemes.
 
 | Scheme | Values and native colours |
 | --- | --- |
-| Residue type (VMD) | Basic blue, acidic red, polar green, nonpolar white; unknown grey |
 | Hydrophobicity | Kyte–Doolittle: −4.5 Teal, 0 White, +4.5 Ochre |
 | Residue charge | Formal side-chain charge: negative red, neutral white, positive blue |
 | Potential | Coulombic potential: −10 red, 0 white, +10 blue, kcal/(mol·e) |
+| B-factor | Mean residue B-factor from the structure (Å²); also available for ligands |
+| Relative accessibility | Calculated solvent-accessible area divided by the residue normalization area; Viridis, 0–1 |
+| RMSF | Mean atomic RMSF per polymer residue over a fitted frame window (Å); Viridis, 0–maximum |
 
 ```sh
 trajcli structure.pdb --color restype
@@ -94,3 +96,55 @@ use their native palettes.
 - [VMD ResType tutorial](https://www.ks.uiuc.edu/Training/Tutorials/vmd/vmd-tutorial-large.pdf).
 - [VMD residue-type definitions (source mirror)](https://github.com/thatchristoph/vmd-cvs-github/blob/master/vmd/scripts/vmd/restypes.dat).
 - [VMD category colours (source mirror)](https://github.com/thatchristoph/vmd-cvs-github/blob/master/vmd/scripts/vmd/colordefs.dat).
+
+## Accessibility and RMSF
+
+Calculate these properties in the command bar or through the Python API:
+
+```text
+property sasa
+property sasa 960 1.4
+property rmsf 0 999 5 'protein and backbone'
+property values 0 100
+color sasa
+color rmsf
+```
+
+Frame ranges are zero-based and inclusive. `property` calculates and selects the
+scheme; `color sasa` and `color rmsf` reuse retained results. `property values`
+returns up to 10,000 residue values per page with chain, residue and insertion-code
+identities. Results retain their calculation context in saved views and undo
+history. Applying settings to different inputs discards calculated values.
+
+Accessibility is a **snapshot**, rather than a quantity recomputed during
+playback. It uses Shrake–Rupley sphere sampling (default 960 points per heavy atom,
+1.4 Å solvent probe) and tabulated van der Waals radii. All non-water heavy solute
+atoms occlude the surface, including atoms excluded from display. The calculation
+uses the reconstructed isolated system; periodic copies are not included. An
+unsupported element produces an error rather than a guessed radius.
+
+Standard amino-acid areas are normalized using the theoretical ALLOWED maxima of
+[Tien et al. (2013)](https://doi.org/10.1371/journal.pone.0080635). Nonstandard
+residues and nucleic acids have no assigned normalization and appear grey.
+Values above one are retained numerically and clipped only for colour mapping.
+Absolute areas (Å²), sampling and probe settings are retained in the saved data.
+The radius model and numerical sampling affect the result; incomplete structures
+can overestimate exposure. [Shrake and Rupley (1973)](https://doi.org/10.1016/0022-2836(73)90011-9),
+[Bondi (1964)](https://doi.org/10.1021/j100785a001).
+
+RMSF requires at least two trajectory frames or ensemble models. Loaded atom
+membership is frozen for the calculation; an optional target selection restricts it further. Hidden loaded atoms remain included unless excluded by that target. Each frame is fitted to frame 0 using
+the supplied selection, the configured alignment selection, or protein backbone
+and nucleic-acid P atoms by default. Fitting requires three non-collinear atoms.
+The calculation streams frames with a running mean and variance; it does not
+retain a trajectory in memory. The displayed residue value is the mean of its
+atomic RMSFs. The selected frame window and fit selection remain attached to the
+result; playback does not change them. [GROMACS RMSF reference](https://manual.gromacs.org/current/onlinehelp/gmx-rmsf.html).
+
+The gallery's RMSF example uses chain A (424 residues) from a 100 ns molecular
+dynamics trajectory based on 1XTG: 1,001 frames at 100 ps intervals, whole-molecule
+reconstruction, fitted to chain A's backbone in frame 0. The target contains only
+chain A. Exact selections, frame range and input hashes accompany the image in
+[the gallery provenance](../assets/showcase/property-rmsf.json).
+Crystallographic B-factors also include static disorder and are not direct MD
+RMSF measurements. [RCSB guide](https://pdb101.rcsb.org/learn/guide-to-understanding-pdb-data/dealing-with-coordinates).

@@ -228,6 +228,14 @@ impl Controller {
         }
         changed
     }
+    pub fn text_entry(&self) -> bool {
+        self.menu.as_ref().is_some_and(|m| m.editing())
+            || self.layer_menu.as_ref().is_some_and(|m| m.text_entry())
+    }
+    pub fn close_menus(&mut self) {
+        self.menu = None;
+        self.layer_menu = None;
+    }
     pub fn menu_key(&self, key: KeyEvent, command: Option<crossterm::event::KeyCode>) -> KeyEvent {
         use crossterm::event::KeyCode;
         if let Some(menu) = &self.layer_menu {
@@ -344,6 +352,10 @@ impl Controller {
                 menu.loading = false;
                 menu.error.clear();
             }
+            if topology.config != reader.topology.config {
+                reader.has_alignment = topology.config.get("fit").is_some_and(|v| !v.is_null());
+                reader.aligned = frame.alignment.unwrap_or(reader.has_alignment);
+            }
             reader.topology = topology;
         } else {
             trajectory::apply_coordinates(&mut app.protein, &reader.mapping, frame)?;
@@ -365,7 +377,14 @@ impl Controller {
         if preserve_view_flags {
             (app.follow_center, app.show_ligands) = saved_flags;
         }
+        if let Some(aligned) = frame.alignment {
+            reader.aligned = aligned;
+        }
         app.set_periodic_box(frame.display_box);
+        if let Some(data) = frame.property.take() {
+            app.color_scheme.set_calculated(data)?;
+            app.saved_color_scheme_type = app.color_scheme.scheme_type;
+        }
         app.invalidate_trajectory_caches();
         Ok(())
     }

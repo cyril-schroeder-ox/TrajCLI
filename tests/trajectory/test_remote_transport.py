@@ -288,6 +288,7 @@ class ScientificTransportTests(BridgeHarness, unittest.TestCase):
     def test_actual_reader_cache_prefetch_seek_alignment_and_pbc_preserve_coordinates(self):
         source = ('import sys\nsys.path.insert(0,' + repr(str(ROOT / 'scripts')) + ')\n'
                   + 'MOLECULE_NAMES=' + repr(json.loads((ROOT / 'assets/molecule-names.json').read_text()))
+                  + '\nPROPERTY_CODE=' + repr((ROOT / 'src/trajectory_properties.py').read_text())
                   + '\n' + (ROOT / 'src/trajectory_reader.py').read_text())
         arguments = [self.fixture.top, self.fixture.xtc, '--binary', '--initial-frame', '0',
                      '--no-water-cache', '--fit', 'protein', '--select', 'protein', '--pbc', 'continuous']

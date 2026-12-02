@@ -60,7 +60,7 @@ def main():
         absent('Species and atom selection')
         session.send('\x06mesh qlty');see('Find: mesh qlty_')
         see('Ctrl+Q mesh Quality')
-        session.send('\r');see('Topics >');session.send(ESC);see('Enter: details')
+        session.send('\r');see('Topics >');session.send(ESC);see('Enter/Right: details')
         session.send('\x06\x15zzzzzzzzzzzzzz');see('0 matches');see('No matches.')
         session.send('\x15atom radius');see('Materials / atom radius / bond width')
         session.resize(50,8);session.pump(.3);see('Find: atom radius')

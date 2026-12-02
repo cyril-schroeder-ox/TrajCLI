@@ -62,11 +62,13 @@ def main():
         assert math.isclose(state['camera']['rot_y'], math.pi / 6, abs_tol=1e-8), state
         checks.append('startup command file preserves quoted paths and ordered actions')
 
+        help_heading=call(lambda:view.command('help')).splitlines()[0]
+        last_syntax=call(lambda:view.command('help all')).splitlines()[-1]
         session.send('/')
         session.wait('Enter: run')
         session.send('help\r')
-        session.wait('31 commands')
-        for text in ['group-live', 'Appearance:', 'Camera:', 'Playback:', 'export', 'source', 'Output complete']:
+        session.wait(help_heading)
+        for text in ['group-live', 'projection', 'export', 'source', 'undo', 'set', 'Output complete']:
             assert text in '\n'.join(session.screen.display), text
         session.send('help zoom\r')
         session.wait('zoom FACTOR')
@@ -75,15 +77,14 @@ def main():
         first_page = session.screen.display[-10:]
         session.send('\x1b[<65;10;45M')
         assert session.screen.display[-10:] != first_page, 'Mouse wheel did not scroll help'
-        for _ in range(14):
-            session.send('\x1b[6~')
-        session.wait('source PATH')
+        session.send('\x1b[6~'*80)
+        session.wait(last_syntax)
         session.send('\x1b[5~')
-        assert 'source PATH' not in '\n'.join(session.screen.display), 'PageUp did not leave the last page'
+        assert last_syntax not in '\n'.join(session.screen.display), 'PageUp did not leave the last page'
         session.send('help missing-topic\r')
         session.wait('Unknown help topic')
         session.send('help\r')
-        session.wait('31 commands')
+        session.wait(help_heading)
         checks.append('typed help lists every command, topic syntax works and paging controls stay visible')
         before = call(view.state)
         session.raw.clear()
@@ -167,7 +168,7 @@ def main():
         session.send('/')
         session.wait('Enter: run')
         session.send('state\r')
-        session.wait('"atoms"')
+        session.wait('"appearance"')
         session.resize(50, 8)
         session.pump(.5)
         assert '> ' in '\n'.join(session.screen.display)

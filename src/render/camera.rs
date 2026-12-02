@@ -310,6 +310,23 @@ impl Camera {
     /// still clamping large gaps.
     const MAX_DT: f64 = 0.066;
 
+    pub fn set_auto_rotate(&mut self, axis: RotationAxis, enabled: bool) {
+        match axis {
+            RotationAxis::X => self.auto_rotate_x = enabled,
+            RotationAxis::Y => self.auto_rotate = enabled,
+            RotationAxis::Z => self.auto_rotate_z = enabled,
+        };
+        self.reset_tick_timer();
+    }
+    pub fn reverse_auto_rotate(&mut self, axis: RotationAxis) {
+        let index = match axis {
+            RotationAxis::X => 0,
+            RotationAxis::Y => 1,
+            RotationAxis::Z => 2,
+        };
+        self.rotation_directions[index] = -1.0;
+        self.reset_tick_timer();
+    }
     pub fn toggle_auto_rotate(&mut self, axis: RotationAxis) {
         self.toggle_rotation_direction(axis, 1.0);
     }

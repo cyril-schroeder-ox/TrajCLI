@@ -7,6 +7,9 @@ mod branding;
 mod colour_picker;
 mod colours;
 mod command_bar;
+mod command_completion;
+mod command_extra;
+mod command_settings;
 mod commands;
 mod completion;
 mod control_socket;
@@ -20,6 +23,7 @@ mod group_material_menu;
 mod group_materials;
 mod guide_content;
 mod guide_reference;
+mod history;
 mod interaction_trace;
 mod keybindings;
 mod layer_menu;
@@ -274,7 +278,7 @@ struct Cli {
     #[arg(long)]
     truecolor: bool,
 
-    /// Color scheme: structure, element, chain, plddt, bfactor, rainbow, hydrophobicity, charge, electrostatic, restype
+    /// Color scheme: structure, element, chain, plddt, bfactor, rainbow, hydrophobicity, charge, electrostatic, restype, sasa, rmsf
     #[arg(long, default_value = "structure")]
     color: String,
 
@@ -578,7 +582,7 @@ fn run() -> Result<()> {
         })
     })
     .flatten();
-    let export_dir =
+    let mut export_dir =
         exports::directory(cli.export_dir.as_deref().or(default_export_dir.as_deref()))?;
     let material_path = cli.materials.clone().unwrap_or_else(materials::config_path);
     let mut material_library = materials::Library::load(&material_path)?;
@@ -971,6 +975,8 @@ fn run() -> Result<()> {
         "hydrophobicity" => Some(render::color::ColorSchemeType::Hydrophobicity),
         "charge" => Some(render::color::ColorSchemeType::ResidueCharge),
         "electrostatic" => Some(render::color::ColorSchemeType::Electrostatic),
+        "sasa" | "accessibility" => Some(render::color::ColorSchemeType::Sasa),
+        "rmsf" => Some(render::color::ColorSchemeType::Rmsf),
         "nucleotide" => Some(render::color::ColorSchemeType::Nucleotide),
         _ => {
             eprintln!(
@@ -1289,6 +1295,7 @@ fn run() -> Result<()> {
         });
     let mut settings_finder: Option<fuzzy::Finder> = None;
     let mut states = visualization_state::Manager::default();
+    let mut history = history::History::default();
     let mut backups = backup::Scheduler::new(backup::Settings::load()?, Instant::now());
     let mut downloads_requested = false;
     let mut selections =
@@ -1334,7 +1341,6 @@ fn run() -> Result<()> {
     }
     let mut pending_analysis: Option<bool> = None;
     let mut viewport_cache = ui::viewport::TextViewportCache::default();
-    let mut hints = bindings.hints();
     let mut size_checked = Instant::now();
     let mut last_paint: Option<Instant> = None;
     loop {
@@ -1349,7 +1355,8 @@ fn run() -> Result<()> {
             std::thread::sleep(remaining);
         }
         let iteration_start = Instant::now();
-        let mut recording_changed = recorder.poll() | screenshot.poll() | coordinate_export.poll();
+        let mut recording_changed =
+            recorder.poll() | screenshot.poll() | coordinate_export.poll() | history.poll_notice();
         if recorder.take_completed() | screenshot.take_completed() {
             font_title.export_saved();
         }
@@ -1359,6 +1366,11 @@ fn run() -> Result<()> {
         }
         recording_changed |= selections.poll(&mut trajectory);
         recording_changed |= data_menu.poll();
+        if let Some(paths) = data_menu.command_append.take() {
+            pending_append = Some(paths);
+            selections.ensure_backend(&mut trajectory);
+        }
+
         if pending_append.is_some()
             && let Some(reader) = trajectory.as_mut()
             && !reader.is_busy()
@@ -1367,6 +1379,7 @@ fn run() -> Result<()> {
         {
             data_menu.loading = false;
             data_menu.notice = error.to_string();
+            data_menu.command_finished(Err(error.to_string()));
         }
         if data_menu.loading
             && !data_menu.replacing()
@@ -1379,6 +1392,11 @@ fn run() -> Result<()> {
                 .as_ref()
                 .and_then(|r| r.error.clone())
                 .unwrap_or_else(|| "Trajectories loaded. Esc returns to the viewer.".into());
+            data_menu.command_finished(if trajectory.as_ref().is_some_and(|r| r.error.is_some()) {
+                Err(data_menu.notice.clone())
+            } else {
+                Ok(())
+            });
             recording_changed = true;
         }
         if !quit_menu.open
@@ -1386,7 +1404,10 @@ fn run() -> Result<()> {
         {
             recording_changed = true;
             match result {
-                Err(error) => data_menu.notice = format!("Load failed: {error:#}"),
+                Err(error) => {
+                    data_menu.notice = format!("Load failed: {error:#}");
+                    data_menu.command_finished(Err(data_menu.notice.clone()));
+                }
                 Ok(loaded) => {
                     picking = picking::Controller::default();
                     let picker = std::mem::replace(
@@ -1448,6 +1469,7 @@ fn run() -> Result<()> {
                     trajectory_header = Default::default();
                     geometry_version = geometry_version.wrapping_add(1);
                     data_menu.open = false;
+                    data_menu.command_finished(Ok(()));
                     recording_changed = true;
                 }
             }
@@ -1565,1058 +1587,1288 @@ fn run() -> Result<()> {
                 trace.input(received, &app_event);
             }
             had_input = true;
-            match app_event {
-                event::AppEvent::GraphicsReady(picker) => {
-                    log!(
-                        logfile,
-                        "picker: protocol={:?} font_size={:?}",
-                        picker.protocol_type(),
-                        picker.font_size()
-                    );
-                    app.finish_graphics_detection(
-                        *picker,
-                        pending_pixel_view,
-                        term_cols,
-                        term_rows,
-                    );
-                    graphics_pending = false;
-                    pending_pixel_view = false;
+            history.environment = history::Environment::capture(
+                mouse_enabled,
+                &bindings,
+                keyboard_layout,
+                backups.settings,
+                recorder.style,
+                recorder.quality,
+                export_dir.clone(),
+            );
+            let is_mouse_up = matches!(&app_event,event::AppEvent::Mouse(m) if matches!(m.kind,crossterm::event::MouseEventKind::Up(_)));
+            let record_input = match &app_event {
+                event::AppEvent::Key(k) => {
+                    !command_bar.open && k.kind != crossterm::event::KeyEventKind::Release
                 }
-                event::AppEvent::Resize(cols, rows) => {
-                    resized = Some((cols, rows));
+                event::AppEvent::Mouse(m) => {
+                    !matches!(m.kind, crossterm::event::MouseEventKind::Moved)
                 }
-                event::AppEvent::Mouse(mouse) => {
-                    if command_bar.open {
-                        command_bar.mouse(mouse, Rect::new(0, 0, term_cols, term_rows));
-                        mouse_drag.reset();
-                        continue;
+                _ => false,
+            };
+            if matches!(&app_event,event::AppEvent::Key(k) if k.kind!=crossterm::event::KeyEventKind::Release)
+            {
+                history.release_gesture();
+                history.environment = history::Environment::capture(
+                    mouse_enabled,
+                    &bindings,
+                    keyboard_layout,
+                    backups.settings,
+                    recorder.style,
+                    recorder.quality,
+                    export_dir.clone(),
+                );
+                history.finish(
+                    &app,
+                    &material_library,
+                    trajectory.as_ref(),
+                    &state_source,
+                    last_viewport,
+                    selections.text_entry()
+                        || material_menu.as_ref().is_some_and(|m| m.text_entry())
+                        || appearance_menu.as_ref().is_some_and(|m| m.text_entry()),
+                );
+            }
+            if record_input {
+                let gesture = matches!(&app_event,event::AppEvent::Mouse(m) if matches!(m.kind,crossterm::event::MouseEventKind::Down(_)|crossterm::event::MouseEventKind::Drag(_)));
+                let camera = match &app_event {
+                    event::AppEvent::Mouse(m) => matches!(
+                        m.kind,
+                        crossterm::event::MouseEventKind::Drag(_)
+                            | crossterm::event::MouseEventKind::ScrollUp
+                            | crossterm::event::MouseEventKind::ScrollDown
+                    ),
+                    event::AppEvent::Key(k) => {
+                        material_menu.is_none()
+                            && appearance_menu.is_none()
+                            && !selections.is_open()
+                            && !settings_open
+                            && !states.open
+                            && !app.show_help
+                            && bindings
+                                .translate(shortcuts::normalize(*k))
+                                .is_some_and(|k| {
+                                    matches!(
+                                        k.code,
+                                        KeyCode::Left
+                                            | KeyCode::Right
+                                            | KeyCode::Up
+                                            | KeyCode::Down
+                                            | KeyCode::Char(
+                                                'u' | 'i'
+                                                    | 'w'
+                                                    | 's'
+                                                    | 'a'
+                                                    | 'd'
+                                                    | 'y'
+                                                    | 'x'
+                                                    | 'r'
+                                                    | 'O'
+                                            )
+                                    )
+                                })
                     }
-                    if mouse_enabled
-                        && !command_bar.open
-                        && !commands.owns_scene()
-                        && !quit_menu.open
-                        && !memory_menu.open
-                        && nucleotide_menu.is_none()
-                        && !data_menu.open
-                        && !app.show_help
-                        && !settings_open
-                        && !images_menu.open
-                        && !states.open
-                        && !states.busy()
-                        && !recorder.active()
-                        && !screenshot.is_open()
-                        && !coordinate_export.open
-                        && !recorder.modal()
-                    {
-                        let whole = Rect::new(0, 0, term_cols, term_rows);
-                        if let Some(menu) = material_menu.as_mut() {
-                            menu.mouse(mouse, whole, &mut material_library, &mut app);
-                        } else if let Some(menu) = appearance_menu.as_mut() {
-                            menu.mouse(mouse, whole, &mut app);
-                        } else {
-                            selections.mouse(mouse, whole);
-                        }
+                    _ => false,
+                };
+                let label = if material_menu.is_some() {
+                    "material setting".into()
+                } else if appearance_menu.is_some() {
+                    "appearance setting".into()
+                } else if selections.is_open() {
+                    "selection or layer".into()
+                } else if settings_open {
+                    "viewer setting".into()
+                } else if images_menu.open {
+                    "periodic images".into()
+                } else {
+                    match &app_event {
+                        event::AppEvent::Key(k) => bindings.history_label(shortcuts::normalize(*k)),
+                        _ => "mouse drag or scroll".into(),
                     }
-                    if mouse_enabled
-                        && !command_bar.open
-                        && !commands.owns_scene()
-                        && !quit_menu.open
-                        && !memory_menu.open
-                        && nucleotide_menu.is_none()
-                        && !data_menu.open
-                        && !app.show_help
-                        && !settings_open
-                        && !images_menu.open
-                        && !states.open
-                        && !states.busy()
-                        && !recorder.active()
-                        && material_menu.is_none()
-                        && nucleotide_menu.is_none()
-                        && appearance_menu.is_none()
-                        && !selections.is_open()
-                        && !screenshot.is_open()
-                        && !coordinate_export.open
-                        && !recorder.modal()
-                    {
-                        let whole = Rect::new(0, 0, term_cols, term_rows);
-                        picking.source(&state_source.topology);
-                        let (handled, action) = picking.mouse(
-                            mouse,
-                            whole,
-                            last_viewport,
-                            picking::Scene {
-                                app: &app,
-                                reader: trajectory.as_ref(),
-                                cache: &viewport_cache,
-                                geometry: geometry_version,
-                            },
+                };
+                history.begin(
+                    &app,
+                    &material_library,
+                    trajectory.as_ref(),
+                    &state_source,
+                    last_viewport,
+                    &label,
+                    camera,
+                    gesture,
+                );
+            }
+            if is_mouse_up {
+                history.release_gesture();
+            }
+            'input_event: {
+                match app_event {
+                    event::AppEvent::GraphicsReady(picker) => {
+                        log!(
+                            logfile,
+                            "picker: protocol={:?} font_size={:?}",
+                            picker.protocol_type(),
+                            picker.font_size()
                         );
-                        if let Some(action) = action {
-                            selections.open_picked(
-                                action,
-                                &mut trajectory,
-                                &app,
-                                &material_library,
-                            );
-                        }
-                        if handled {
+                        app.finish_graphics_detection(
+                            *picker,
+                            pending_pixel_view,
+                            term_cols,
+                            term_rows,
+                        );
+                        graphics_pending = false;
+                        pending_pixel_view = false;
+                    }
+                    event::AppEvent::Resize(cols, rows) => {
+                        resized = Some((cols, rows));
+                    }
+                    event::AppEvent::Mouse(mouse) => {
+                        if command_bar.open {
+                            command_bar.mouse(mouse, Rect::new(0, 0, term_cols, term_rows));
                             mouse_drag.reset();
-                            continue;
+                            break 'input_event;
                         }
-                        let (fw, fh) = app.picker.font_size();
-                        let graphics = app.render_mode == RenderMode::FullHD
-                            && app.picker.protocol_type()
-                                != ratatui_image::picker::ProtocolType::Halfblocks
-                            && fw > 0
-                            && fh > 0;
-                        mouse_drag.handle(
-                            mouse,
-                            last_viewport,
-                            if graphics {
-                                [f64::from(fw), f64::from(fh)]
-                            } else {
-                                [2.0, 4.0]
-                            },
-                            &mut app,
-                        );
-                    } else {
-                        mouse_drag.reset();
-                    }
-                }
-                event::AppEvent::Key(key) => {
-                    if key.kind == crossterm::event::KeyEventKind::Release {
-                        continue;
-                    }
-                    picking.source(&state_source.topology);
-                    let key = shortcuts::normalize(key);
-                    let command = bindings.translate(key).map(|k| k.code);
-                    if command_bar.open {
-                        if let Some(line) = command_bar.handle(key)
-                            && let Err(error) = commands.submit(vec![line], None)
+                        if mouse_enabled
+                            && !command_bar.open
+                            && !commands.owns_scene()
+                            && !quit_menu.open
+                            && !memory_menu.open
+                            && nucleotide_menu.is_none()
+                            && !data_menu.open
+                            && !app.show_help
+                            && !settings_open
+                            && !images_menu.open
+                            && !states.open
+                            && !states.busy()
+                            && !recorder.active()
+                            && !screenshot.is_open()
+                            && !coordinate_export.open
+                            && !recorder.modal()
                         {
-                            commands.message = format!("{error:#}");
-                            commands.failed = true;
-                        }
-                        if !command_bar.open {
-                            app.needs_clear = true;
-                        }
-                        continue;
-                    }
-                    if command == Some(KeyCode::Char('/'))
-                        && !app.show_help
-                        && !settings_open
-                        && !images_menu.open
-                        && !selections.is_open()
-                        && appearance_menu.is_none()
-                        && material_menu.is_none()
-                        && nucleotide_menu.is_none()
-                        && !data_menu.open
-                        && !states.open
-                        && !screenshot.is_open()
-                        && !coordinate_export.open
-                        && !recorder.modal()
-                        && !quit_menu.open
-                        && !memory_menu.open
-                        && seek_input.is_none()
-                        && binding_menu.is_none()
-                    {
-                        command_bar.show();
-                        app.needs_clear = true;
-                        continue;
-                    }
-                    if commands.owns_scene()
-                        && !shortcuts::ctrl(key, 'c')
-                        && !matches!(command, Some(KeyCode::Char('q' | '!')))
-                        && !quit_menu.open
-                        && !memory_menu.open
-                    {
-                        continue;
-                    }
-                    if command == Some(KeyCode::Char('!')) {
-                        immediate_quit = true;
-                        app.should_quit = true;
-                        break;
-                    }
-                    if shortcuts::ctrl(key, 'c') || command == Some(KeyCode::Char('q')) {
-                        if quit_menu.open {
-                            quit_menu.handle(crossterm::event::KeyEvent::from(KeyCode::Esc));
-                        } else {
-                            quit_menu.show();
-                        }
-                        if let Some(reader) = trajectory.as_mut() {
-                            reader.playing = false;
-                        }
-                        continue;
-                    }
-                    if quit_menu.open {
-                        if let Some(action) = quit_menu.handle(key) {
-                            match action {
-                                quit_menu::Action::Discard => {
-                                    quit_menu.open = false;
-                                    app.should_quit = true;
-                                    break;
-                                }
-                                quit_menu::Action::Save => {
-                                    if state_source.topology.as_os_str().is_empty() {
-                                        quit_menu.open = false;
-                                        app.should_quit = true;
-                                        break;
-                                    }
-                                    quit_menu.waiting = true;
-                                    quit_menu.message = "Saving latest session backup…".into();
-                                    quit_save_started = false;
-                                }
+                            let whole = Rect::new(0, 0, term_cols, term_rows);
+                            if let Some(menu) = material_menu.as_mut() {
+                                menu.mouse(mouse, whole, &mut material_library, &mut app);
+                            } else if let Some(menu) = appearance_menu.as_mut() {
+                                menu.mouse(mouse, whole, &mut app);
+                            } else {
+                                selections.mouse(mouse, whole);
                             }
                         }
-                        continue;
+                        if mouse_enabled
+                            && !command_bar.open
+                            && !commands.owns_scene()
+                            && !quit_menu.open
+                            && !memory_menu.open
+                            && nucleotide_menu.is_none()
+                            && !data_menu.open
+                            && !app.show_help
+                            && !settings_open
+                            && !images_menu.open
+                            && !states.open
+                            && !states.busy()
+                            && !recorder.active()
+                            && material_menu.is_none()
+                            && nucleotide_menu.is_none()
+                            && appearance_menu.is_none()
+                            && !selections.is_open()
+                            && !screenshot.is_open()
+                            && !coordinate_export.open
+                            && !recorder.modal()
+                        {
+                            let whole = Rect::new(0, 0, term_cols, term_rows);
+                            picking.source(&state_source.topology);
+                            let (handled, action) = picking.mouse(
+                                mouse,
+                                whole,
+                                last_viewport,
+                                picking::Scene {
+                                    app: &app,
+                                    reader: trajectory.as_ref(),
+                                    cache: &viewport_cache,
+                                    geometry: geometry_version,
+                                },
+                            );
+                            if let Some(action) = action {
+                                selections.open_picked(
+                                    action,
+                                    &mut trajectory,
+                                    &app,
+                                    &material_library,
+                                );
+                            }
+                            if handled {
+                                mouse_drag.reset();
+                                break 'input_event;
+                            }
+                            let (fw, fh) = app.picker.font_size();
+                            let graphics = app.render_mode == RenderMode::FullHD
+                                && app.picker.protocol_type()
+                                    != ratatui_image::picker::ProtocolType::Halfblocks
+                                && fw > 0
+                                && fh > 0;
+                            mouse_drag.handle(
+                                mouse,
+                                last_viewport,
+                                if graphics {
+                                    [f64::from(fw), f64::from(fh)]
+                                } else {
+                                    [2.0, 4.0]
+                                },
+                                &mut app,
+                            );
+                        } else {
+                            mouse_drag.reset();
+                        }
                     }
-                    if memory_menu.open {
-                        if memory_menu.handle(key) {
-                            recorder.finish_for_quit();
+                    event::AppEvent::Key(key) => {
+                        if key.kind == crossterm::event::KeyEventKind::Release {
+                            break 'input_event;
+                        }
+                        picking.source(&state_source.topology);
+                        let key = shortcuts::normalize(key);
+                        let command = bindings.translate(key).map(|k| k.code);
+                        let shifted_undo = key
+                            .modifiers
+                            .contains(crossterm::event::KeyModifiers::CONTROL)
+                            && key
+                                .modifiers
+                                .contains(crossterm::event::KeyModifiers::SHIFT)
+                            && matches!(key.code, KeyCode::Char('z' | 'Z'));
+                        let editing = seek_input.is_some()
+                            || selections.text_entry()
+                            || states.text_entry()
+                            || screenshot.text_entry()
+                            || recorder.text_entry()
+                            || coordinate_export.open
+                            || data_menu.open
+                            || binding_menu.is_some()
+                            || appearance_menu.as_ref().is_some_and(|m| m.text_entry())
+                            || material_menu.as_ref().is_some_and(|m| m.text_entry());
+                        if (command == Some(KeyCode::Char('↶'))
+                            || command == Some(KeyCode::Char('↷'))
+                            || shifted_undo)
+                            && !editing
+                            && (!command_bar.open || command_bar.input.is_empty())
+                            && !quit_menu.open
+                            && !memory_menu.open
+                            && !(shortcuts::ctrl(key, 'y') && screenshot.is_open())
+                        {
+                            history.release_gesture();
+                            history.environment = history::Environment::capture(
+                                mouse_enabled,
+                                &bindings,
+                                keyboard_layout,
+                                backups.settings,
+                                recorder.style,
+                                recorder.quality,
+                                export_dir.clone(),
+                            );
+                            history.finish(
+                                &app,
+                                &material_library,
+                                trajectory.as_ref(),
+                                &state_source,
+                                last_viewport,
+                                false,
+                            );
+                            selections.close_menus();
+                            images_menu.open = false;
+                            states.open = false;
+                            screenshot.dismiss();
+                            recorder.dismiss_setup();
+                            appearance_menu = None;
+                            material_menu = None;
+                            nucleotide_menu = None;
+                            settings_open = false;
+                            settings_finder = None;
+                            app.show_help = false;
+                            let text = if shifted_undo || command == Some(KeyCode::Char('↷')) {
+                                "redo"
+                            } else {
+                                "undo"
+                            };
+                            if let Err(error) = commands.submit(vec![text.into()], None) {
+                                commands.message = format!("{error:#}");
+                                commands.failed = true;
+                            }
+                            break 'input_event;
+                        }
+                        if command_bar.open
+                            && !shortcuts::plain(key)
+                            && matches!(command, Some(KeyCode::Char('?' | '†' | '!')))
+                        {
+                            command_bar.open = false;
+                            app.needs_clear = true;
+                        }
+                        if command_bar.open {
+                            command_bar.refresh(command_completion::candidates(
+                                command_bar.prefix(),
+                                &app,
+                                &material_library,
+                                trajectory.as_ref(),
+                            ));
+                            if let Some(line) = command_bar.handle(key)
+                                && let Err(error) = commands.submit(vec![line], None)
+                            {
+                                commands.message = format!("{error:#}");
+                                commands.failed = true;
+                            }
+                            if !command_bar.open {
+                                app.needs_clear = true;
+                            }
+                            break 'input_event;
+                        }
+                        if command == Some(KeyCode::Char('/'))
+                            && !app.show_help
+                            && !settings_open
+                            && !images_menu.open
+                            && !selections.is_open()
+                            && appearance_menu.is_none()
+                            && material_menu.is_none()
+                            && nucleotide_menu.is_none()
+                            && !data_menu.open
+                            && !states.open
+                            && !screenshot.is_open()
+                            && !coordinate_export.open
+                            && !recorder.modal()
+                            && !quit_menu.open
+                            && !memory_menu.open
+                            && seek_input.is_none()
+                            && binding_menu.is_none()
+                        {
+                            command_bar.show();
+                            app.needs_clear = true;
+                            break 'input_event;
+                        }
+                        if commands.owns_scene()
+                            && !shortcuts::ctrl(key, 'c')
+                            && !matches!(command, Some(KeyCode::Char('q' | '!')))
+                            && !quit_menu.open
+                            && !memory_menu.open
+                        {
+                            break 'input_event;
+                        }
+                        if command == Some(KeyCode::Char('!')) {
+                            immediate_quit = true;
+                            app.should_quit = true;
+                            break 'input_event;
+                        }
+                        if shortcuts::ctrl(key, 'c') || command == Some(KeyCode::Char('q')) {
+                            if quit_menu.open {
+                                quit_menu.handle(crossterm::event::KeyEvent::from(KeyCode::Esc));
+                            } else {
+                                quit_menu.show();
+                            }
                             if let Some(reader) = trajectory.as_mut() {
                                 reader.playing = false;
                             }
+                            break 'input_event;
                         }
-                        continue;
-                    }
-                    if command == Some(KeyCode::Char('†')) {
-                        if app.show_help && guide.tutorial_active() {
-                            if guide.handle(
-                                crossterm::event::KeyEvent::from(KeyCode::Esc),
-                                &bindings,
-                                terminal.size()?,
-                            ) {
+                        if quit_menu.open {
+                            if let Some(action) = quit_menu.handle(key) {
+                                match action {
+                                    quit_menu::Action::Discard => {
+                                        quit_menu.open = false;
+                                        app.should_quit = true;
+                                        break 'input_event;
+                                    }
+                                    quit_menu::Action::Save => {
+                                        if state_source.topology.as_os_str().is_empty() {
+                                            quit_menu.open = false;
+                                            app.should_quit = true;
+                                            break 'input_event;
+                                        }
+                                        quit_menu.waiting = true;
+                                        quit_menu.message = "Saving latest session backup…".into();
+                                        quit_save_started = false;
+                                    }
+                                }
+                            }
+                            break 'input_event;
+                        }
+                        if memory_menu.open {
+                            if memory_menu.handle(key) {
+                                recorder.finish_for_quit();
+                                if let Some(reader) = trajectory.as_mut() {
+                                    reader.playing = false;
+                                }
+                            }
+                            break 'input_event;
+                        }
+                        if command == Some(KeyCode::Char('†')) {
+                            if app.show_help && guide.tutorial_active() {
+                                if guide.handle(
+                                    crossterm::event::KeyEvent::from(KeyCode::Esc),
+                                    &bindings,
+                                    terminal.size()?,
+                                ) {
+                                    app.show_help = false;
+                                }
+                            } else {
+                                guide.start_tutorial(!app.show_help);
+                                app.show_help = true;
+                            }
+                            break 'input_event;
+                        }
+                        if !app.show_help
+                            && bindings
+                                .translate(key)
+                                .is_some_and(|k| k.code == KeyCode::Char('?'))
+                        {
+                            app.show_help = true;
+                            break 'input_event;
+                        }
+                        // Export dialogs own their quality override; other windows change the scene.
+                        if shortcuts::ctrl(key, 'q')
+                            && !screenshot.is_open()
+                            && !coordinate_export.open
+                            && !recorder.configuring()
+                        {
+                            app.render_options.quality = app.render_options.quality.next();
+                            break 'input_event;
+                        }
+                        log!(logfile, "key: {:?}", key.code);
+                        if app.show_help {
+                            if guide.handle(key, &bindings, terminal.size()?) {
                                 app.show_help = false;
                             }
-                        } else {
-                            guide.start_tutorial(!app.show_help);
+                            break 'input_event;
+                        }
+                        if data_menu.open {
+                            let key = if shortcuts::ctrl(key, 'o') {
+                                crossterm::event::KeyEvent::from(KeyCode::Esc)
+                            } else {
+                                key
+                            };
+                            if let Some(action) = data_menu.handle(
+                                key,
+                                &cli.python,
+                                &state_source.topology,
+                                trajectory.as_mut(),
+                            ) {
+                                match action {
+                                    data_menu::Action::Replace(plan) => {
+                                        if let Err(error) = data_menu.start_replace(
+                                            plan,
+                                            cli.python.clone(),
+                                            cli.pbc.clone(),
+                                            !cli.no_water_cache,
+                                        ) {
+                                            data_menu.notice = error.to_string();
+                                        }
+                                    }
+                                    data_menu::Action::SaveThenReplace(plan) => {
+                                        match states.execute(
+                                            visualization_state::Action::Save(
+                                                backup::state_path(),
+                                                true,
+                                            ),
+                                            &mut app,
+                                            &mut material_library,
+                                            &mut trajectory,
+                                            &state_source,
+                                            last_viewport,
+                                        ) {
+                                            Ok(_) => {
+                                                pending_replacement = Some(plan);
+                                                data_menu.loading = true;
+                                                data_menu.replacement_progress =
+                                                    "Saving the current session backup…".into();
+                                            }
+                                            Err(error) => {
+                                                data_menu.notice = format!(
+                                                    "Save failed; current session kept: {error:#}"
+                                                )
+                                            }
+                                        }
+                                    }
+                                    data_menu::Action::Append(paths, step) => {
+                                        pending_append = Some((paths, step));
+                                        selections.ensure_backend(&mut trajectory);
+                                    }
+                                }
+                            }
+                            if !data_menu.open {
+                                pending_append = None;
+                                pending_replacement = None;
+                            }
+                            break 'input_event;
+                        }
+                        if shortcuts::ctrl(key, 'o')
+                            && !settings_open
+                            && !images_menu.open
+                            && !states.open
+                            && !states.busy()
+                            && !recorder.active()
+                            && material_menu.is_none()
+                            && nucleotide_menu.is_none()
+                            && appearance_menu.is_none()
+                            && !selections.is_open()
+                            && !screenshot.is_open()
+                            && !coordinate_export.open
+                            && !recorder.modal()
+                            && seek_input.is_none()
+                        {
+                            if let Some(reader) = trajectory.as_mut() {
+                                reader.playing = false;
+                            }
+                            data_menu.show(&state_source.topology);
+                            break 'input_event;
+                        }
+                        if shortcuts::ctrl(key, 'f')
+                            && !settings_open
+                            && !images_menu.open
+                            && !states.open
+                            && !states.busy()
+                            && !recorder.active()
+                            && material_menu.is_none()
+                            && nucleotide_menu.is_none()
+                            && appearance_menu.is_none()
+                            && !selections.is_open()
+                            && !screenshot.is_open()
+                            && !coordinate_export.open
+                            && !recorder.modal()
+                            && seek_input.is_none()
+                        {
                             app.show_help = true;
+                            guide.handle(key, &bindings, terminal.size()?);
+                            break 'input_event;
                         }
-                        continue;
-                    }
-                    if !app.show_help
-                        && bindings
-                            .translate(key)
-                            .is_some_and(|k| k.code == KeyCode::Char('?'))
-                    {
-                        app.show_help = true;
-                        continue;
-                    }
-                    // Export dialogs own their quality override; other windows change the scene.
-                    if shortcuts::ctrl(key, 'q')
-                        && !screenshot.is_open()
-                        && !coordinate_export.open
-                        && !recorder.configuring()
-                    {
-                        app.render_options.quality = app.render_options.quality.next();
-                        continue;
-                    }
-                    log!(logfile, "key: {:?}", key.code);
-                    if app.show_help {
-                        if guide.handle(key, &bindings, terminal.size()?) {
-                            app.show_help = false;
+                        if let Some(menu) = &mut binding_menu {
+                            if let Some(next) = menu.handle(key, &bindings) {
+                                bindings = next;
+                            }
+                            if !menu.open {
+                                binding_menu = None;
+                            }
+                            break 'input_event;
                         }
-                        continue;
-                    }
-                    if data_menu.open {
-                        let key = if shortcuts::ctrl(key, 'o') {
+                        if settings_open {
+                            let key = shortcuts::menu_key(
+                                key,
+                                command,
+                                KeyCode::Char('D'),
+                                settings_finder.is_some(),
+                            );
+                            if let Some(finder) = &mut settings_finder {
+                                if let Some(choice) = finder.handle(key) {
+                                    if let Some(row) = choice {
+                                        if settings_axes_picker {
+                                            app.render_options.axes.position =
+                                                render::axes::Position::ALL[row];
+                                        } else {
+                                            settings_row = settings::ROWS[row];
+                                        }
+                                    }
+                                    settings_finder = None;
+                                    settings_axes_picker = false;
+                                }
+                                break 'input_event;
+                            }
+                            if shortcuts::ctrl(key, 'f') {
+                                settings_finder = Some(fuzzy::Finder::new(
+                                    "settings",
+                                    [
+                                        "Download folder",
+                                        "Mouse capture",
+                                        "Keyboard layout",
+                                        "Keyboard bindings",
+                                        "Search wildcards",
+                                        "Silhouette outlines",
+                                        "Outline width",
+                                        "Outline depth jump",
+                                        "Flat colours",
+                                        "Automatic backup",
+                                        "Backup interval",
+                                        "Back up now",
+                                        "System axes",
+                                        "Axes position",
+                                    ]
+                                    .iter()
+                                    .map(|s| s.to_string())
+                                    .collect(),
+                                ));
+                                break 'input_event;
+                            }
+                            if key
+                                .modifiers
+                                .contains(crossterm::event::KeyModifiers::CONTROL)
+                                && key.code == KeyCode::Char('c')
+                            {
+                                app.should_quit = true;
+                            }
+                            let Some(key) = shortcuts::list_key(key) else {
+                                break 'input_event;
+                            };
+                            match key.code {
+                                KeyCode::Esc => settings_open = false,
+                                KeyCode::Up => settings_row = settings::step(settings_row, -1),
+                                KeyCode::Down => settings_row = settings::step(settings_row, 1),
+                                KeyCode::Left | KeyCode::Right if settings_row == 2 => {
+                                    let layout = keyboard_layout.other();
+                                    let result = keybindings::KeyBindings::from_map(
+                                        layout,
+                                        bindings.overrides(keyboard_layout),
+                                    )
+                                    .and_then(|next| {
+                                        layout.remember()?;
+                                        Ok(next)
+                                    });
+                                    match result {
+                                        Ok(next) => {
+                                            keyboard_layout = layout;
+                                            bindings = next;
+                                            settings_notice =
+                                                "Keyboard layout remembered for future sessions"
+                                                    .into();
+                                        }
+                                        Err(error) => {
+                                            settings_notice =
+                                                format!("Keyboard unchanged: {error:#}")
+                                        }
+                                    }
+                                }
+                                KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
+                                    if settings_row == 13 =>
+                                {
+                                    settings_notice = match fuzzy::remember_wildcards(!fuzzy::wildcards()) {
+                                    Ok(()) => "Search wildcard preference remembered; molecular selection expressions keep MDAnalysis syntax".into(),
+                                    Err(e) => format!("Search preference unchanged: {e}"),
+                                };
+                                }
+                                KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
+                                    if settings_row == 1 =>
+                                {
+                                    mouse_enabled = !mouse_enabled;
+                                    mouse::capture(mouse_enabled)?;
+                                    mouse_drag.reset();
+                                }
+                                KeyCode::Enter | KeyCode::Right if settings_row == 12 => {
+                                    binding_menu = Some(binding_menu::Menu::new(keyboard_layout));
+                                }
+                                KeyCode::Enter if settings_row == 11 => {
+                                    settings_axes_picker = true;
+                                    settings_finder = Some(fuzzy::Finder::new(
+                                        "Axes position",
+                                        render::axes::Position::ALL
+                                            .iter()
+                                            .map(|p| p.label().to_owned())
+                                            .collect(),
+                                    ));
+                                }
+                                KeyCode::Enter if settings_row == 9 => {
+                                    backups.request();
+                                    settings_notice = "Backup requested".into();
+                                }
+                                KeyCode::Char(' ')
+                                | KeyCode::Left
+                                | KeyCode::Right
+                                | KeyCode::Char('r')
+                                    if (7..=8).contains(&settings_row) =>
+                                {
+                                    let mut next = backups.settings;
+                                    next.edit(key, settings_row);
+                                    match next.save() {
+                                        Ok(()) => {
+                                            backups.configure(next, Instant::now());
+                                            settings_notice = "Backup preference remembered".into();
+                                        }
+                                        Err(e) => settings_notice = e.to_string(),
+                                    }
+                                }
+                                KeyCode::Enter if settings_row == 0 => {
+                                    font_title.configure_downloads();
+                                    downloads_requested = true;
+                                }
+                                KeyCode::Char('s') => {
+                                    material_library.silhouette = app.render_options.silhouette;
+                                    material_library.flat_colours = app.render_options.flat_colours;
+                                    material_library.axes = app.render_options.axes;
+                                    settings_notice = match material_library.save(&material_path) {
+                                        Ok(()) => "Saved rendering choices for future runs".into(),
+                                        Err(e) => e.to_string(),
+                                    };
+                                }
+                                _ => {
+                                    settings::edit_rendering(
+                                        key,
+                                        settings_row,
+                                        &mut app.render_options,
+                                    );
+                                    material_library.silhouette = app.render_options.silhouette;
+                                    material_library.flat_colours = app.render_options.flat_colours;
+                                    material_library.axes = app.render_options.axes;
+                                }
+                            }
+                            break 'input_event;
+                        }
+                        if states.open {
+                            let key = shortcuts::menu_key(
+                                key,
+                                command,
+                                KeyCode::Char('U'),
+                                states.text_entry(),
+                            );
+                            if key.code == KeyCode::Char('c')
+                                && key
+                                    .modifiers
+                                    .contains(crossterm::event::KeyModifiers::CONTROL)
+                            {
+                                app.should_quit = true;
+                                states.open = false;
+                                break 'input_event;
+                            }
+                            if let Some(action) = states.handle(key) {
+                                match states.execute(
+                                    action,
+                                    &mut app,
+                                    &mut material_library,
+                                    &mut trajectory,
+                                    &state_source,
+                                    last_viewport,
+                                ) {
+                                    Ok(true) => selections.ensure_backend(&mut trajectory),
+                                    Ok(false) => {}
+                                    Err(error) => states.fail(error.to_string()),
+                                }
+                            }
+                            break 'input_event;
+                        }
+                        let coordinate_key = if coordinate_export.open && shortcuts::ctrl(key, 'y')
+                        {
                             crossterm::event::KeyEvent::from(KeyCode::Esc)
                         } else {
                             key
                         };
-                        if let Some(action) = data_menu.handle(
-                            key,
+                        if coordinate_export.handle(
+                            coordinate_key,
                             &cli.python,
-                            &state_source.topology,
-                            trajectory.as_mut(),
+                            &state_source,
+                            &app,
+                            trajectory.as_ref(),
                         ) {
-                            match action {
-                                data_menu::Action::Replace(plan) => {
-                                    if let Err(error) = data_menu.start_replace(
-                                        plan,
-                                        cli.python.clone(),
-                                        cli.pbc.clone(),
-                                        !cli.no_water_cache,
-                                    ) {
-                                        data_menu.notice = error.to_string();
-                                    }
-                                }
-                                data_menu::Action::SaveThenReplace(plan) => {
-                                    match states.execute(
-                                        visualization_state::Action::Save(
-                                            backup::state_path(),
-                                            true,
-                                        ),
-                                        &mut app,
-                                        &mut material_library,
-                                        &mut trajectory,
-                                        &state_source,
-                                        last_viewport,
-                                    ) {
-                                        Ok(_) => {
-                                            pending_replacement = Some(plan);
-                                            data_menu.loading = true;
-                                            data_menu.replacement_progress =
-                                                "Saving the current session backup…".into();
-                                        }
-                                        Err(error) => {
-                                            data_menu.notice = format!(
-                                                "Save failed; current session kept: {error:#}"
-                                            )
-                                        }
-                                    }
-                                }
-                                data_menu::Action::Append(paths, step) => {
-                                    pending_append = Some((paths, step));
-                                    selections.ensure_backend(&mut trajectory);
-                                }
+                            break 'input_event;
+                        }
+                        if screenshot.is_open() && shortcuts::ctrl(key, 'y') {
+                            selections.ensure_backend(&mut trajectory);
+                            if let Some(reader) = trajectory.as_mut() {
+                                reader.playing = false;
                             }
+                            coordinate_export.show(trajectory.as_ref().map_or(0, |r| r.frame));
+                            break 'input_event;
                         }
-                        if !data_menu.open {
-                            pending_append = None;
-                            pending_replacement = None;
-                        }
-                        continue;
-                    }
-                    if shortcuts::ctrl(key, 'o')
-                        && !settings_open
-                        && !images_menu.open
-                        && !states.open
-                        && !states.busy()
-                        && !recorder.active()
-                        && material_menu.is_none()
-                        && nucleotide_menu.is_none()
-                        && appearance_menu.is_none()
-                        && !selections.is_open()
-                        && !screenshot.is_open()
-                        && !coordinate_export.open
-                        && !recorder.modal()
-                        && seek_input.is_none()
-                    {
-                        if let Some(reader) = trajectory.as_mut() {
-                            reader.playing = false;
-                        }
-                        data_menu.show(&state_source.topology);
-                        continue;
-                    }
-                    if shortcuts::ctrl(key, 'f')
-                        && !settings_open
-                        && !images_menu.open
-                        && !states.open
-                        && !states.busy()
-                        && !recorder.active()
-                        && material_menu.is_none()
-                        && nucleotide_menu.is_none()
-                        && appearance_menu.is_none()
-                        && !selections.is_open()
-                        && !screenshot.is_open()
-                        && !coordinate_export.open
-                        && !recorder.modal()
-                        && seek_input.is_none()
-                    {
-                        app.show_help = true;
-                        guide.handle(key, &bindings, terminal.size()?);
-                        continue;
-                    }
-                    if let Some(menu) = &mut binding_menu {
-                        if let Some(next) = menu.handle(key, &bindings) {
-                            bindings = next;
-                            hints = bindings.hints();
-                        }
-                        if !menu.open {
-                            binding_menu = None;
-                        }
-                        continue;
-                    }
-                    if settings_open {
-                        let key = shortcuts::menu_key(
+                        let screenshot_key = shortcuts::menu_key(
                             key,
                             command,
-                            KeyCode::Char('D'),
-                            settings_finder.is_some(),
+                            KeyCode::Char('H'),
+                            screenshot.text_entry(),
                         );
-                        if let Some(finder) = &mut settings_finder {
-                            if let Some(choice) = finder.handle(key) {
-                                if let Some(row) = choice {
-                                    if settings_axes_picker {
-                                        app.render_options.axes.position =
-                                            render::axes::Position::ALL[row];
-                                    } else {
-                                        settings_row = settings::ROWS[row];
-                                    }
-                                }
-                                settings_finder = None;
-                                settings_axes_picker = false;
-                            }
-                            continue;
+                        if screenshot.handle(screenshot_key, &app, last_viewport, &viewport_cache) {
+                            break 'input_event;
                         }
-                        if shortcuts::ctrl(key, 'f') {
-                            settings_finder = Some(fuzzy::Finder::new(
-                                "settings",
-                                [
-                                    "Download folder",
-                                    "Mouse capture",
-                                    "Keyboard layout",
-                                    "Keyboard bindings",
-                                    "Search wildcards",
-                                    "Silhouette outlines",
-                                    "Outline width",
-                                    "Outline depth jump",
-                                    "Flat colours",
-                                    "Automatic backup",
-                                    "Backup interval",
-                                    "Back up now",
-                                    "System axes",
-                                    "Axes position",
-                                ]
-                                .iter()
-                                .map(|s| s.to_string())
-                                .collect(),
-                            ));
-                            continue;
-                        }
-                        if key
-                            .modifiers
-                            .contains(crossterm::event::KeyModifiers::CONTROL)
-                            && key.code == KeyCode::Char('c')
-                        {
-                            app.should_quit = true;
-                        }
-                        let Some(key) = shortcuts::list_key(key) else {
-                            continue;
-                        };
-                        match key.code {
-                            KeyCode::Esc => settings_open = false,
-                            KeyCode::Up => settings_row = settings::step(settings_row, -1),
-                            KeyCode::Down => settings_row = settings::step(settings_row, 1),
-                            KeyCode::Left | KeyCode::Right if settings_row == 2 => {
-                                let layout = keyboard_layout.other();
-                                let result = keybindings::KeyBindings::from_map(
-                                    layout,
-                                    bindings.overrides(keyboard_layout),
-                                )
-                                .and_then(|next| {
-                                    layout.remember()?;
-                                    Ok(next)
-                                });
-                                match result {
-                                    Ok(next) => {
-                                        keyboard_layout = layout;
-                                        bindings = next;
-                                        hints = bindings.hints();
-                                        settings_notice =
-                                            "Keyboard layout remembered for future sessions".into();
-                                    }
-                                    Err(error) => {
-                                        settings_notice = format!("Keyboard unchanged: {error:#}")
-                                    }
-                                }
-                            }
-                            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
-                                if settings_row == 13 =>
-                            {
-                                settings_notice = match fuzzy::remember_wildcards(!fuzzy::wildcards()) {
-                                    Ok(()) => "Search wildcard preference remembered; molecular selection expressions keep MDAnalysis syntax".into(),
-                                    Err(e) => format!("Search preference unchanged: {e}"),
-                                };
-                            }
-                            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ')
-                                if settings_row == 1 =>
-                            {
-                                mouse_enabled = !mouse_enabled;
-                                mouse::capture(mouse_enabled)?;
-                                mouse_drag.reset();
-                            }
-                            KeyCode::Enter | KeyCode::Right if settings_row == 12 => {
-                                binding_menu = Some(binding_menu::Menu::new(keyboard_layout));
-                            }
-                            KeyCode::Enter if settings_row == 11 => {
-                                settings_axes_picker = true;
-                                settings_finder = Some(fuzzy::Finder::new(
-                                    "Axes position",
-                                    render::axes::Position::ALL
-                                        .iter()
-                                        .map(|p| p.label().to_owned())
-                                        .collect(),
-                                ));
-                            }
-                            KeyCode::Enter if settings_row == 9 => {
-                                backups.request();
-                                settings_notice = "Backup requested".into();
-                            }
-                            KeyCode::Char(' ')
-                            | KeyCode::Left
-                            | KeyCode::Right
-                            | KeyCode::Char('r')
-                                if (7..=8).contains(&settings_row) =>
-                            {
-                                let mut next = backups.settings;
-                                next.edit(key, settings_row);
-                                match next.save() {
-                                    Ok(()) => {
-                                        backups.configure(next, Instant::now());
-                                        settings_notice = "Backup preference remembered".into();
-                                    }
-                                    Err(e) => settings_notice = e.to_string(),
-                                }
-                            }
-                            KeyCode::Enter if settings_row == 0 => {
-                                font_title.configure_downloads();
-                                downloads_requested = true;
-                            }
-                            KeyCode::Char('s') => {
-                                material_library.silhouette = app.render_options.silhouette;
-                                material_library.flat_colours = app.render_options.flat_colours;
-                                material_library.axes = app.render_options.axes;
-                                settings_notice = match material_library.save(&material_path) {
-                                    Ok(()) => "Saved rendering choices for future runs".into(),
-                                    Err(e) => e.to_string(),
-                                };
-                            }
-                            _ => {
-                                settings::edit_rendering(
-                                    key,
-                                    settings_row,
-                                    &mut app.render_options,
-                                );
-                                material_library.silhouette = app.render_options.silhouette;
-                                material_library.flat_colours = app.render_options.flat_colours;
-                                material_library.axes = app.render_options.axes;
-                            }
-                        }
-                        continue;
-                    }
-                    if states.open {
-                        let key = shortcuts::menu_key(
+                        let recorder_key = shortcuts::menu_key(
                             key,
                             command,
-                            KeyCode::Char('U'),
-                            states.text_entry(),
+                            KeyCode::Char('V'),
+                            recorder.text_entry(),
                         );
-                        if key.code == KeyCode::Char('c')
-                            && key
-                                .modifiers
-                                .contains(crossterm::event::KeyModifiers::CONTROL)
-                        {
-                            app.should_quit = true;
-                            states.open = false;
-                            continue;
+                        if recorder.handle(recorder_key, last_viewport) {
+                            recorder.start_requested(&app, last_viewport);
+                            break 'input_event;
                         }
-                        if let Some(action) = states.handle(key) {
-                            match states.execute(
-                                action,
-                                &mut app,
-                                &mut material_library,
-                                &mut trajectory,
-                                &state_source,
-                                last_viewport,
-                            ) {
-                                Ok(true) => selections.ensure_backend(&mut trajectory),
-                                Ok(false) => {}
-                                Err(error) => states.fail(error.to_string()),
-                            }
-                        }
-                        continue;
-                    }
-                    let coordinate_key = if coordinate_export.open && shortcuts::ctrl(key, 'y') {
-                        crossterm::event::KeyEvent::from(KeyCode::Esc)
-                    } else {
-                        key
-                    };
-                    if coordinate_export.handle(
-                        coordinate_key,
-                        &cli.python,
-                        &state_source,
-                        &app,
-                        trajectory.as_ref(),
-                    ) {
-                        continue;
-                    }
-                    if screenshot.is_open() && shortcuts::ctrl(key, 'y') {
-                        selections.ensure_backend(&mut trajectory);
-                        if let Some(reader) = trajectory.as_mut() {
-                            reader.playing = false;
-                        }
-                        coordinate_export.show(trajectory.as_ref().map_or(0, |r| r.frame));
-                        continue;
-                    }
-                    let screenshot_key = shortcuts::menu_key(
-                        key,
-                        command,
-                        KeyCode::Char('H'),
-                        screenshot.text_entry(),
-                    );
-                    if screenshot.handle(screenshot_key, &app, last_viewport, &viewport_cache) {
-                        continue;
-                    }
-                    let recorder_key = shortcuts::menu_key(
-                        key,
-                        command,
-                        KeyCode::Char('V'),
-                        recorder.text_entry(),
-                    );
-                    if recorder.handle(recorder_key, last_viewport) {
-                        recorder.start_requested(&app, last_viewport);
-                        continue;
-                    }
-                    if let Some(menu) = nucleotide_menu.as_mut() {
-                        let key = shortcuts::menu_key(
-                            key,
-                            command,
-                            KeyCode::Char('~'),
-                            menu.text_entry(),
-                        );
-                        if let Some(choice) = menu.handle(key) {
-                            if let Some(i) = choice {
-                                app.set_nucleotide_style(render::nucleotides::Style::ALL[i]);
-                            }
-                            nucleotide_menu = None;
-                        }
-                        continue;
-                    }
-                    if let Some(menu) = material_menu.as_mut() {
-                        menu.refresh(trajectory.as_ref(), &app);
-                        let key = shortcuts::menu_key(
-                            key,
-                            command,
-                            KeyCode::Char('K'),
-                            menu.text_entry(),
-                        );
-                        menu.handle(key, &mut material_library, &mut app);
-                        if let Some(state) = menu.pending.take() {
-                            pending_group_materials = Some(state);
-                        }
-                        if !menu.open {
-                            material_menu = None;
-                        }
-                        continue;
-                    }
-                    if let Some(menu) = appearance_menu.as_mut() {
-                        let key = shortcuts::menu_key(
-                            key,
-                            command,
-                            KeyCode::Char('E'),
-                            menu.text_entry(),
-                        );
-                        menu.handle(key, &mut app);
-                        if !menu.open {
-                            appearance_menu = None;
-                        }
-                        continue;
-                    }
-                    if images_menu.open {
-                        let key = shortcuts::menu_key(key, command, KeyCode::Char('¤'), false);
-                        images_menu.key(key, &mut app);
-                        recording_changed = true;
-                        continue;
-                    }
-                    let selection_key = selections.menu_key(key, command);
-                    if selections.handle(
-                        selection_key,
-                        &mut trajectory,
-                        &mut app,
-                        &material_library,
-                    ) {
-                        continue;
-                    }
-                    // Editors and overlays consume Escape before viewport picks.
-                    // In particular, selection navigation must not take Tab/Enter
-                    // from the frame/stride editor beneath an active pick mode.
-                    let overlay_escape = key.code == KeyCode::Esc
-                        && (recorder.active() || app.show_interface || app.interface_requested);
-                    if seek_input.is_none() && (picking.open || !overlay_escape) {
-                        if picking.navigate_key(key, &app, trajectory.as_ref()) {
-                            continue;
-                        }
-                        let (handled, action) = picking.key(key);
-                        if let Some(action) = action {
-                            selections.open_picked(
-                                action,
-                                &mut trajectory,
-                                &app,
-                                &material_library,
+                        if let Some(menu) = nucleotide_menu.as_mut() {
+                            let key = shortcuts::menu_key(
+                                key,
+                                command,
+                                KeyCode::Char('~'),
+                                menu.text_entry(),
                             );
-                        }
-                        if handled {
-                            continue;
-                        }
-                    }
-                    if key.code == KeyCode::Esc && recorder.active() && seek_input.is_none() {
-                        recorder.cancel();
-                        continue;
-                    }
-                    if let Some(reader) = trajectory.as_mut() {
-                        if let Some(value) = seek_input.as_mut() {
-                            let key = shortcuts::form_key(key);
-                            if seek_cursor
-                                .handle(value, key, 20, |c| c.is_ascii_digit())
-                                .is_some()
-                            {
-                                continue;
+                            if let Some(choice) = menu.handle(key) {
+                                if let Some(i) = choice {
+                                    app.set_nucleotide_style(render::nucleotides::Style::ALL[i]);
+                                }
+                                nucleotide_menu = None;
                             }
-                            match key.code {
-                                KeyCode::Char('u') if shortcuts::ctrl(key, 'u') => value.clear(),
-                                KeyCode::Char('c')
-                                    if key
-                                        .modifiers
-                                        .contains(crossterm::event::KeyModifiers::CONTROL) =>
+                            break 'input_event;
+                        }
+                        if let Some(menu) = material_menu.as_mut() {
+                            menu.refresh(trajectory.as_ref(), &app);
+                            let key = shortcuts::menu_key(
+                                key,
+                                command,
+                                KeyCode::Char('K'),
+                                menu.text_entry(),
+                            );
+                            menu.handle(key, &mut material_library, &mut app);
+                            if let Some(state) = menu.pending.take() {
+                                pending_group_materials = Some(state);
+                            }
+                            if !menu.open {
+                                material_menu = None;
+                            }
+                            break 'input_event;
+                        }
+                        if let Some(menu) = appearance_menu.as_mut() {
+                            let key = shortcuts::menu_key(
+                                key,
+                                command,
+                                KeyCode::Char('E'),
+                                menu.text_entry(),
+                            );
+                            menu.handle(key, &mut app);
+                            if !menu.open {
+                                appearance_menu = None;
+                            }
+                            break 'input_event;
+                        }
+                        if images_menu.open {
+                            let key = shortcuts::menu_key(key, command, KeyCode::Char('¤'), false);
+                            images_menu.key(key, &mut app);
+                            recording_changed = true;
+                            break 'input_event;
+                        }
+                        let selection_key = selections.menu_key(key, command);
+                        if selections.handle(
+                            selection_key,
+                            &mut trajectory,
+                            &mut app,
+                            &material_library,
+                        ) {
+                            break 'input_event;
+                        }
+                        // Editors and overlays consume Escape before viewport picks.
+                        // In particular, selection navigation must not take Tab/Enter
+                        // from the frame/stride editor beneath an active pick mode.
+                        let overlay_escape = key.code == KeyCode::Esc
+                            && (recorder.active() || app.show_interface || app.interface_requested);
+                        if seek_input.is_none() && (picking.open || !overlay_escape) {
+                            if picking.navigate_key(key, &app, trajectory.as_ref()) {
+                                break 'input_event;
+                            }
+                            let (handled, action) = picking.key(key);
+                            if let Some(action) = action {
+                                selections.open_picked(
+                                    action,
+                                    &mut trajectory,
+                                    &app,
+                                    &material_library,
+                                );
+                            }
+                            if handled {
+                                break 'input_event;
+                            }
+                        }
+                        if key.code == KeyCode::Esc && recorder.active() && seek_input.is_none() {
+                            recorder.cancel();
+                            break 'input_event;
+                        }
+                        if let Some(reader) = trajectory.as_mut() {
+                            if let Some(value) = seek_input.as_mut() {
+                                let key = shortcuts::form_key(key);
+                                if seek_cursor
+                                    .handle(value, key, 20, |c| c.is_ascii_digit())
+                                    .is_some()
                                 {
-                                    app.should_quit = true
+                                    break 'input_event;
                                 }
-                                KeyCode::Esc => {
-                                    if stride_input {
-                                        reader.playing = resume_after_stride;
+                                match key.code {
+                                    KeyCode::Char('u') if shortcuts::ctrl(key, 'u') => {
+                                        value.clear()
                                     }
-                                    seek_input = None;
-                                }
-                                KeyCode::Enter => {
-                                    if let Ok(frame) = value.parse::<usize>() {
+                                    KeyCode::Char('c')
+                                        if key
+                                            .modifiers
+                                            .contains(crossterm::event::KeyModifiers::CONTROL) =>
+                                    {
+                                        app.should_quit = true
+                                    }
+                                    KeyCode::Esc => {
                                         if stride_input {
-                                            if frame > 0 {
-                                                reader.stride = frame;
-                                            }
                                             reader.playing = resume_after_stride;
-                                        } else if (1..=reader.topology.frames).contains(&frame) {
-                                            reader.seek(frame - 1);
-                                        } else {
-                                            continue;
                                         }
+                                        seek_input = None;
                                     }
-                                    seek_input = None;
+                                    KeyCode::Enter => {
+                                        if let Ok(frame) = value.parse::<usize>() {
+                                            if stride_input {
+                                                if frame > 0 {
+                                                    reader.stride = frame;
+                                                }
+                                                reader.playing = resume_after_stride;
+                                            } else if (1..=reader.topology.frames).contains(&frame)
+                                            {
+                                                reader.seek(frame - 1);
+                                            } else {
+                                                break 'input_event;
+                                            }
+                                        }
+                                        seek_input = None;
+                                    }
+                                    KeyCode::Backspace => {
+                                        value.pop();
+                                    }
+                                    KeyCode::Char(c) if c.is_ascii_digit() && value.len() < 20 => {
+                                        value.push(c)
+                                    }
+                                    _ => {}
                                 }
-                                KeyCode::Backspace => {
-                                    value.pop();
-                                }
-                                KeyCode::Char(c) if c.is_ascii_digit() && value.len() < 20 => {
-                                    value.push(c)
-                                }
-                                _ => {}
+                                break 'input_event;
                             }
-                            continue;
+                            let Some(key) = bindings.translate(key) else {
+                                break 'input_event;
+                            };
+                            let handled = match key.code {
+                                KeyCode::Char(' ') | KeyCode::Char('p') => {
+                                    if reader.playing {
+                                        reader.playing = false;
+                                    } else {
+                                        reader.play();
+                                    }
+                                    true
+                                }
+                                KeyCode::Char(',') | KeyCode::Char('b') => {
+                                    reader.step(-1);
+                                    true
+                                }
+                                KeyCode::Char('.') | KeyCode::Char('n') => {
+                                    reader.step(1);
+                                    true
+                                }
+                                KeyCode::PageUp => {
+                                    reader.step(-10);
+                                    true
+                                }
+                                KeyCode::PageDown => {
+                                    reader.step(10);
+                                    true
+                                }
+                                KeyCode::Home => {
+                                    reader.seek(0);
+                                    true
+                                }
+                                KeyCode::End => {
+                                    reader.seek(reader.topology.frames - 1);
+                                    true
+                                }
+                                KeyCode::Char('<') | KeyCode::Char('1') => {
+                                    reader.set_speed(reader.speed.saturating_sub(1));
+                                    true
+                                }
+                                KeyCode::Char('>') | KeyCode::Char('2') => {
+                                    reader.set_speed(reader.speed.saturating_add(1));
+                                    true
+                                }
+                                KeyCode::Char('0') => {
+                                    reader.set_speed(0);
+                                    true
+                                }
+                                KeyCode::Char('S') => {
+                                    resume_after_stride = reader.playing;
+                                    stride_input = true;
+                                    reader.playing = false;
+                                    seek_cursor.reset();
+                                    seek_input = Some(String::new());
+                                    true
+                                }
+                                KeyCode::Char('R') => {
+                                    reader.reverse = !reader.reverse;
+                                    reader.play();
+                                    true
+                                }
+                                KeyCode::Char('F') => {
+                                    reader.reverse = false;
+                                    reader.play();
+                                    true
+                                }
+                                KeyCode::Char('L') => {
+                                    reader.looping = !reader.looping;
+                                    true
+                                }
+                                KeyCode::Char('3') => {
+                                    reader.stride = (reader.stride / 2).max(1);
+                                    true
+                                }
+                                KeyCode::Char('4') => {
+                                    reader.stride = reader
+                                        .stride
+                                        .saturating_mul(2)
+                                        .min(reader.topology.frames.max(1));
+                                    true
+                                }
+                                KeyCode::Char(':') | KeyCode::Char('t') => {
+                                    stride_input = false;
+                                    reader.playing = false;
+                                    seek_cursor.reset();
+                                    seek_input = Some(String::new());
+                                    true
+                                }
+                                KeyCode::Char('A') => {
+                                    reader.toggle_alignment();
+                                    true
+                                }
+                                // Legacy Cartesian interface heuristics are not MD metrics.
+                                KeyCode::Char('f') => {
+                                    reader.playing = false;
+                                    pending_analysis = Some(false);
+                                    true
+                                }
+                                KeyCode::Char('I') => {
+                                    reader.playing = false;
+                                    pending_analysis = Some(true);
+                                    true
+                                }
+                                _ => false,
+                            };
+                            if handled {
+                                break 'input_event;
+                            }
                         }
                         let Some(key) = bindings.translate(key) else {
-                            continue;
+                            break 'input_event;
                         };
-                        let handled = match key.code {
-                            KeyCode::Char(' ') | KeyCode::Char('p') => {
-                                if reader.playing {
-                                    reader.playing = false;
-                                } else {
-                                    reader.play();
+                        match key.code {
+                            KeyCode::Char('U') => {
+                                if let Err(error) = states.open(trajectory.as_mut()) {
+                                    app.analysis_error = Some(error.to_string());
                                 }
-                                true
                             }
-                            KeyCode::Char(',') | KeyCode::Char('b') => {
-                                reader.step(-1);
-                                true
+                            KeyCode::Char('q') => app.should_quit = true,
+                            KeyCode::Char('c')
+                                if key
+                                    .modifiers
+                                    .contains(crossterm::event::KeyModifiers::CONTROL) =>
+                            {
+                                app.should_quit = true
                             }
-                            KeyCode::Char('.') | KeyCode::Char('n') => {
-                                reader.step(1);
-                                true
+                            KeyCode::Left => app.camera.rotate_y(-1.0),
+                            KeyCode::Right => app.camera.rotate_y(1.0),
+                            KeyCode::Down => app.camera.rotate_x(1.0),
+                            KeyCode::Up => app.camera.rotate_x(-1.0),
+                            KeyCode::Char('§') => app.camera.toggle_rotation_frame(),
+                            KeyCode::Char('@') => {
+                                app.render_options.axes.visible = !app.render_options.axes.visible
                             }
-                            KeyCode::PageUp => {
-                                reader.step(-10);
-                                true
+                            KeyCode::Char('u') => app.camera.rotate_z(-1.0),
+                            KeyCode::Char('i') => app.camera.rotate_z(1.0),
+                            KeyCode::Char('X') => app
+                                .camera
+                                .toggle_auto_rotate(render::camera::RotationAxis::X),
+                            KeyCode::Char('Y') => app
+                                .camera
+                                .toggle_auto_rotate(render::camera::RotationAxis::Y),
+                            KeyCode::Char('Z') => app
+                                .camera
+                                .toggle_auto_rotate(render::camera::RotationAxis::Z),
+                            KeyCode::Char('z') => app.camera.stop_auto_rotate(),
+                            KeyCode::Char('7') => app
+                                .camera
+                                .toggle_rotation_direction(render::camera::RotationAxis::X, -1.0),
+                            KeyCode::Char('8') => app
+                                .camera
+                                .toggle_rotation_direction(render::camera::RotationAxis::Y, -1.0),
+                            KeyCode::Char('9') => app
+                                .camera
+                                .toggle_rotation_direction(render::camera::RotationAxis::Z, -1.0),
+                            KeyCode::Char('J') => {
+                                app.render_options.hydrogens = !app.render_options.hydrogens
                             }
-                            KeyCode::PageDown => {
-                                reader.step(10);
-                                true
+                            KeyCode::Char('¤') => {
+                                images_menu.open = true;
+                                if let Some(reader) = trajectory.as_mut() {
+                                    reader.playing = false;
+                                }
                             }
-                            KeyCode::Home => {
-                                reader.seek(0);
-                                true
-                            }
-                            KeyCode::End => {
-                                reader.seek(reader.topology.frames - 1);
-                                true
-                            }
-                            KeyCode::Char('<') | KeyCode::Char('1') => {
-                                reader.set_speed(reader.speed.saturating_sub(1));
-                                true
-                            }
-                            KeyCode::Char('>') | KeyCode::Char('2') => {
-                                reader.set_speed(reader.speed.saturating_add(1));
-                                true
-                            }
-                            KeyCode::Char('0') => {
-                                reader.set_speed(0);
-                                true
-                            }
-                            KeyCode::Char('S') => {
-                                resume_after_stride = reader.playing;
-                                stride_input = true;
-                                reader.playing = false;
-                                seek_cursor.reset();
-                                seek_input = Some(String::new());
-                                true
-                            }
-                            KeyCode::Char('R') => {
-                                reader.reverse = !reader.reverse;
-                                reader.play();
-                                true
-                            }
-                            KeyCode::Char('F') => {
-                                reader.reverse = false;
-                                reader.play();
-                                true
-                            }
-                            KeyCode::Char('L') => {
-                                reader.looping = !reader.looping;
-                                true
-                            }
-                            KeyCode::Char('3') => {
-                                reader.stride = (reader.stride / 2).max(1);
-                                true
-                            }
-                            KeyCode::Char('4') => {
-                                reader.stride = reader
-                                    .stride
-                                    .saturating_mul(2)
-                                    .min(reader.topology.frames.max(1));
-                                true
-                            }
-                            KeyCode::Char(':') | KeyCode::Char('t') => {
-                                stride_input = false;
-                                reader.playing = false;
-                                seek_cursor.reset();
-                                seek_input = Some(String::new());
-                                true
-                            }
-                            KeyCode::Char('A') => {
-                                reader.toggle_alignment();
-                                true
-                            }
-                            // Legacy Cartesian interface heuristics are not MD metrics.
-                            KeyCode::Char('f') => {
-                                reader.playing = false;
-                                pending_analysis = Some(false);
-                                true
-                            }
-                            KeyCode::Char('I') => {
-                                reader.playing = false;
-                                pending_analysis = Some(true);
-                                true
-                            }
-                            _ => false,
-                        };
-                        if handled {
-                            continue;
-                        }
-                    }
-                    let Some(key) = bindings.translate(key) else {
-                        continue;
-                    };
-                    match key.code {
-                        KeyCode::Char('U') => {
-                            if let Err(error) = states.open(trajectory.as_mut()) {
-                                app.analysis_error = Some(error.to_string());
-                            }
-                        }
-                        KeyCode::Char('q') => app.should_quit = true,
-                        KeyCode::Char('c')
-                            if key
-                                .modifiers
-                                .contains(crossterm::event::KeyModifiers::CONTROL) =>
-                        {
-                            app.should_quit = true
-                        }
-                        KeyCode::Left => app.camera.rotate_y(-1.0),
-                        KeyCode::Right => app.camera.rotate_y(1.0),
-                        KeyCode::Down => app.camera.rotate_x(1.0),
-                        KeyCode::Up => app.camera.rotate_x(-1.0),
-                        KeyCode::Char('§') => app.camera.toggle_rotation_frame(),
-                        KeyCode::Char('@') => {
-                            app.render_options.axes.visible = !app.render_options.axes.visible
-                        }
-                        KeyCode::Char('u') => app.camera.rotate_z(-1.0),
-                        KeyCode::Char('i') => app.camera.rotate_z(1.0),
-                        KeyCode::Char('X') => app
-                            .camera
-                            .toggle_auto_rotate(render::camera::RotationAxis::X),
-                        KeyCode::Char('Y') => app
-                            .camera
-                            .toggle_auto_rotate(render::camera::RotationAxis::Y),
-                        KeyCode::Char('Z') => app
-                            .camera
-                            .toggle_auto_rotate(render::camera::RotationAxis::Z),
-                        KeyCode::Char('z') => app.camera.stop_auto_rotate(),
-                        KeyCode::Char('7') => app
-                            .camera
-                            .toggle_rotation_direction(render::camera::RotationAxis::X, -1.0),
-                        KeyCode::Char('8') => app
-                            .camera
-                            .toggle_rotation_direction(render::camera::RotationAxis::Y, -1.0),
-                        KeyCode::Char('9') => app
-                            .camera
-                            .toggle_rotation_direction(render::camera::RotationAxis::Z, -1.0),
-                        KeyCode::Char('J') => {
-                            app.render_options.hydrogens = !app.render_options.hydrogens
-                        }
-                        KeyCode::Char('¤') => {
-                            images_menu.open = true;
-                            if let Some(reader) = trajectory.as_mut() {
-                                reader.playing = false;
-                            }
-                        }
-                        KeyCode::Char('¶') => {
-                            picking.cycle_mode();
-                            selections.ensure_backend(&mut trajectory);
-                            if let Some(reader) = trajectory.as_mut() {
-                                reader.playing = false;
-                            }
-                        }
-                        KeyCode::Char('κ') => {
-                            selections.ensure_backend(&mut trajectory);
-                            picking.toggle_lock();
-                            mouse_drag.reset();
-                            if let Some(reader) = trajectory.as_mut() {
-                                reader.playing = false;
-                            }
-                        }
-                        KeyCode::Char('‡') => {
-                            picking.toggle();
-                            if picking.open {
+                            KeyCode::Char('¶') => {
+                                picking.cycle_mode();
                                 selections.ensure_backend(&mut trajectory);
                                 if let Some(reader) = trajectory.as_mut() {
                                     reader.playing = false;
                                 }
                             }
-                        }
-                        KeyCode::Char('W') => recorder.toggle_style(),
-                        KeyCode::Char('V') => recorder.toggle(),
-                        KeyCode::Char('H') => screenshot.open(app.render_options.quality),
-                        KeyCode::Char('B') => {
-                            app.show_box = !app.show_box;
-                        }
-                        KeyCode::Char('h') => {
-                            app.hide_text = !app.hide_text;
-                            app.needs_clear = true;
-                            mouse_drag.reset();
-                        }
-                        KeyCode::Char('O') => {
-                            let (cols, rows) =
-                                crossterm::terminal::size().unwrap_or((term_cols, term_rows));
-                            app.fit_current_scene(cols, rows);
-                        }
-                        KeyCode::Char('P') => {
-                            app.follow_center = !app.follow_center;
-                            if app.follow_center {
-                                app.update_geometry_center();
+                            KeyCode::Char('κ') => {
+                                selections.ensure_backend(&mut trajectory);
+                                picking.toggle_lock();
+                                mouse_drag.reset();
+                                if let Some(reader) = trajectory.as_mut() {
+                                    reader.playing = false;
+                                }
                             }
-                        }
-                        KeyCode::Char('T') => {
-                            selections.open_layers(&mut trajectory, &app, &material_library, None);
-                            app.show_help = false;
-                        }
-                        KeyCode::Char('G') => {
-                            appearance_menu = None;
-                            selections.open(&mut trajectory);
-                        }
-                        KeyCode::Char('D') => {
-                            settings_open = true;
-                            settings_row = 0;
-                            downloads_requested = false;
-                            app.show_help = false;
-                        }
-                        KeyCode::Char('Q') => {
-                            mouse_enabled = !mouse_enabled;
-                            mouse::capture(mouse_enabled)?;
-                            mouse_drag.reset();
-                        }
-                        KeyCode::Char('~') => {
-                            nucleotide_menu = Some(fuzzy::Finder::new(
-                                "Nucleotide styles (colours: E → Nucleotide)",
-                                render::nucleotides::Style::ALL
-                                    .iter()
-                                    .map(|s| s.label().into())
-                                    .collect(),
-                            ));
-                        }
-                        KeyCode::Char('K') => {
-                            selections.ensure_backend(&mut trajectory);
-                            material_menu =
-                                Some(group_material_menu::Menu::new(material_path.clone(), &app));
-                            app.show_help = false;
-                        }
-                        KeyCode::Char('E') => {
-                            appearance_menu = Some(appearance::Menu::new(&app));
-                            app.show_help = false;
-                        }
-                        KeyCode::Char('5') => app.camera.scale_rotation_speed(0.5),
-                        KeyCode::Char('6') => app.camera.scale_rotation_speed(2.0),
-                        KeyCode::Char('y') => app.camera.zoom_in(),
-                        KeyCode::Char('-') | KeyCode::Char('x') => app.camera.zoom_out(),
-                        KeyCode::Char('w') => {
-                            app.follow_center = false;
-                            app.camera.pan(0.0, 1.0);
-                        }
-                        KeyCode::Char('s') => {
-                            app.follow_center = false;
-                            app.camera.pan(0.0, -1.0);
-                        }
-                        KeyCode::Char('a') => {
-                            app.follow_center = false;
-                            app.camera.pan(-1.0, 0.0);
-                        }
-                        KeyCode::Char('d') => {
-                            app.follow_center = false;
-                            app.camera.pan(1.0, 0.0);
-                        }
-                        KeyCode::Char('r') => {
-                            let (cols, rows) =
-                                crossterm::terminal::size().unwrap_or((term_cols, term_rows));
-                            let projection = app.camera.projection;
-                            app.camera.reset();
-                            app.follow_center = false;
-                            app.camera.projection = projection;
-                            app.camera.distance = (app.protein.bounding_radius() * 3.0).max(10.0);
-                            app.fit_current_scene(cols, rows);
-                        }
-                        KeyCode::Char('e') => {
-                            app.render_options.silhouette.enabled =
-                                !app.render_options.silhouette.enabled;
-                            material_library.silhouette = app.render_options.silhouette;
-                        }
-                        KeyCode::Char('N') => {
-                            app.render_options.flat_colours = !app.render_options.flat_colours;
-                            material_library.flat_colours = app.render_options.flat_colours;
-                            material_library.axes = app.render_options.axes;
-                        }
-                        KeyCode::Char('c') => app.cycle_color(),
-                        KeyCode::Char('C') => app.cycle_chain_palette(),
-                        KeyCode::Char('o') => app.camera.toggle_projection(),
-                        KeyCode::Char('v') => app.cycle_viz_mode(),
-                        KeyCode::Char('m') => {
-                            pending_pixel_view = false;
-                            let (cols, rows) =
-                                crossterm::terminal::size().unwrap_or((term_cols, term_rows));
-                            app.toggle_hd(cols, rows);
-                        }
-                        KeyCode::Char('M') => {
-                            let (cols, rows) =
-                                crossterm::terminal::size().unwrap_or((term_cols, term_rows));
-                            if graphics_pending {
-                                pending_pixel_view = !pending_pixel_view;
-                            } else {
-                                app.toggle_fullhd(cols, rows);
+                            KeyCode::Char('‡') => {
+                                picking.toggle();
+                                if picking.open {
+                                    selections.ensure_backend(&mut trajectory);
+                                    if let Some(reader) = trajectory.as_mut() {
+                                        reader.playing = false;
+                                    }
+                                }
                             }
+                            KeyCode::Char('W') => recorder.toggle_style(),
+                            KeyCode::Char('V') => recorder.toggle(),
+                            KeyCode::Char('H') => screenshot.open(app.render_options.quality),
+                            KeyCode::Char('B') => {
+                                app.show_box = !app.show_box;
+                            }
+                            KeyCode::Char('h') => {
+                                app.hide_text = !app.hide_text;
+                                app.needs_clear = true;
+                                mouse_drag.reset();
+                            }
+                            KeyCode::Char('O') => {
+                                let (cols, rows) =
+                                    crossterm::terminal::size().unwrap_or((term_cols, term_rows));
+                                app.fit_current_scene(cols, rows);
+                            }
+                            KeyCode::Char('P') => {
+                                app.follow_center = !app.follow_center;
+                                if app.follow_center {
+                                    app.update_geometry_center();
+                                }
+                            }
+                            KeyCode::Char('T') => {
+                                selections.open_layers(
+                                    &mut trajectory,
+                                    &app,
+                                    &material_library,
+                                    None,
+                                );
+                                app.show_help = false;
+                            }
+                            KeyCode::Char('G') => {
+                                appearance_menu = None;
+                                selections.open(&mut trajectory);
+                            }
+                            KeyCode::Char('D') => {
+                                settings_open = true;
+                                settings_row = 0;
+                                downloads_requested = false;
+                                app.show_help = false;
+                            }
+                            KeyCode::Char('Q') => {
+                                mouse_enabled = !mouse_enabled;
+                                mouse::capture(mouse_enabled)?;
+                                mouse_drag.reset();
+                            }
+                            KeyCode::Char('~') => {
+                                nucleotide_menu = Some(fuzzy::Finder::new(
+                                    "Nucleotide styles (colours: E → Nucleotide)",
+                                    render::nucleotides::Style::ALL
+                                        .iter()
+                                        .map(|s| s.label().into())
+                                        .collect(),
+                                ));
+                            }
+                            KeyCode::Char('K') => {
+                                selections.ensure_backend(&mut trajectory);
+                                material_menu = Some(group_material_menu::Menu::new(
+                                    material_path.clone(),
+                                    &app,
+                                ));
+                                app.show_help = false;
+                            }
+                            KeyCode::Char('E') => {
+                                appearance_menu = Some(appearance::Menu::new(&app));
+                                app.show_help = false;
+                            }
+                            KeyCode::Char('5') => app.camera.scale_rotation_speed(0.5),
+                            KeyCode::Char('6') => app.camera.scale_rotation_speed(2.0),
+                            KeyCode::Char('y') => app.camera.zoom_in(),
+                            KeyCode::Char('-') | KeyCode::Char('x') => app.camera.zoom_out(),
+                            KeyCode::Char('w') => {
+                                app.follow_center = false;
+                                app.camera.pan(0.0, 1.0);
+                            }
+                            KeyCode::Char('s') => {
+                                app.follow_center = false;
+                                app.camera.pan(0.0, -1.0);
+                            }
+                            KeyCode::Char('a') => {
+                                app.follow_center = false;
+                                app.camera.pan(-1.0, 0.0);
+                            }
+                            KeyCode::Char('d') => {
+                                app.follow_center = false;
+                                app.camera.pan(1.0, 0.0);
+                            }
+                            KeyCode::Char('r') => {
+                                let (cols, rows) =
+                                    crossterm::terminal::size().unwrap_or((term_cols, term_rows));
+                                let projection = app.camera.projection;
+                                app.camera.reset();
+                                app.follow_center = false;
+                                app.camera.projection = projection;
+                                app.camera.distance =
+                                    (app.protein.bounding_radius() * 3.0).max(10.0);
+                                app.fit_current_scene(cols, rows);
+                            }
+                            KeyCode::Char('e') => {
+                                app.render_options.silhouette.enabled =
+                                    !app.render_options.silhouette.enabled;
+                                material_library.silhouette = app.render_options.silhouette;
+                            }
+                            KeyCode::Char('N') => {
+                                app.render_options.flat_colours = !app.render_options.flat_colours;
+                                material_library.flat_colours = app.render_options.flat_colours;
+                                material_library.axes = app.render_options.axes;
+                            }
+                            KeyCode::Char('c') => app.cycle_color(),
+                            KeyCode::Char('C') => app.cycle_chain_palette(),
+                            KeyCode::Char('o') => app.camera.toggle_projection(),
+                            KeyCode::Char('v') => app.cycle_viz_mode(),
+                            KeyCode::Char('m') => {
+                                pending_pixel_view = false;
+                                let (cols, rows) =
+                                    crossterm::terminal::size().unwrap_or((term_cols, term_rows));
+                                app.toggle_hd(cols, rows);
+                            }
+                            KeyCode::Char('M') => {
+                                let (cols, rows) =
+                                    crossterm::terminal::size().unwrap_or((term_cols, term_rows));
+                                if graphics_pending {
+                                    pending_pixel_view = !pending_pixel_view;
+                                } else {
+                                    app.toggle_fullhd(cols, rows);
+                                }
+                            }
+                            KeyCode::Char('[') => app.prev_chain(),
+                            KeyCode::Char(']') => app.next_chain(),
+                            KeyCode::Char(' ') => app
+                                .camera
+                                .toggle_auto_rotate(render::camera::RotationAxis::Y),
+                            KeyCode::Char('f') => app.request_interface(false),
+                            KeyCode::Char('I') => app.request_interface(true),
+                            KeyCode::Char('g') => app.toggle_ligands(),
+                            KeyCode::Char('?') => app.show_help = !app.show_help,
+                            KeyCode::Esc if app.show_help => app.show_help = false,
+                            KeyCode::Esc if app.show_interface || app.interface_requested => {
+                                app.dismiss_interface();
+                            }
+                            _ => {}
                         }
-                        KeyCode::Char('[') => app.prev_chain(),
-                        KeyCode::Char(']') => app.next_chain(),
-                        KeyCode::Char(' ') => app
-                            .camera
-                            .toggle_auto_rotate(render::camera::RotationAxis::Y),
-                        KeyCode::Char('f') => app.request_interface(false),
-                        KeyCode::Char('I') => app.request_interface(true),
-                        KeyCode::Char('g') => app.toggle_ligands(),
-                        KeyCode::Char('?') => app.show_help = !app.show_help,
-                        KeyCode::Esc if app.show_help => app.show_help = false,
-                        KeyCode::Esc if app.show_interface || app.interface_requested => {
-                            app.dismiss_interface();
-                        }
-                        _ => {}
                     }
                 }
+            }
+            history.environment = history::Environment::capture(
+                mouse_enabled,
+                &bindings,
+                keyboard_layout,
+                backups.settings,
+                recorder.style,
+                recorder.quality,
+                export_dir.clone(),
+            );
+            history.finish(
+                &app,
+                &material_library,
+                trajectory.as_ref(),
+                &state_source,
+                last_viewport,
+                states.busy()
+                    || pending_group_materials.is_some()
+                    || selections.text_entry()
+                    || material_menu.as_ref().is_some_and(|m| m.text_entry())
+                    || appearance_menu.as_ref().is_some_and(|m| m.text_entry()),
+            );
+            if app.should_quit {
+                break;
             }
         }
 
@@ -2694,7 +2946,27 @@ fn run() -> Result<()> {
                 if frame.topology.is_some() {
                     picking.membership_changed();
                 }
-                let applied = states.on_frame(&mut app, &mut material_library, reader, &mut frame);
+                history.observe_membership(
+                    &app,
+                    &material_library,
+                    reader,
+                    &state_source,
+                    last_viewport,
+                    &frame,
+                );
+                let applied = match history.on_frame(
+                    &mut app,
+                    &mut material_library,
+                    reader,
+                    &mut selections,
+                    &mut frame,
+                ) {
+                    Ok(true) => Ok(true),
+                    Ok(false) => {
+                        states.on_frame(&mut app, &mut material_library, reader, &mut frame)
+                    }
+                    Err(error) => Err(error),
+                };
                 let result = match applied {
                     Ok(true) => Ok(()),
                     Ok(false) => selections.apply(&mut app, reader, &mut frame),
@@ -2718,6 +2990,26 @@ fn run() -> Result<()> {
                 }
             }
         }
+        for target in std::mem::take(&mut commands.cancellations) {
+            if target == "coordinates" || target == "all" {
+                commands.cancel_coordinates();
+                if let Some(job) = &coordinate_export.job {
+                    job.cancel();
+                }
+            }
+            if target == "input" || target == "all" {
+                data_menu.cancel_command();
+                pending_append = None;
+                if let Some(reader) = trajectory.as_mut() {
+                    reader.cancel_append();
+                }
+            }
+            if target == "recording" || target == "all" {
+                recorder.cancel();
+            }
+        }
+        let directory_before = export_dir.clone();
+        let mut downloads_pulse = false;
         let commands_ready = !graphics_pending
             && last_viewport.width > 0
             && last_viewport.height > 0
@@ -2734,16 +3026,39 @@ fn run() -> Result<()> {
             && !screenshot.is_open()
             && !screenshot.busy()
             && !coordinate_export.open
-            && !recorder.busy()
-            && !recorder.modal()
+            && (!recorder.busy() || commands.controls_recorder())
+            && (!recorder.modal() || commands.controls_recorder())
             && !quit_menu.open
             && !memory_menu.open
             && binding_menu.is_none()
             && seek_input.is_none()
             && trajectory.as_ref().is_none_or(|r| !r.is_busy());
+        history.environment = history::Environment::capture(
+            mouse_enabled,
+            &bindings,
+            keyboard_layout,
+            backups.settings,
+            recorder.style,
+            recorder.quality,
+            export_dir.clone(),
+        );
         if (commands_ready || commands.waiting()) && !quit_menu.open && !memory_menu.open {
             had_input |= commands.tick(&mut commands::ContextData {
                 app: &mut app,
+                data: &mut data_menu,
+                recorder: &mut recorder,
+                viewport_cache: &viewport_cache,
+                python: &cli.python,
+                pbc: &cli.pbc,
+                water_cache: !cli.no_water_cache,
+                backups: &mut backups,
+                mouse_enabled: &mut mouse_enabled,
+                bindings: &mut bindings,
+                keyboard_layout: &mut keyboard_layout,
+                materials_path: &material_path,
+                downloads_requested: &mut downloads_pulse,
+                export_dir: &mut export_dir,
+                history: &mut history,
                 trajectory: &mut trajectory,
                 selections: &mut selections,
                 library: &mut material_library,
@@ -2756,6 +3071,60 @@ fn run() -> Result<()> {
                 },
             });
         }
+
+        if let Some(environment) = history.take_environment() {
+            if mouse_enabled != environment.mouse {
+                mouse::capture(environment.mouse)?;
+                mouse_enabled = environment.mouse;
+            }
+            bindings = keybindings::KeyBindings::from_map(environment.layout, environment.keys)?;
+            keyboard_layout = environment.layout;
+            fuzzy::set_wildcards(environment.wildcards);
+            backups.configure(environment.backups, Instant::now());
+            recorder.style = if environment.record_pixels {
+                exports::Style::Pixels
+            } else {
+                exports::Style::Viewport
+            };
+            recorder.quality = environment.quality;
+            export_dir = environment.directory;
+        }
+        if directory_before != export_dir {
+            screenshot.set_directory(export_dir.clone());
+            recorder.set_directory(export_dir.clone());
+            coordinate_export.set_directory(export_dir.clone());
+        }
+        if std::mem::take(&mut commands.exported) {
+            font_title.export_saved();
+        }
+        if downloads_pulse {
+            font_title.configure_downloads();
+            downloads_requested = true;
+        }
+        let hints = bindings.hints();
+        history.poll_error(trajectory.as_ref());
+        history.environment = history::Environment::capture(
+            mouse_enabled,
+            &bindings,
+            keyboard_layout,
+            backups.settings,
+            recorder.style,
+            recorder.quality,
+            export_dir.clone(),
+        );
+        history.finish(
+            &app,
+            &material_library,
+            trajectory.as_ref(),
+            &state_source,
+            last_viewport,
+            commands.waiting()
+                || states.busy()
+                || pending_group_materials.is_some()
+                || selections.text_entry()
+                || material_menu.as_ref().is_some_and(|m| m.text_entry())
+                || appearance_menu.as_ref().is_some_and(|m| m.text_entry()),
+        );
 
         if std::mem::take(&mut commands.show_error) {
             command_bar.show();
@@ -2958,6 +3327,14 @@ fn run() -> Result<()> {
         let draw_start = Instant::now();
         last_paint = Some(draw_start);
         viewport_cache.capture_requested = recorder.due();
+        if command_bar.open {
+            command_bar.refresh(command_completion::candidates(
+                command_bar.prefix(),
+                &app,
+                &material_library,
+                trajectory.as_ref(),
+            ));
+        }
         terminal.draw(|frame| {
             if app.show_help && !recorder.active() {
                 guide.render(frame, &bindings);
@@ -3098,6 +3475,7 @@ fn run() -> Result<()> {
             if show_text || picking.open {
                 picking.render(frame, &app, trajectory.as_ref(), last_viewport, geometry_version, &viewport_cache);
             }
+            history.render_notice(frame,last_viewport,app.hide_text);
             images_menu.render(frame,&app);
             recorder.render(frame);
             screenshot.render(frame);

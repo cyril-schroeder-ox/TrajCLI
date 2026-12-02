@@ -954,6 +954,7 @@ class ReaderTests(unittest.TestCase):
             self.assertLessEqual(len(r._bond_arrays),2)
         r.original_u=u;r.original_count=n;r.original_indices=np.arange(n)
         r.selected=u.atoms[[8,2,0,5]]
+        r.hidden_indices=np.array([],dtype=np.uint32);r._display_cache=None
         lookup={int(index):i for i,index in enumerate(r.selected.indices)}
         expected=[[lookup[int(a)],lookup[int(b)]] for a,b in u.bonds.indices if int(a) in lookup and int(b) in lookup]
         self.assertEqual(r._selected_bonds(),expected)

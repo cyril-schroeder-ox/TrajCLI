@@ -119,7 +119,7 @@ pub fn request(source: &Source, reader: Option<&Trajectory>, frame: usize) -> Va
 }
 
 /// Group membership, not screen/frustum/occlusion or representation sampling.
-fn displayed_indices(app: &App, reader: &Trajectory) -> Result<Vec<usize>> {
+pub(crate) fn displayed_indices(app: &App, reader: &Trajectory) -> Result<Vec<usize>> {
     reader.validate_export_model(&app.protein)?;
     let mut visible = vec![false; reader.mapping.len()];
     let polymer_atoms: usize = app
@@ -185,6 +185,9 @@ impl Menu {
             job: None,
             directory,
         }
+    }
+    pub fn set_directory(&mut self, directory: Option<PathBuf>) {
+        self.directory = directory;
     }
     pub fn show(&mut self, frame: usize) {
         self.open = true;

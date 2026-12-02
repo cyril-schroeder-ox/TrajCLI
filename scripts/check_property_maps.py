@@ -21,7 +21,7 @@ def main():
         defaults=Path('config/trajcli/colour-defaults.json');assert not defaults.exists()
         s.send('ccc');s.wait('Potential (formal approximation)');assert save('potential-standard')['colors']['colormap'] is None
         palette('plasma');assert save('potential-map')['colors']['scheme_type']=='Electrostatic'
-        s.send('ccccccc');s.wait('Hydrophobicity');restored=save('hydro-restored');assert restored['colors']['colormap']=='viridis'
+        s.send('ccccccccc');s.wait('Hydrophobicity');restored=save('hydro-restored');assert restored['colors']['colormap']=='viridis'
         s.send('E\x13');s.wait('Saved Hydrophobicity map as your default');s.send('\x1b');assert json.loads(defaults.read_text())=={'Hydrophobicity':'viridis'}
         s.send('E\x1b[F\x12');s.wait('Colour map: Native colours');s.send('\x1b');standard=save('hydro-standard');assert standard['colors']['scheme_type']=='Hydrophobicity' and standard['colors']['colormap'] is None
         assert json.loads(defaults.read_text())=={'Hydrophobicity':'viridis'}

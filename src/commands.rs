@@ -23,8 +23,19 @@ use std::{
 pub const MAX_LINE: usize = 65_536;
 const MAX_COMMANDS: usize = 4096;
 pub const HELP: &[(&str, &str)] = &[
+    (
+        "show",
+        "show GROUP_OR_SELECTION (restore visibility of loaded atoms; show all restores all)",
+    ),
+    (
+        "hide",
+        "hide GROUP_OR_SELECTION (hide atoms without changing loaded atoms or group definitions)",
+    ),
     ("help", "help [COMMAND|all]"),
     ("state", "state"),
+    ("undo", "undo"),
+    ("redo", "redo"),
+    ("history", "history"),
     ("select", "select EXPRESSION"),
     ("add", "add EXPRESSION"),
     ("remove", "remove EXPRESSION"),
@@ -39,16 +50,19 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "color",
-        "color structure|element|chain|bfactor|rainbow|plddt|hydrophobicity|restype|charge|potential|nucleotide",
+        "color structure|element|chain|bfactor|rainbow|plddt|hydrophobicity|restype|charge|potential|nucleotide|sasa|rmsf",
     ),
-    ("material", "material PRESET"),
+    (
+        "material",
+        "material PRESET; material list; material create NAME; material copy|rename OLD NEW; material set TARGET FIELD VALUE; material apply TARGET PRESET; material assign GROUP PRESET|inherit; material load|save PATH",
+    ),
     (
         "render",
         "render ascii|braille|fine-dots|octant|quadrant|halfblock|pixels",
     ),
     (
         "layer",
-        "layer add NAME STYLE EXPRESSION\nlayer color NAME #RRGGBB\nlayer material NAME PRESET\nlayer show|hide|delete NAME",
+        "layer add NAME STYLE EXPRESSION\nlayer color NAME #RRGGBB\nlayer material NAME PRESET\nlayer show|hide|delete NAME\nlayer copy NAME NEW_NAME\nlayer set NAME FIELD VALUE [REPRESENTATION_INDEX]\nFields: name, expression, style, add-style, remove-style, color, scheme, elements, material, opacity, radius, bond, material.ambient/diffuse/specular/shininess/glow",
     ),
     ("base", "base on|off"),
     ("rotate", "rotate x|y|z DEGREES"),
@@ -57,7 +71,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("fit", "fit"),
     ("reset", "reset"),
     ("projection", "projection orthographic|perspective"),
-    ("spin", "spin on|off"),
+    ("spin", "spin on|off; spin x|y|z forward|reverse|off"),
     ("box", "box on|off"),
     ("text", "text on|off"),
     ("ligands", "ligands on|off"),
@@ -65,20 +79,125 @@ pub const HELP: &[(&str, &str)] = &[
     ("pause", "pause"),
     ("frame", "frame INDEX (zero-based)"),
     ("speed", "speed 0..10"),
-    ("save", "save PATH (saved view, no overwrite)"),
+    (
+        "save",
+        "save PATH [overwrite] [relative|absolute] (saved view)",
+    ),
     ("load", "load PATH (restore view on current source)"),
     (
         "export",
-        "export PATH.png [WIDTH HEIGHT] (pixel rendering, no overwrite)",
+        "export PATH.png [WIDTH HEIGHT] [--style pixels|viewport] [--quality low|medium|high] [--transparent] [--overwrite]",
     ),
     ("source", "source PATH (run a command file)"),
+    (
+        "set",
+        "set SETTING VALUE (get lists settings; arrays use quoted JSON)",
+    ),
+    ("get", "get [SETTING]"),
+    ("background", "background COLOR|default|random"),
+    (
+        "entity",
+        "entity chain|ligand|ion|element NAME COLOR|default|random; entity get KIND NAME",
+    ),
+    (
+        "residue",
+        "residue CHAIN:RES[ICODE] COLOR|default; residue clear",
+    ),
+    ("colormap", "colormap NAME|native|save-default"),
+    (
+        "palette",
+        "palette INDEX (0..6); palette save; palette load PATH",
+    ),
+    ("group-edit", "group-edit SOURCE NAME fixed|live EXPRESSION"),
+    ("group-copy", "group-copy SOURCE NAME fixed|live EXPRESSION"),
+    ("group-toggle", "group-toggle NAME"),
+    (
+        "configure",
+        "configure '{JSON}' (reader: pbc, fit, image_reference, group_a, group_b, cutoff, ions_cutoff, ions_around, water_cache, load_stride)",
+    ),
+    (
+        "analysis",
+        "analysis interface|interactions|off [FOCUS_CHAIN]",
+    ),
+    ("center", "center (follow molecular geometry centre)"),
+    ("direction", "direction forward|reverse"),
+    ("loop", "loop on|off"),
+    ("stride", "stride POSITIVE_INTEGER"),
+    ("align", "align on|off (toggle a configured fit)"),
+    ("quit", "quit (exit viewer)"),
+    ("open", "open TOPOLOGY [TRAJECTORY ...] [--load-stride N]"),
+    ("fetch", "fetch RCSB_OR_ALPHAFOLD_ID"),
+    ("append", "append TRAJECTORY ... [--load-stride N]"),
+    ("reopen", "reopen STATE_FILE (source files and exact view)"),
+    (
+        "apply",
+        "apply STATE_FILE (settings on current inputs/frame)",
+    ),
+    ("save-copy", "save-copy STATE_FILE DESTINATION"),
+    (
+        "backup",
+        "backup now|load|reopen; backup auto on|off; backup interval MINUTES",
+    ),
+    (
+        "settings",
+        "settings save; settings mouse|wildcards on|off; settings keyboard english|swiss; settings downloads; settings export-dir PATH",
+    ),
+    (
+        "keys",
+        "keys list; keys bind ACTION KEY; keys load|save PATH [overwrite]; keys reset",
+    ),
+    (
+        "coordinates",
+        "coordinates PATH [SELECTION|displayed] [FIRST LAST STRIDE] (zero-based, inclusive)",
+    ),
+    (
+        "record",
+        "record start [viewport|pixels]; record stop; record save PATH [overwrite]; record discard; record status; record quality low|medium|high",
+    ),
+    (
+        "movie",
+        "movie PATH x|y|z FRAMES FPS [viewport|pixels] [--overwrite] (viewport dimensions)",
+    ),
+    ("cancel", "cancel coordinates|input|recording|all"),
+    (
+        "property",
+        "property sasa [SAMPLES PROBE_ANGSTROM]; property rmsf FIRST LAST STRIDE [FIT_SELECTION [TARGET_SELECTION]] (zero-based inclusive frames); property values [START COUNT]",
+    ),
+    (
+        "info",
+        "info [START COUNT] (source mapping, units and frame metrics; max 10000 indices per page)",
+    ),
+    (
+        "pbc",
+        "pbc none|whole|continuous (rebuild reader transactionally)",
+    ),
+    (
+        "fit-selection",
+        "fit-selection EXPRESSION|none (fit to frame 0)",
+    ),
+    ("image-reference", "image-reference EXPRESSION|none"),
+    (
+        "contacts",
+        "contacts EXPRESSION_A EXPRESSION_B CUTOFF_ANGSTROM; contacts off",
+    ),
+    (
+        "ions",
+        "ions CUTOFF_ANGSTROM [REFERENCE_SELECTION]; ions off",
+    ),
+    ("load-stride", "load-stride POSITIVE_INTEGER"),
+    ("water-cache", "water-cache on|off"),
+    ("fps", "fps VALUE (legacy rate converted to speed 0..10)"),
 ];
 
 pub fn help_text(topic: &str) -> Result<String> {
     if topic.is_empty() {
         return Ok(format!(
-            "{} commands · help NAME: syntax · help all: full reference\nSelections: select, add, remove, group, group-live\nAppearance: style, color, material, render, layer, base\nCamera: rotate, pan, zoom, fit, reset, projection, spin\nDisplay: box, text, ligands\nPlayback: play, pause, frame, speed\nFiles: save, load, export, source · Reference: help, state",
-            HELP.len()
+            "{} commands · help NAME: syntax · help all: full reference\n{}",
+            HELP.len(),
+            HELP.iter()
+                .map(|(name, _)| *name)
+                .collect::<Vec<_>>()
+                .join(", ")
         ));
     }
     if topic == "all" {
@@ -96,9 +215,13 @@ pub fn help_text(topic: &str) -> Result<String> {
 }
 
 #[derive(Clone, Debug)]
-enum Command {
+pub(crate) enum Command {
+    Extra(Vec<String>),
     Help(String),
     State,
+    Undo,
+    Redo,
+    History,
     Select {
         mode: String,
         expression: String,
@@ -185,14 +308,14 @@ fn words(line: &str) -> Result<Vec<String>> {
     }
     Ok(out)
 }
-fn on(s: &str) -> Result<bool> {
+pub(crate) fn on(s: &str) -> Result<bool> {
     match s {
         "on" => Ok(true),
         "off" => Ok(false),
         _ => bail!("Use on or off"),
     }
 }
-fn number(s: &str) -> Result<f64> {
+pub(crate) fn number(s: &str) -> Result<f64> {
     let n: f64 = s.parse().context("Expected a finite number")?;
     ensure!(
         n.is_finite() && n.abs() <= 1e6,
@@ -200,7 +323,7 @@ fn number(s: &str) -> Result<f64> {
     );
     Ok(n)
 }
-fn rgb(s: &str) -> Result<[u8; 3]> {
+pub(crate) fn rgb(s: &str) -> Result<[u8; 3]> {
     let s = s.strip_prefix('#').unwrap_or(s);
     ensure!(s.len() == 6 && s.is_ascii(), "Use #RRGGBB");
     Ok([
@@ -209,7 +332,7 @@ fn rgb(s: &str) -> Result<[u8; 3]> {
         u8::from_str_radix(&s[4..6], 16)?,
     ])
 }
-fn style(s: &str) -> Result<layers::Style> {
+pub(crate) fn style(s: &str) -> Result<layers::Style> {
     Ok(match s {
         "backbone" => layers::Style::Backbone,
         "tube" => layers::Style::Tube,
@@ -219,6 +342,9 @@ fn style(s: &str) -> Result<layers::Style> {
         "surface" => layers::Style::Surface,
         "spheres" => layers::Style::Spheres,
         "sidechains" => layers::Style::Sidechains,
+        "glycan-symbols" => layers::Style::GlycanSymbols,
+        "sugar-rings" => layers::Style::SugarRings,
+        "lipid-cartoon" => layers::Style::LipidCartoon,
         _ => {
             let n = match s {
                 "plain" => crate::render::nucleotides::Style::Plain,
@@ -244,6 +370,9 @@ fn parse(w: &[String]) -> Result<Command> {
             Command::Help((*topic).into())
         }
         ["state"] => Command::State,
+        ["undo"] => Command::Undo,
+        ["redo"] => Command::Redo,
+        ["history"] => Command::History,
         [mode @ ("select" | "add" | "remove"), expr @ ..] if !expr.is_empty() => Command::Select {
             mode: if *mode == "select" { "replace" } else { mode }.into(),
             expression: expr.join(" "),
@@ -283,9 +412,11 @@ fn parse(w: &[String]) -> Result<Command> {
             "charge" => ColorSchemeType::ResidueCharge,
             "potential" => ColorSchemeType::Electrostatic,
             "nucleotide" => ColorSchemeType::Nucleotide,
+            "sasa" | "accessibility" => ColorSchemeType::Sasa,
+            "rmsf" => ColorSchemeType::Rmsf,
             _ => bail!("Unknown color scheme: {s}"),
         }),
-        ["material", s] => Command::Material((*s).into()),
+        ["material", s] if *s != "list" => Command::Material((*s).into()),
         ["render", s] => Command::Render(match *s {
             "ascii" => RenderMode::Ascii,
             "braille" => RenderMode::Braille,
@@ -349,12 +480,33 @@ fn parse(w: &[String]) -> Result<Command> {
             crate::render::snapshot::validate_dimensions(w, h)?;
             Command::Export((*p).into(), w, h)
         }
+        _ if w
+            .first()
+            .is_some_and(|name| HELP.iter().any(|(n, _)| n == name)) =>
+        {
+            crate::command_extra::validate(w)?;
+            Command::Extra(w.to_vec())
+        }
         _ => bail!("Unknown command or arguments; type help"),
     })
 }
 
 pub struct ContextData<'a> {
     pub app: &'a mut App,
+    pub history: &'a mut crate::history::History,
+    pub data: &'a mut crate::data_menu::Menu,
+    pub recorder: &'a mut crate::recording::Recorder,
+    pub viewport_cache: &'a crate::ui::viewport::TextViewportCache,
+    pub python: &'a str,
+    pub pbc: &'a str,
+    pub water_cache: bool,
+    pub backups: &'a mut crate::backup::Scheduler,
+    pub mouse_enabled: &'a mut bool,
+    pub bindings: &'a mut crate::keybindings::KeyBindings,
+    pub keyboard_layout: &'a mut crate::keybindings::KeyboardLayout,
+    pub materials_path: &'a Path,
+    pub downloads_requested: &'a mut bool,
+    pub export_dir: &'a mut Option<PathBuf>,
     pub trajectory: &'a mut Option<Trajectory>,
     pub selections: &'a mut scene_selection::Controller,
     pub library: &'a mut materials::Library,
@@ -363,7 +515,7 @@ pub struct ContextData<'a> {
     pub viewport: Rect,
     pub terminal: (u16, u16),
 }
-fn preset(library: &materials::Library, name: &str) -> Result<materials::Material> {
+pub(crate) fn preset(library: &materials::Library, name: &str) -> Result<materials::Material> {
     library
         .choices()
         .into_iter()
@@ -379,28 +531,54 @@ fn layer<'a>(app: &'a mut App, name: &str) -> Result<&'a mut layers::Layer> {
         .with_context(|| format!("Unknown layer: {name}"))
 }
 
-enum Wait {
+pub(crate) enum Wait {
     Backend(Command),
+    Input(Option<PathBuf>),
+    Recording,
+    Coordinates(crate::coordinate_export::Job),
     Reader,
     Saved,
+    History,
+    Analysis,
     Export(Receiver<Result<()>>),
 }
-enum Step {
+pub(crate) enum Step {
     Done(Value),
     Wait(Wait),
 }
 fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
-    let needs_backend = matches!(command, Command::Select { .. } | Command::LayerAdd(..));
-    if needs_backend && c.trajectory.is_none() {
+    let needs_backend = matches!(command, Command::Select { .. } | Command::LayerAdd(..))
+        || matches!(&command, Command::Extra(w) if matches!(w[0].as_str(),"show"|"hide"|"group-edit"|"group-copy"|"group-toggle"|"configure"|"align"|"coordinates"|"property"|"pbc"|"fit-selection"|"image-reference"|"contacts"|"ions"|"load-stride"|"water-cache"|"info") || (w[0]=="layer" && w.get(1).is_some_and(|v| v=="set"||v=="copy")) || (w[0]=="material"&&w.get(1).is_some_and(|v|v=="assign")));
+    if needs_backend
+        && !matches!(&command,Command::Extra(w) if w[0]=="property"&&w.get(1).is_some_and(|s|s=="values"))
+        && c.trajectory.is_none()
+    {
         c.selections.ensure_backend(c.trajectory);
         return Ok(Step::Wait(Wait::Backend(command)));
     }
     let app = &mut *c.app;
     match command {
+        Command::Extra(w) => return crate::command_extra::execute(&w, c),
         Command::Help(topic) => return Ok(Step::Done(json!(help_text(&topic)?))),
+        Command::Undo | Command::Redo => {
+            c.history.request(
+                matches!(command, Command::Redo),
+                c.app,
+                c.library,
+                c.trajectory,
+            )?;
+            return if c.history.busy() {
+                Ok(Step::Wait(Wait::History))
+            } else if c.app.interface_requested {
+                Ok(Step::Wait(Wait::Analysis))
+            } else {
+                Ok(Step::Done(json!(c.history.message)))
+            };
+        }
+        Command::History => return Ok(Step::Done(c.history.status())),
         Command::State => {
             return Ok(Step::Done(
-                json!({"version":env!("CARGO_PKG_VERSION"),"atoms":app.protein.atom_count(),"style":app.viz_mode.name(),"render":app.render_mode.name(),"color":app.color_scheme.scheme_type.name(),"camera":app.camera,"layers":app.layers.items,"base":app.layers.base_visible,"frame":c.trajectory.as_ref().map(|r|r.frame),"frames":c.trajectory.as_ref().map(|r|r.topology.frames),"playing":c.trajectory.as_ref().is_some_and(|r|r.playing)}),
+                json!({"version":env!("CARGO_PKG_VERSION"),"atoms":app.protein.atom_count(),"loaded_atoms":c.trajectory.as_ref().map_or(app.protein.atom_count(),|r|r.topology.loaded_atoms),"hidden_atoms":c.trajectory.as_ref().map_or(0,|r|r.topology.hidden_atoms),"style":app.viz_mode.name(),"render":app.render_mode.name(),"color":app.color_scheme.scheme_type.name(),"colors":app.color_scheme.describe(),"appearance":app.appearance,"materials":app.render_options.materials,"material_library":c.library,"runtime":{"mouse":*c.mouse_enabled,"keyboard_layout":*c.keyboard_layout,"bindings":c.bindings.mapping(),"wildcards":crate::fuzzy::wildcards(),"backup":c.backups.settings,"recording":c.recorder.script_status(),"export_dir":c.export_dir},"camera":app.camera,"layers":app.layers.items,"base":app.layers.base_visible,"frame":c.trajectory.as_ref().map(|r|r.frame),"frames":c.trajectory.as_ref().map(|r|r.topology.frames),"playing":c.trajectory.as_ref().is_some_and(|r|r.playing),"settings":crate::command_settings::get(app,c.library,c.trajectory.as_ref(),c.source,c.viewport,None)?,"source":c.source,"groups":c.trajectory.as_ref().map(|r|&r.topology.catalog),"reader":c.trajectory.as_ref().map(|r|&r.topology.config),"history":c.history.status(),"playback":c.trajectory.as_ref().map(|r|json!({"speed":r.speed,"stride":r.stride,"reverse":r.reverse,"loop":r.looping,"aligned":r.aligned,"has_alignment":r.has_alignment})),"metrics":c.trajectory.as_ref().map(|r|&r.metrics)}),
             ));
         }
         Command::Select {
@@ -427,7 +605,10 @@ fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
             let m = preset(c.library, &name)?;
             for i in 0..4 {
                 app.render_options.materials.set(i, m);
+                c.library.active.set(i, m);
+                c.library.selected[i] = name.clone();
             }
+            app.invalidate_trajectory_caches();
         }
         Command::Render(mode) => {
             ensure!(
@@ -518,7 +699,10 @@ fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
             app.invalidate_trajectory_caches();
         }
         Command::Rotate(axis, n) => app.camera.rotate_by(axis, n),
-        Command::Pan(x, y) => app.camera.pan(x, y),
+        Command::Pan(x, y) => {
+            app.follow_center = false;
+            app.camera.pan(x, y);
+        }
         Command::Zoom(n) => {
             let zoom = app.camera.zoom * n;
             ensure!(
@@ -529,7 +713,11 @@ fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
         }
         Command::Fit => app.fit_current_scene(c.terminal.0, c.terminal.1),
         Command::Reset => {
+            let projection = app.camera.projection;
             app.camera.reset();
+            app.camera.projection = projection;
+            app.follow_center = false;
+            app.camera.distance = (app.protein.bounding_radius() * 3.0).max(10.0);
             app.fit_current_scene(c.terminal.0, c.terminal.1);
         }
         Command::Projection(p) => app.camera.projection = p,
@@ -607,6 +795,7 @@ fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
             return Ok(Step::Wait(Wait::Saved));
         }
         Command::Export(path, w, h) => {
+            let path = crate::exports::path(&path.to_string_lossy(), c.export_dir.as_deref())?;
             ensure!(
                 path.extension()
                     .is_some_and(|s| s.eq_ignore_ascii_case("png")),
@@ -638,6 +827,8 @@ pub struct Engine {
     current: Option<Work>,
     pub message: String,
     pub failed: bool,
+    pub exported: bool,
+    pub cancellations: Vec<String>,
     backend_error: Option<String>,
     pub show_error: bool,
     help_visible: bool,
@@ -651,6 +842,23 @@ impl Engine {
         {
             self.backend_error = Some(error.to_owned());
         }
+    }
+    pub fn cancel_coordinates(&self) {
+        if let Some(work) = &self.current
+            && let Some(Wait::Coordinates(job)) = &work.wait
+        {
+            job.cancel();
+        }
+    }
+    pub fn controls_recorder(&self) -> bool {
+        let next = self
+            .current
+            .as_ref()
+            .and_then(|w| w.commands.front())
+            .or_else(|| self.queue.front().and_then(|w| w.commands.front()));
+        next.is_some_and(
+            |(_, c)| matches!(c,Command::Extra(w) if w.first().is_some_and(|v|v=="record")),
+        )
     }
     pub fn owns_scene(&self) -> bool {
         self.current.is_some()
@@ -720,6 +928,24 @@ impl Engine {
             }
             return Ok(());
         }
+        if commands.len() == 1
+            && let Some((_, Command::Extra(w))) = commands.front()
+            && w.first().is_some_and(|s| s == "cancel")
+        {
+            ensure!(
+                w.len() == 2
+                    && matches!(w[1].as_str(), "coordinates" | "input" | "recording" | "all"),
+                "Use cancel coordinates|input|recording|all"
+            );
+            self.cancellations.push(w[1].clone());
+            if let Some(reply) = reply {
+                let _ = reply.send(json!({"ok":true,"result":"Cancellation requested"}));
+            } else {
+                self.message = "Cancellation requested".into();
+                self.failed = false;
+            }
+            return Ok(());
+        }
         ensure!(self.queue.len() < 16, "Command queue is full");
         self.queue.push_back(Work {
             commands,
@@ -761,6 +987,76 @@ impl Engine {
                             }
                         }
                     }
+                    Wait::Input(restore) => {
+                        match c.data.command_result.take() {
+                            None => {
+                                work.wait = Some(Wait::Input(restore));
+                                return Ok(false);
+                            }
+                            Some(Err(error)) => bail!("{error}"),
+                            Some(Ok(())) => {}
+                        }
+                        if let Some(path) = restore {
+                            let needs = c.states.execute(
+                                visualization_state::Action::Load(path, false),
+                                c.app,
+                                c.library,
+                                c.trajectory,
+                                c.source,
+                                c.viewport,
+                            )?;
+                            if needs {
+                                c.selections.ensure_backend(c.trajectory);
+                            }
+                            work.wait = Some(Wait::Saved);
+                            return Ok(true);
+                        }
+                        work.result = json!("Inputs loaded");
+                    }
+                    Wait::Coordinates(mut job) => match job.poll() {
+                        None => {
+                            work.wait = Some(Wait::Coordinates(job));
+                            return Ok(false);
+                        }
+                        Some(result) => {
+                            work.result = result?;
+                            self.exported = true;
+                        }
+                    },
+                    Wait::Recording => match c.recorder.script_result() {
+                        None => {
+                            work.wait = Some(Wait::Recording);
+                            return Ok(false);
+                        }
+                        Some(result) => {
+                            result?;
+                            work.result = json!(c.recorder.notice);
+                        }
+                    },
+                    Wait::Analysis => {
+                        if let Some(error) = &c.app.analysis_error {
+                            bail!("{error}");
+                        }
+                        if c.app.interface_requested {
+                            work.wait = Some(Wait::Analysis);
+                            return Ok(false);
+                        }
+                        work.result = json!("Analysis ready");
+                    }
+                    Wait::History => {
+                        if let Some(error) = c.history.error.take() {
+                            bail!("{error}");
+                        }
+                        if c.history.busy() {
+                            work.wait = Some(Wait::History);
+                            return Ok(false);
+                        }
+                        if c.app.interface_requested {
+                            work.wait = Some(Wait::Analysis);
+                            return Ok(true);
+                        }
+                        work.result = json!(c.history.message);
+                    }
                     Wait::Reader => {
                         let r = c.trajectory.as_ref().context("Selection reader stopped")?;
                         if let Some(error) = &r.error {
@@ -784,12 +1080,17 @@ impl Engine {
                             "{}",
                             c.states.message
                         );
+                        if c.app.interface_requested {
+                            work.wait = Some(Wait::Analysis);
+                            return Ok(true);
+                        }
                         work.result = json!(c.states.message);
                     }
                     Wait::Export(rx) => match rx.try_recv() {
                         Ok(result) => {
                             result?;
                             work.result = json!("PNG saved");
+                            self.exported = true;
                         }
                         Err(TryRecvError::Empty) => {
                             work.wait = Some(Wait::Export(rx));
@@ -805,6 +1106,36 @@ impl Engine {
             }
             if let Some((label, command)) = work.commands.pop_front() {
                 work.label = label;
+                if !matches!(&command, Command::Extra(w) if crate::command_extra::read_only(w))
+                    && !matches!(
+                        command,
+                        Command::Help(_)
+                            | Command::State
+                            | Command::History
+                            | Command::Undo
+                            | Command::Redo
+                            | Command::Save(_)
+                            | Command::Export(..)
+                    )
+                {
+                    c.history.begin(
+                        c.app,
+                        c.library,
+                        c.trajectory.as_ref(),
+                        c.source,
+                        c.viewport,
+                        &work.label,
+                        matches!(
+                            command,
+                            Command::Rotate(..)
+                                | Command::Pan(..)
+                                | Command::Zoom(_)
+                                | Command::Fit
+                                | Command::Reset
+                        ),
+                        false,
+                    );
+                }
                 match execute(command, c)? {
                     Step::Done(value) => work.result = value,
                     Step::Wait(wait) => work.wait = Some(wait),
@@ -857,6 +1188,13 @@ pub fn read_script(path: &Path) -> Result<Vec<String>> {
     let lines = text.lines().map(str::to_owned).collect::<Vec<_>>();
     ensure!(lines.len() <= MAX_COMMANDS, "At most 4096 lines per script");
     Ok(lines)
+}
+
+pub(crate) fn scheme(name: &str) -> Result<ColorSchemeType> {
+    match parse(&["color".into(), name.into()])? {
+        Command::Color(s) => Ok(s),
+        _ => bail!("Unknown color scheme"),
+    }
 }
 
 #[cfg(test)]

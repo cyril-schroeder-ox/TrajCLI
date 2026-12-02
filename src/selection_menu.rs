@@ -636,6 +636,7 @@ mod tests {
         let request = menu.handle(key(KeyCode::Enter)).unwrap();
         assert_eq!(request.name.as_deref(), Some(""));
         menu.groups.push(SelectionGroup {
+            visible: 0,
             label: "Custom: Zinc".into(),
             expression: "resname ZN2".into(),
             count: 1,
