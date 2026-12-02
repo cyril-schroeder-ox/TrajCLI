@@ -564,13 +564,13 @@ def main():
                 # Full-turn choice persists between clips; only enable once.
                 if style == 'viewport': session.send(RIGHT)
                 session.send(DOWN * 2)
-                if style == 'viewport': session.send(LEFT)
-                session.wait('Frames per turn: 72')
+                if style == 'viewport': session.send(RIGHT)
+                session.wait('Frames per turn: 144')
                 session.wait('Capture: One full turn')
                 if style == 'pixels': capture('recording-options', session)
                 session.send('\r'); session.wait('Save recording', timeout=120)
                 session.send(str(target) + '\r'); session.wait('Saved ', timeout=90)
-                captures[target.name] = dict(file=target.name, structure='1UBQ.pdb', capture='viewer full-turn recorder', appearance=style, frames=72, fps=20, axis='Y', keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history])
+                captures[target.name] = dict(file=target.name, structure='1UBQ.pdb', capture='viewer full-turn recorder', appearance=style, frames=144, fps=20, axis='Y', keys=[key.replace(str(ROOT), '<repository>').replace(session.temporary.name, '<temporary>') for key in session.history])
                 print('Recorded ' + name, flush=True)
         finally:
             session.close()

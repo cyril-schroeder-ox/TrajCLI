@@ -563,7 +563,7 @@ impl Recorder {
                                     as u8
                         }
                         4 => {
-                            let values = [36, 60, 72, 120, 180];
+                            let values = [36, 60, 72, 120, 144, 180];
                             let i = values
                                 .iter()
                                 .position(|&v| v == self.turn.frames)
