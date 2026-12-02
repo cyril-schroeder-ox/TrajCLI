@@ -1,0 +1,4372 @@
+{
+  "file": "property-rmsf.png",
+  "structure": "1XTG-derived molecular dynamics, chain A",
+  "capture": "public command API; whole-molecule reconstruction; fitted MD trajectory window",
+  "version": "trajcli 0.11.0",
+  "binary_sha256": "9ec090e5e2f532de9a3e77ddb0292e5744af41d15abe8dce49ebd548a81f6d17",
+  "inputs": {
+    "production.tpr": "d94728780706c458ff651f20592a1149e6803d2b592f12495fa2b5696ef5356e",
+    "production.xtc": "3cc2bda1e86ab4622bab3ecfbc0b2386c203a9f4d9a861fb4fba0a5e36055df0"
+  },
+  "commands": [
+    "pause",
+    "background \"#121212\"",
+    "style surface",
+    "set quality high",
+    "set surface-spacing 1.25",
+    "set surface-opacity 1",
+    "set silhouette on",
+    "box off",
+    "reset",
+    "rotate x 18",
+    "rotate y -25",
+    "fit",
+    "property rmsf 0 1000 1 'segid seg_0_PROA and backbone' 'segid seg_0_PROA'",
+    "state",
+    "property values 0 10000"
+  ],
+  "property_context": [
+    {
+      "details": {
+        "aggregation": "mean atomic RMSF per polymer residue; frozen loaded membership",
+        "atoms": 6823,
+        "first": 0,
+        "fit": "segid seg_0_PROA and backbone",
+        "frames": 1001,
+        "last": 1000,
+        "reference_frame": 0,
+        "selection": "segid seg_0_PROA",
+        "stride": 1
+      },
+      "high": 8.14637939175182,
+      "kind": "Rmsf",
+      "label": "RMSF \u00b7 frames 0:1000:1",
+      "low": 0.0,
+      "residues": 424,
+      "units": "angstrom"
+    }
+  ],
+  "selection": "segid seg_0_PROA",
+  "fit": "segid seg_0_PROA and backbone",
+  "first": 0,
+  "last": 1000,
+  "stride": 1,
+  "frames": 1001,
+  "values": {
+    "label": "RMSF \u00b7 frames 0:1000:1",
+    "start": 0,
+    "units": "angstrom",
+    "values": [
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 1,
+        "value": 5.011259935397556
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 2,
+        "value": 3.291163092543176
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 3,
+        "value": 1.9952367032336005
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 4,
+        "value": 2.3426665648393405
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 5,
+        "value": 2.379560085965473
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 6,
+        "value": 2.203361020196784
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 7,
+        "value": 1.8012623223818427
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 8,
+        "value": 1.2227526581248844
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 9,
+        "value": 0.7302147509969101
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 10,
+        "value": 2.126939667917481
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 11,
+        "value": 1.0256610250154243
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 12,
+        "value": 1.1740964700165837
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 13,
+        "value": 1.2604505407825513
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 14,
+        "value": 0.8792684426150581
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 15,
+        "value": 0.7831068445751648
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 16,
+        "value": 1.159517464104488
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 17,
+        "value": 1.008399239409291
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 18,
+        "value": 0.8781177377820065
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 19,
+        "value": 0.7434556036956661
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 20,
+        "value": 0.9837292484923768
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 21,
+        "value": 0.845831637703245
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 22,
+        "value": 1.4116412394821334
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 23,
+        "value": 1.1313580851855431
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 24,
+        "value": 0.926769561620672
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 25,
+        "value": 1.4257118798625563
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 26,
+        "value": 1.343801959739767
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 27,
+        "value": 2.2297531948039366
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 28,
+        "value": 3.047374886733771
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 29,
+        "value": 1.9137614110710064
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 30,
+        "value": 1.756233514894088
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 31,
+        "value": 0.9683781864025912
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 32,
+        "value": 0.9864912431253776
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 33,
+        "value": 1.0512853803727296
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 34,
+        "value": 0.6882652259329971
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 35,
+        "value": 0.6294245851838142
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 36,
+        "value": 0.9256237555269788
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 37,
+        "value": 1.135114279128154
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 38,
+        "value": 1.3528398536575903
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 39,
+        "value": 1.1806243859792416
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 40,
+        "value": 1.09120162845955
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 41,
+        "value": 0.8479588301997223
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 42,
+        "value": 0.5776562785749104
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 43,
+        "value": 0.7330055280917855
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 44,
+        "value": 0.7238942380826626
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 45,
+        "value": 0.6758001741052627
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 46,
+        "value": 0.8153181971591831
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 47,
+        "value": 0.5440049363132723
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 48,
+        "value": 0.5331347629467438
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 49,
+        "value": 0.862149955664331
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 50,
+        "value": 1.3270381571837735
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 51,
+        "value": 0.9053880214523268
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 52,
+        "value": 0.8467481539615244
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 53,
+        "value": 1.2801419388342865
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 54,
+        "value": 1.3278998268682805
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 55,
+        "value": 0.867016722073749
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 56,
+        "value": 1.0753780401486597
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 57,
+        "value": 1.4277807054198606
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 58,
+        "value": 1.0560321542879518
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 59,
+        "value": 1.5519978197972446
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 60,
+        "value": 1.346955936304295
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 61,
+        "value": 1.5754433172956968
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 62,
+        "value": 1.982153308959726
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 63,
+        "value": 2.4144061182041723
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 64,
+        "value": 1.8659686068558976
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 65,
+        "value": 2.0754972571743866
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 66,
+        "value": 1.306382816875959
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 67,
+        "value": 1.049880554003161
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 68,
+        "value": 0.8602343098859712
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 69,
+        "value": 0.8955380443993607
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 70,
+        "value": 0.6704923624101066
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 71,
+        "value": 0.6850814684536685
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 72,
+        "value": 1.028233810538655
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 73,
+        "value": 0.7856334308069145
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 74,
+        "value": 1.0559054243971746
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 75,
+        "value": 1.1260694575040129
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 76,
+        "value": 0.5738629764606037
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 77,
+        "value": 1.217003406484924
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 78,
+        "value": 1.0526214194986236
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 79,
+        "value": 1.1855420562697645
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 80,
+        "value": 0.8353447920133891
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 81,
+        "value": 1.1719062149332378
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 82,
+        "value": 0.9492067862855892
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 83,
+        "value": 0.7342008610933153
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 84,
+        "value": 0.6416532377682417
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 85,
+        "value": 1.0402892905503731
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 86,
+        "value": 0.4825036688055353
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 87,
+        "value": 0.9571250357577908
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 88,
+        "value": 0.9761935842158648
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 89,
+        "value": 0.47515495236594474
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 90,
+        "value": 0.8037353392455192
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 91,
+        "value": 0.9803839564696992
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 92,
+        "value": 1.4577796115866315
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 93,
+        "value": 0.7466694611033041
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 94,
+        "value": 1.147989400108227
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 95,
+        "value": 0.9556932965005646
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 96,
+        "value": 0.71931035579358
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 97,
+        "value": 0.9700294184662828
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 98,
+        "value": 1.6024671891411206
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 99,
+        "value": 1.0000762780717116
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 100,
+        "value": 1.0354842268567612
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 101,
+        "value": 0.8279594513707275
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 102,
+        "value": 0.8285619011561076
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 103,
+        "value": 0.5432883582276805
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 104,
+        "value": 1.5213969260032911
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 105,
+        "value": 0.8906612297632512
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 106,
+        "value": 0.7738477396354697
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 107,
+        "value": 1.2945570649272324
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 108,
+        "value": 0.9027036873604116
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 109,
+        "value": 0.5600240578309306
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 110,
+        "value": 0.9441006350187148
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 111,
+        "value": 0.8840668346281764
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 112,
+        "value": 1.0749535633759926
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 113,
+        "value": 0.9493300017638064
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 114,
+        "value": 1.6122147049135205
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 115,
+        "value": 0.6955843807091888
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 116,
+        "value": 0.7025446353872412
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 117,
+        "value": 0.6436901262934355
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 118,
+        "value": 0.7354350046248974
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 119,
+        "value": 0.8090368088800145
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 120,
+        "value": 1.036645076860793
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 121,
+        "value": 1.7742738641814602
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 122,
+        "value": 1.7195809673239462
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 123,
+        "value": 1.5627109766565568
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 124,
+        "value": 1.5278664027759457
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 125,
+        "value": 1.2790308831185266
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 126,
+        "value": 1.2876986093227474
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 127,
+        "value": 1.3983104485689255
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 128,
+        "value": 0.8797647183348635
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 129,
+        "value": 1.025920583264929
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 130,
+        "value": 1.1302226822927046
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 131,
+        "value": 1.4891855431909085
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 132,
+        "value": 1.1230573805265058
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 133,
+        "value": 0.7493618767790772
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 134,
+        "value": 0.8489224963390768
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 135,
+        "value": 0.619387946043936
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 136,
+        "value": 0.8749121922661389
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 137,
+        "value": 1.18498750575123
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 138,
+        "value": 1.4406268418036026
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 139,
+        "value": 2.0602305761825934
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 140,
+        "value": 2.126035431764645
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 141,
+        "value": 1.7474188725043367
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 142,
+        "value": 1.34310464030152
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 143,
+        "value": 1.0194635070473677
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 144,
+        "value": 1.0007724523667332
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 145,
+        "value": 0.6298205794355897
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 146,
+        "value": 0.8651284064083254
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 147,
+        "value": 0.8120974727638497
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 148,
+        "value": 0.7071741806013091
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 149,
+        "value": 0.4866347741682104
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 150,
+        "value": 0.8348640501977854
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 151,
+        "value": 0.7402049210099737
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 152,
+        "value": 0.8143235549321528
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 153,
+        "value": 0.7016558275961402
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 154,
+        "value": 0.4467928743803193
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 155,
+        "value": 0.6860834119372151
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 156,
+        "value": 0.580953568007167
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 157,
+        "value": 0.8208256954522876
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 158,
+        "value": 0.5458443205179048
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 159,
+        "value": 0.937189090498872
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 160,
+        "value": 1.170795101808393
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 161,
+        "value": 1.6123471091357415
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 162,
+        "value": 0.5421511798287447
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 163,
+        "value": 1.0102751553566487
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 164,
+        "value": 0.9039298981357294
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 165,
+        "value": 1.1331434414455226
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 166,
+        "value": 0.5582355029873391
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 167,
+        "value": 1.0205779920954952
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 168,
+        "value": 0.8407315084432051
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 169,
+        "value": 1.4688759825367634
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 170,
+        "value": 1.9499618322326224
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 171,
+        "value": 2.4630977534703384
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 172,
+        "value": 2.0733561657232222
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 173,
+        "value": 1.5030100847947756
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 174,
+        "value": 0.8650268017825121
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 175,
+        "value": 0.7665024881359772
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 176,
+        "value": 1.1885073105958812
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 177,
+        "value": 1.1981066629428865
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 178,
+        "value": 0.5267154835098655
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 179,
+        "value": 1.1343224348597656
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 180,
+        "value": 0.5185443750321382
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 181,
+        "value": 0.8051950728158133
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 182,
+        "value": 0.6581334354717597
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 183,
+        "value": 0.4854361974129785
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 184,
+        "value": 0.5560784567156908
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 185,
+        "value": 0.8699936722158114
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 186,
+        "value": 0.5224392062179285
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 187,
+        "value": 0.5727546407905347
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 188,
+        "value": 0.4695576083653451
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 189,
+        "value": 0.5215716712179478
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 190,
+        "value": 0.55275399125313
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 191,
+        "value": 0.6374730304092255
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 192,
+        "value": 0.6776155762516923
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 193,
+        "value": 0.942506755506694
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 194,
+        "value": 0.7884954650896524
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 195,
+        "value": 1.013808404579066
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 196,
+        "value": 2.013950019561139
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 197,
+        "value": 2.1246738322628524
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 198,
+        "value": 3.3159590344356413
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 199,
+        "value": 4.578192065469473
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 200,
+        "value": 5.863649811017192
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 201,
+        "value": 7.942295343391601
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 202,
+        "value": 8.14637939175182
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 203,
+        "value": 7.218720865284426
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 204,
+        "value": 6.522591632986804
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 205,
+        "value": 5.891245041174932
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 206,
+        "value": 5.6014194995546545
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 207,
+        "value": 5.043978638995487
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 208,
+        "value": 3.245830450956244
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 209,
+        "value": 2.2467834025995947
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 210,
+        "value": 1.3707515900612657
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 211,
+        "value": 1.920226977004554
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 212,
+        "value": 1.205762771620935
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 213,
+        "value": 0.8170898578643742
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 214,
+        "value": 0.9885449465305224
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 215,
+        "value": 0.6507319331111155
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 216,
+        "value": 0.6668147498225945
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 217,
+        "value": 0.7126549214343039
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 218,
+        "value": 0.8229764173291345
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 219,
+        "value": 0.7160680924272415
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 220,
+        "value": 0.7427195528998368
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 221,
+        "value": 0.6835941612542962
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 222,
+        "value": 1.011645961758281
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 223,
+        "value": 0.8230569785680709
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 224,
+        "value": 0.7258938691666471
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 225,
+        "value": 1.1398405783579155
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 226,
+        "value": 0.633796354308586
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 227,
+        "value": 0.6753022748096369
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 228,
+        "value": 0.4902836583606643
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 229,
+        "value": 0.8815733812861807
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 230,
+        "value": 0.584511701302373
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 231,
+        "value": 1.2139653615333266
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 232,
+        "value": 0.6731277754536678
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 233,
+        "value": 0.5297229379915087
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 234,
+        "value": 0.829563615751093
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 235,
+        "value": 0.8892006289268591
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 236,
+        "value": 1.1198549549737793
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 237,
+        "value": 1.3890393409195865
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 238,
+        "value": 1.3858030820749432
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 239,
+        "value": 1.777265272490254
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 240,
+        "value": 1.882200431180582
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 241,
+        "value": 1.4087337281744063
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 242,
+        "value": 1.6499835129287816
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 243,
+        "value": 1.906567556492567
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 244,
+        "value": 1.486731306880157
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 245,
+        "value": 1.5461377682558548
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 246,
+        "value": 1.4744795704993412
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 247,
+        "value": 1.8521843924889632
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 248,
+        "value": 1.423533281139682
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 249,
+        "value": 1.2681105361165297
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 250,
+        "value": 2.188315911792556
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 251,
+        "value": 1.9409844531014495
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 252,
+        "value": 1.8196428026796103
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 253,
+        "value": 1.5178268695864012
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 254,
+        "value": 1.1202948081900532
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 255,
+        "value": 1.3773262244027595
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 256,
+        "value": 1.290033990901045
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 257,
+        "value": 1.3764978114076742
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 258,
+        "value": 1.046038741787706
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 259,
+        "value": 1.2900709449183
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 260,
+        "value": 1.0459046191806864
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 261,
+        "value": 1.2256417557588577
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 262,
+        "value": 1.473017703810856
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 263,
+        "value": 1.0369818586187052
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 264,
+        "value": 1.4577113989201556
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 265,
+        "value": 1.68501609660142
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 266,
+        "value": 1.6192096598346364
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 267,
+        "value": 2.0839083827643243
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 268,
+        "value": 3.989923453085667
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 269,
+        "value": 4.103712839842382
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 270,
+        "value": 3.581731269522172
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 271,
+        "value": 2.6120639052493617
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 272,
+        "value": 1.9315269327556623
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 273,
+        "value": 1.4254961623802158
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 274,
+        "value": 1.5461353440718586
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 275,
+        "value": 1.4358059903483216
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 276,
+        "value": 2.0215505595804553
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 277,
+        "value": 1.652013314375317
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 278,
+        "value": 1.2781036311238083
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 279,
+        "value": 1.3678728667852371
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 280,
+        "value": 1.4225271019154346
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 281,
+        "value": 1.310403718958988
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 282,
+        "value": 0.868070895892188
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 283,
+        "value": 1.4753031697241086
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 284,
+        "value": 1.027382668755746
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 285,
+        "value": 0.810029308040978
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 286,
+        "value": 0.9916681389130068
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 287,
+        "value": 0.9273462644747597
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 288,
+        "value": 1.123270414550994
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 289,
+        "value": 0.8442866998900371
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 290,
+        "value": 1.334093942664671
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 291,
+        "value": 0.8954563507761236
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 292,
+        "value": 0.8420435272249458
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 293,
+        "value": 0.7584192176417835
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 294,
+        "value": 0.9295455070439472
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 295,
+        "value": 0.8364709480838525
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 296,
+        "value": 0.8354232616651656
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 297,
+        "value": 0.7437781548283534
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 298,
+        "value": 1.628231300046041
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 299,
+        "value": 0.9444201537999104
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 300,
+        "value": 1.9917929661939788
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 301,
+        "value": 1.1198511263172433
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 302,
+        "value": 1.080565049777098
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 303,
+        "value": 1.227779503671746
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 304,
+        "value": 0.9687053998648266
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 305,
+        "value": 0.9505893307689318
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 306,
+        "value": 1.5506841826831752
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 307,
+        "value": 1.0929374717474984
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 308,
+        "value": 1.0840886348320706
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 309,
+        "value": 1.0503585571354848
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 310,
+        "value": 1.722791361487409
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 311,
+        "value": 1.0422592813883458
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 312,
+        "value": 0.903756015438124
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 313,
+        "value": 1.0403411255447983
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 314,
+        "value": 1.314175027456668
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 315,
+        "value": 1.0051416263677877
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 316,
+        "value": 0.7482400966595173
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 317,
+        "value": 1.2386251111221651
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 318,
+        "value": 0.9741867167590488
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 319,
+        "value": 1.0032359122313448
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 320,
+        "value": 0.7318438430663068
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 321,
+        "value": 0.9829336536763936
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 322,
+        "value": 0.8646295591758235
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 323,
+        "value": 1.0582328370266358
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 324,
+        "value": 1.4459014021786034
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 325,
+        "value": 1.671858228502917
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 326,
+        "value": 2.6719161241921063
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 327,
+        "value": 2.0214921859477037
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 328,
+        "value": 1.6013746942716889
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 329,
+        "value": 2.037881988126211
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 330,
+        "value": 1.192394879592016
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 331,
+        "value": 1.0380478583981958
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 332,
+        "value": 1.215523900389938
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 333,
+        "value": 1.1590895240752628
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 334,
+        "value": 1.8357295344673656
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 335,
+        "value": 1.5107616703627158
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 336,
+        "value": 1.5843222279232805
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 337,
+        "value": 0.8161993924654674
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 338,
+        "value": 0.7963857422970452
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 339,
+        "value": 1.5438967883002312
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 340,
+        "value": 0.9899042211562844
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 341,
+        "value": 0.7583970962153487
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 342,
+        "value": 1.156334869477604
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 343,
+        "value": 0.9860213938092786
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 344,
+        "value": 0.9191159571146452
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 345,
+        "value": 0.8580290982286257
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 346,
+        "value": 1.146171687869198
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 347,
+        "value": 0.900637459704567
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 348,
+        "value": 0.7099276368157859
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 349,
+        "value": 1.0851153860664569
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 350,
+        "value": 1.05975017165162
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 351,
+        "value": 1.0074014132923328
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 352,
+        "value": 0.6399157397873233
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 353,
+        "value": 0.7528982214280797
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 354,
+        "value": 0.8840692475224896
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 355,
+        "value": 1.4265430306325202
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 356,
+        "value": 1.2581616966013407
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 357,
+        "value": 1.0772110732246936
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 358,
+        "value": 1.7153633773902208
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 359,
+        "value": 1.1063456190316034
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 360,
+        "value": 1.0367095272727411
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 361,
+        "value": 1.0049744742866416
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 362,
+        "value": 1.9545773284180616
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 363,
+        "value": 2.574073873051843
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 364,
+        "value": 1.5000377899858304
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 365,
+        "value": 2.59047921873511
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 366,
+        "value": 1.8926862583931428
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 367,
+        "value": 1.6037066815745256
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 368,
+        "value": 1.4384750172838623
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 369,
+        "value": 0.9390390278815708
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 370,
+        "value": 1.30572525443134
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 371,
+        "value": 0.86061739035267
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 372,
+        "value": 1.212933270790007
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 373,
+        "value": 0.7326602459164041
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 374,
+        "value": 1.2360151843509393
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 375,
+        "value": 0.8015485877339616
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 376,
+        "value": 0.7997512774757407
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 377,
+        "value": 0.8797383055100694
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 378,
+        "value": 0.9034536574716432
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 379,
+        "value": 0.7505159661990243
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 380,
+        "value": 1.96221902175119
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 381,
+        "value": 1.4914384930390692
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 382,
+        "value": 0.7816398165672284
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 383,
+        "value": 0.6573471782774409
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 384,
+        "value": 1.2201335291956277
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 385,
+        "value": 1.0485652093418532
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 386,
+        "value": 1.6006085156554068
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 387,
+        "value": 0.988041266291544
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 388,
+        "value": 0.6365880594660334
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 389,
+        "value": 0.6876064149319995
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 390,
+        "value": 0.7974560401814049
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 391,
+        "value": 1.3893644775556913
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 392,
+        "value": 1.7706498526962158
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 393,
+        "value": 1.7292465638543713
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 394,
+        "value": 1.3408671870986348
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 395,
+        "value": 1.7489751237035482
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 396,
+        "value": 1.0868069154725433
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 397,
+        "value": 1.1599992736282814
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 398,
+        "value": 1.264063176208616
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 399,
+        "value": 1.355588389579878
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 400,
+        "value": 0.9822401539907056
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 401,
+        "value": 0.9048120481574612
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 402,
+        "value": 0.695504320511992
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 403,
+        "value": 0.8705658710886746
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 404,
+        "value": 0.8150907115104928
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 405,
+        "value": 0.9218937548899742
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 406,
+        "value": 1.5142114713241643
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 407,
+        "value": 1.2692640962264
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 408,
+        "value": 0.8532069628069981
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 409,
+        "value": 1.5404418651713587
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 410,
+        "value": 2.1945979143884182
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 411,
+        "value": 1.2539292996978495
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 412,
+        "value": 0.7853893625577377
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 413,
+        "value": 1.0557226425854431
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 414,
+        "value": 1.9033852983600192
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 415,
+        "value": 1.0989145513026022
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 416,
+        "value": 2.026667236407329
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 417,
+        "value": 0.7347570810309347
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 418,
+        "value": 1.5070995301572745
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 419,
+        "value": 0.9323594990973412
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 420,
+        "value": 1.0688313948916055
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 421,
+        "value": 1.159242540166036
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 422,
+        "value": 1.4930815146856942
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 423,
+        "value": 1.5417069610563516
+      },
+      {
+        "chain": "PROA:0",
+        "insertion_code": "",
+        "residue": 424,
+        "value": 2.339227120016231
+      }
+    ]
+  },
+  "independent_validation": {
+    "status": "passed",
+    "method": "Independent MDAnalysis make_whole + QCP rotation_matrix; two-moment variance; mean atomic RMSF per residue",
+    "frames": 1001,
+    "atoms": 6823,
+    "residues": 424,
+    "max_absolute_difference_angstrom": 6.047384815133228e-13,
+    "mean_absolute_difference_angstrom": 8.72425821312991e-14,
+    "tolerance_angstrom": 0.0002,
+    "range_angstrom": [
+      0.4467928743803292,
+      8.146379391751852
+    ]
+  },
+  "source_revision": "8c249ba45cca864f983b8f1c30cb8161460c641b",
+  "source_residues": [
+    {
+      "resid": 1,
+      "name": "PRO"
+    },
+    {
+      "resid": 2,
+      "name": "PHE"
+    },
+    {
+      "resid": 3,
+      "name": "VAL"
+    },
+    {
+      "resid": 4,
+      "name": "ASN"
+    },
+    {
+      "resid": 5,
+      "name": "LYS"
+    },
+    {
+      "resid": 6,
+      "name": "GLN"
+    },
+    {
+      "resid": 7,
+      "name": "PHE"
+    },
+    {
+      "resid": 8,
+      "name": "ASN"
+    },
+    {
+      "resid": 9,
+      "name": "TYR"
+    },
+    {
+      "resid": 10,
+      "name": "LYS"
+    },
+    {
+      "resid": 11,
+      "name": "ASP"
+    },
+    {
+      "resid": 12,
+      "name": "PRO"
+    },
+    {
+      "resid": 13,
+      "name": "VAL"
+    },
+    {
+      "resid": 14,
+      "name": "ASN"
+    },
+    {
+      "resid": 15,
+      "name": "GLY"
+    },
+    {
+      "resid": 16,
+      "name": "VAL"
+    },
+    {
+      "resid": 17,
+      "name": "ASP"
+    },
+    {
+      "resid": 18,
+      "name": "ILE"
+    },
+    {
+      "resid": 19,
+      "name": "ALA"
+    },
+    {
+      "resid": 20,
+      "name": "TYR"
+    },
+    {
+      "resid": 21,
+      "name": "ILE"
+    },
+    {
+      "resid": 22,
+      "name": "LYS"
+    },
+    {
+      "resid": 23,
+      "name": "ILE"
+    },
+    {
+      "resid": 24,
+      "name": "PRO"
+    },
+    {
+      "resid": 25,
+      "name": "ASN"
+    },
+    {
+      "resid": 26,
+      "name": "ALA"
+    },
+    {
+      "resid": 27,
+      "name": "GLY"
+    },
+    {
+      "resid": 28,
+      "name": "GLN"
+    },
+    {
+      "resid": 29,
+      "name": "MET"
+    },
+    {
+      "resid": 30,
+      "name": "GLN"
+    },
+    {
+      "resid": 31,
+      "name": "PRO"
+    },
+    {
+      "resid": 32,
+      "name": "VAL"
+    },
+    {
+      "resid": 33,
+      "name": "LYS"
+    },
+    {
+      "resid": 34,
+      "name": "ALA"
+    },
+    {
+      "resid": 35,
+      "name": "PHE"
+    },
+    {
+      "resid": 36,
+      "name": "LYS"
+    },
+    {
+      "resid": 37,
+      "name": "ILE"
+    },
+    {
+      "resid": 38,
+      "name": "HSD"
+    },
+    {
+      "resid": 39,
+      "name": "ASN"
+    },
+    {
+      "resid": 40,
+      "name": "LYS"
+    },
+    {
+      "resid": 41,
+      "name": "ILE"
+    },
+    {
+      "resid": 42,
+      "name": "TRP"
+    },
+    {
+      "resid": 43,
+      "name": "VAL"
+    },
+    {
+      "resid": 44,
+      "name": "ILE"
+    },
+    {
+      "resid": 45,
+      "name": "PRO"
+    },
+    {
+      "resid": 46,
+      "name": "GLU"
+    },
+    {
+      "resid": 47,
+      "name": "ARG"
+    },
+    {
+      "resid": 48,
+      "name": "ASP"
+    },
+    {
+      "resid": 49,
+      "name": "THR"
+    },
+    {
+      "resid": 50,
+      "name": "PHE"
+    },
+    {
+      "resid": 51,
+      "name": "THR"
+    },
+    {
+      "resid": 52,
+      "name": "ASN"
+    },
+    {
+      "resid": 53,
+      "name": "PRO"
+    },
+    {
+      "resid": 54,
+      "name": "GLU"
+    },
+    {
+      "resid": 55,
+      "name": "GLU"
+    },
+    {
+      "resid": 56,
+      "name": "GLY"
+    },
+    {
+      "resid": 57,
+      "name": "ASP"
+    },
+    {
+      "resid": 58,
+      "name": "LEU"
+    },
+    {
+      "resid": 59,
+      "name": "ASN"
+    },
+    {
+      "resid": 60,
+      "name": "PRO"
+    },
+    {
+      "resid": 61,
+      "name": "PRO"
+    },
+    {
+      "resid": 62,
+      "name": "PRO"
+    },
+    {
+      "resid": 63,
+      "name": "GLU"
+    },
+    {
+      "resid": 64,
+      "name": "ALA"
+    },
+    {
+      "resid": 65,
+      "name": "LYS"
+    },
+    {
+      "resid": 66,
+      "name": "GLN"
+    },
+    {
+      "resid": 67,
+      "name": "VAL"
+    },
+    {
+      "resid": 68,
+      "name": "PRO"
+    },
+    {
+      "resid": 69,
+      "name": "VAL"
+    },
+    {
+      "resid": 70,
+      "name": "SER"
+    },
+    {
+      "resid": 71,
+      "name": "TYR"
+    },
+    {
+      "resid": 72,
+      "name": "TYR"
+    },
+    {
+      "resid": 73,
+      "name": "ASP"
+    },
+    {
+      "resid": 74,
+      "name": "SER"
+    },
+    {
+      "resid": 75,
+      "name": "THR"
+    },
+    {
+      "resid": 76,
+      "name": "TYR"
+    },
+    {
+      "resid": 77,
+      "name": "LEU"
+    },
+    {
+      "resid": 78,
+      "name": "SER"
+    },
+    {
+      "resid": 79,
+      "name": "THR"
+    },
+    {
+      "resid": 80,
+      "name": "ASP"
+    },
+    {
+      "resid": 81,
+      "name": "ASN"
+    },
+    {
+      "resid": 82,
+      "name": "GLU"
+    },
+    {
+      "resid": 83,
+      "name": "LYS"
+    },
+    {
+      "resid": 84,
+      "name": "ASP"
+    },
+    {
+      "resid": 85,
+      "name": "ASN"
+    },
+    {
+      "resid": 86,
+      "name": "TYR"
+    },
+    {
+      "resid": 87,
+      "name": "LEU"
+    },
+    {
+      "resid": 88,
+      "name": "LYS"
+    },
+    {
+      "resid": 89,
+      "name": "GLY"
+    },
+    {
+      "resid": 90,
+      "name": "VAL"
+    },
+    {
+      "resid": 91,
+      "name": "THR"
+    },
+    {
+      "resid": 92,
+      "name": "LYS"
+    },
+    {
+      "resid": 93,
+      "name": "LEU"
+    },
+    {
+      "resid": 94,
+      "name": "PHE"
+    },
+    {
+      "resid": 95,
+      "name": "GLU"
+    },
+    {
+      "resid": 96,
+      "name": "ARG"
+    },
+    {
+      "resid": 97,
+      "name": "ILE"
+    },
+    {
+      "resid": 98,
+      "name": "TYR"
+    },
+    {
+      "resid": 99,
+      "name": "SER"
+    },
+    {
+      "resid": 100,
+      "name": "THR"
+    },
+    {
+      "resid": 101,
+      "name": "ASP"
+    },
+    {
+      "resid": 102,
+      "name": "LEU"
+    },
+    {
+      "resid": 103,
+      "name": "GLY"
+    },
+    {
+      "resid": 104,
+      "name": "ARG"
+    },
+    {
+      "resid": 105,
+      "name": "MET"
+    },
+    {
+      "resid": 106,
+      "name": "LEU"
+    },
+    {
+      "resid": 107,
+      "name": "LEU"
+    },
+    {
+      "resid": 108,
+      "name": "THR"
+    },
+    {
+      "resid": 109,
+      "name": "SER"
+    },
+    {
+      "resid": 110,
+      "name": "ILE"
+    },
+    {
+      "resid": 111,
+      "name": "VAL"
+    },
+    {
+      "resid": 112,
+      "name": "ARG"
+    },
+    {
+      "resid": 113,
+      "name": "GLY"
+    },
+    {
+      "resid": 114,
+      "name": "ILE"
+    },
+    {
+      "resid": 115,
+      "name": "PRO"
+    },
+    {
+      "resid": 116,
+      "name": "PHE"
+    },
+    {
+      "resid": 117,
+      "name": "TRP"
+    },
+    {
+      "resid": 118,
+      "name": "GLY"
+    },
+    {
+      "resid": 119,
+      "name": "GLY"
+    },
+    {
+      "resid": 120,
+      "name": "SER"
+    },
+    {
+      "resid": 121,
+      "name": "THR"
+    },
+    {
+      "resid": 122,
+      "name": "ILE"
+    },
+    {
+      "resid": 123,
+      "name": "ASP"
+    },
+    {
+      "resid": 124,
+      "name": "THR"
+    },
+    {
+      "resid": 125,
+      "name": "GLU"
+    },
+    {
+      "resid": 126,
+      "name": "LEU"
+    },
+    {
+      "resid": 127,
+      "name": "LYS"
+    },
+    {
+      "resid": 128,
+      "name": "VAL"
+    },
+    {
+      "resid": 129,
+      "name": "ILE"
+    },
+    {
+      "resid": 130,
+      "name": "ASP"
+    },
+    {
+      "resid": 131,
+      "name": "THR"
+    },
+    {
+      "resid": 132,
+      "name": "ASN"
+    },
+    {
+      "resid": 133,
+      "name": "CYS"
+    },
+    {
+      "resid": 134,
+      "name": "ILE"
+    },
+    {
+      "resid": 135,
+      "name": "ASN"
+    },
+    {
+      "resid": 136,
+      "name": "VAL"
+    },
+    {
+      "resid": 137,
+      "name": "ILE"
+    },
+    {
+      "resid": 138,
+      "name": "GLN"
+    },
+    {
+      "resid": 139,
+      "name": "PRO"
+    },
+    {
+      "resid": 140,
+      "name": "ASP"
+    },
+    {
+      "resid": 141,
+      "name": "GLY"
+    },
+    {
+      "resid": 142,
+      "name": "SER"
+    },
+    {
+      "resid": 143,
+      "name": "TYR"
+    },
+    {
+      "resid": 144,
+      "name": "ARG"
+    },
+    {
+      "resid": 145,
+      "name": "SER"
+    },
+    {
+      "resid": 146,
+      "name": "GLU"
+    },
+    {
+      "resid": 147,
+      "name": "GLU"
+    },
+    {
+      "resid": 148,
+      "name": "LEU"
+    },
+    {
+      "resid": 149,
+      "name": "ASN"
+    },
+    {
+      "resid": 150,
+      "name": "LEU"
+    },
+    {
+      "resid": 151,
+      "name": "VAL"
+    },
+    {
+      "resid": 152,
+      "name": "ILE"
+    },
+    {
+      "resid": 153,
+      "name": "ILE"
+    },
+    {
+      "resid": 154,
+      "name": "GLY"
+    },
+    {
+      "resid": 155,
+      "name": "PRO"
+    },
+    {
+      "resid": 156,
+      "name": "SER"
+    },
+    {
+      "resid": 157,
+      "name": "ALA"
+    },
+    {
+      "resid": 158,
+      "name": "ASP"
+    },
+    {
+      "resid": 159,
+      "name": "ILE"
+    },
+    {
+      "resid": 160,
+      "name": "ILE"
+    },
+    {
+      "resid": 161,
+      "name": "GLN"
+    },
+    {
+      "resid": 162,
+      "name": "PHE"
+    },
+    {
+      "resid": 163,
+      "name": "GLU"
+    },
+    {
+      "resid": 164,
+      "name": "CYS"
+    },
+    {
+      "resid": 165,
+      "name": "LYS"
+    },
+    {
+      "resid": 166,
+      "name": "SER"
+    },
+    {
+      "resid": 167,
+      "name": "PHE"
+    },
+    {
+      "resid": 168,
+      "name": "GLY"
+    },
+    {
+      "resid": 169,
+      "name": "HSD"
+    },
+    {
+      "resid": 170,
+      "name": "GLU"
+    },
+    {
+      "resid": 171,
+      "name": "VAL"
+    },
+    {
+      "resid": 172,
+      "name": "LEU"
+    },
+    {
+      "resid": 173,
+      "name": "ASN"
+    },
+    {
+      "resid": 174,
+      "name": "LEU"
+    },
+    {
+      "resid": 175,
+      "name": "THR"
+    },
+    {
+      "resid": 176,
+      "name": "ARG"
+    },
+    {
+      "resid": 177,
+      "name": "ASN"
+    },
+    {
+      "resid": 178,
+      "name": "GLY"
+    },
+    {
+      "resid": 179,
+      "name": "TYR"
+    },
+    {
+      "resid": 180,
+      "name": "GLY"
+    },
+    {
+      "resid": 181,
+      "name": "SER"
+    },
+    {
+      "resid": 182,
+      "name": "THR"
+    },
+    {
+      "resid": 183,
+      "name": "GLN"
+    },
+    {
+      "resid": 184,
+      "name": "TYR"
+    },
+    {
+      "resid": 185,
+      "name": "ILE"
+    },
+    {
+      "resid": 186,
+      "name": "ARG"
+    },
+    {
+      "resid": 187,
+      "name": "PHE"
+    },
+    {
+      "resid": 188,
+      "name": "SER"
+    },
+    {
+      "resid": 189,
+      "name": "PRO"
+    },
+    {
+      "resid": 190,
+      "name": "ASP"
+    },
+    {
+      "resid": 191,
+      "name": "PHE"
+    },
+    {
+      "resid": 192,
+      "name": "THR"
+    },
+    {
+      "resid": 193,
+      "name": "PHE"
+    },
+    {
+      "resid": 194,
+      "name": "GLY"
+    },
+    {
+      "resid": 195,
+      "name": "PHE"
+    },
+    {
+      "resid": 196,
+      "name": "GLU"
+    },
+    {
+      "resid": 197,
+      "name": "GLU"
+    },
+    {
+      "resid": 198,
+      "name": "SER"
+    },
+    {
+      "resid": 199,
+      "name": "LEU"
+    },
+    {
+      "resid": 200,
+      "name": "GLU"
+    },
+    {
+      "resid": 201,
+      "name": "VAL"
+    },
+    {
+      "resid": 202,
+      "name": "ASP"
+    },
+    {
+      "resid": 203,
+      "name": "THR"
+    },
+    {
+      "resid": 204,
+      "name": "ASN"
+    },
+    {
+      "resid": 205,
+      "name": "PRO"
+    },
+    {
+      "resid": 206,
+      "name": "LEU"
+    },
+    {
+      "resid": 207,
+      "name": "LEU"
+    },
+    {
+      "resid": 208,
+      "name": "GLY"
+    },
+    {
+      "resid": 209,
+      "name": "ALA"
+    },
+    {
+      "resid": 210,
+      "name": "GLY"
+    },
+    {
+      "resid": 211,
+      "name": "LYS"
+    },
+    {
+      "resid": 212,
+      "name": "PHE"
+    },
+    {
+      "resid": 213,
+      "name": "ALA"
+    },
+    {
+      "resid": 214,
+      "name": "THR"
+    },
+    {
+      "resid": 215,
+      "name": "ASP"
+    },
+    {
+      "resid": 216,
+      "name": "PRO"
+    },
+    {
+      "resid": 217,
+      "name": "ALA"
+    },
+    {
+      "resid": 218,
+      "name": "VAL"
+    },
+    {
+      "resid": 219,
+      "name": "THR"
+    },
+    {
+      "resid": 220,
+      "name": "LEU"
+    },
+    {
+      "resid": 221,
+      "name": "ALA"
+    },
+    {
+      "resid": 222,
+      "name": "HSP"
+    },
+    {
+      "resid": 223,
+      "name": "GLN"
+    },
+    {
+      "resid": 224,
+      "name": "LEU"
+    },
+    {
+      "resid": 225,
+      "name": "ILE"
+    },
+    {
+      "resid": 226,
+      "name": "HSD"
+    },
+    {
+      "resid": 227,
+      "name": "ALA"
+    },
+    {
+      "resid": 228,
+      "name": "GLY"
+    },
+    {
+      "resid": 229,
+      "name": "HSD"
+    },
+    {
+      "resid": 230,
+      "name": "ARG"
+    },
+    {
+      "resid": 231,
+      "name": "LEU"
+    },
+    {
+      "resid": 232,
+      "name": "TYR"
+    },
+    {
+      "resid": 233,
+      "name": "GLY"
+    },
+    {
+      "resid": 234,
+      "name": "ILE"
+    },
+    {
+      "resid": 235,
+      "name": "ALA"
+    },
+    {
+      "resid": 236,
+      "name": "ILE"
+    },
+    {
+      "resid": 237,
+      "name": "ASN"
+    },
+    {
+      "resid": 238,
+      "name": "PRO"
+    },
+    {
+      "resid": 239,
+      "name": "ASN"
+    },
+    {
+      "resid": 240,
+      "name": "ARG"
+    },
+    {
+      "resid": 241,
+      "name": "VAL"
+    },
+    {
+      "resid": 242,
+      "name": "PHE"
+    },
+    {
+      "resid": 243,
+      "name": "LYS"
+    },
+    {
+      "resid": 244,
+      "name": "VAL"
+    },
+    {
+      "resid": 245,
+      "name": "ASN"
+    },
+    {
+      "resid": 246,
+      "name": "THR"
+    },
+    {
+      "resid": 247,
+      "name": "ASN"
+    },
+    {
+      "resid": 248,
+      "name": "ALA"
+    },
+    {
+      "resid": 249,
+      "name": "TYR"
+    },
+    {
+      "resid": 250,
+      "name": "TYR"
+    },
+    {
+      "resid": 251,
+      "name": "GLU"
+    },
+    {
+      "resid": 252,
+      "name": "MET"
+    },
+    {
+      "resid": 253,
+      "name": "SER"
+    },
+    {
+      "resid": 254,
+      "name": "GLY"
+    },
+    {
+      "resid": 255,
+      "name": "LEU"
+    },
+    {
+      "resid": 256,
+      "name": "GLU"
+    },
+    {
+      "resid": 257,
+      "name": "VAL"
+    },
+    {
+      "resid": 258,
+      "name": "SER"
+    },
+    {
+      "resid": 259,
+      "name": "PHE"
+    },
+    {
+      "resid": 260,
+      "name": "GLU"
+    },
+    {
+      "resid": 261,
+      "name": "GLU"
+    },
+    {
+      "resid": 262,
+      "name": "LEU"
+    },
+    {
+      "resid": 263,
+      "name": "ARG"
+    },
+    {
+      "resid": 264,
+      "name": "THR"
+    },
+    {
+      "resid": 265,
+      "name": "PHE"
+    },
+    {
+      "resid": 266,
+      "name": "GLY"
+    },
+    {
+      "resid": 267,
+      "name": "GLY"
+    },
+    {
+      "resid": 268,
+      "name": "HSD"
+    },
+    {
+      "resid": 269,
+      "name": "ASP"
+    },
+    {
+      "resid": 270,
+      "name": "ALA"
+    },
+    {
+      "resid": 271,
+      "name": "LYS"
+    },
+    {
+      "resid": 272,
+      "name": "PHE"
+    },
+    {
+      "resid": 273,
+      "name": "ILE"
+    },
+    {
+      "resid": 274,
+      "name": "ASP"
+    },
+    {
+      "resid": 275,
+      "name": "SER"
+    },
+    {
+      "resid": 276,
+      "name": "LEU"
+    },
+    {
+      "resid": 277,
+      "name": "GLN"
+    },
+    {
+      "resid": 278,
+      "name": "GLU"
+    },
+    {
+      "resid": 279,
+      "name": "ASN"
+    },
+    {
+      "resid": 280,
+      "name": "GLU"
+    },
+    {
+      "resid": 281,
+      "name": "PHE"
+    },
+    {
+      "resid": 282,
+      "name": "ARG"
+    },
+    {
+      "resid": 283,
+      "name": "LEU"
+    },
+    {
+      "resid": 284,
+      "name": "TYR"
+    },
+    {
+      "resid": 285,
+      "name": "TYR"
+    },
+    {
+      "resid": 286,
+      "name": "TYR"
+    },
+    {
+      "resid": 287,
+      "name": "ASN"
+    },
+    {
+      "resid": 288,
+      "name": "LYS"
+    },
+    {
+      "resid": 289,
+      "name": "PHE"
+    },
+    {
+      "resid": 290,
+      "name": "LYS"
+    },
+    {
+      "resid": 291,
+      "name": "ASP"
+    },
+    {
+      "resid": 292,
+      "name": "ILE"
+    },
+    {
+      "resid": 293,
+      "name": "ALA"
+    },
+    {
+      "resid": 294,
+      "name": "SER"
+    },
+    {
+      "resid": 295,
+      "name": "THR"
+    },
+    {
+      "resid": 296,
+      "name": "LEU"
+    },
+    {
+      "resid": 297,
+      "name": "ASN"
+    },
+    {
+      "resid": 298,
+      "name": "LYS"
+    },
+    {
+      "resid": 299,
+      "name": "ALA"
+    },
+    {
+      "resid": 300,
+      "name": "LYS"
+    },
+    {
+      "resid": 301,
+      "name": "SER"
+    },
+    {
+      "resid": 302,
+      "name": "ILE"
+    },
+    {
+      "resid": 303,
+      "name": "VAL"
+    },
+    {
+      "resid": 304,
+      "name": "GLY"
+    },
+    {
+      "resid": 305,
+      "name": "THR"
+    },
+    {
+      "resid": 306,
+      "name": "THR"
+    },
+    {
+      "resid": 307,
+      "name": "ALA"
+    },
+    {
+      "resid": 308,
+      "name": "SER"
+    },
+    {
+      "resid": 309,
+      "name": "LEU"
+    },
+    {
+      "resid": 310,
+      "name": "GLN"
+    },
+    {
+      "resid": 311,
+      "name": "TYR"
+    },
+    {
+      "resid": 312,
+      "name": "MET"
+    },
+    {
+      "resid": 313,
+      "name": "LYS"
+    },
+    {
+      "resid": 314,
+      "name": "ASN"
+    },
+    {
+      "resid": 315,
+      "name": "VAL"
+    },
+    {
+      "resid": 316,
+      "name": "PHE"
+    },
+    {
+      "resid": 317,
+      "name": "LYS"
+    },
+    {
+      "resid": 318,
+      "name": "GLU"
+    },
+    {
+      "resid": 319,
+      "name": "LYS"
+    },
+    {
+      "resid": 320,
+      "name": "TYR"
+    },
+    {
+      "resid": 321,
+      "name": "LEU"
+    },
+    {
+      "resid": 322,
+      "name": "LEU"
+    },
+    {
+      "resid": 323,
+      "name": "SER"
+    },
+    {
+      "resid": 324,
+      "name": "GLU"
+    },
+    {
+      "resid": 325,
+      "name": "ASP"
+    },
+    {
+      "resid": 326,
+      "name": "THR"
+    },
+    {
+      "resid": 327,
+      "name": "SER"
+    },
+    {
+      "resid": 328,
+      "name": "GLY"
+    },
+    {
+      "resid": 329,
+      "name": "LYS"
+    },
+    {
+      "resid": 330,
+      "name": "PHE"
+    },
+    {
+      "resid": 331,
+      "name": "SER"
+    },
+    {
+      "resid": 332,
+      "name": "VAL"
+    },
+    {
+      "resid": 333,
+      "name": "ASP"
+    },
+    {
+      "resid": 334,
+      "name": "LYS"
+    },
+    {
+      "resid": 335,
+      "name": "LEU"
+    },
+    {
+      "resid": 336,
+      "name": "LYS"
+    },
+    {
+      "resid": 337,
+      "name": "PHE"
+    },
+    {
+      "resid": 338,
+      "name": "ASP"
+    },
+    {
+      "resid": 339,
+      "name": "LYS"
+    },
+    {
+      "resid": 340,
+      "name": "LEU"
+    },
+    {
+      "resid": 341,
+      "name": "TYR"
+    },
+    {
+      "resid": 342,
+      "name": "LYS"
+    },
+    {
+      "resid": 343,
+      "name": "MET"
+    },
+    {
+      "resid": 344,
+      "name": "LEU"
+    },
+    {
+      "resid": 345,
+      "name": "THR"
+    },
+    {
+      "resid": 346,
+      "name": "GLU"
+    },
+    {
+      "resid": 347,
+      "name": "ILE"
+    },
+    {
+      "resid": 348,
+      "name": "TYR"
+    },
+    {
+      "resid": 349,
+      "name": "THR"
+    },
+    {
+      "resid": 350,
+      "name": "GLU"
+    },
+    {
+      "resid": 351,
+      "name": "ASP"
+    },
+    {
+      "resid": 352,
+      "name": "ASN"
+    },
+    {
+      "resid": 353,
+      "name": "PHE"
+    },
+    {
+      "resid": 354,
+      "name": "VAL"
+    },
+    {
+      "resid": 355,
+      "name": "LYS"
+    },
+    {
+      "resid": 356,
+      "name": "PHE"
+    },
+    {
+      "resid": 357,
+      "name": "PHE"
+    },
+    {
+      "resid": 358,
+      "name": "LYS"
+    },
+    {
+      "resid": 359,
+      "name": "VAL"
+    },
+    {
+      "resid": 360,
+      "name": "LEU"
+    },
+    {
+      "resid": 361,
+      "name": "ASN"
+    },
+    {
+      "resid": 362,
+      "name": "ARG"
+    },
+    {
+      "resid": 363,
+      "name": "LYS"
+    },
+    {
+      "resid": 364,
+      "name": "THR"
+    },
+    {
+      "resid": 365,
+      "name": "PHE"
+    },
+    {
+      "resid": 366,
+      "name": "LEU"
+    },
+    {
+      "resid": 367,
+      "name": "ASN"
+    },
+    {
+      "resid": 368,
+      "name": "PHE"
+    },
+    {
+      "resid": 369,
+      "name": "ASP"
+    },
+    {
+      "resid": 370,
+      "name": "LYS"
+    },
+    {
+      "resid": 371,
+      "name": "ALA"
+    },
+    {
+      "resid": 372,
+      "name": "VAL"
+    },
+    {
+      "resid": 373,
+      "name": "PHE"
+    },
+    {
+      "resid": 374,
+      "name": "LYS"
+    },
+    {
+      "resid": 375,
+      "name": "ILE"
+    },
+    {
+      "resid": 376,
+      "name": "ASN"
+    },
+    {
+      "resid": 377,
+      "name": "ILE"
+    },
+    {
+      "resid": 378,
+      "name": "VAL"
+    },
+    {
+      "resid": 379,
+      "name": "PRO"
+    },
+    {
+      "resid": 380,
+      "name": "LYS"
+    },
+    {
+      "resid": 381,
+      "name": "VAL"
+    },
+    {
+      "resid": 382,
+      "name": "ASN"
+    },
+    {
+      "resid": 383,
+      "name": "TYR"
+    },
+    {
+      "resid": 384,
+      "name": "THR"
+    },
+    {
+      "resid": 385,
+      "name": "ILE"
+    },
+    {
+      "resid": 386,
+      "name": "TYR"
+    },
+    {
+      "resid": 387,
+      "name": "ASP"
+    },
+    {
+      "resid": 388,
+      "name": "GLY"
+    },
+    {
+      "resid": 389,
+      "name": "PHE"
+    },
+    {
+      "resid": 390,
+      "name": "ASN"
+    },
+    {
+      "resid": 391,
+      "name": "LEU"
+    },
+    {
+      "resid": 392,
+      "name": "ARG"
+    },
+    {
+      "resid": 393,
+      "name": "ASN"
+    },
+    {
+      "resid": 394,
+      "name": "THR"
+    },
+    {
+      "resid": 395,
+      "name": "ASN"
+    },
+    {
+      "resid": 396,
+      "name": "LEU"
+    },
+    {
+      "resid": 397,
+      "name": "ALA"
+    },
+    {
+      "resid": 398,
+      "name": "ALA"
+    },
+    {
+      "resid": 399,
+      "name": "ASN"
+    },
+    {
+      "resid": 400,
+      "name": "PHE"
+    },
+    {
+      "resid": 401,
+      "name": "ASN"
+    },
+    {
+      "resid": 402,
+      "name": "GLY"
+    },
+    {
+      "resid": 403,
+      "name": "GLN"
+    },
+    {
+      "resid": 404,
+      "name": "ASN"
+    },
+    {
+      "resid": 405,
+      "name": "THR"
+    },
+    {
+      "resid": 406,
+      "name": "GLU"
+    },
+    {
+      "resid": 407,
+      "name": "ILE"
+    },
+    {
+      "resid": 408,
+      "name": "ASN"
+    },
+    {
+      "resid": 409,
+      "name": "ASN"
+    },
+    {
+      "resid": 410,
+      "name": "MET"
+    },
+    {
+      "resid": 411,
+      "name": "ASN"
+    },
+    {
+      "resid": 412,
+      "name": "PHE"
+    },
+    {
+      "resid": 413,
+      "name": "THR"
+    },
+    {
+      "resid": 414,
+      "name": "LYS"
+    },
+    {
+      "resid": 415,
+      "name": "LEU"
+    },
+    {
+      "resid": 416,
+      "name": "LYS"
+    },
+    {
+      "resid": 417,
+      "name": "ASN"
+    },
+    {
+      "resid": 418,
+      "name": "PHE"
+    },
+    {
+      "resid": 419,
+      "name": "THR"
+    },
+    {
+      "resid": 420,
+      "name": "PRO"
+    },
+    {
+      "resid": 421,
+      "name": "LEU"
+    },
+    {
+      "resid": 422,
+      "name": "VAL"
+    },
+    {
+      "resid": 423,
+      "name": "PRO"
+    },
+    {
+      "resid": 424,
+      "name": "ARG"
+    }
+  ],
+  "display": {
+    "reference": "1XTG.pdb",
+    "chain": "A",
+    "coordinates": "crystal reference",
+    "camera": {
+      "auto_rotate": false,
+      "auto_rotate_x": false,
+      "auto_rotate_z": false,
+      "distance": 121.21627530430202,
+      "pan_x": 0.0,
+      "pan_y": 0.0,
+      "projection": "Orthographic",
+      "rot_x": 0.3141592653589793,
+      "rot_y": -0.4363323129985824,
+      "rot_z": 0.0,
+      "rotation_directions": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation_frame": "Screen",
+      "rotation_speed": 0.6,
+      "target": [
+        0.5078703333979618,
+        -0.5571181680556987,
+        0.5437378063611314
+      ],
+      "zoom": 2.0046812970450665
+    },
+    "common_crop": [
+      422,
+      209,
+      827,
+      664
+    ],
+    "residue_mapping": {
+      "method": "Exact ordered residue identities after histidine naming normalization; no alignment gaps",
+      "residues": 424,
+      "source_residue_range": [
+        1,
+        424
+      ],
+      "reference_residue_range": [
+        2,
+        425
+      ],
+      "reference_chain": "A",
+      "constant_numbering_offset": 1,
+      "normalized_sequence_sha256": "b252fd3bbc3828af3897563205f05f792d726ba68220154269c0892972335d3f",
+      "reference_sha256": "2f1acf36d56b2444c246bd135c8c99e30fdd4e5aafcf80546bf1ff16b81bfc00"
+    },
+    "render_binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d"
+  }
+}

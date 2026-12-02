@@ -9,7 +9,7 @@ input hashes, render settings, key sequences, image hashes and GIF frame counts.
 | Input | Identity | Used for |
 | --- | --- | --- |
 | [4HHB](https://www.rcsb.org/structure/4HHB) | Human deoxyhaemoglobin | Hero image, renderer comparison, colours/group menus, heme atoms and independently styled groups |
-| [1XTG](https://www.rcsb.org/structure/1XTG) | Chain A of a derived molecular dynamics trajectory | Fitted 100 ns MD RMSF; chain A backbone reference |
+| [1XTG](https://www.rcsb.org/structure/1XTG) | Chain A crystal reference and a derived molecular dynamics trajectory | Common coordinates for all six properties; experimental B-factors and mapped 100 ns MD RMSF |
 | [1UBQ](https://www.rcsb.org/structure/1UBQ) | Ubiquitin | Six representations in Braille and smooth output; six material presets in Braille; combined styles, PNG/GIF exports and glow (plus periodic-cell diagnostic capture) |
 | [1BNA](https://www.rcsb.org/structure/1BNA) | DNA dodecamer | Eight nucleotide styles in Braille, FineDots and smooth renders; style chooser |
 | [1RNA](https://www.rcsb.org/structure/1RNA) | RNA duplex containing 14 A and 14 U residues | Eight nucleotide styles in Braille (capture inventory) |
@@ -104,14 +104,21 @@ interactive commands and Python scripts:
 python3 scripts/build_property_showcase.py --binary /path/to/trajcli
 ```
 
-The first five panels use 1UBQ with the same surface and camera. Relative
-accessibility uses 960 sphere points per heavy atom and a 1.4 Å probe. The RMSF
-panel uses chain A from a 1XTG-derived 100 ns MD trajectory (1,001 frames at 100 ps
+All six panels use the same 1XTG chain A crystal coordinates, camera, surface
+settings and common crop. The B-factors are experimental values from that
+structure. Relative accessibility uses 960 sphere points per heavy atom, a
+1.4 Å probe and all non-water heavy atoms of the crystal complex as occluders.
+
+RMSF comes from chain A of a 100 ns MD trajectory (1,001 frames at 100 ps
 intervals), fitted to chain A's backbone in frame 0 after whole-molecule
-reconstruction. Only chain A contributes to the displayed RMSF. Capture settings
-and input hashes are in [property-rmsf.json](property-rmsf.json). The trajectory is
-processed where it resides; only the rendered panel and compact results are
-needed to assemble the gallery. Reproduce the remote capture with:
+reconstruction. Exact ordered residue identities match after histidine naming
+normalization: GROMACS residues 1–424 correspond to crystal residues 2–425.
+The calculated residue values are mapped onto the common crystal reference;
+the MD coordinates are not substituted into the RMSF panel. Input hashes,
+residue correspondence, the independent numerical check and display settings
+are in [property-rmsf.json](property-rmsf.json). The trajectory stays on its
+source host; only compact results are needed to assemble the gallery.
+Reproduce the remote capture with:
 
 ```bash
 python3 scripts/build_property_showcase.py --binary /path/to/trajcli --rmsf-only \

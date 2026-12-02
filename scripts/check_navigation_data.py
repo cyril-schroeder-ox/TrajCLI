@@ -51,7 +51,7 @@ def main():
         after=save('after-append');assert after['camera']==before['camera'];assert len(after['source']['additional_trajectories'])==1
         assert after['layers']==before['layers'] and after['reader']['custom_groups']==before['reader']['custom_groups']
         session.send('S\x06aftr-appnd');see('Find saved views');session.send('\r');see('after-append.pvstate.json.gz');session.send(ESC)
-        session.send('t1\r');see('1/32');session.send('S\x0f'+str(folder/'trajcli-views/after-append.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC);see('17/32');see('replicate-2.xtc:1')
+        session.send('t1\r');see('1/32');session.send('S\x1b[H\x0f'+str(folder/'trajcli-views/after-append.pvstate.json.gz')+'\r');see('Exact view restored');session.send(ESC);see('17/32');see('replicate-2.xtc:1')
         checks.append('resolved input review precedes append; cancellation keeps 16 frames; confirmation appends 16 frames; source/local-frame header, camera/layers and complete ordered sources survive saved-view restore')
         session.send('\x0f'+RIGHT+DOWN*2+'no-such*.xtc\r');see('No trajectory files match');session.send(ESC);see('17/32')
         # Invalid replacement must leave the existing 32-frame view intact.

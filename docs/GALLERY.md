@@ -56,9 +56,9 @@ Use different representations for different parts of a system. [Layer controls](
 
 ## Colour by molecular property
 
-**E → Colour scheme** selects a property; **L** can assign different properties to individual selections. Hydrophobicity is residue hydropathy; the potential shown here uses a formal-charge approximation. [Definitions, units and limitations](PROPERTIES.md).
+**E → Colour scheme** selects a property; **L** can assign different properties to individual selections. Hydrophobicity is residue hydropathy; the potential shown here uses a formal-charge approximation. Accessibility is a frame snapshot; All six panels use the same 1XTG chain A crystal reference and camera. B-factors are experimental; RMSF from a fitted 100 ns MD window is mapped onto the matching residues. [Definitions, units and limitations](PROPERTIES.md).
 
-[![Hydrophobicity, residue charge and approximate potential](../assets/showcase/properties.png)](../assets/showcase/properties.png)
+[![Hydrophobicity, residue charge, potential, B-factor, solvent accessibility and RMSF](../assets/showcase/properties.png)](../assets/showcase/properties.png)
 
 ## Retrieve public structures
 
@@ -86,4 +86,4 @@ A smooth full-turn recording of ubiquitin. In **V**, choose **Capture: One full 
 
 ---
 
-Examples captured with **trajcli 0.9.10** and **trajcli 0.9.12** using public structures. [Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).
+Examples captured with **trajcli 0.11.0** and **trajcli 0.9.10** and **trajcli 0.9.12** using molecular structures and derived MD data. [Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).

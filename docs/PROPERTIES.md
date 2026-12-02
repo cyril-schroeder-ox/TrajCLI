@@ -144,7 +144,11 @@ result; playback does not change them. [GROMACS RMSF reference](https://manual.g
 The gallery's RMSF example uses chain A (424 residues) from a 100 ns molecular
 dynamics trajectory based on 1XTG: 1,001 frames at 100 ps intervals, whole-molecule
 reconstruction, fitted to chain A's backbone in frame 0. The target contains only
-chain A. Exact selections, frame range and input hashes accompany the image in
+chain A. All six property panels share the 1XTG chain A crystal coordinates, camera
+and common crop. MD RMSF values are mapped after verifying all 424 residue
+identities (GROMACS 1–424 → crystal 2–425; histidine naming normalized). The
+B-factor panel retains the experimental crystal values. Exact selections, frame
+range and input hashes accompany the image in
 [the gallery provenance](../assets/showcase/property-rmsf.json).
 Crystallographic B-factors also include static disorder and are not direct MD
 RMSF measurements. [RCSB guide](https://pdb101.rcsb.org/learn/guide-to-understanding-pdb-data/dealing-with-coordinates).

@@ -12,6 +12,7 @@ audit = json.loads((ROOT / 'docs/command-coverage.json').read_text())
 for name, digest in audit['source_sha256'].items():
     content = subprocess.check_output(['git', 'show', f"{audit['revision']}:{name}"], cwd=ROOT)
     assert hashlib.sha256(content).hexdigest() == digest, name
+    assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest() == digest, 'Re-audit changed source: '+name
 source = (ROOT / 'src/main.rs').read_text().split('struct Cli {', 1)[1].split('\n}\n\nfn ', 1)[0]
 fields = re.findall(r'^    (\w+): ', source, re.M)
 assert set(fields) | {'help', 'version'} == {row['id'] for row in audit['launch']}, 'Re-audit changed launch options'
@@ -24,4 +25,7 @@ methods = [n.name for n in ast.walk(ast.parse((ROOT / 'python/trajcli/__init__.p
 assert methods == audit['python_methods'], 'Re-audit changed Python methods'
 for section in ['launch', 'features', 'shortcuts', 'menu_fields']:
     assert all(r['status'] in {'Full', 'Partial', 'Missing', 'Process/UI'} and r['equivalent'] for r in audit[section])
+runtime=json.loads((ROOT/'docs/command-audit-runtime.json').read_text())
+assert runtime['status']=='passed' and runtime['audit_revision']==audit['revision'], 'Refresh runtime evidence'
+assert runtime['commands']==len(audit['commands']), 'Refresh command runtime evidence'
 print(json.dumps(dict(status='passed', baseline=audit['baseline'], inventories={key: len(audit[key]) for key in ['launch', 'shortcuts', 'features', 'menu_fields', 'commands', 'python_methods']})))

@@ -1,7 +1,8 @@
 {
-  "version": "trajcli 0.9.12",
-  "binary_sha256": "c1caa92c226b19a17849d42914503183e9edab2aa05399193dc6f5f27f517fce",
+  "version": "trajcli 0.11.0",
+  "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
   "capture_versions": [
+    "trajcli 0.11.0",
     "trajcli 0.9.10",
     "trajcli 0.9.12"
   ],
@@ -11,7 +12,8 @@
     "1RNA.pdb": "a6bbc4f9768643cb01a1b52cefdb3bc2138910c3eef8ae0c27e8f9fd1b4ce906",
     "1UBQ.pdb": "d4a6812d8951cf6594e6a0763f089e35f5a80b62acb3c117b2c5565228a7b161",
     "4HHB.pdb": "c62774ac679a220a493aab5d177ab34248ab700235dc6d941f5f3cbefde334ed",
-    "AF3_TNFa.pdb": "4c0bb15263e85e0e09bf0913e72569b4ee57b7db9f994e08a16a7f8b9e8c72fa"
+    "AF3_TNFa.pdb": "4c0bb15263e85e0e09bf0913e72569b4ee57b7db9f994e08a16a7f8b9e8c72fa",
+    "1XTG.pdb": "2f1acf36d56b2444c246bd135c8c99e30fdd4e5aafcf80546bf1ff16b81bfc00"
   },
   "captures": [
     {
@@ -983,72 +985,192 @@
     },
     {
       "file": "property-hydrophobicity.png",
-      "structure": "1UBQ.pdb",
-      "options": [
-        "--snapshot-width",
-        "1280",
-        "--snapshot-height",
-        "900",
-        "--quality",
-        "high",
-        "--no-box",
-        "--mode",
-        "surface",
-        "--surface-opacity",
-        "1",
-        "--color",
-        "hydrophobicity",
-        "--silhouette"
+      "structure": "1XTG.pdb",
+      "selection": "chainID A",
+      "display_coordinates": "crystal reference",
+      "capture": "public command API and molecular pixel renderer",
+      "version": "trajcli 0.11.0",
+      "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "camera": {
+        "auto_rotate": false,
+        "auto_rotate_x": false,
+        "auto_rotate_z": false,
+        "distance": 121.21627530430202,
+        "pan_x": 0.0,
+        "pan_y": 0.0,
+        "projection": "Orthographic",
+        "rot_x": 0.3141592653589793,
+        "rot_y": -0.4363323129985824,
+        "rot_z": 0.0,
+        "rotation_directions": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rotation_frame": "Screen",
+        "rotation_speed": 0.6,
+        "target": [
+          0.5078703333979618,
+          -0.5571181680556987,
+          0.5437378063611314
+        ],
+        "zoom": 2.0046812970450665
+      },
+      "commands": [
+        "select 'chainID A'",
+        "pause",
+        "background \"#121212\"",
+        "style surface",
+        "set quality high",
+        "set surface-spacing 1.25",
+        "set surface-opacity 1",
+        "set silhouette on",
+        "set brightness 1",
+        "box off",
+        "reset",
+        "rotate x 18",
+        "rotate y -25",
+        "fit",
+        "color hydrophobicity",
+        "export <gallery>/property-hydrophobicity.png 1280 900 --overwrite",
+        "state"
       ],
-      "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "property_context": [],
+      "common_crop": [
+        422,
+        209,
+        827,
+        664
+      ]
     },
     {
       "file": "property-charge.png",
-      "structure": "1UBQ.pdb",
-      "options": [
-        "--snapshot-width",
-        "1280",
-        "--snapshot-height",
-        "900",
-        "--quality",
-        "high",
-        "--no-box",
-        "--mode",
-        "surface",
-        "--surface-opacity",
-        "1",
-        "--color",
-        "charge",
-        "--silhouette"
+      "structure": "1XTG.pdb",
+      "selection": "chainID A",
+      "display_coordinates": "crystal reference",
+      "capture": "public command API and molecular pixel renderer",
+      "version": "trajcli 0.11.0",
+      "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "camera": {
+        "auto_rotate": false,
+        "auto_rotate_x": false,
+        "auto_rotate_z": false,
+        "distance": 121.21627530430202,
+        "pan_x": 0.0,
+        "pan_y": 0.0,
+        "projection": "Orthographic",
+        "rot_x": 0.3141592653589793,
+        "rot_y": -0.4363323129985824,
+        "rot_z": 0.0,
+        "rotation_directions": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rotation_frame": "Screen",
+        "rotation_speed": 0.6,
+        "target": [
+          0.5078703333979618,
+          -0.5571181680556987,
+          0.5437378063611314
+        ],
+        "zoom": 2.0046812970450665
+      },
+      "commands": [
+        "select 'chainID A'",
+        "pause",
+        "background \"#121212\"",
+        "style surface",
+        "set quality high",
+        "set surface-spacing 1.25",
+        "set surface-opacity 1",
+        "set silhouette on",
+        "set brightness 1",
+        "box off",
+        "reset",
+        "rotate x 18",
+        "rotate y -25",
+        "fit",
+        "color hydrophobicity",
+        "export <gallery>/property-hydrophobicity.png 1280 900 --overwrite",
+        "state",
+        "color charge",
+        "export <gallery>/property-charge.png 1280 900 --overwrite",
+        "state"
       ],
-      "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "property_context": [],
+      "common_crop": [
+        422,
+        209,
+        827,
+        664
+      ]
     },
     {
       "file": "property-electrostatic.png",
-      "structure": "1UBQ.pdb",
-      "options": [
-        "--snapshot-width",
-        "1280",
-        "--snapshot-height",
-        "900",
-        "--quality",
-        "high",
-        "--no-box",
-        "--mode",
-        "surface",
-        "--surface-opacity",
-        "1",
-        "--color",
-        "electrostatic",
-        "--silhouette"
+      "structure": "1XTG.pdb",
+      "selection": "chainID A",
+      "display_coordinates": "crystal reference",
+      "capture": "public command API and molecular pixel renderer",
+      "version": "trajcli 0.11.0",
+      "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "camera": {
+        "auto_rotate": false,
+        "auto_rotate_x": false,
+        "auto_rotate_z": false,
+        "distance": 121.21627530430202,
+        "pan_x": 0.0,
+        "pan_y": 0.0,
+        "projection": "Orthographic",
+        "rot_x": 0.3141592653589793,
+        "rot_y": -0.4363323129985824,
+        "rot_z": 0.0,
+        "rotation_directions": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rotation_frame": "Screen",
+        "rotation_speed": 0.6,
+        "target": [
+          0.5078703333979618,
+          -0.5571181680556987,
+          0.5437378063611314
+        ],
+        "zoom": 2.0046812970450665
+      },
+      "commands": [
+        "select 'chainID A'",
+        "pause",
+        "background \"#121212\"",
+        "style surface",
+        "set quality high",
+        "set surface-spacing 1.25",
+        "set surface-opacity 1",
+        "set silhouette on",
+        "set brightness 1",
+        "box off",
+        "reset",
+        "rotate x 18",
+        "rotate y -25",
+        "fit",
+        "color hydrophobicity",
+        "export <gallery>/property-hydrophobicity.png 1280 900 --overwrite",
+        "state",
+        "color charge",
+        "export <gallery>/property-charge.png 1280 900 --overwrite",
+        "state",
+        "color potential",
+        "export <gallery>/property-electrostatic.png 1280 900 --overwrite",
+        "state"
       ],
-      "capture": "headless molecular pixel renderer",
-      "version": "trajcli 0.9.10",
-      "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+      "property_context": [],
+      "common_crop": [
+        422,
+        209,
+        827,
+        664
+      ]
     },
     {
       "file": "periodic-box.png",
@@ -4355,6 +4477,327 @@
       "nucleotide_style": "stubs",
       "version": "trajcli 0.9.10",
       "binary_sha256": "ec8e2d1cc4979bf18a1e1669a7f968a7ccb5d86bbae63e0d35d14a2f92e8fc5d"
+    },
+    {
+      "file": "property-bfactor.png",
+      "structure": "1XTG.pdb",
+      "selection": "chainID A",
+      "display_coordinates": "crystal reference",
+      "capture": "public command API and molecular pixel renderer",
+      "version": "trajcli 0.11.0",
+      "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "camera": {
+        "auto_rotate": false,
+        "auto_rotate_x": false,
+        "auto_rotate_z": false,
+        "distance": 121.21627530430202,
+        "pan_x": 0.0,
+        "pan_y": 0.0,
+        "projection": "Orthographic",
+        "rot_x": 0.3141592653589793,
+        "rot_y": -0.4363323129985824,
+        "rot_z": 0.0,
+        "rotation_directions": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rotation_frame": "Screen",
+        "rotation_speed": 0.6,
+        "target": [
+          0.5078703333979618,
+          -0.5571181680556987,
+          0.5437378063611314
+        ],
+        "zoom": 2.0046812970450665
+      },
+      "commands": [
+        "select 'chainID A'",
+        "pause",
+        "background \"#121212\"",
+        "style surface",
+        "set quality high",
+        "set surface-spacing 1.25",
+        "set surface-opacity 1",
+        "set silhouette on",
+        "set brightness 1",
+        "box off",
+        "reset",
+        "rotate x 18",
+        "rotate y -25",
+        "fit",
+        "color hydrophobicity",
+        "export <gallery>/property-hydrophobicity.png 1280 900 --overwrite",
+        "state",
+        "color charge",
+        "export <gallery>/property-charge.png 1280 900 --overwrite",
+        "state",
+        "color potential",
+        "export <gallery>/property-electrostatic.png 1280 900 --overwrite",
+        "state",
+        "color bfactor",
+        "colormap viridis",
+        "export <gallery>/property-bfactor.png 1280 900 --overwrite",
+        "state"
+      ],
+      "property_context": [],
+      "common_crop": [
+        422,
+        209,
+        827,
+        664
+      ]
+    },
+    {
+      "file": "property-sasa.png",
+      "structure": "1XTG.pdb",
+      "selection": "chainID A",
+      "display_coordinates": "crystal reference",
+      "capture": "public command API and molecular pixel renderer",
+      "version": "trajcli 0.11.0",
+      "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "camera": {
+        "auto_rotate": false,
+        "auto_rotate_x": false,
+        "auto_rotate_z": false,
+        "distance": 121.21627530430202,
+        "pan_x": 0.0,
+        "pan_y": 0.0,
+        "projection": "Orthographic",
+        "rot_x": 0.3141592653589793,
+        "rot_y": -0.4363323129985824,
+        "rot_z": 0.0,
+        "rotation_directions": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rotation_frame": "Screen",
+        "rotation_speed": 0.6,
+        "target": [
+          0.5078703333979618,
+          -0.5571181680556987,
+          0.5437378063611314
+        ],
+        "zoom": 2.0046812970450665
+      },
+      "commands": [
+        "select 'chainID A'",
+        "pause",
+        "background \"#121212\"",
+        "style surface",
+        "set quality high",
+        "set surface-spacing 1.25",
+        "set surface-opacity 1",
+        "set silhouette on",
+        "set brightness 1",
+        "box off",
+        "reset",
+        "rotate x 18",
+        "rotate y -25",
+        "fit",
+        "color hydrophobicity",
+        "export <gallery>/property-hydrophobicity.png 1280 900 --overwrite",
+        "state",
+        "color charge",
+        "export <gallery>/property-charge.png 1280 900 --overwrite",
+        "state",
+        "color potential",
+        "export <gallery>/property-electrostatic.png 1280 900 --overwrite",
+        "state",
+        "color bfactor",
+        "colormap viridis",
+        "export <gallery>/property-bfactor.png 1280 900 --overwrite",
+        "state",
+        "property sasa",
+        "export <gallery>/property-sasa.png 1280 900 --overwrite",
+        "state"
+      ],
+      "property_context": [
+        {
+          "details": {
+            "environment": "all non-water heavy solute atoms; isolated reconstructed system; no periodic copies",
+            "frame": 0,
+            "normalization": "Tien 2013 theoretical ALLOWED maxASA; standard amino acids only",
+            "probe_angstrom": 1.4,
+            "samples": 960
+          },
+          "high": 1.0,
+          "kind": "Sasa",
+          "label": "Relative accessibility \u00b7 frame 0",
+          "low": 0.0,
+          "residues": 483,
+          "units": "fraction"
+        }
+      ],
+      "common_crop": [
+        422,
+        209,
+        827,
+        664
+      ]
+    },
+    {
+      "file": "property-rmsf.png",
+      "structure": "1XTG.pdb",
+      "selection": "chainID A",
+      "display_coordinates": "crystal reference",
+      "capture": "public command API and molecular pixel renderer",
+      "version": "trajcli 0.11.0",
+      "binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "camera": {
+        "auto_rotate": false,
+        "auto_rotate_x": false,
+        "auto_rotate_z": false,
+        "distance": 121.21627530430202,
+        "pan_x": 0.0,
+        "pan_y": 0.0,
+        "projection": "Orthographic",
+        "rot_x": 0.3141592653589793,
+        "rot_y": -0.4363323129985824,
+        "rot_z": 0.0,
+        "rotation_directions": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rotation_frame": "Screen",
+        "rotation_speed": 0.6,
+        "target": [
+          0.5078703333979618,
+          -0.5571181680556987,
+          0.5437378063611314
+        ],
+        "zoom": 2.0046812970450665
+      },
+      "commands": [
+        "select 'chainID A'",
+        "pause",
+        "background \"#121212\"",
+        "style surface",
+        "set quality high",
+        "set surface-spacing 1.25",
+        "set surface-opacity 1",
+        "set silhouette on",
+        "set brightness 1",
+        "box off",
+        "reset",
+        "rotate x 18",
+        "rotate y -25",
+        "fit",
+        "color hydrophobicity",
+        "export <gallery>/property-hydrophobicity.png 1280 900 --overwrite",
+        "state",
+        "color charge",
+        "export <gallery>/property-charge.png 1280 900 --overwrite",
+        "state",
+        "color potential",
+        "export <gallery>/property-electrostatic.png 1280 900 --overwrite",
+        "state",
+        "color bfactor",
+        "colormap viridis",
+        "export <gallery>/property-bfactor.png 1280 900 --overwrite",
+        "state",
+        "property sasa",
+        "export <gallery>/property-sasa.png 1280 900 --overwrite",
+        "state",
+        "save <work>/property-reference.pvstate.json.gz",
+        "load <work>/property-reference.pvstate.json.gz",
+        "export <gallery>/property-rmsf.png 1280 900 --overwrite",
+        "state"
+      ],
+      "property_context": [
+        {
+          "details": {
+            "environment": "all non-water heavy solute atoms; isolated reconstructed system; no periodic copies",
+            "frame": 0,
+            "normalization": "Tien 2013 theoretical ALLOWED maxASA; standard amino acids only",
+            "probe_angstrom": 1.4,
+            "samples": 960
+          },
+          "high": 1.0,
+          "kind": "Sasa",
+          "label": "Relative accessibility \u00b7 frame 0",
+          "low": 0.0,
+          "residues": 483,
+          "units": "fraction"
+        },
+        {
+          "details": {
+            "aggregation": "mean atomic RMSF per polymer residue; frozen loaded membership",
+            "atoms": 6823,
+            "display_reference": "1XTG crystal chain A",
+            "first": 0,
+            "fit": "segid seg_0_PROA and backbone",
+            "frames": 1001,
+            "last": 1000,
+            "reference_frame": 0,
+            "residue_mapping": {
+              "constant_numbering_offset": 1,
+              "method": "Exact ordered residue identities after histidine naming normalization; no alignment gaps",
+              "normalized_sequence_sha256": "b252fd3bbc3828af3897563205f05f792d726ba68220154269c0892972335d3f",
+              "reference_chain": "A",
+              "reference_residue_range": [
+                2,
+                425
+              ],
+              "reference_sha256": "2f1acf36d56b2444c246bd135c8c99e30fdd4e5aafcf80546bf1ff16b81bfc00",
+              "residues": 424,
+              "source_residue_range": [
+                1,
+                424
+              ]
+            },
+            "selection": "segid seg_0_PROA",
+            "stride": 1
+          },
+          "high": 8.14637939175182,
+          "kind": "Rmsf",
+          "label": "RMSF \u00b7 MD frames 0:1000:1",
+          "low": 0.0,
+          "residues": 424,
+          "units": "angstrom"
+        }
+      ],
+      "calculation_binary_sha256": "9ec090e5e2f532de9a3e77ddb0292e5744af41d15abe8dce49ebd548a81f6d17",
+      "calculation_source_revision": "8c249ba45cca864f983b8f1c30cb8161460c641b",
+      "independent_validation": {
+        "status": "passed",
+        "method": "Independent MDAnalysis make_whole + QCP rotation_matrix; two-moment variance; mean atomic RMSF per residue",
+        "frames": 1001,
+        "atoms": 6823,
+        "residues": 424,
+        "max_absolute_difference_angstrom": 6.047384815133228e-13,
+        "mean_absolute_difference_angstrom": 8.72425821312991e-14,
+        "tolerance_angstrom": 0.0002,
+        "range_angstrom": [
+          0.4467928743803292,
+          8.146379391751852
+        ]
+      },
+      "residue_mapping": {
+        "method": "Exact ordered residue identities after histidine naming normalization; no alignment gaps",
+        "residues": 424,
+        "source_residue_range": [
+          1,
+          424
+        ],
+        "reference_residue_range": [
+          2,
+          425
+        ],
+        "reference_chain": "A",
+        "constant_numbering_offset": 1,
+        "normalized_sequence_sha256": "b252fd3bbc3828af3897563205f05f792d726ba68220154269c0892972335d3f",
+        "reference_sha256": "2f1acf36d56b2444c246bd135c8c99e30fdd4e5aafcf80546bf1ff16b81bfc00"
+      },
+      "data_file": "property-rmsf.json",
+      "common_crop": [
+        422,
+        209,
+        827,
+        664
+      ]
     }
   ],
   "images": {
@@ -4989,17 +5432,17 @@
       "frames": 1
     },
     "properties.png": {
-      "sha256": "86cdfe2aa2f681f05c744654424e7a8b70110c252e8946c9c8bea823f3852bd3",
-      "bytes": 281414,
+      "sha256": "02e5d1dec495bcde939ea1d9aaa9f813f54d8dba58553391cf320b38deb38228",
+      "bytes": 688317,
       "size": [
         1280,
-        880
+        1320
       ],
       "frames": 1
     },
     "property-charge.png": {
-      "sha256": "aa436f0d77cf713a9dd2210935c055d4eb45c005f4fe0b58a2a2a06dad45738c",
-      "bytes": 230829,
+      "sha256": "a0c565673d89f5b40dd0f2d55cd0fd8eb2bfd9b6b9df97dbb1affeb86b7a661d",
+      "bytes": 169803,
       "size": [
         1280,
         900
@@ -5007,8 +5450,8 @@
       "frames": 1
     },
     "property-electrostatic.png": {
-      "sha256": "07fa38182d447852a783162a477b40d36d9c3d1e2f63454e72387f3007d49111",
-      "bytes": 238219,
+      "sha256": "7116e7df9ac4db86bacc5890f94a027f88f5b07914d45a66f60e902c325fd89e",
+      "bytes": 163736,
       "size": [
         1280,
         900
@@ -5016,8 +5459,8 @@
       "frames": 1
     },
     "property-hydrophobicity.png": {
-      "sha256": "158050fc90b5db59a947f0462c7b6e03ca118028fae2e76352fc9581212f262d",
-      "bytes": 218915,
+      "sha256": "82585446c27e780f88b42de38409a16c01352a40932ce46663c3adb9cc158fd5",
+      "bytes": 159842,
       "size": [
         1280,
         900
@@ -5297,6 +5740,33 @@
     "wireframe.png": {
       "sha256": "ac1a4d9a92a74bc11719f0c6bf25e088567a005c6a75e16fe19cc3c2149e2274",
       "bytes": 108910,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "property-bfactor.png": {
+      "sha256": "e42c368eaebe9e90911e6bad4e94bc4b29e365754ed19067c917c3bc21fac564",
+      "bytes": 142971,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "property-sasa.png": {
+      "sha256": "4bfc3b4b586fc2b4e000dfaa763a9ff390b5170e3e1e208d287d5b31eb408737",
+      "bytes": 152763,
+      "size": [
+        1280,
+        900
+      ],
+      "frames": 1
+    },
+    "property-rmsf.png": {
+      "sha256": "596eff4d97a89459b48b24b45762e46da22a42e75e606016f1cb90345eae3556",
+      "bytes": 147416,
       "size": [
         1280,
         900

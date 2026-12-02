@@ -1,30 +1,83 @@
 {
-  "version": "0.10.1",
-  "checks": [
-    {
-      "command": "projection perspective",
-      "status": "passed",
-      "observed": "Perspective"
+  "status": "passed",
+  "version": "0.11.0",
+  "audit_revision": "b0a00563343cb9893cc6abab29906d2d5de2c560",
+  "commands": 77,
+  "scope": "Complete maintained viewer suite on the preceding implementation; full Rust and targeted terminal regressions on the final mouse-direction patch. Gallery-only updates do not change the executable.",
+  "platforms": {
+    "macos-arm64": {
+      "final_binary_sha256": "4a640fe2b3e565c370030e23297a251ddd5e0dfa9aeb671d3519d7957d09591d",
+      "rust_unit_tests": 402,
+      "rust_integration_tests": 10,
+      "manual_benchmarks_ignored": 8,
+      "clippy": "passed",
+      "native_python_tests": 130,
+      "full_viewer_suites": 32,
+      "full_suite_binary_sha256": "6ac7e779478f50be05b261defa93ab6d2123b90c66fbde5cb2d3660499c1a572",
+      "final_viewer_suites": 6,
+      "final_suites": [
+        "interaction",
+        "commands",
+        "command_coverage",
+        "navigation_data",
+        "guide_glow",
+        "view_controls"
+      ],
+      "result": "passed"
     },
-    {
-      "command": "projection orthographic",
-      "status": "passed",
-      "observed": "Orthographic"
-    },
-    {
-      "command": "background '#123456'",
-      "status": "rejected",
-      "error": "Line 1: Unknown command or arguments; type help"
-    },
-    {
-      "command": "color background '#123456'",
-      "status": "rejected",
-      "error": "Line 1: Unknown command or arguments; type help"
-    },
-    {
-      "check": "state exposes background",
-      "supported": false
+    "linux-x86-64": {
+      "final_binary_sha256": "bb77504b1fd652dd38b83a8bb391e2f6290edfe135c99eaaacb5a2e939bb7659",
+      "rust_unit_tests": 402,
+      "rust_integration_tests": 10,
+      "manual_benchmarks_ignored": 8,
+      "clippy": "passed",
+      "native_python_tests": 130,
+      "full_viewer_suites": 32,
+      "full_suite_binary_sha256": "9ec090e5e2f532de9a3e77ddb0292e5744af41d15abe8dce49ebd548a81f6d17",
+      "final_viewer_suites": 6,
+      "final_suites": [
+        "interaction",
+        "commands",
+        "command_coverage",
+        "navigation_data",
+        "guide_glow",
+        "view_controls"
+      ],
+      "result": "passed"
     }
-  ],
-  "binary_sha256": "8c20ec6c6e9b70519790af1aaf528ea4784e7192d7880660f0a52b0f32687945"
+  },
+  "rmsf": {
+    "status": "passed",
+    "method": "Independent MDAnalysis make_whole + QCP rotation_matrix; two-moment variance; mean atomic RMSF per residue",
+    "frames": 1001,
+    "atoms": 6823,
+    "residues": 424,
+    "max_absolute_difference_angstrom": 6.047384815133228e-13,
+    "mean_absolute_difference_angstrom": 8.72425821312991e-14,
+    "tolerance_angstrom": 0.0002,
+    "range_angstrom": [
+      0.4467928743803292,
+      8.146379391751852
+    ]
+  },
+  "gallery": {
+    "reference": "1XTG crystal chain A",
+    "identical_coordinates_camera_and_crop": true,
+    "residue_mapping": {
+      "method": "Exact ordered residue identities after histidine naming normalization; no alignment gaps",
+      "residues": 424,
+      "source_residue_range": [
+        1,
+        424
+      ],
+      "reference_residue_range": [
+        2,
+        425
+      ],
+      "reference_chain": "A",
+      "constant_numbering_offset": 1,
+      "normalized_sequence_sha256": "b252fd3bbc3828af3897563205f05f792d726ba68220154269c0892972335d3f",
+      "reference_sha256": "2f1acf36d56b2444c246bd135c8c99e30fdd4e5aafcf80546bf1ff16b81bfc00"
+    }
+  }
 }

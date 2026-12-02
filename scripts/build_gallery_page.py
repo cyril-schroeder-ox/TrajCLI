@@ -37,7 +37,8 @@ SECTIONS = [
      '**E → Colour scheme** selects a property; **L** can assign different '
      'properties to individual selections. Hydrophobicity is residue hydropathy; '
      'the potential shown here uses a formal-charge approximation. Accessibility is a frame snapshot; '
-     'RMSF uses a fitted frame window. The RMSF panel uses chain A from a 100 ns molecular dynamics trajectory. '
+     'All six panels use the same 1XTG chain A crystal reference and camera. B-factors are experimental; '
+     'RMSF from a fitted 100 ns MD window is mapped onto the matching residues. '
      '[Definitions, units and limitations](PROPERTIES.md).',
      [('properties.png', 'Hydrophobicity, residue charge, potential, B-factor, solvent accessibility and RMSF')]),
     ('Retrieve public structures',
@@ -87,7 +88,7 @@ def build(root=ROOT):
             lines += [f'[![{caption}]({target})]({target})', '']
     versions = ' and '.join(f'**{version}**' for version in manifest.get('capture_versions', [manifest['version']]))
     lines += ['---', '',
-              f"Examples captured with {versions} using public structures. "
+              f"Examples captured with {versions} using molecular structures and derived MD data. "
               '[Inputs, exact settings and regeneration](../assets/showcase/SOURCES.md).', '']
     (root / 'docs/GALLERY.md').write_text('\n'.join(lines))
     return len(listed)
