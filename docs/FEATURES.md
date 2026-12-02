@@ -170,6 +170,6 @@ below links to a task guide with instructions and limitations.
 
 | Feature | What it does |
 | --- | --- |
-| Command bar | Press / to enter selections, representations, camera and playback commands. Tab completes command names; PgUp/PgDn scroll results. |
+| Command bar | Press / for commands. help lists every command name; help NAME shows syntax; help all shows the full reference. Long results display scrolling controls (Mac: Fn+Up/Down). |
 | Command files | Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error. |
 | Python API | The optional --control-socket PATH accepts commands from the Python client through a private Unix socket. See docs/SCRIPTING.md for setup and examples. |

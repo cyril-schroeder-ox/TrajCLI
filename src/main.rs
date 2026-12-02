@@ -1586,6 +1586,11 @@ fn run() -> Result<()> {
                     resized = Some((cols, rows));
                 }
                 event::AppEvent::Mouse(mouse) => {
+                    if command_bar.open {
+                        command_bar.mouse(mouse, Rect::new(0, 0, term_cols, term_rows));
+                        mouse_drag.reset();
+                        continue;
+                    }
                     if mouse_enabled
                         && !command_bar.open
                         && !commands.owns_scene()

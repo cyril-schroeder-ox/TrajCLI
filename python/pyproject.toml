@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "trajcli"
-version = "0.10.0"
+version = "0.10.1"
 description = "Python control client for the TrajCLI terminal molecular viewer"
 requires-python = ">=3.10"
 license = {text = "MIT"}

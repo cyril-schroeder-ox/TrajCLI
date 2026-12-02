@@ -2,13 +2,51 @@
 
 Press **/** in the viewer to open the command bar. Enter runs a command; Esc
 closes the bar. Up/Down recalls this session's commands, Tab completes command
-names, and PgUp/PgDn scroll the result. While typing, letters and arrows edit the
-command instead of operating the molecule. Typing `help` lists the commands.
+names. While typing, letters and arrows edit the command instead of operating
+the molecule.
+
+- `help` shows every command name, grouped by purpose.
+- `help zoom`, `help layer`, etc. show the syntax for one command.
+- `help all` shows the complete syntax reference.
+
+Long results show their output position and scrolling controls. Use PgUp/PgDn
+(**Fn+↑/Fn+↓ on a Mac**) or scroll the mouse wheel over the command bar.
+Up/Down recalls command history; it does not scroll results. Help is read-only
+and responds immediately, including while viewer work is queued.
 
 The bar, command files and Python client use the same command dispatcher.
 Selections and exports finish before the next command starts. A batch stops on
 its first error; earlier successful changes remain applied. Commands submitted
 while a menu is open wait until it closes.
+
+## Coverage
+
+The command reference below lists the complete command-bar API. Commands shown
+by `trajcli --help` are launch options; keyboard and menu controls are documented
+in the [keyboard reference](KEYBOARD.md). The command bar currently exposes a
+subset of those capabilities.
+
+| Viewer capability | Command-bar support |
+| --- | --- |
+| Select atoms; create fixed/live groups | `select`, `add`, `remove`, `group`, `group-live` |
+| Base representation, renderer, color scheme and material preset | `style`, `render`, `color`, `material` |
+| Add, color, assign a preset, show, hide or delete a layer | `layer` |
+| Rotate, pan, zoom, fit, reset, projection and Y-axis spin | `rotate`, `pan`, `zoom`, `fit`, `reset`, `projection`, `spin` |
+| Base geometry, simulation cell, text and ligand visibility | `base`, `box`, `text`, `ligands` |
+| Play, pause, seek a frame and set playback speed | `play`, `pause`, `frame`, `speed` |
+| Save a view; restore a view on the current source | `save`, `load` |
+| Pixel-rendered PNG export | `export` |
+| Run a command file; inspect the current state | `source`, `state` |
+| Open/fetch/replace inputs; append trajectories | Launch options and input menus |
+| PBC reconstruction, alignment, image anchor, ion/contact analysis setup, load sampling and cache settings | Launch options; applicable trajectory controls remain in the viewer |
+| Reverse/loop/stride, trajectory analysis and interactions | Launch options and viewer controls |
+| Custom colormaps, residue/entity colors, element palettes and material parameters | Launch options and appearance/material menus |
+| Geometry quality and sizes, nucleotide styles, hydrogens, silhouettes, brightness, axes and periodic images | Launch options and viewer controls |
+| Duplicate/edit groups and representations; group material assignments | Selection, layer and material menus |
+| Coordinate export, terminal-view PNG, recording and rotation movies | Launch options and export/recording menus |
+| Reopen a saved view’s source files or apply its settings to different inputs | Launch options and saved-view menu |
+| Picking, hover, mouse capture, keyboard bindings, tutorial, backups and other preferences | Viewer controls, settings and applicable launch options |
+| Headless panel mode, process logging, worker Python, thread count, terminal protocol/color/title setup and socket startup | Launch options |
 
 ## Command files
 
@@ -45,7 +83,8 @@ that need remote source files.
 
 | Command | Effect |
 | --- | --- |
-| `help`, `state` | List commands; report camera, styles, layers, loaded atom count and playback state. |
+| `help [COMMAND\|all]` | Show all command names, one command’s syntax or the full syntax reference. |
+| `state` | Report camera, styles, layers, loaded atom count and playback state. |
 | `select EXPRESSION` | Replace visible atoms using an MDAnalysis selection. |
 | `add EXPRESSION`, `remove EXPRESSION` | Add or remove matching atoms. |
 | `group NAME EXPRESSION` | Add atoms and save their current membership as a named group. |

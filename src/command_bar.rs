@@ -1,10 +1,11 @@
 //! Bottom command editor. Text focus consumes viewer shortcuts.
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, MouseEvent, MouseEventKind};
 use ratatui::{
     Frame,
     layout::Rect,
     style::{Color, Style},
-    widgets::{Clear, Paragraph, Wrap},
+    text::{Line, Span},
+    widgets::{Clear, Paragraph},
 };
 #[derive(Default)]
 pub struct Bar {
@@ -96,19 +97,30 @@ impl Bar {
         }
         None
     }
+    pub fn mouse(&mut self, event: MouseEvent, whole: Rect) -> bool {
+        if !self.open || event.row < self.area(whole).bottom() {
+            return false;
+        }
+        match event.kind {
+            MouseEventKind::ScrollDown => self.scroll = self.scroll.saturating_add(3),
+            MouseEventKind::ScrollUp => self.scroll = self.scroll.saturating_sub(3),
+            _ => return false,
+        }
+        true
+    }
     pub fn area(&self, whole: Rect) -> Rect {
         if self.open {
             Rect {
                 height: whole
                     .height
-                    .saturating_sub(8.min(whole.height.saturating_sub(2))),
+                    .saturating_sub(10.min(whole.height.saturating_sub(2))),
                 ..whole
             }
         } else {
             whole
         }
     }
-    pub fn render(&self, frame: &mut Frame, message: &str, failed: bool, busy: bool) {
+    pub fn render(&mut self, frame: &mut Frame, message: &str, failed: bool, busy: bool) {
         if !self.open {
             return;
         }
@@ -124,32 +136,47 @@ impl Bar {
             return;
         }
         frame.render_widget(Clear, area);
-        let result = Rect::new(area.x, area.y, area.width, area.height.saturating_sub(2));
+        let result = Rect::new(area.x, area.y, area.width, area.height.saturating_sub(3));
+        let welcome = format!(
+            "Command bar · {} commands available.\nEnter help for the complete list, or help NAME for syntax.",
+            crate::commands::HELP.len()
+        );
         let message = if message.is_empty() {
-            "Type help for commands. PgUp/PgDn: scroll output."
+            &welcome
         } else {
             message
         };
-        // Bound scrolling by the wrapped output rather than terminal dimensions.
-        let rows = message
-            .lines()
-            .map(|l| {
-                l.chars()
-                    .count()
-                    .max(1)
-                    .div_ceil(usize::from(area.width).max(1))
-            })
-            .sum::<usize>();
-        let scroll = self.scroll.min(
-            u16::try_from(rows.saturating_sub(usize::from(result.height))).unwrap_or(u16::MAX),
-        );
+        let lines = output_lines(message, area.width);
+        let max_scroll = lines.len().saturating_sub(usize::from(result.height));
+        self.scroll = self
+            .scroll
+            .min(u16::try_from(max_scroll).unwrap_or(u16::MAX));
+        let start = usize::from(self.scroll);
+        let end = (start + usize::from(result.height)).min(lines.len());
         frame.render_widget(
-            Paragraph::new(message)
-                .wrap(Wrap { trim: false })
-                .scroll((scroll, 0))
-                .style(Style::default().fg(if failed { Color::Red } else { Color::Gray })),
+            Paragraph::new(lines[start..end].to_vec()).style(Style::default().fg(if failed {
+                Color::Red
+            } else {
+                Color::Gray
+            })),
             result,
         );
+        if area.height >= 3 {
+            let position = if lines.len() > usize::from(result.height) {
+                format!(
+                    "Output {}–{}/{} · PgUp/PgDn or wheel · Mac: Fn+↑/↓",
+                    start + 1,
+                    end,
+                    lines.len()
+                )
+            } else {
+                "Output complete · help NAME: syntax · help all: full reference".into()
+            };
+            frame.render_widget(
+                Paragraph::new(position).style(Style::default().fg(Color::Cyan)),
+                Rect::new(area.x, area.bottom() - 3, area.width, 1),
+            );
+        }
         if area.height >= 2 {
             frame.render_widget(
                 Paragraph::new(if busy {
@@ -167,6 +194,28 @@ impl Bar {
         );
     }
 }
+// Hard wrapping keeps the scroll position consistent with the rows shown.
+fn output_lines(message: &str, width: u16) -> Vec<Line<'static>> {
+    let width = usize::from(width).max(1);
+    let mut rows = Vec::new();
+    for line in message.split('\n') {
+        let mut row = String::new();
+        let mut used = 0;
+        for c in line.chars() {
+            let mut utf8 = [0; 4];
+            let cells = Span::raw(&*c.encode_utf8(&mut utf8)).width();
+            if used + cells > width && !row.is_empty() {
+                rows.push(Line::raw(std::mem::take(&mut row)));
+                used = 0;
+            }
+            row.push(c);
+            used += cells;
+        }
+        rows.push(Line::raw(row));
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,5 +248,56 @@ mod tests {
                 assert!(a.height >= 2);
             }
         }
+    }
+    #[test]
+    fn overview_and_scroll_controls_remain_visible_and_paging_reaches_the_end() {
+        let mut b = Bar::default();
+        b.show();
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(207, 49)).unwrap();
+        let overview = crate::commands::help_text("").unwrap();
+        terminal
+            .draw(|f| b.render(f, &overview, false, false))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        for name in [
+            "group-live",
+            "material",
+            "projection",
+            "source",
+            "state",
+            "Output complete",
+        ] {
+            assert!(text.contains(name), "{name}");
+        }
+        let all = crate::commands::help_text("all").unwrap();
+        b.scroll = u16::MAX;
+        terminal.draw(|f| b.render(f, &all, false, false)).unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains("source PATH") && text.contains("PgUp/PgDn") && text.contains("Fn+↑/↓")
+        );
+        let end = b.scroll;
+        assert!(end > 0);
+        b.handle(KeyCode::PageUp.into());
+        terminal.draw(|f| b.render(f, &all, false, false)).unwrap();
+        assert!(b.scroll < end);
+        assert!(
+            output_lines("12345\nαβγδε", 3)
+                .iter()
+                .all(|line| line.width() <= 3)
+        );
     }
 }

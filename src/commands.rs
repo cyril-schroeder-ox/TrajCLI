@@ -23,7 +23,7 @@ use std::{
 pub const MAX_LINE: usize = 65_536;
 const MAX_COMMANDS: usize = 4096;
 pub const HELP: &[(&str, &str)] = &[
-    ("help", "help"),
+    ("help", "help [COMMAND|all]"),
     ("state", "state"),
     ("select", "select EXPRESSION"),
     ("add", "add EXPRESSION"),
@@ -48,7 +48,7 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "layer",
-        "layer add NAME STYLE EXPRESSION; layer color NAME #RRGGBB; layer material NAME PRESET; layer show|hide|delete NAME",
+        "layer add NAME STYLE EXPRESSION\nlayer color NAME #RRGGBB\nlayer material NAME PRESET\nlayer show|hide|delete NAME",
     ),
     ("base", "base on|off"),
     ("rotate", "rotate x|y|z DEGREES"),
@@ -74,9 +74,30 @@ pub const HELP: &[(&str, &str)] = &[
     ("source", "source PATH (run a command file)"),
 ];
 
+pub fn help_text(topic: &str) -> Result<String> {
+    if topic.is_empty() {
+        return Ok(format!(
+            "{} commands · help NAME: syntax · help all: full reference\nSelections: select, add, remove, group, group-live\nAppearance: style, color, material, render, layer, base\nCamera: rotate, pan, zoom, fit, reset, projection, spin\nDisplay: box, text, ligands\nPlayback: play, pause, frame, speed\nFiles: save, load, export, source · Reference: help, state",
+            HELP.len()
+        ));
+    }
+    if topic == "all" {
+        return Ok(HELP
+            .iter()
+            .map(|(_, syntax)| *syntax)
+            .collect::<Vec<_>>()
+            .join("\n"));
+    }
+    let topic = if topic == "colour" { "color" } else { topic };
+    HELP.iter()
+        .find(|(name, _)| *name == topic)
+        .map(|(_, syntax)| syntax.to_string())
+        .with_context(|| format!("Unknown help topic: {topic}. Use help for the command list"))
+}
+
 #[derive(Clone, Debug)]
 enum Command {
-    Help,
+    Help(String),
     State,
     Select {
         mode: String,
@@ -217,7 +238,11 @@ fn style(s: &str) -> Result<layers::Style> {
 fn parse(w: &[String]) -> Result<Command> {
     let a: Vec<&str> = w.iter().map(String::as_str).collect();
     Ok(match a.as_slice() {
-        ["help"] => Command::Help,
+        ["help"] => Command::Help(String::new()),
+        ["help", topic] => {
+            help_text(topic)?;
+            Command::Help((*topic).into())
+        }
         ["state"] => Command::State,
         [mode @ ("select" | "add" | "remove"), expr @ ..] if !expr.is_empty() => Command::Select {
             mode: if *mode == "select" { "replace" } else { mode }.into(),
@@ -372,11 +397,7 @@ fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
     }
     let app = &mut *c.app;
     match command {
-        Command::Help => {
-            return Ok(Step::Done(json!(
-                HELP.iter().map(|(_, s)| *s).collect::<Vec<_>>().join("\n")
-            )));
-        }
+        Command::Help(topic) => return Ok(Step::Done(json!(help_text(&topic)?))),
         Command::State => {
             return Ok(Step::Done(
                 json!({"version":env!("CARGO_PKG_VERSION"),"atoms":app.protein.atom_count(),"style":app.viz_mode.name(),"render":app.render_mode.name(),"color":app.color_scheme.scheme_type.name(),"camera":app.camera,"layers":app.layers.items,"base":app.layers.base_visible,"frame":c.trajectory.as_ref().map(|r|r.frame),"frames":c.trajectory.as_ref().map(|r|r.topology.frames),"playing":c.trajectory.as_ref().is_some_and(|r|r.playing)}),
@@ -619,6 +640,7 @@ pub struct Engine {
     pub failed: bool,
     backend_error: Option<String>,
     pub show_error: bool,
+    help_visible: bool,
 }
 impl Engine {
     pub fn backend_failed(&mut self, error: &str) {
@@ -640,7 +662,9 @@ impl Engine {
         self.current.is_some() || !self.queue.is_empty()
     }
     pub fn submit(&mut self, lines: Vec<String>, reply: Option<SyncSender<Value>>) -> Result<()> {
-        ensure!(self.queue.len() < 16, "Command queue is full");
+        if reply.is_none() {
+            self.help_visible = false;
+        }
         let mut commands = VecDeque::new();
         for (i, line) in lines.iter().enumerate() {
             if line.trim().is_empty() || line.trim_start().starts_with('#') {
@@ -682,6 +706,21 @@ impl Engine {
                 "At most 4096 commands per batch"
             );
         }
+        // Reference queries do not depend on a frame or selection transaction.
+        if commands.len() == 1
+            && let Some((_, Command::Help(topic))) = commands.front()
+        {
+            let text = help_text(topic)?;
+            if let Some(reply) = reply {
+                let _ = reply.send(json!({"ok":true,"result":text}));
+            } else {
+                self.message = text;
+                self.failed = false;
+                self.help_visible = true;
+            }
+            return Ok(());
+        }
+        ensure!(self.queue.len() < 16, "Command queue is full");
         self.queue.push_back(Work {
             commands,
             reply,
@@ -776,6 +815,7 @@ impl Engine {
         })();
         match progress {
             Err(error) => {
+                self.help_visible = false;
                 self.failed = true;
                 self.show_error = work.reply.is_none();
                 self.message = format!("{}: {error:#}", work.label);
@@ -785,16 +825,20 @@ impl Engine {
             }
             Ok(changed) => {
                 if work.wait.is_none() && work.commands.is_empty() {
-                    self.failed = false;
-                    self.message = match &work.result {
-                        Value::String(s) => s.clone(),
-                        v => serde_json::to_string_pretty(v).unwrap_or_default(),
-                    };
+                    if !self.help_visible {
+                        self.failed = false;
+                        self.message = match &work.result {
+                            Value::String(s) => s.clone(),
+                            v => serde_json::to_string_pretty(v).unwrap_or_default(),
+                        };
+                    }
                     if let Some(reply) = work.reply {
                         let _ = reply.send(json!({"ok":true,"result":work.result}));
                     }
                 } else {
-                    self.message = format!("Running {}", work.label);
+                    if !self.help_visible {
+                        self.message = format!("Running {}", work.label);
+                    }
                     self.current = Some(work);
                 }
                 return changed;
@@ -867,5 +911,35 @@ mod tests {
                 .submit(vec![format!("source '{}'", p.display())], None)
                 .is_err()
         );
+    }
+    #[test]
+    fn help_overview_contains_every_command_and_topics_match_the_catalogue() {
+        let overview = help_text("").unwrap();
+        let names = overview
+            .split(|c: char| !c.is_alphanumeric() && c != '-')
+            .collect::<std::collections::BTreeSet<_>>();
+        for (name, syntax) in HELP {
+            assert!(names.contains(name), "missing {name}");
+            assert_eq!(help_text(name).unwrap(), *syntax);
+            assert!(help_text("all").unwrap().contains(syntax));
+        }
+        assert!(help_text("nonexistent").is_err());
+        assert!(matches!(
+            parse(&words("help zoom").unwrap()).unwrap(),
+            Command::Help(_)
+        ));
+        assert!(parse(&words("help nonexistent").unwrap()).is_err());
+    }
+    #[test]
+    fn help_is_read_only_and_not_blocked_by_queued_viewer_work() {
+        let mut engine = Engine::default();
+        engine.submit(vec!["rotate y 30".into()], None).unwrap();
+        engine.submit(vec!["help".into()], None).unwrap();
+        assert_eq!(engine.message, help_text("").unwrap());
+        assert!(engine.busy());
+        let (tx, rx) = mpsc::sync_channel(1);
+        engine.submit(vec!["help zoom".into()], Some(tx)).unwrap();
+        assert_eq!(rx.try_recv().unwrap()["result"], "zoom FACTOR");
+        assert_eq!(engine.message, help_text("").unwrap());
     }
 }

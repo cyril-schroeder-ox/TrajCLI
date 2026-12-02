@@ -64,6 +64,27 @@ def main():
 
         session.send('/')
         session.wait('Enter: run')
+        session.send('help\r')
+        session.wait('31 commands')
+        for text in ['group-live', 'Appearance:', 'Camera:', 'Playback:', 'export', 'source', 'Output complete']:
+            assert text in '\n'.join(session.screen.display), text
+        session.send('help zoom\r')
+        session.wait('zoom FACTOR')
+        session.send('help all\r')
+        session.wait('PgUp/PgDn')
+        first_page = session.screen.display[-10:]
+        session.send('\x1b[<65;10;45M')
+        assert session.screen.display[-10:] != first_page, 'Mouse wheel did not scroll help'
+        for _ in range(14):
+            session.send('\x1b[6~')
+        session.wait('source PATH')
+        session.send('\x1b[5~')
+        assert 'source PATH' not in '\n'.join(session.screen.display), 'PageUp did not leave the last page'
+        session.send('help missing-topic\r')
+        session.wait('Unknown help topic')
+        session.send('help\r')
+        session.wait('31 commands')
+        checks.append('typed help lists every command, topic syntax works and paging controls stay visible')
         before = call(view.state)
         session.raw.clear()
         session.send('rotate x 15')
