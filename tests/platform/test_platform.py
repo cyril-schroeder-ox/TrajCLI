@@ -33,6 +33,30 @@ class InstallationTests(unittest.TestCase):
         mac_setup.start()
         self.addCleanup(mac_setup.stop)
 
+    def test_no_short_name_skips_existing_trajcli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / "compiled viewer"
+            binary.write_bytes(b"fixture executable")
+            prefix = root / "install"
+            existing = root / "elsewhere" / "trajcli"
+            existing.parent.mkdir()
+            existing.write_text("existing community utility")
+            with patch.object(install.shutil, "which", return_value=str(existing)):
+                install.main(
+                    [
+                        "--prefix",
+                        str(prefix),
+                        "--binary",
+                        str(binary),
+                        "--no-short-name",
+                        "--no-path-update",
+                    ]
+                )
+            self.assertFalse((prefix / "bin/trajcli").exists())
+            self.assertEqual(existing.read_text(), "existing community utility")
+            self.assertTrue((prefix / "lib/trajcli/bin/trajcli-md").is_file())
+
     def test_installs_into_paths_with_spaces_and_retains_existing_commands(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

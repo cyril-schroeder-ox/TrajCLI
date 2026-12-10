@@ -297,10 +297,12 @@ def main(argv=None):
         return
     prefix = args.prefix.expanduser().resolve()
     install = prefix / "lib/trajcli"
-    names = {"trajcli": install / "bin/trajcli-md"}
-    existing = shutil.which("trajcli")
-    if existing and Path(existing).resolve() != names["trajcli"].resolve():
-        parser.error("trajcli already belongs to another command; choose another prefix")
+    names = {}
+    if args.short_name:
+        names["trajcli"] = install / "bin/trajcli-md"
+        existing = shutil.which("trajcli")
+        if existing and Path(existing).resolve() != names["trajcli"].resolve():
+            parser.error("trajcli already belongs to another command; choose another prefix")
     if sys.platform == "darwin":
         names["trajcli-terminal"] = install / "bin/trajcli-terminal"
     for name, target in names.items():
@@ -403,7 +405,7 @@ def main(argv=None):
     if not args.no_path_update:
         files = setup_shell_path(prefix / "bin")
         print("Command path configured in " + ", ".join(map(str, files)))
-    command = "trajcli"
+    command = "trajcli" if args.short_name else str(install / "bin/trajcli-md")
     print(
         f"Installed in {install}\nOpen a new terminal, then run: {command} structure.pdb"
     )
