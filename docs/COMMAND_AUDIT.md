@@ -1,9 +1,14 @@
 # Command coverage audit
 
-Version: **v0.11.0**. Audited code revision: `b0a00563343cb9893cc6abab29906d2d5de2c560`.
+Scope: **development after v0.11.0**. Audited code revision: `d479748a2c6027258912abd20a160a92427df18e`.
+
+The Mac launcher chooses local files or an SSH reader before starting the viewer.
+`--remote HOST`, `--ssh-config` and reader-allocation options are launch configuration,
+covered in the [Mac guide](MAC.md). The 91-row launch inventory below covers the
+Rust viewer itself.
 
 The command bar, command files and Python client use the same dispatcher. The
-catalogue contains 77 commands covering the molecular state, groups and visibility,
+catalogue contains 78 commands covering the molecular state, groups and visibility,
 rendering, playback, analysis, input management, exports, saved views and preferences.
 
 **Full** means an equivalent operation exists, including a documented composition.
@@ -21,16 +26,18 @@ undo/redo. [The machine-readable inventory](command-coverage.json) lists every r
 and source hash. `scripts/check_command_audit.py` checks the audited revision and
 inventory drift. [Runtime checks](command-audit-runtime.json) identify the tested
 binary and suites; static inventory coverage does not imply a runtime test for
-every individual setting.
+every individual setting. The optional local language translator uses a restricted
+subset; command coverage does not establish model interpretation accuracy.
+[Model comparison](NATURAL_LANGUAGE.md#model-comparison).
 
 ## Inventory counts
 
 - launch: 91 rows — Full: 78, Process/UI: 13
-- shortcuts: 186 rows — Full: 76, Process/UI: 110
-- features: 85 rows — Full: 73, Process/UI: 12
+- shortcuts: 187 rows — Full: 77, Process/UI: 110
+- features: 86 rows — Full: 74, Process/UI: 12
 - menu fields: 60 rows — Full: 58, Process/UI: 2
 
-- Commands: 77; Python public methods: 28.
+- Commands: 78; Python public methods: 29.
 
 ## Boundaries
 
@@ -219,12 +226,13 @@ every individual setting.
 | Text editing | Process/UI | Guide/editor/installation/terminal/execution mechanics; use the documented interface or launch options |
 | Keyboard layouts | Full | settings keyboard PROFILE; keys list/bind/load/save/reset |
 | Custom bindings | Full | settings keyboard PROFILE; keys list/bind/load/save/reset |
-| Portable installation | Process/UI | Guide/editor/installation/terminal/execution mechanics; use the documented interface or launch options |
-| Terminal fonts | Process/UI | Guide/editor/installation/terminal/execution mechanics; use the documented interface or launch options |
+| Portable installation | Process/UI | Mac launcher chooses local or SSH inputs; --remote HOST and --ssh-config configure the remote reader at launch |
+| Terminal fonts | Process/UI | Mac launcher selects and restores the Terminal tab font per session; other terminal apps use their configured font |
 | Remote execution | Process/UI | Guide/editor/installation/terminal/execution mechanics; use the documented interface or launch options |
 | Documentation gallery | Process/UI | Guide/editor/installation/terminal/execution mechanics; use the documented interface or launch options |
 | Command bar | Full | help/help all; source PATH; Viewer.command()/run() use the same dispatcher |
 | Command files | Full | help/help all; source PATH; Viewer.command()/run() use the same dispatcher |
+| Natural-language commands | Full | ask REQUEST; ask retry; ask mode on/off; ask confirm on/off; ask apply; ask cancel; undo/redo |
 | Python API | Full | help/help all; source PATH; Viewer.command()/run() use the same dispatcher |
 
 ## Menu fields
@@ -482,3 +490,9 @@ every individual setting.
 | Guide and fuzzy-search navigation — Esc | Process/UI | Contextual navigation, text entry, preview, clipboard, confirmation or menu focus; domain controls are mapped in the feature and menu-field inventories |
 | Guide and fuzzy-search navigation — Ctrl+T | Process/UI | Pointer picking or guide navigation; explicit selections and layer commands provide molecular operations |
 | Guide and fuzzy-search navigation — D → Search wildcards | Process/UI | Contextual navigation, text entry, preview, clipboard, confirmation or menu focus; domain controls are mapped in the feature and menu-field inventories |
+
+## Language input controls
+
+`ask mode on` keeps command-bar input in natural language until Esc or
+`ask mode off`. Reviewed commands remain literal. Ctrl+R in the bar maps to
+`ask retry`, which always returns a proposal for review.

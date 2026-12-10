@@ -29,6 +29,9 @@ class InstallationTests(unittest.TestCase):
         finder = patch.object(install.shutil, "which", return_value=None)
         finder.start()
         self.addCleanup(finder.stop)
+        mac_setup = patch.object(install, "setup_mac_viewer")
+        mac_setup.start()
+        self.addCleanup(mac_setup.stop)
 
     def test_installs_into_paths_with_spaces_and_retains_existing_commands(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -128,6 +131,8 @@ class FontWrapperTests(unittest.TestCase):
                 terminal.call_args_list[-1].args,
                 ("/dev/test-tty", "Menlo-Regular", "14"),
             )
+            self.assertEqual(terminal.call_args_list[1].args,
+                             ("/dev/test-tty", font.font_for_size(14), "14"))
 
     def test_restores_exact_font_and_size_after_normal_exit(self):
         self.run_wrapper()

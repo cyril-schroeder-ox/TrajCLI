@@ -1,0 +1,843 @@
+{
+  "status": "complete",
+  "completed_utc": "2026-12-04T15:51:41Z",
+  "selection": {
+    "selected": "fresh",
+    "development": {
+      "current": {
+        "passed": 275,
+        "total": 360
+      },
+      "continued": {
+        "passed": 319,
+        "total": 360
+      },
+      "fresh": {
+        "passed": 355,
+        "total": 360
+      }
+    },
+    "criterion": "complete scene accuracy; continued wins a tie; never use test accuracy",
+    "candidate_beats_current": true,
+    "platform": "Tokyo Linux/CUDA; same frozen source, cases, prompts and scene/undo scoring"
+  },
+  "fresh_test": {
+    "baseline": {
+      "model": "trajcli-eval-current:20261204",
+      "passed": 246,
+      "total": 360,
+      "accuracy": 0.6833333333333333,
+      "median_model_seconds": 6.764714423567057,
+      "median_end_to_end_seconds": 6.98497461900115,
+      "repairs": 9,
+      "model_calls": 369,
+      "no_model_response": []
+    },
+    "tuned": {
+      "model": "trajcli-eval-fresh:20261204",
+      "passed": 305,
+      "total": 360,
+      "accuracy": 0.8472222222222222,
+      "median_model_seconds": 6.205611409619451,
+      "median_end_to_end_seconds": 6.547802843153477,
+      "repairs": 0,
+      "model_calls": 360,
+      "no_model_response": []
+    },
+    "families": {
+      "ion_bundle": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "chain_colour": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 9
+      },
+      "only": {
+        "total": 10,
+        "baseline": 6,
+        "tuned": 3
+      },
+      "show": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "relative_frame": {
+        "total": 10,
+        "baseline": 1,
+        "tuned": 7
+      },
+      "layer_colour": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "ion_bundle+playback": {
+        "total": 10,
+        "baseline": 7,
+        "tuned": 10
+      },
+      "chain_colour+zoom": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "loop+only": {
+        "total": 10,
+        "baseline": 7,
+        "tuned": 7
+      },
+      "playback+two_colours": {
+        "total": 10,
+        "baseline": 9,
+        "tuned": 10
+      },
+      "relative_frame+style": {
+        "total": 10,
+        "baseline": 2,
+        "tuned": 8
+      },
+      "ion_bundle+unknown": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "ion_bundle+loop+text": {
+        "total": 10,
+        "baseline": 9,
+        "tuned": 10
+      },
+      "chain_colour+speed+zoom": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "colour+ion_colour+only": {
+        "total": 10,
+        "baseline": 3,
+        "tuned": 3
+      },
+      "ion_material+relative_frame+two_colours": {
+        "total": 10,
+        "baseline": 2,
+        "tuned": 8
+      },
+      "direction+only+relative_frame": {
+        "total": 10,
+        "baseline": 0,
+        "tuned": 4
+      },
+      "colour+only+unknown": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "box+ion_bundle+speed+text": {
+        "total": 10,
+        "baseline": 8,
+        "tuned": 9
+      },
+      "chain_colour+ions+last_frame+material": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "only+pan+relative_frame+text": {
+        "total": 10,
+        "baseline": 2,
+        "tuned": 6
+      },
+      "direction+ion_material+playback+two_colours": {
+        "total": 10,
+        "baseline": 9,
+        "tuned": 10
+      },
+      "box+colour+relative_frame+text": {
+        "total": 10,
+        "baseline": 4,
+        "tuned": 6
+      },
+      "relative_speed+two_colours+unknown+zoom": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "ion_bundle+last_frame+pan+projection+rotate": {
+        "total": 10,
+        "baseline": 9,
+        "tuned": 10
+      },
+      "chain_colour+colour+highlight+style+zoom": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 9
+      },
+      "ion_colour+loop+only+text+zoom": {
+        "total": 10,
+        "baseline": 5,
+        "tuned": 8
+      },
+      "projection+relative_speed+rotate+two_colours+zoom": {
+        "total": 10,
+        "baseline": 9,
+        "tuned": 10
+      },
+      "ion_colour+ion_material+projection+relative_frame+relative_speed": {
+        "total": 10,
+        "baseline": 3,
+        "tuned": 8
+      },
+      "colour+ions+material+projection+unknown": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      },
+      "background+direction+ion_bundle+pan+speed+zoom": {
+        "total": 10,
+        "baseline": 4,
+        "tuned": 10
+      },
+      "chain_colour+ion_colour+pan+playback+relative_frame+rotate": {
+        "total": 10,
+        "baseline": 0,
+        "tuned": 6
+      },
+      "box+direction+frame+ion_colour+only+projection": {
+        "total": 10,
+        "baseline": 4,
+        "tuned": 4
+      },
+      "last_frame+material+pan+rotate+text+two_colours": {
+        "total": 10,
+        "baseline": 9,
+        "tuned": 10
+      },
+      "colour+ion_colour+pan+playback+relative_frame+zoom": {
+        "total": 10,
+        "baseline": 4,
+        "tuned": 10
+      },
+      "background+direction+ion_colour+relative_frame+speed+unknown": {
+        "total": 10,
+        "baseline": 10,
+        "tuned": 10
+      }
+    },
+    "improvement_percentage_points": 16.38888888888889,
+    "family_bootstrap_95_percentile_interval_percentage_points": [
+      8.61111111111111,
+      24.444444444444443
+    ],
+    "newly_correct": [
+      "v3-test-004-00",
+      "v3-test-004-01",
+      "v3-test-004-03",
+      "v3-test-004-06",
+      "v3-test-004-07",
+      "v3-test-004-09",
+      "v3-test-006-00",
+      "v3-test-006-04",
+      "v3-test-006-05",
+      "v3-test-008-06",
+      "v3-test-009-02",
+      "v3-test-010-01",
+      "v3-test-010-04",
+      "v3-test-010-06",
+      "v3-test-010-07",
+      "v3-test-010-08",
+      "v3-test-010-09",
+      "v3-test-012-07",
+      "v3-test-014-09",
+      "v3-test-015-00",
+      "v3-test-015-03",
+      "v3-test-015-05",
+      "v3-test-015-06",
+      "v3-test-015-07",
+      "v3-test-015-08",
+      "v3-test-016-02",
+      "v3-test-016-05",
+      "v3-test-016-07",
+      "v3-test-016-09",
+      "v3-test-018-03",
+      "v3-test-018-06",
+      "v3-test-020-00",
+      "v3-test-020-03",
+      "v3-test-020-06",
+      "v3-test-020-07",
+      "v3-test-021-04",
+      "v3-test-022-02",
+      "v3-test-022-05",
+      "v3-test-022-06",
+      "v3-test-024-02",
+      "v3-test-026-00",
+      "v3-test-026-01",
+      "v3-test-026-03",
+      "v3-test-026-08",
+      "v3-test-027-02",
+      "v3-test-028-01",
+      "v3-test-028-03",
+      "v3-test-028-04",
+      "v3-test-028-06",
+      "v3-test-028-09",
+      "v3-test-030-01",
+      "v3-test-030-05",
+      "v3-test-030-06",
+      "v3-test-030-07",
+      "v3-test-030-08",
+      "v3-test-030-09",
+      "v3-test-031-00",
+      "v3-test-031-01",
+      "v3-test-031-02",
+      "v3-test-031-04",
+      "v3-test-031-06",
+      "v3-test-031-09",
+      "v3-test-032-05",
+      "v3-test-033-07",
+      "v3-test-034-00",
+      "v3-test-034-01",
+      "v3-test-034-03",
+      "v3-test-034-07",
+      "v3-test-034-08",
+      "v3-test-034-09"
+    ],
+    "regressions": [
+      "v3-test-001-00",
+      "v3-test-002-01",
+      "v3-test-002-02",
+      "v3-test-002-08",
+      "v3-test-008-02",
+      "v3-test-014-08",
+      "v3-test-018-00",
+      "v3-test-022-03",
+      "v3-test-025-07",
+      "v3-test-026-05",
+      "v3-test-032-01"
+    ],
+    "both_wrong": [
+      "v3-test-002-00",
+      "v3-test-002-03",
+      "v3-test-002-05",
+      "v3-test-002-06",
+      "v3-test-004-02",
+      "v3-test-004-05",
+      "v3-test-004-08",
+      "v3-test-008-03",
+      "v3-test-008-08",
+      "v3-test-010-02",
+      "v3-test-010-05",
+      "v3-test-014-00",
+      "v3-test-014-01",
+      "v3-test-014-03",
+      "v3-test-014-04",
+      "v3-test-014-05",
+      "v3-test-014-06",
+      "v3-test-015-04",
+      "v3-test-015-09",
+      "v3-test-016-00",
+      "v3-test-016-01",
+      "v3-test-016-03",
+      "v3-test-016-04",
+      "v3-test-016-06",
+      "v3-test-016-08",
+      "v3-test-020-01",
+      "v3-test-020-02",
+      "v3-test-020-05",
+      "v3-test-020-08",
+      "v3-test-022-01",
+      "v3-test-022-04",
+      "v3-test-022-09",
+      "v3-test-026-07",
+      "v3-test-028-05",
+      "v3-test-028-07",
+      "v3-test-031-03",
+      "v3-test-031-05",
+      "v3-test-031-07",
+      "v3-test-031-08",
+      "v3-test-032-02",
+      "v3-test-032-03",
+      "v3-test-032-04",
+      "v3-test-032-06",
+      "v3-test-032-08"
+    ],
+    "protocol": "360 frozen requests, 36 composition families; paired family bootstrap with 10000 resamples, seed 1776; one training seed",
+    "data_sha256": "21ccd53be41db94c453ec4dc7c137b1cbf64656f52feb7de7b55f7e4491f498f",
+    "binary_sha256": "0c288a0f4c472706337538abc90e777bd3d5b2ff48b7f9e07bc5ed72f53d93b4"
+  },
+  "known_regressions": {
+    "old60": {
+      "baseline": {
+        "model": "trajcli-eval-current:20261204",
+        "passed": 51,
+        "total": 60,
+        "accuracy": 0.85,
+        "median_model_seconds": 1.0149455908685923,
+        "median_end_to_end_seconds": 1.220042735338211,
+        "repairs": 0,
+        "model_calls": 60,
+        "no_model_response": []
+      },
+      "tuned": {
+        "model": "trajcli-eval-fresh:20261204",
+        "passed": 53,
+        "total": 60,
+        "accuracy": 0.8833333333333333,
+        "median_model_seconds": 1.038937183097005,
+        "median_end_to_end_seconds": 1.225794643163681,
+        "repairs": 0,
+        "model_calls": 60,
+        "no_model_response": []
+      },
+      "families": {
+        "ions-style-box": {
+          "total": 6,
+          "baseline": 3,
+          "tuned": 5
+        },
+        "projection-rotation-zoom": {
+          "total": 6,
+          "baseline": 6,
+          "tuned": 6
+        },
+        "style-colour-background": {
+          "total": 6,
+          "baseline": 4,
+          "tuned": 6
+        },
+        "visibility-frame-pause": {
+          "total": 6,
+          "baseline": 6,
+          "tuned": 1
+        },
+        "highlight-frame-pause": {
+          "total": 6,
+          "baseline": 6,
+          "tuned": 6
+        },
+        "speed-direction-loop": {
+          "total": 6,
+          "baseline": 6,
+          "tuned": 6
+        },
+        "box-projection-text": {
+          "total": 6,
+          "baseline": 5,
+          "tuned": 5
+        },
+        "ions-style-playback": {
+          "total": 6,
+          "baseline": 3,
+          "tuned": 6
+        },
+        "chain-colour-background-projection": {
+          "total": 6,
+          "baseline": 6,
+          "tuned": 6
+        },
+        "unknown-compound": {
+          "total": 6,
+          "baseline": 6,
+          "tuned": 6
+        }
+      },
+      "improvement_percentage_points": 3.3333333333333326,
+      "family_bootstrap_95_percentile_interval_percentage_points": [
+        -20.0,
+        21.666666666666668
+      ],
+      "newly_correct": [
+        "test-00-02",
+        "test-00-05",
+        "test-02-02",
+        "test-02-05",
+        "test-07-02",
+        "test-07-04",
+        "test-07-05"
+      ],
+      "regressions": [
+        "test-03-01",
+        "test-03-02",
+        "test-03-03",
+        "test-03-04",
+        "test-03-05"
+      ],
+      "both_wrong": [
+        "test-00-04",
+        "test-06-00"
+      ],
+      "protocol": "60 frozen requests, 10 composition families; paired family bootstrap with 10000 resamples, seed 1776; one training seed",
+      "data_sha256": "436cd46065ff61f18c1ac78626eea6c8c29d58eec3429972a5f5bd5d61c55c43",
+      "binary_sha256": "0c288a0f4c472706337538abc90e777bd3d5b2ff48b7f9e07bc5ed72f53d93b4"
+    },
+    "old300": {
+      "baseline": {
+        "model": "trajcli-eval-current:20261204",
+        "passed": 228,
+        "total": 300,
+        "accuracy": 0.76,
+        "median_model_seconds": 1.5899679455906153,
+        "median_end_to_end_seconds": 1.785762034356594,
+        "repairs": 0,
+        "model_calls": 300,
+        "no_model_response": []
+      },
+      "tuned": {
+        "model": "trajcli-eval-fresh:20261204",
+        "passed": 253,
+        "total": 300,
+        "accuracy": 0.8433333333333334,
+        "median_model_seconds": 1.4425550159066916,
+        "median_end_to_end_seconds": 1.6848318725824356,
+        "repairs": 0,
+        "model_calls": 300,
+        "no_model_response": []
+      },
+      "families": {
+        "colour+hide": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 10
+        },
+        "chain_colour+direction": {
+          "total": 10,
+          "baseline": 9,
+          "tuned": 10
+        },
+        "text+zoom": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 6
+        },
+        "chain_colour+projection": {
+          "total": 10,
+          "baseline": 8,
+          "tuned": 8
+        },
+        "highlight+ion_colour": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 10
+        },
+        "show+unknown": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 9
+        },
+        "direction+ions+projection": {
+          "total": 10,
+          "baseline": 6,
+          "tuned": 10
+        },
+        "pan+projection+show": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 10
+        },
+        "hide+loop+material": {
+          "total": 10,
+          "baseline": 6,
+          "tuned": 5
+        },
+        "chain_colour+only+text": {
+          "total": 10,
+          "baseline": 5,
+          "tuned": 4
+        },
+        "hide+loop+playback": {
+          "total": 10,
+          "baseline": 7,
+          "tuned": 7
+        },
+        "ambiguous+background+frame": {
+          "total": 10,
+          "baseline": 9,
+          "tuned": 10
+        },
+        "direction+hide+ions+loop": {
+          "total": 10,
+          "baseline": 4,
+          "tuned": 9
+        },
+        "direction+ions+only+rotate": {
+          "total": 10,
+          "baseline": 6,
+          "tuned": 10
+        },
+        "box+ions+loop+zoom": {
+          "total": 10,
+          "baseline": 9,
+          "tuned": 9
+        },
+        "chain_colour+colour+projection+speed": {
+          "total": 10,
+          "baseline": 5,
+          "tuned": 7
+        },
+        "box+ion_material+ions+pan": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 10
+        },
+        "hide+material+text+unknown": {
+          "total": 10,
+          "baseline": 9,
+          "tuned": 9
+        },
+        "background+direction+ions+loop+show": {
+          "total": 10,
+          "baseline": 5,
+          "tuned": 7
+        },
+        "chain_colour+ion_material+ions+pan+rotate": {
+          "total": 10,
+          "baseline": 6,
+          "tuned": 7
+        },
+        "chain_colour+frame+ion_colour+pan+playback": {
+          "total": 10,
+          "baseline": 7,
+          "tuned": 8
+        },
+        "box+chain_colour+frame+loop+pan": {
+          "total": 10,
+          "baseline": 4,
+          "tuned": 9
+        },
+        "chain_colour+colour+projection+speed+zoom": {
+          "total": 10,
+          "baseline": 6,
+          "tuned": 9
+        },
+        "background+direction+ion_material+only+unknown": {
+          "total": 10,
+          "baseline": 8,
+          "tuned": 8
+        },
+        "background+frame+hide+material+playback+rotate": {
+          "total": 10,
+          "baseline": 10,
+          "tuned": 10
+        },
+        "ions+material+speed+style+text+zoom": {
+          "total": 10,
+          "baseline": 9,
+          "tuned": 9
+        },
+        "colour+loop+pan+projection+show+speed": {
+          "total": 10,
+          "baseline": 8,
+          "tuned": 8
+        },
+        "box+direction+hide+material+playback+zoom": {
+          "total": 10,
+          "baseline": 6,
+          "tuned": 6
+        },
+        "box+frame+loop+only+pan+style": {
+          "total": 10,
+          "baseline": 9,
+          "tuned": 9
+        },
+        "ambiguous+background+direction+ion_material+loop+rotate": {
+          "total": 10,
+          "baseline": 7,
+          "tuned": 10
+        }
+      },
+      "improvement_percentage_points": 8.333333333333332,
+      "family_bootstrap_95_percentile_interval_percentage_points": [
+        1.6666666666666667,
+        15.333333333333336
+      ],
+      "newly_correct": [
+        "v2-test-001-08",
+        "v2-test-006-01",
+        "v2-test-006-04",
+        "v2-test-006-06",
+        "v2-test-006-08",
+        "v2-test-008-06",
+        "v2-test-008-08",
+        "v2-test-009-04",
+        "v2-test-011-04",
+        "v2-test-012-00",
+        "v2-test-012-03",
+        "v2-test-012-04",
+        "v2-test-012-05",
+        "v2-test-012-06",
+        "v2-test-013-00",
+        "v2-test-013-04",
+        "v2-test-013-05",
+        "v2-test-013-06",
+        "v2-test-015-00",
+        "v2-test-015-06",
+        "v2-test-018-02",
+        "v2-test-018-04",
+        "v2-test-019-04",
+        "v2-test-020-06",
+        "v2-test-021-00",
+        "v2-test-021-02",
+        "v2-test-021-04",
+        "v2-test-021-08",
+        "v2-test-021-09",
+        "v2-test-022-03",
+        "v2-test-022-05",
+        "v2-test-022-07",
+        "v2-test-025-01",
+        "v2-test-027-00",
+        "v2-test-029-06",
+        "v2-test-029-07",
+        "v2-test-029-08"
+      ],
+      "regressions": [
+        "v2-test-002-00",
+        "v2-test-002-01",
+        "v2-test-002-02",
+        "v2-test-002-09",
+        "v2-test-005-01",
+        "v2-test-008-00",
+        "v2-test-008-01",
+        "v2-test-008-07",
+        "v2-test-009-02",
+        "v2-test-009-05",
+        "v2-test-025-08",
+        "v2-test-027-05"
+      ],
+      "both_wrong": [
+        "v2-test-003-01",
+        "v2-test-003-02",
+        "v2-test-008-03",
+        "v2-test-008-04",
+        "v2-test-009-06",
+        "v2-test-009-07",
+        "v2-test-009-08",
+        "v2-test-009-09",
+        "v2-test-010-04",
+        "v2-test-010-05",
+        "v2-test-010-07",
+        "v2-test-012-09",
+        "v2-test-014-09",
+        "v2-test-015-04",
+        "v2-test-015-08",
+        "v2-test-015-09",
+        "v2-test-017-06",
+        "v2-test-018-00",
+        "v2-test-018-01",
+        "v2-test-018-07",
+        "v2-test-019-03",
+        "v2-test-019-05",
+        "v2-test-019-07",
+        "v2-test-020-03",
+        "v2-test-020-04",
+        "v2-test-021-01",
+        "v2-test-022-09",
+        "v2-test-023-00",
+        "v2-test-023-07",
+        "v2-test-026-04",
+        "v2-test-026-06",
+        "v2-test-027-03",
+        "v2-test-027-04",
+        "v2-test-027-07",
+        "v2-test-028-04"
+      ],
+      "protocol": "300 frozen requests, 30 composition families; paired family bootstrap with 10000 resamples, seed 1776; one training seed",
+      "data_sha256": "be1798dd92179171b8c402b2fa01ebbd58c63d7cf3fc8b376754b413e45c0725",
+      "binary_sha256": "0c288a0f4c472706337538abc90e777bd3d5b2ff48b7f9e07bc5ed72f53d93b4"
+    }
+  },
+  "calibration": {
+    "status": "passed",
+    "correct": {
+      "passed": 36,
+      "total": 36
+    },
+    "wrong": {
+      "passed": 0,
+      "total": 36
+    },
+    "binary_sha256": "0c288a0f4c472706337538abc90e777bd3d5b2ff48b7f9e07bc5ed72f53d93b4",
+    "scope": "Linux source-matched viewer, full scene metadata and undo controls"
+  },
+  "setup": {
+    "status": "passed",
+    "platform": "Linux-6.8.0-1062-oracle-x86_64-with-glibc2.39",
+    "MDAnalysis": "2.11.0",
+    "binary_sha256": "0c288a0f4c472706337538abc90e777bd3d5b2ff48b7f9e07bc5ed72f53d93b4",
+    "native_sha256": "a6efb661cbde76b409ab928187c6807403d2b9a1d01ecf6d9894a186c420214f"
+  },
+  "model_default_changed": false,
+  "scope": "Synthetic frozen benchmark on matched Tokyo Linux/CUDA backend; previous test sets are known regressions; no test-based selection",
+  "case_breakdown": {
+    "current": {
+      "actionable_passed": 196,
+      "actionable_total": 310,
+      "clarification_passed": 50,
+      "clarification_total": 50,
+      "successful_action_history": {
+        "1": 196
+      },
+      "by_requested_actions": {
+        "1": {
+          "passed": 47,
+          "total": 60
+        },
+        "2": {
+          "passed": 45,
+          "total": 60
+        },
+        "3": {
+          "passed": 34,
+          "total": 60
+        },
+        "4": {
+          "passed": 43,
+          "total": 60
+        },
+        "5": {
+          "passed": 46,
+          "total": 60
+        },
+        "6": {
+          "passed": 31,
+          "total": 60
+        }
+      }
+    },
+    "fresh": {
+      "actionable_passed": 255,
+      "actionable_total": 310,
+      "clarification_passed": 50,
+      "clarification_total": 50,
+      "successful_action_history": {
+        "1": 255
+      },
+      "by_requested_actions": {
+        "1": {
+          "passed": 49,
+          "total": 60
+        },
+        "2": {
+          "passed": 55,
+          "total": 60
+        },
+        "3": {
+          "passed": 45,
+          "total": 60
+        },
+        "4": {
+          "passed": 51,
+          "total": 60
+        },
+        "5": {
+          "passed": 55,
+          "total": 60
+        },
+        "6": {
+          "passed": 50,
+          "total": 60
+        }
+      }
+    }
+  }
+}

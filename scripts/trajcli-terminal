@@ -62,6 +62,7 @@ def main():
         return 0
     tty = os.ttyname(sys.stdin.fileno())
     old_name, old_size = terminal(tty).split("\n")
+    font_name = font_for_size(args.font_size or int(old_size))
     child = None
 
     def terminate(signum, _):

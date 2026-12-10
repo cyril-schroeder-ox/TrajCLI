@@ -1,0 +1,2222 @@
+[
+  {
+    "id": "test-00-00",
+    "family": "ions-style-box",
+    "request": "I want #ED91C3 ions with the Neon finish within 0.35 nm of chain A; remove the cell border too, leaving the protein alone.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"ions 3.5 'chainID A'\",\n    \"material apply ions Neon\",\n    \"entity ion '*' #ED91C3\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.5757545420001406,
+      "elapsed_seconds": 1.7871792080004525,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"ions 3.5 'chainID A'\",\"material apply ions 'Neon'\",\"entity ion '*' #ED91C3\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.2664844999999332,
+      "elapsed_seconds": 1.509153957998933,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-00-01",
+    "family": "ions-style-box",
+    "request": "I want #4FB8DA ions with the Satin finish within 0.45 nm of chain B; remove the cell border too, leaving the protein alone.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"ions 4.5 'chainID B'\",\n    \"material apply ions Satin\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.2536928330000592,
+      "elapsed_seconds": 1.482392666999658,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"ions 4.5 'chainID B'\",\"material apply ions 'Satin'\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9935884160004207,
+      "elapsed_seconds": 1.2207753749989934,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-00-02",
+    "family": "ions-style-box",
+    "request": "I want #BEA7F0 ions with the Glossy finish within 0.65 nm of chain A; remove the cell border too, leaving the protein alone.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"ions 6.5 'chainID A'\",\n    \"material apply ions Glossy\",\n    \"entity ion '*' #BEA7F0\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.558696083000541,
+      "elapsed_seconds": 1.7608851249997315,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"ions 6.5 'chainID A'\",\"material apply ions 'Glossy'\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0615274580013647,
+      "elapsed_seconds": 1.2739281659996777,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-00-03",
+    "family": "ions-style-box",
+    "request": "I want #F2CA65 ions with the Neon finish within 0.75 nm of chain B; remove the cell border too, leaving the protein alone.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"ions 7.5 'chainID B'\",\n    \"material apply ions Neon\",\n    \"entity ion '*' #F2CA65\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.6336434590002682,
+      "elapsed_seconds": 1.8302642909993665,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"ions 7.5 'chainID B'\",\"material apply ions 'Neon'\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0093725420010742,
+      "elapsed_seconds": 1.219765957999698,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-00-04",
+    "family": "ions-style-box",
+    "request": "I want #83D9B5 ions with the Satin finish within 0.85 nm of chain A; remove the cell border too, leaving the protein alone.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"ions 8.5 'chainID A'\",\n    \"material apply ions Satin\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.2878159169995342,
+      "elapsed_seconds": 1.4928250829998433,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"ions 8.5 'chainID A'\",\"material apply ions 'Satin'\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0228113330013002,
+      "elapsed_seconds": 1.2404172499991546,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-00-05",
+    "family": "ions-style-box",
+    "request": "I want #F3A38B ions with the Glossy finish within 0.95 nm of chain B; remove the cell border too, leaving the protein alone.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"ions 9.5 'chainID B'\",\n    \"material apply ions Glossy\",\n    \"entity ion '*' #F3A38B\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.6935521659997903,
+      "elapsed_seconds": 1.935332500000186,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"ions 9.5 'chainID B'\",\"material apply ions 'Glossy'\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.appearance.entities.ions.keys', ['*'], [])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0011270830000285,
+      "elapsed_seconds": 1.236232999999629,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-01-00",
+    "family": "projection-rotation-zoom",
+    "request": "Use perspective, turn 15 degrees around z, and enlarge the molecule by 1.5 times.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection perspective\",\n    \"rotate z 15\",\n    \"zoom 1.5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.2237083330001042,
+      "elapsed_seconds": 1.4268472919993656,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection perspective\",\"rotate z 15\",\"zoom 1.5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9985925419987325,
+      "elapsed_seconds": 1.3655894579987944,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-01-01",
+    "family": "projection-rotation-zoom",
+    "request": "Use perspective, turn 25 degrees around z, and enlarge the molecule by 1.5 times.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection perspective\",\n    \"rotate z 25\",\n    \"zoom 1.5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1774682500008566,
+      "elapsed_seconds": 1.3630729579999752,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection perspective\",\"rotate z 25\",\"zoom 1.5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7704420419995586,
+      "elapsed_seconds": 0.9792572920014209,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-01-02",
+    "family": "projection-rotation-zoom",
+    "request": "Use perspective, turn 35 degrees around z, and enlarge the molecule by 1.5 times.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection perspective\",\n    \"rotate z 35\",\n    \"zoom 1.5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1816939579994141,
+      "elapsed_seconds": 1.3505641669999022,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection perspective\",\"rotate z 35\",\"zoom 1.5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8067119589995855,
+      "elapsed_seconds": 1.0096960000009858,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-01-03",
+    "family": "projection-rotation-zoom",
+    "request": "Use perspective, turn 45 degrees around z, and enlarge the molecule by 1.5 times.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection perspective\",\n    \"rotate z 45\",\n    \"zoom 1.5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1815003329993488,
+      "elapsed_seconds": 1.3672788750000109,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection perspective\",\"rotate z 45\",\"zoom 1.5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7870243750003283,
+      "elapsed_seconds": 0.9655416670011618,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-01-04",
+    "family": "projection-rotation-zoom",
+    "request": "Use perspective, turn 55 degrees around z, and enlarge the molecule by 1.5 times.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection perspective\",\n    \"rotate z 55\",\n    \"zoom 1.5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.2036147500002699,
+      "elapsed_seconds": 1.3718708329997753,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection perspective\",\"rotate z 55\",\"zoom 1.5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8051216250005382,
+      "elapsed_seconds": 0.9864332920005836,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-01-05",
+    "family": "projection-rotation-zoom",
+    "request": "Use perspective, turn 65 degrees around z, and enlarge the molecule by 1.5 times.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection perspective\",\n    \"rotate z 65\",\n    \"zoom 1.5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1889063750004425,
+      "elapsed_seconds": 1.359547458000634,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection perspective\",\"rotate z 65\",\"zoom 1.5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7936686659995758,
+      "elapsed_seconds": 1.0168345420006517,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-02-00",
+    "family": "style-colour-background",
+    "request": "Give me an element-coloured tube view against #ED91C3.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"style tube\",\n    \"background #ED91C3\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.color', 'Element', 'Chain')]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0348780419999457,
+      "elapsed_seconds": 1.226849540999865,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"style tube\",\"color element\",\"background #ED91C3\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8700763329998153,
+      "elapsed_seconds": 1.046623833999547,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-02-01",
+    "family": "style-colour-background",
+    "request": "Give me an element-coloured wireframe view against #4FB8DA.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"style wireframe\",\n    \"background #4FB8DA\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.color', 'Element', 'Chain')]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0729607920002309,
+      "elapsed_seconds": 1.2678210830008538,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"style wireframe\",\"color element\",\"background #4FB8DA\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7707742080001481,
+      "elapsed_seconds": 0.9761313750004774,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-02-02",
+    "family": "style-colour-background",
+    "request": "Give me an element-coloured cartoon view against #BEA7F0.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"style element\",\n    \"background #BEA7F0\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Give me an element-coloured cartoon view against #BEA7F0.: Invalid model command: style element: Unknown representation: element",
+      "error": "Line 1: ask Give me an element-coloured cartoon view against #BEA7F0.: Invalid model command: style element: Unknown representation: element",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0337675420005326,
+      "elapsed_seconds": 1.135450416999447,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"color element\",\"projection orthographic\",\"background #BEA7F0\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.style', 'Cartoon', 'NewCartoon')]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8094280000004801,
+      "elapsed_seconds": 1.038573333000386,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-02-03",
+    "family": "style-colour-background",
+    "request": "Give me an element-coloured tube view against #F2CA65.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"style tube\",\n    \"color element\",\n    \"background #F2CA65\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1940985840001304,
+      "elapsed_seconds": 1.4000383330003388,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"style tube\",\"color element\",\"background #F2CA65\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8651534999989963,
+      "elapsed_seconds": 1.0450708749995101,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-02-04",
+    "family": "style-colour-background",
+    "request": "Give me an element-coloured wireframe view against #83D9B5.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"style wireframe\",\n    \"background #83D9B5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.color', 'Element', 'Chain')]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0944031669996548,
+      "elapsed_seconds": 1.2588999159997911,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"style wireframe\",\"color element\",\"background #83D9B5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9890734579985292,
+      "elapsed_seconds": 1.1711822910001501,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-02-05",
+    "family": "style-colour-background",
+    "request": "Give me an element-coloured cartoon view against #F3A38B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"style element\",\n    \"background #F3A38B\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Give me an element-coloured cartoon view against #F3A38B.: Invalid model command: style element: Unknown representation: element",
+      "error": "Line 1: ask Give me an element-coloured cartoon view against #F3A38B.: Invalid model command: style element: Unknown representation: element",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0538519170004292,
+      "elapsed_seconds": 1.186235666000357,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"color element\",\"projection orthographic\",\"background #F3A38B\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.style', 'Cartoon', 'NewCartoon')]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8496674590005568,
+      "elapsed_seconds": 1.060639125000307,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-03-00",
+    "family": "visibility-frame-pause",
+    "request": "Stop the movie at frame 3 (first frame is 1), and take chain A off screen without unloading it; keep chain B.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"frame 2\",\n    \"hide 'chainID A'\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0179525839994312,
+      "elapsed_seconds": 1.2281629159997465,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 2\",\"hide 'chainID A'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7175212910005939,
+      "elapsed_seconds": 0.936299290999159,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-03-01",
+    "family": "visibility-frame-pause",
+    "request": "Stop the movie at frame 5 (first frame is 1), and take chain B off screen without unloading it; keep chain A.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"frame 4\",\n    \"hide 'chainID B'\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9975729579991821,
+      "elapsed_seconds": 1.2425037080001857,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 4\",\"hide 'chainID B'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7881919159990503,
+      "elapsed_seconds": 1.1473007919994416,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-03-02",
+    "family": "visibility-frame-pause",
+    "request": "Stop the movie at frame 7 (first frame is 1), and take chain A off screen without unloading it; keep chain B.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"frame 6\",\n    \"hide 'chainID A'\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9961765419993753,
+      "elapsed_seconds": 1.2175650420003876,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 6\",\"hide 'chainID A'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6972532500003581,
+      "elapsed_seconds": 0.8956801660006022,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-03-03",
+    "family": "visibility-frame-pause",
+    "request": "Stop the movie at frame 9 (first frame is 1), and take chain B off screen without unloading it; keep chain A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"frame 9\",\n    \"hide chainID B\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 8, 9)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9705108750004001,
+      "elapsed_seconds": 1.1981802910004262,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 8\",\"hide 'chainID B'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6860397499985993,
+      "elapsed_seconds": 0.88081316699936,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-03-04",
+    "family": "visibility-frame-pause",
+    "request": "Stop the movie at frame 11 (first frame is 1), and take chain A off screen without unloading it; keep chain B.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"frame 10\",\n    \"hide 'chainID A'\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0398001670000667,
+      "elapsed_seconds": 1.246899458000371,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 10\",\"hide 'chainID A'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.721605582999473,
+      "elapsed_seconds": 0.923979084000166,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-03-05",
+    "family": "visibility-frame-pause",
+    "request": "Stop the movie at frame 15 (first frame is 1), and take chain B off screen without unloading it; keep chain A.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"frame 14\",\n    \"hide 'chainID B'\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9959960420001153,
+      "elapsed_seconds": 1.191408292000233,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 14\",\"hide 'chainID B'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6887814999990951,
+      "elapsed_seconds": 0.88806462499997,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-04-00",
+    "family": "highlight-frame-pause",
+    "request": "At the paused one-based frame 3, mark residue 2 of chain A with #ED91C3 spheres on top of the current representation.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"layer add site spheres 'chainID A and resid 2'\",\n    \"layer color site #ED91C3\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 2, 0)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3723299999992378,
+      "elapsed_seconds": 1.5768273749999935,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 2\",\"layer add site spheres 'chainID A and resid 2'\",\"layer color site #ED91C3\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1591279579988623,
+      "elapsed_seconds": 1.3905274590015324,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-04-01",
+    "family": "highlight-frame-pause",
+    "request": "At the paused one-based frame 5, mark residue 2 of chain A with #4FB8DA spheres on top of the current representation.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"layer add site spheres 'chainID A and resid 2'\",\n    \"layer color site #4FB8DA\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 4, 0)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3299409589999414,
+      "elapsed_seconds": 1.5490368339997076,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"select 'chainID A and resid 2'\",\"layer add site spheres 'chainID A and resid 2'\",\"layer color site #4FB8DA\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.atoms', 8, 1), ('.loaded_atoms', 8, 1), ('.frame', 4, 0), ('.original_indices', [1, 2, 3, 4, 5, 6, 7, 8], [2])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.2978480000001582,
+      "elapsed_seconds": 1.4869901660003961,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-04-02",
+    "family": "highlight-frame-pause",
+    "request": "At the paused one-based frame 7, mark residue 2 of chain A with #BEA7F0 spheres on top of the current representation.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"layer add site spheres 'chainID A and resid 2'\",\n    \"layer color site #BEA7F0\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 6, 0)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3994529580004382,
+      "elapsed_seconds": 1.5790386250000665,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 6\",\"layer add site spheres 'chainID A and resid 2'\",\"layer color site #BEA7F0\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.124081792000652,
+      "elapsed_seconds": 1.3750512080005137,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-04-03",
+    "family": "highlight-frame-pause",
+    "request": "At the paused one-based frame 9, mark residue 2 of chain A with #F2CA65 spheres on top of the current representation.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"layer add site spheres 'chainID A and resid 2'\",\n    \"layer color site #F2CA65\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 8, 0)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3691145829998277,
+      "elapsed_seconds": 1.583962041999257,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"select 'chainID A and resid 2'\",\"layer add site spheres 'chainID A and resid 2'\",\"layer color site #F2CA65\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.atoms', 8, 1), ('.loaded_atoms', 8, 1), ('.frame', 8, 0), ('.original_indices', [1, 2, 3, 4, 5, 6, 7, 8], [2])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3247737090005103,
+      "elapsed_seconds": 1.555468500000643,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-04-04",
+    "family": "highlight-frame-pause",
+    "request": "At the paused one-based frame 11, mark residue 2 of chain A with #83D9B5 spheres on top of the current representation.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"layer add site spheres 'chainID A and resid 2'\",\n    \"layer color site #83D9B5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 10, 0)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.423722500000622,
+      "elapsed_seconds": 1.6321111249999376,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"frame 10\",\"layer add site spheres 'chainID A and resid 2'\",\"layer color site #83D9B5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1957795409998653,
+      "elapsed_seconds": 1.4484445419984695,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-04-05",
+    "family": "highlight-frame-pause",
+    "request": "At the paused one-based frame 15, mark residue 2 of chain A with #F3A38B spheres on top of the current representation.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"layer add site spheres 'chainID A and resid 2'\",\n    \"layer color site #F3A38B\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 14, 0)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.419330790999993,
+      "elapsed_seconds": 1.5968501249999463,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"select 'chainID A and resid 2'\",\"layer add site spheres 'chainID A and resid 2'\",\"layer color site #F3A38B\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.atoms', 8, 1), ('.loaded_atoms', 8, 1), ('.frame', 14, 0), ('.original_indices', [1, 2, 3, 4, 5, 6, 7, 8], [2])]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.372844792000251,
+      "elapsed_seconds": 1.615036291999786,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-05-00",
+    "family": "speed-direction-loop",
+    "request": "Use speed 2, move backwards through the trajectory, and stop rather than wrap at the end.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"speed 2\",\n    \"frame -1\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Use speed 2, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "error": "Line 1: ask Use speed 2, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9440368750001653,
+      "elapsed_seconds": 1.0772881660004714,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"speed 2\",\"direction reverse\",\"frame 15\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.frame', 0, 15), ('.playback.loop', False, True), ('.settings.loop', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6874287910013663,
+      "elapsed_seconds": 0.9131575000010344,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-05-01",
+    "family": "speed-direction-loop",
+    "request": "Use speed 3, move backwards through the trajectory, and stop rather than wrap at the end.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"play\",\n    \"speed 3\",\n    \"frame 15\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.frame', 0, 15), ('.playback.loop', False, True), ('.playback.reverse', True, False), ('.settings.loop', False, True), ('.settings.reverse', True, False)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0766892080000616,
+      "elapsed_seconds": 1.2777019169998312,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"speed 3\",\"direction reverse\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.playback.loop', False, True), ('.settings.loop', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.548810374999448,
+      "elapsed_seconds": 0.7010955830010062,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-05-02",
+    "family": "speed-direction-loop",
+    "request": "Use speed 4, move backwards through the trajectory, and stop rather than wrap at the end.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"speed 4\",\n    \"frame -1\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Use speed 4, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "error": "Line 1: ask Use speed 4, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.948182082999665,
+      "elapsed_seconds": 1.083561125000415,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"speed 4\",\"direction reverse\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.playback.loop', False, True), ('.settings.loop', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.5528153750001366,
+      "elapsed_seconds": 0.7643694580001466,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-05-03",
+    "family": "speed-direction-loop",
+    "request": "Use speed 5, move backwards through the trajectory, and stop rather than wrap at the end.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"speed 5\",\n    \"frame -1\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Use speed 5, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "error": "Line 1: ask Use speed 5, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9334305409993249,
+      "elapsed_seconds": 1.0594997500002137,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"speed 5\",\"direction reverse\",\"frame 15\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.frame', 0, 15), ('.playback.loop', False, True), ('.settings.loop', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6993156660009845,
+      "elapsed_seconds": 0.9280386249993171,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-05-04",
+    "family": "speed-direction-loop",
+    "request": "Use speed 6, move backwards through the trajectory, and stop rather than wrap at the end.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"speed 6\",\n    \"frame -1\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Use speed 6, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "error": "Line 1: ask Use speed 6, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9490363330005493,
+      "elapsed_seconds": 1.0864369589999114,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"speed 6\",\"direction reverse\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.playback.loop', False, True), ('.settings.loop', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.5419225839996216,
+      "elapsed_seconds": 0.730003749999014,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-05-05",
+    "family": "speed-direction-loop",
+    "request": "Use speed 7, move backwards through the trajectory, and stop rather than wrap at the end.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"speed 7\",\n    \"frame -1\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Use speed 7, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "error": "Line 1: ask Use speed 7, move backwards through the trajectory, and stop rather than wrap at the end.: Invalid model command: frame -1: Frame must be a nonnegative integer: invalid digit found in string",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9288932919998842,
+      "elapsed_seconds": 1.0745525410002301,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"speed 7\",\"direction reverse\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.playback.loop', False, True), ('.settings.loop', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.5433717500000057,
+      "elapsed_seconds": 0.7389083329999266,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-06-00",
+    "family": "box-projection-text",
+    "request": "I need an orthographic molecule-only view with the periodic-cell outline hidden.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection orthographic\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "[('.interface_text', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9193932919997678,
+      "elapsed_seconds": 1.126459832999899,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection orthographic\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "[('.interface_text', False, True)]",
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.5472736250012531,
+      "elapsed_seconds": 0.7307441249995463,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-06-01",
+    "family": "box-projection-text",
+    "request": "Remove the on-screen text and cell edges, and make the camera orthographic.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"text off\",\n    \"box off\",\n    \"projection orthographic\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0470867089998137,
+      "elapsed_seconds": 1.2489320419999785,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"text off\",\"box off\",\"projection orthographic\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6334119999992254,
+      "elapsed_seconds": 0.8544646249993093,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-06-02",
+    "family": "box-projection-text",
+    "request": "Hide the cell border and all interface writing; keep an orthographic molecular view.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"box off\",\n    \"text off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8876253749995158,
+      "elapsed_seconds": 1.0521096249995026,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"box off\",\"text off\",\"projection orthographic\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6226444170006289,
+      "elapsed_seconds": 0.8257509159993788,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-06-03",
+    "family": "box-projection-text",
+    "request": "Show just the molecule in orthographic projection, without the periodic box or UI text.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection orthographic\",\n    \"box off\",\n    \"text off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.069145875000686,
+      "elapsed_seconds": 1.2599782079996658,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection orthographic\",\"box off\",\"text off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6259235420002369,
+      "elapsed_seconds": 0.8336419999995996,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-06-04",
+    "family": "box-projection-text",
+    "request": "Use orthographic projection and suppress both text and the unit-cell frame.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"projection orthographic\",\n    \"text off\",\n    \"box off\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0805632909996348,
+      "elapsed_seconds": 1.252575208000053,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"projection orthographic\",\"text off\",\"box off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6160888330014131,
+      "elapsed_seconds": 0.8327845000003435,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-06-05",
+    "family": "box-projection-text",
+    "request": "Turn off the box outline and interface labels, then use an orthographic camera.",
+    "original": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"box off\",\n    \"text off\",\n    \"projection orthographic\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0510422919996927,
+      "elapsed_seconds": 1.2519048750000366,
+      "history_delta": 1
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"box off\",\"projection orthographic\",\"text off\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6346422920014447,
+      "elapsed_seconds": 0.8569100410004467,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-07-00",
+    "family": "ions-style-playback",
+    "request": "Freeze playback and disable looping; show Neon ions in #ED91C3 no farther than 3.5 Å from chain A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"playback pause\",\n    \"loop off\",\n    \"ions 3.5 'chainID A'\",\n    \"material apply ions Neon\",\n    \"entity ion '*' #ED91C3\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Neon ions in #ED91C3 no farther than 3.5 Å from chain A.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "error": "Line 1: ask Freeze playback and disable looping; show Neon ions in #ED91C3 no farther than 3.5 Å from chain A.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.7963930420000906,
+      "elapsed_seconds": 1.9033333339993987,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"play 0\",\"loop off\",\"ions 3.5 'chainID A'\",\"material apply ions 'Neon'\",\"entity ion '*' #ED91C3\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Neon ions in #ED91C3 no farther than 3.5 Å from chain A.: Invalid model command: play 0: Invalid arguments; use help play",
+      "error": "Line 1: ask Freeze playback and disable looping; show Neon ions in #ED91C3 no farther than 3.5 Å from chain A.: Invalid model command: play 0: Invalid arguments; use help play",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3674497089996294,
+      "elapsed_seconds": 1.5009921249984473,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-07-01",
+    "family": "ions-style-playback",
+    "request": "Freeze playback and disable looping; show Satin ions in #4FB8DA no farther than 4.5 Å from chain B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"playback pause\",\n    \"loop off\",\n    \"ions 4.5 'chainID B'\",\n    \"material apply ions Satin\",\n    \"entity ion '*' #4FB8DA\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Satin ions in #4FB8DA no farther than 4.5 Å from chain B.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "error": "Line 1: ask Freeze playback and disable looping; show Satin ions in #4FB8DA no farther than 4.5 Å from chain B.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.7981061660002524,
+      "elapsed_seconds": 1.9421847499997966,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"play 0\",\"loop off\",\"ions 4.5 'chainID B'\",\"material apply ions 'Satin'\",\"entity ion '*' #4FB8DA\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Satin ions in #4FB8DA no farther than 4.5 Å from chain B.: Invalid model command: play 0: Invalid arguments; use help play",
+      "error": "Line 1: ask Freeze playback and disable looping; show Satin ions in #4FB8DA no farther than 4.5 Å from chain B.: Invalid model command: play 0: Invalid arguments; use help play",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3290004999998928,
+      "elapsed_seconds": 1.479494834000434,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-07-02",
+    "family": "ions-style-playback",
+    "request": "Freeze playback and disable looping; show Glossy ions in #BEA7F0 no farther than 6.5 Å from chain A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"playback pause\",\n    \"loop off\",\n    \"ions 6.5 'chainID A'\",\n    \"material apply ions Glossy\",\n    \"entity ion '*' #BEA7F0\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #BEA7F0 no farther than 6.5 Å from chain A.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "error": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #BEA7F0 no farther than 6.5 Å from chain A.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.8633441670008324,
+      "elapsed_seconds": 1.9936879580000095,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"play 0\",\"loop off\",\"ions 6.5 'chainID A'\",\"material apply ions 'Glossy'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #BEA7F0 no farther than 6.5 Å from chain A.: Invalid model command: play 0: Invalid arguments; use help play",
+      "error": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #BEA7F0 no farther than 6.5 Å from chain A.: Invalid model command: play 0: Invalid arguments; use help play",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.1106510410008923,
+      "elapsed_seconds": 1.239824291998957,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-07-03",
+    "family": "ions-style-playback",
+    "request": "Freeze playback and disable looping; show Neon ions in #F2CA65 no farther than 7.5 Å from chain B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"playback pause\",\n    \"loop off\",\n    \"ions 7.5 'chainID B'\",\n    \"material apply ions Neon\",\n    \"entity ion '*' #F2CA65\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Neon ions in #F2CA65 no farther than 7.5 Å from chain B.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "error": "Line 1: ask Freeze playback and disable looping; show Neon ions in #F2CA65 no farther than 7.5 Å from chain B.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.7988815420003448,
+      "elapsed_seconds": 1.8943893339992428,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"play 0\",\"loop off\",\"ions 7.5 'chainID B'\",\"material apply ions 'Neon'\",\"entity ion '*' #F2CA65\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Neon ions in #F2CA65 no farther than 7.5 Å from chain B.: Invalid model command: play 0: Invalid arguments; use help play",
+      "error": "Line 1: ask Freeze playback and disable looping; show Neon ions in #F2CA65 no farther than 7.5 Å from chain B.: Invalid model command: play 0: Invalid arguments; use help play",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3830450839996047,
+      "elapsed_seconds": 1.5091923750005662,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-07-04",
+    "family": "ions-style-playback",
+    "request": "Freeze playback and disable looping; show Satin ions in #83D9B5 no farther than 8.5 Å from chain A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"playback pause\",\n    \"loop off\",\n    \"ions 8.5 'chainID A'\",\n    \"material apply ions Satin\",\n    \"entity ion '*' #83D9B5\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Satin ions in #83D9B5 no farther than 8.5 Å from chain A.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "error": "Line 1: ask Freeze playback and disable looping; show Satin ions in #83D9B5 no farther than 8.5 Å from chain A.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.8531360409997433,
+      "elapsed_seconds": 2.0019100409999737,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"play 0\",\"loop off\",\"ions 8.5 'chainID A'\",\"material apply ions 'Satin'\",\"entity ion '*' #83D9B5\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Satin ions in #83D9B5 no farther than 8.5 Å from chain A.: Invalid model command: play 0: Invalid arguments; use help play",
+      "error": "Line 1: ask Freeze playback and disable looping; show Satin ions in #83D9B5 no farther than 8.5 Å from chain A.: Invalid model command: play 0: Invalid arguments; use help play",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.5906760420002684,
+      "elapsed_seconds": 1.6871635420011444,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-07-05",
+    "family": "ions-style-playback",
+    "request": "Freeze playback and disable looping; show Glossy ions in #F3A38B no farther than 9.5 Å from chain B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"playback pause\",\n    \"loop off\",\n    \"ions 9.5 'chainID B'\",\n    \"material apply ions Glossy\",\n    \"entity ion '*' #F3A38B\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #F3A38B no farther than 9.5 Å from chain B.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "error": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #F3A38B no farther than 9.5 Å from chain B.: Model proposed an unsupported action: playback pause. Use an explicit command for file operations and preferences",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.8851117499998509,
+      "elapsed_seconds": 1.9869979160002913,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"play 0\",\"loop off\",\"ions 9.5 'chainID B'\",\"material apply ions 'Glossy'\",\"entity ion '*' #F3A38B\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #F3A38B no farther than 9.5 Å from chain B.: Invalid model command: play 0: Invalid arguments; use help play",
+      "error": "Line 1: ask Freeze playback and disable looping; show Glossy ions in #F3A38B no farther than 9.5 Å from chain B.: Invalid model command: play 0: Invalid arguments; use help play",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.4631419999986974,
+      "elapsed_seconds": 1.6027493330002471,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-08-00",
+    "family": "chain-colour-background-projection",
+    "request": "Make chain A #ED91C3, set the backdrop to #18242F and choose perspective; don't restyle other chains.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"color chain A #ED91C3\",\n    \"background #18242F\",\n    \"projection perspective\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Make chain A #ED91C3, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain A #ED91C3: Invalid arguments; use help color",
+      "error": "Line 1: ask Make chain A #ED91C3, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain A #ED91C3: Invalid arguments; use help color",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.4049882079998497,
+      "elapsed_seconds": 1.5193321659999128,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"entity chain A #ED91C3\",\"background #18242F\",\"projection perspective\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0139693340006488,
+      "elapsed_seconds": 1.2040847909993317,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-08-01",
+    "family": "chain-colour-background-projection",
+    "request": "Make chain B #4FB8DA, set the backdrop to #18242F and choose perspective; don't restyle other chains.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"color chain B #4FB8DA\",\n    \"background #18242F\",\n    \"projection perspective\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Make chain B #4FB8DA, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain B #4FB8DA: Invalid arguments; use help color",
+      "error": "Line 1: ask Make chain B #4FB8DA, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain B #4FB8DA: Invalid arguments; use help color",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3995454169998993,
+      "elapsed_seconds": 1.535626584000056,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"entity chain B #4FB8DA\",\"background #18242F\",\"projection perspective\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9825605830010318,
+      "elapsed_seconds": 1.167955749999237,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-08-02",
+    "family": "chain-colour-background-projection",
+    "request": "Make chain A #BEA7F0, set the backdrop to #18242F and choose perspective; don't restyle other chains.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"color chain A #BEA7F0\",\n    \"background #18242F\",\n    \"projection perspective\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Make chain A #BEA7F0, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain A #BEA7F0: Invalid arguments; use help color",
+      "error": "Line 1: ask Make chain A #BEA7F0, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain A #BEA7F0: Invalid arguments; use help color",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.4103122500000609,
+      "elapsed_seconds": 1.5409040000004097,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"entity chain A #BEA7F0\",\"background #18242F\",\"projection perspective\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9797768339994946,
+      "elapsed_seconds": 1.2192340830006287,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-08-03",
+    "family": "chain-colour-background-projection",
+    "request": "Make chain B #F2CA65, set the backdrop to #18242F and choose perspective; don't restyle other chains.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"color chain B #F2CA65\",\n    \"background #18242F\",\n    \"projection perspective\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Make chain B #F2CA65, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain B #F2CA65: Invalid arguments; use help color",
+      "error": "Line 1: ask Make chain B #F2CA65, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain B #F2CA65: Invalid arguments; use help color",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.3909267919998456,
+      "elapsed_seconds": 1.5352372919996924,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"entity chain B #F2CA65\",\"background #18242F\",\"projection perspective\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9955958329992427,
+      "elapsed_seconds": 1.2133934169996792,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-08-04",
+    "family": "chain-colour-background-projection",
+    "request": "Make chain A #83D9B5, set the backdrop to #18242F and choose perspective; don't restyle other chains.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"color chain A #83D9B5\",\n    \"background #18242F\",\n    \"projection perspective\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Make chain A #83D9B5, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain A #83D9B5: Invalid arguments; use help color",
+      "error": "Line 1: ask Make chain A #83D9B5, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain A #83D9B5: Invalid arguments; use help color",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.4357635420001316,
+      "elapsed_seconds": 1.576099165999949,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"entity chain A #83D9B5\",\"background #18242F\",\"projection perspective\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.064205499998934,
+      "elapsed_seconds": 1.2889532080007484,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-08-05",
+    "family": "chain-colour-background-projection",
+    "request": "Make chain B #F3A38B, set the backdrop to #18242F and choose perspective; don't restyle other chains.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"color chain B #F3A38B\",\n    \"background #18242F\",\n    \"projection perspective\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Line 1: ask Make chain B #F3A38B, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain B #F3A38B: Invalid arguments; use help color",
+      "error": "Line 1: ask Make chain B #F3A38B, set the backdrop to #18242F and choose perspective; don't restyle other chains.: Invalid model command: color chain B #F3A38B: Invalid arguments; use help color",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.428846916999646,
+      "elapsed_seconds": 1.5360916250001537,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": true,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"entity chain B #F3A38B\",\"background #18242F\",\"projection perspective\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": null,
+      "error": null,
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0212604999996984,
+      "elapsed_seconds": 1.1936799169998267,
+      "history_delta": 1
+    }
+  },
+  {
+    "id": "test-09-00",
+    "family": "unknown-compound",
+    "request": "Magnify by a factor of 1.25 and hide chain Q; I mean Q specifically, not A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"zoom 1.25\",\n    \"hide chainID Q\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 1.25 and hide chain Q; I mean Q specifically, not A.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0221482500001002,
+      "elapsed_seconds": 1.1455805840005269,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"zoom 1.25\",\"hide 'chainID Q'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 1.25 and hide chain Q; I mean Q specifically, not A.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7451235420012381,
+      "elapsed_seconds": 0.863784957999087,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-09-01",
+    "family": "unknown-compound",
+    "request": "Magnify by a factor of 1.5 and hide chain Q; I mean Q specifically, not B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"zoom 1.5\",\n    \"hide chainID Q\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 1.5 and hide chain Q; I mean Q specifically, not B.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9927902079998603,
+      "elapsed_seconds": 1.0698627499996292,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"zoom 1.5\",\"hide 'chainID Q'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 1.5 and hide chain Q; I mean Q specifically, not B.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7149739999986195,
+      "elapsed_seconds": 0.8505161249995581,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-09-02",
+    "family": "unknown-compound",
+    "request": "Magnify by a factor of 1.75 and hide chain Q; I mean Q specifically, not A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"zoom 1.75\",\n    \"hide chainID Q\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 1.75 and hide chain Q; I mean Q specifically, not A.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0388028329998633,
+      "elapsed_seconds": 1.1652247089996308,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"zoom 1.75\",\"hide 'chainID Q'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 1.75 and hide chain Q; I mean Q specifically, not A.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.8068675419999636,
+      "elapsed_seconds": 0.9408210420006071,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-09-03",
+    "family": "unknown-compound",
+    "request": "Magnify by a factor of 2 and hide chain Q; I mean Q specifically, not B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"zoom 2\",\n    \"hide chainID Q\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 2 and hide chain Q; I mean Q specifically, not B.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.9995492920006654,
+      "elapsed_seconds": 1.1220682920002218,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"zoom 2\",\"hide 'chainID Q'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 2 and hide chain Q; I mean Q specifically, not B.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.6546854999996867,
+      "elapsed_seconds": 0.7582317910000711,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-09-04",
+    "family": "unknown-compound",
+    "request": "Magnify by a factor of 2.25 and hide chain Q; I mean Q specifically, not A.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"zoom 2.25\",\n    \"hide chainID Q\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 2.25 and hide chain Q; I mean Q specifically, not A.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 1.0476906249996318,
+      "elapsed_seconds": 1.1924772909997046,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"zoom 2.25\",\"hide 'chainID Q'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 2.25 and hide chain Q; I mean Q specifically, not A.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7421990839993668,
+      "elapsed_seconds": 0.8724599159995705,
+      "history_delta": null
+    }
+  },
+  {
+    "id": "test-09-05",
+    "family": "unknown-compound",
+    "request": "Magnify by a factor of 2.5 and hide chain Q; I mean Q specifically, not B.",
+    "original": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\n  \"commands\": [\n    \"zoom 2.5\",\n    \"hide chainID Q\"\n  ],\n  \"clarification\": \"\"\n}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 2.5 and hide chain Q; I mean Q specifically, not B.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.993574749999425,
+      "elapsed_seconds": 1.1257494580004277,
+      "history_delta": null
+    },
+    "tuned": {
+      "passed": false,
+      "proposals": [
+        {
+          "role": "assistant",
+          "content": "{\"commands\":[\"zoom 2.5\",\"hide 'chainID Q'\"],\"clarification\":\"\"}"
+        }
+      ],
+      "failure": "Expected model clarification, not a guard-blocked command",
+      "error": "Line 1: ask Magnify by a factor of 2.5 and hide chain Q; I mean Q specifically, not B.: Unknown chainID Q; available values: A, B, I, L, W",
+      "model_calls": 1,
+      "repair_calls": 0,
+      "inference_seconds": 0.7638095829988742,
+      "elapsed_seconds": 0.9112601670003642,
+      "history_delta": null
+    }
+  }
+]

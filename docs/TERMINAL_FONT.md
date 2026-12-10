@@ -1,5 +1,10 @@
 # Automatic terminal font
 
+The full [Mac launcher](MAC.md) switches its own Terminal tab font on launch and
+restores it on exit, for both local and SSH files. It needs no login monitor.
+The separate companion described below applies when the viewer itself runs
+entirely inside an existing HPC SSH tab.
+
 Keep working directly on the HPC:
 
 ```sh
@@ -52,7 +57,8 @@ python3 scripts/install.py --terminal-only
 
 An existing checkout only needs updating before running the Python command.
 This installs no local viewer, Rust toolchain, MDAnalysis or video tools. A full
-viewer installation can include the helper with `--with-terminal-font`.
+viewer installation on Linux can include the helper with `--with-terminal-font`.
+Full Mac installations use per-session switching instead.
 Use viewer 0.6.4 or newer for full-session font control and automatic export signals.
 
 On macOS, `scripts/enable-terminal-font.command` is also a double-click option.

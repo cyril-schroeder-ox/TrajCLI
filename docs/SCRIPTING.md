@@ -24,6 +24,11 @@ successful commands remain applied.
 
 ## Settings and inspection
 
+For natural-language requests, use `ask`, for example
+`ask highlight all ions within 5 Å of chain B`. This optional feature requires
+a local Ollama model. See [setup, model choices and SSH connections](NATURAL_LANGUAGE.md).
+
+
 `get` lists the named settings and their current values; `get brightness` reads
 one. `set` assigns an exact value using the same validated settings as saved
 views. Unknown names, invalid enum values and out-of-range numbers are rejected
@@ -215,6 +220,7 @@ refuse existing destinations unless replacement is explicitly requested.
 | `show` | show GROUP_OR_SELECTION (restore visibility of loaded atoms; show all restores all) |
 | `hide` | hide GROUP_OR_SELECTION (hide atoms without changing loaded atoms or group definitions) |
 | `help` | help [COMMAND\|all] |
+| `ask` | ask REQUEST (local Ollama; preview by default); ask mode on\|off (persistent natural-language input; Esc leaves); ask retry (new proposal, always reviewed); ask confirm [on\|off]; ask apply; ask cancel. TRAJCLI_OLLAMA_MODEL selects the installed model; see docs/NATURAL_LANGUAGE.md |
 | `state` | state |
 | `undo` | undo |
 | `redo` | redo |
@@ -237,7 +243,7 @@ refuse existing destinations unless replacement is explicitly requested.
 | `reset` | reset |
 | `projection` | projection orthographic\|perspective |
 | `spin` | spin on\|off; spin x\|y\|z forward\|reverse\|off |
-| `box` | box on\|off |
+| `box` | box on\|off (show/hide the unit-cell outline; preserves PBC processing) |
 | `text` | text on\|off |
 | `ligands` | ligands on\|off |
 | `play` | play |
@@ -251,7 +257,7 @@ refuse existing destinations unless replacement is explicitly requested.
 | `set` | set SETTING VALUE (get lists settings; arrays use quoted JSON) |
 | `get` | get [SETTING] |
 | `background` | background COLOR\|default\|random |
-| `entity` | entity chain\|ligand\|ion\|element NAME COLOR\|default\|random; entity get KIND NAME |
+| `entity` | entity chain\|ligand\|ion\|element NAME COLOR\|default\|random; entity ion '*' COLOR sets the fallback for ion elements without overrides; entity get KIND NAME |
 | `residue` | residue CHAIN:RES[ICODE] COLOR\|default; residue clear |
 | `colormap` | colormap NAME\|native\|save-default |
 | `palette` | palette INDEX (0..6); palette save; palette load PATH |
@@ -281,7 +287,7 @@ refuse existing destinations unless replacement is explicitly requested.
 | `cancel` | cancel coordinates\|input\|recording\|all |
 | `property` | property sasa [SAMPLES PROBE_ANGSTROM]; property rmsf FIRST LAST STRIDE [FIT_SELECTION [TARGET_SELECTION]] (zero-based inclusive frames); property values [START COUNT] |
 | `info` | info [START COUNT] (source mapping, units and frame metrics; max 10000 indices per page) |
-| `pbc` | pbc none\|whole\|continuous (rebuild reader transactionally) |
+| `pbc` | pbc none\|whole\|continuous (coordinate reconstruction, not box visibility; rebuilds reader) |
 | `fit-selection` | fit-selection EXPRESSION\|none (fit to frame 0) |
 | `image-reference` | image-reference EXPRESSION\|none |
 | `contacts` | contacts EXPRESSION_A EXPRESSION_B CUTOFF_ANGSTROM; contacts off |

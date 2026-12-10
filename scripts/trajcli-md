@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from trajcli_inputs import resolve_trajectories
 from trajcli_compat import application_directory, environment
+from mac_launcher import route, start_ollama
 
 
 def option_value(args, flag):
@@ -427,6 +428,8 @@ def main(args=None):
             "-h",
             "--version",
             "-V",
+            "--plan",
+            "--list-groups",
         )
         for arg in viewer
     )
@@ -439,6 +442,8 @@ def main(args=None):
         and sys.stdout.isatty()
     ):
         helper = install_dir / "bin/trajcli-terminal"
+        if helper.with_name("trajcli-terminal.py").is_file():
+            helper = helper.with_name("trajcli-terminal.py")
         os.execv(
             sys.executable,
             [
@@ -451,35 +456,42 @@ def main(args=None):
             ],
         )
     if not environment("TRAJCLI_FFMPEG") and not shutil.which("ffmpeg"):
-        for candidate in sorted(
-            (install_dir / ".venv/lib").glob(
-                "python*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*"
-            )
-        ):
+        candidates = sorted((install_dir / ".venv/lib").glob(
+            "python*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*"
+        )) + sorted((install_dir / "video-tools/imageio_ffmpeg/binaries").glob("ffmpeg-*"))
+        for candidate in candidates:
             if candidate.is_file() and os.access(candidate, os.X_OK):
                 os.environ["TRAJCLI_FFMPEG"] = str(candidate)
                 break
-
+    routed = route(args, install_dir)
+    if routed["mode"] == "cancel":
+        return
+    if routed["mode"] == "remote":
+        if "--plan" in args:
+            print(json.dumps(routed, indent=2))
+            return
+        if not headless:
+            start_ollama()
+        os.execv(routed["command"][0], routed["command"])
+    args = routed["args"]
+    options, viewer = split_options(args)
     if any(arg in ("--help", "-h", "--version", "-V") for arg in viewer):
         if "--help" in viewer or "-h" in viewer:
             print(
                 "Usage: trajcli trajectory.xtc [viewer options]\n       trajcli simulation_directory/\n       trajcli structure.pdb\n       trajcli topology.tpr\n       trajcli topology.tpr trajectory.xtc\n       trajcli topology.pdb --trajectory trajectory.xtc\n       trajcli --backup\n       trajcli --fetch P69905\n"
+                "Remote files: trajcli --remote SSH_HOST /remote/topology.tpr /remote/trajectory.xtc\n"
+                "Remote SSH config: --ssh-config PATH; --plan previews without connecting.\n"
                 "Allocation options: --cpus N --mem 2G --time 01:00:00 --partition cpu\n"
                 "--plan: print sizing/command without allocating; --local: explicitly bypass Slurm.\n",
                 flush=True,
             )
         os.execv(str(binary), [str(binary)] + viewer)
-    if not environment("TRAJCLI_FFMPEG") and not shutil.which("ffmpeg"):
-        for candidate in sorted(
-            (install_dir / "video-tools/imageio_ffmpeg/binaries").glob("ffmpeg-*")
-        ):
-            if candidate.is_file() and os.access(candidate, os.X_OK):
-                os.environ["TRAJCLI_FFMPEG"] = str(candidate)
-                break
     plan = make_plan(viewer, options, install_dir)
     if options["plan"]:
         print(json.dumps(plan, indent=2))
         return
+    if sys.platform == "darwin" and not headless:
+        start_ollama()
     if plan["mode"] == "new-allocation":
         capacity = subprocess.run(
             ["sinfo", "-h", "-p", plan["partition"], "-o", "%a|%l|%C"],
@@ -516,6 +528,8 @@ def main(args=None):
 if __name__ == "__main__":
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print("TrajCLI: " + str(error), file=sys.stderr)
         sys.exit(2)

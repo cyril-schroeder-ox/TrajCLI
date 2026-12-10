@@ -33,6 +33,7 @@ mod materials;
 mod memory_recovery;
 mod model;
 mod mouse;
+mod natural_language;
 mod panel_server;
 mod parser;
 #[cfg(test)]
@@ -793,6 +794,7 @@ fn run() -> Result<()> {
             ligands: Vec::new(),
         })
     } else if cli.trajectory.is_some()
+        || std::env::var_os("TRAJCLI_REMOTE_HOST").is_some()
         || lower.ends_with(".tpr")
         || lower.ends_with(".gro")
         || cli.ions_cutoff.is_some()
@@ -1900,17 +1902,40 @@ fn run() -> Result<()> {
                             app.needs_clear = true;
                         }
                         if command_bar.open {
+                            if shortcuts::ctrl(key, 'r') {
+                                if let Err(error) = commands.submit(vec!["ask retry".into()], None)
+                                {
+                                    commands.message = format!("{error:#}");
+                                    commands.failed = true;
+                                }
+                                break 'input_event;
+                            }
                             command_bar.refresh(command_completion::candidates(
                                 command_bar.prefix(),
                                 &app,
                                 &material_library,
                                 trajectory.as_ref(),
                             ));
-                            if let Some(line) = command_bar.handle(key)
-                                && let Err(error) = commands.submit(vec![line], None)
-                            {
-                                commands.message = format!("{error:#}");
-                                commands.failed = true;
+                            let reviewing = command_bar.reviewing;
+                            if let Some(line) = command_bar.handle(key) {
+                                let reviewed = reviewing && !line.trim_start().starts_with("ask ");
+                                let result = if reviewed {
+                                    commands.submit_reviewed(&line)
+                                } else {
+                                    if reviewing {
+                                        commands.discard_language();
+                                    }
+                                    commands.submit(vec![line.clone()], None)
+                                };
+                                if let Err(error) = result {
+                                    commands.message = format!("{error:#}");
+                                    commands.failed = true;
+                                    if reviewed {
+                                        command_bar.review(line);
+                                    }
+                                }
+                            } else if reviewing && !command_bar.reviewing {
+                                commands.discard_language();
                             }
                             if !command_bar.open {
                                 app.needs_clear = true;
@@ -2925,9 +2950,13 @@ fn run() -> Result<()> {
                 Instant::now(),
                 !states.open && !states.busy() && !selections.is_open(),
             );
-            if let Some(frame) = reader
-                .poll(!hold && !command_bar.open && !guide.tutorial_active() && !memory_menu.open)
-            {
+            if let Some(frame) = reader.poll(
+                !hold
+                    && !command_bar.open
+                    && !commands.owns_scene()
+                    && !guide.tutorial_active()
+                    && !memory_menu.open,
+            ) {
                 new_frame = true;
                 geometry_version = geometry_version.wrapping_add(1);
                 let mut frame = frame;
@@ -3119,6 +3148,7 @@ fn run() -> Result<()> {
             &state_source,
             last_viewport,
             commands.waiting()
+                || commands.grouping_history()
                 || states.busy()
                 || pending_group_materials.is_some()
                 || selections.text_entry()
@@ -3128,6 +3158,17 @@ fn run() -> Result<()> {
 
         if std::mem::take(&mut commands.show_error) {
             command_bar.show();
+            app.needs_clear = true;
+        }
+        if std::mem::take(&mut commands.language_clear) {
+            command_bar.discard_review();
+        }
+        if let Some(enabled) = commands.language_mode.take() {
+            command_bar.ask_mode(enabled);
+            app.needs_clear = true;
+        }
+        if let Some(text) = commands.language_input.take() {
+            command_bar.review(text);
             app.needs_clear = true;
         }
 

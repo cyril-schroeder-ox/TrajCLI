@@ -30,6 +30,10 @@ font/download helper, see [installation options](docs/LINUX.md).
 
 ## Open and explore
 
+On macOS, open `~/Applications/TrajCLI.command` or run `trajcli` without arguments
+to choose local files or files over SSH. The Mac draws both, with automatic
+Terminal font switching and optional local Ollama. [Mac launcher](docs/MAC.md).
+
 ```sh
 trajcli --local                              # start empty, then Ctrl+O to open
 trajcli structure.pdb --local                 # a static structure
@@ -80,6 +84,8 @@ Press **/** to enter commands such as `color nucleotide`, `rotate y 30` or
 `select 'chainID B'`. Use `--script view.traj` to replay a command file, or
 `--control-socket PATH` to control the running viewer from Python.
 See [commands and scripting](docs/SCRIPTING.md) for setup and the command reference.
+Optional [local Ollama support](docs/NATURAL_LANGUAGE.md) accepts requests such as
+`ask highlight all ions within 5 Å of chain B`. Model weights download separately.
 
 ## Save and share
 

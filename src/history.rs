@@ -328,10 +328,14 @@ impl History {
                 false,
             );
             if let Some(p) = &mut self.pending {
-                p.before
-                    .saved
-                    .attach_history_reader(reader, Arc::clone(before));
-                p.before.reader_bytes = json_size(before);
+                // A grouped action can contain several selection transactions.
+                // Retain the first membership, then update only its final state.
+                if p.before.reader_bytes == 0 {
+                    p.before
+                        .saved
+                        .attach_history_reader(reader, Arc::clone(before));
+                    p.before.reader_bytes = json_size(before);
+                }
                 p.after_membership = Some(Arc::clone(after));
                 self.next_revision = self.next_revision.saturating_add(1);
                 self.revision = self.next_revision;

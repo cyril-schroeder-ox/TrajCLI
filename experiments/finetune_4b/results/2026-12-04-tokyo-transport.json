@@ -1,0 +1,29 @@
+{
+  "frozen_utc": "2026-12-04T11:59:51.571079+00:00",
+  "reason": "User requested Tokyo evaluation to reduce elapsed time",
+  "platform": "Linux x86_64 / H100 CUDA; all three models evaluated on the same backend",
+  "ollama_version": "0.40.19",
+  "workers_per_model": 4,
+  "development_pilot": {
+    "families": 16,
+    "runs": [
+      "serial",
+      "parallel"
+    ],
+    "purpose": "Timing only; no training or scoring changes"
+  },
+  "source_sha256": {
+    "evaluate_shard.py": "36033b3bd8810fb050a87f4916c3d68c13bb154f439a91ed7baa0da4b6b7e398",
+    "merge.py": "6a9f3f2a49f68aa68928ad0a149940440c9cbf5362fa0bd0c8db947c05fa49c8",
+    "run_gpu.py": "3f835a4a9dcdde3ee86b2b816c53a7d85d0811baa44d687d5ce3376711f9d94e",
+    "choose_candidate.py": "493400e3dae16154f6d2d781af782232133cc15ac92983ba974a3d23661e4965",
+    "report_all.py": "898f5bfd6ba5d41e03fc7cb23d347d2167ddbc697f5547c18b32d49eb73579d0",
+    "gpu.slurm": "b4952a5302f4be69883a0323fd600a7e4cd50dde0c00dbd30060d682f08a76b2",
+    "cpu.slurm": "90339adda827e12578f8388144eb371eb9b57e87dc21c66838b51784cbb7b498",
+    "calibrate.slurm": "adc5fcbac573d56a65280ab470cb7257d8354311a5294bdfa9eb8382a4276934"
+  },
+  "training_changed": false,
+  "prompts_or_scoring_changed": false,
+  "fresh_test_selection_gate": "Complete all development comparisons and save selection.json before any fresh-test prediction",
+  "fresh_test_location": "Separate scratch evaluation directory; never referenced by either training job"
+}

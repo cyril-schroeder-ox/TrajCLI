@@ -148,6 +148,11 @@
           "description": "Open the command bar; Enter runs a command, Up/Down recalls history, Esc closes it."
         },
         {
+          "key": "Ctrl+R",
+          "swiss": "Ctrl+R",
+          "description": "In the command bar, retry the last natural-language request. A new interpretation is always shown for review; the scene stays unchanged."
+        },
+        {
           "action": "undo",
           "key": "Ctrl+Z",
           "swiss": "Ctrl+Z",
@@ -1366,11 +1371,11 @@
         },
         {
           "name": "Portable installation",
-          "description": "Prebuilt macOS/Linux bundles and a private Python environment; optional source toolchain, fonts and video support."
+          "description": "Prebuilt macOS/Linux bundles and private Python. On Mac, Applications/TrajCLI.command chooses local files or SSH, with local drawing and Ollama."
         },
         {
           "name": "Terminal fonts",
-          "description": "Optional local font companion restores the original shell font; macOS Terminal has fitted even sizes from 6–20 pt. GNOME Console has an optional app-wide font helper."
+          "description": "The Mac launcher selects a fitted Terminal font per session and restores the original font on exit. No login monitor is needed. GNOME Console has an optional app-wide font helper."
         },
         {
           "name": "Remote execution",
@@ -1393,6 +1398,10 @@
         {
           "name": "Command files",
           "description": "Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error."
+        },
+        {
+          "name": "Natural-language commands",
+          "description": "ask REQUEST uses local Ollama. ask mode on keeps input in natural language until Esc or ask mode off. Edit the interpreted commands, then Enter to run or Esc to discard. Ctrl+R or ask retry produces another proposal for review. ask confirm off enables direct execution; ask confirm on restores review. Undo reverts one applied request. See docs/NATURAL_LANGUAGE.md."
         },
         {
           "name": "Python API",

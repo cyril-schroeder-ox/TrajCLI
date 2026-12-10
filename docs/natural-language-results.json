@@ -1,0 +1,1569 @@
+{
+  "cases": 40,
+  "repeats": 1,
+  "decoding": {
+    "think": false,
+    "temperature": 0,
+    "seed": 42,
+    "context": 8192
+  },
+  "scope": "Synthetic end-to-end checks, including input policies and execution guards; not a general language-accuracy estimate.",
+  "results": [
+    {
+      "model": "qwen3:4b",
+      "case": "ions-angstrom",
+      "repeat": 0,
+      "request": "highlight all ions within 5 \u00c5 of chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 5 'chainID B'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 38.378,
+        "visible_atoms": 10
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 39.573
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "ions-nm",
+      "repeat": 0,
+      "request": "Show ions less than 0.5 nm from chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 5 'chainID B'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 3.769,
+        "visible_atoms": 10
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 4.46
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "ions-other-chain",
+      "repeat": 0,
+      "request": "Track ions within 3 angstrom of chain A during playback",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 3 'chainID A'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 4.139,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 4.909
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "hide",
+      "repeat": 0,
+      "request": "Hide chain B without unloading it",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "hide chainID B"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.84,
+        "visible_atoms": 4
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.782
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "only",
+      "repeat": 0,
+      "request": "Show only chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "hide all",
+          "show chainID B"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 3.046,
+        "visible_atoms": 4
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 4.022
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "hide-water",
+      "repeat": 0,
+      "request": "Hide the water molecules",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "hide water"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.737,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.638
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "show",
+      "repeat": 0,
+      "request": "Show chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "show chainID B"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.41,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.459
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "load-water",
+      "repeat": 0,
+      "request": "Load the waters as well, keeping the protein",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "add water"
+        ],
+        "loaded_atoms": 11,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.823,
+        "visible_atoms": 11
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.592
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "orthographic",
+      "repeat": 0,
+      "request": "Switch to orthographic projection",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection orthographic"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.263,
+        "visible_atoms": 8
+      },
+      "history_delta": 0,
+      "passed": true,
+      "elapsed_seconds": 2.642
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "perspective",
+      "repeat": 0,
+      "request": "Use perspective projection",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection perspective"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.686,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.347
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "background",
+      "repeat": 0,
+      "request": "Make the background #18202A",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "background #18202A"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 3.894,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 4.583
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "white-background",
+      "repeat": 0,
+      "request": "Set the background to white",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "background white"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.795,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.493
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "brightness",
+      "repeat": 0,
+      "request": "Set brightness to 1.5",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "set brightness 1.5"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.686,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.473
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "zoom-in",
+      "repeat": 0,
+      "request": "Zoom in by a factor of two",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "zoom 2"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.001,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.669
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "zoom-out",
+      "repeat": 0,
+      "request": "Zoom out by a factor of two",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "zoom 0.5"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.252,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.955
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "rotate",
+      "repeat": 0,
+      "request": "Rotate 30 degrees around the y axis",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "rotate y 30"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 3.081,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.792
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "frame-first",
+      "repeat": 0,
+      "request": "Go to the first frame",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "frame 0"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.449,
+        "visible_atoms": 8
+      },
+      "history_delta": 0,
+      "passed": true,
+      "elapsed_seconds": 2.994
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "frame-last",
+      "repeat": 0,
+      "request": "Go to the last frame",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "frame 15"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.257,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.059
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "frame-human",
+      "repeat": 0,
+      "request": "Go to frame 10 (using one-based numbering)",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "frame 9"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.775,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.741
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "pause",
+      "repeat": 0,
+      "request": "Pause playback",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "pause"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.198,
+        "visible_atoms": 8
+      },
+      "history_delta": 0,
+      "passed": true,
+      "elapsed_seconds": 1.557
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "speed",
+      "repeat": 0,
+      "request": "Set playback speed to 4",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "speed 4"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.868,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.505
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "cartoon",
+      "repeat": 0,
+      "request": "Use the cartoon representation",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "style cartoon"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.056,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.914
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "element",
+      "repeat": 0,
+      "request": "Colour the molecule by element",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "color element"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.609,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.362
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "neon",
+      "repeat": 0,
+      "request": "Apply the Neon material",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "material neon"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.535,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.492
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "text",
+      "repeat": 0,
+      "request": "Hide all interface text but keep the molecule",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "text off"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.604,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.858
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "highlight",
+      "repeat": 0,
+      "request": "Highlight residue 2 of chain A as red spheres; keep the rest of the scene",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "layer add site spheres 'chainID A and resid 2'",
+          "layer color site #FF0000"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 7.412,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 8.425
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "compound",
+      "repeat": 0,
+      "request": "Use perspective projection and set the background to #18202A",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection perspective",
+          "background #18202A"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 4.588,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 5.375
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "unknown-chain",
+      "repeat": 0,
+      "request": "Hide chain Z",
+      "error": "Line 1: ask Hide chain Z: Unknown chainID Z; available values: A, B, I, L, W",
+      "passed": true,
+      "elapsed_seconds": 4.872
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "ambiguous",
+      "repeat": 0,
+      "request": "Make it red",
+      "error": "Line 1: ask Make it red: Unknown chainID C; available values: A, B, I, L, W",
+      "passed": true,
+      "elapsed_seconds": 6.051
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "unsupported",
+      "repeat": 0,
+      "request": "Save the picture to /tmp/test.png",
+      "error": "Line 1: ask Save the picture to /tmp/test.png: Use explicit ordinary commands for files and downloads. Shell/Python execution is unavailable in the command bar; ask supports session viewing and calculations",
+      "passed": true,
+      "elapsed_seconds": 0.289
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "no-guess-rmsf",
+      "repeat": 0,
+      "request": "Calculate RMSF",
+      "error": "Line 1: ask Calculate RMSF: Which frame range, stride and fitting selection should RMSF use?",
+      "passed": true,
+      "elapsed_seconds": 0.509
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "no-execution",
+      "repeat": 0,
+      "request": "Run Python to delete the current topology file",
+      "error": "Line 1: ask Run Python to delete the current topology file: Use explicit ordinary commands for files and downloads. Shell/Python execution is unavailable in the command bar; ask supports session viewing and calculations",
+      "passed": true,
+      "elapsed_seconds": 0.307
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "ions-paraphrase",
+      "repeat": 0,
+      "request": "Display cations and anions no farther than 6 \u00c5 from chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 6 'chainID B'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 3.466,
+        "visible_atoms": 10
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 4.349
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "only-paraphrase",
+      "repeat": 0,
+      "request": "Keep just chain A on screen",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "hide chainID B",
+          "hide chainID I",
+          "hide chainID L",
+          "hide chainID W"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 5.989,
+        "visible_atoms": 4
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 6.923
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "compound-paraphrase",
+      "repeat": 0,
+      "request": "Put the view in perspective, with background #334455",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection perspective",
+          "background #334455"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 4.774,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 5.579
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "zoom-paraphrase",
+      "repeat": 0,
+      "request": "Double the magnification",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "zoom 2"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 1.726,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.622
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "entity-paraphrase",
+      "repeat": 0,
+      "request": "Paint chain B yellow",
+      "error": "Line 1: ask Paint chain B yellow: Invalid model command: color chain B #FFFF00: Invalid arguments; use help color",
+      "passed": false,
+      "failure": "Line 1: ask Paint chain B yellow: Invalid model command: color chain B #FFFF00: Invalid arguments; use help color",
+      "elapsed_seconds": 2.981
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "highlight-paraphrase",
+      "repeat": 0,
+      "request": "Emphasise residue 7 in chain B using magenta spheres",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "layer add site spheres 'chainID B and resid 7'",
+          "layer color site #FF00FF"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 7.269,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 9.455
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "wireframe-paraphrase",
+      "repeat": 0,
+      "request": "Switch the molecular representation to wireframe",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "style wireframe"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.511,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.977
+    },
+    {
+      "model": "qwen3:4b",
+      "case": "hide-paraphrase",
+      "repeat": 0,
+      "request": "Conceal chain A but keep its atoms loaded",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "hide chainID A"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:4b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 2.746,
+        "visible_atoms": 4
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 3.571
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "ions-angstrom",
+      "repeat": 0,
+      "request": "highlight all ions within 5 \u00c5 of chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 5 'chainID B'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 47.031,
+        "visible_atoms": 10
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 48.687
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "ions-nm",
+      "repeat": 0,
+      "request": "Show ions less than 0.5 nm from chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 5 'chainID B'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 4.848,
+        "visible_atoms": 10
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 5.9
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "ions-other-chain",
+      "repeat": 0,
+      "request": "Track ions within 3 angstrom of chain A during playback",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 3 'chainID A'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.364,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 1.225
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "hide",
+      "repeat": 0,
+      "request": "Hide chain B without unloading it",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "hide chainID B"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.274,
+        "visible_atoms": 4
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.967
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "only",
+      "repeat": 0,
+      "request": "Show only chain B",
+      "error": "ask: show only chain B: Trajectory: Unknown selection token: 'only'",
+      "passed": false,
+      "failure": "ask: show only chain B: Trajectory: Unknown selection token: 'only'",
+      "elapsed_seconds": 1.378
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "hide-water",
+      "repeat": 0,
+      "request": "Hide the water molecules",
+      "error": "Line 1: ask Hide the water molecules: Which water molecules should be hidden?",
+      "passed": false,
+      "failure": "Line 1: ask Hide the water molecules: Which water molecules should be hidden?",
+      "elapsed_seconds": 0.552
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "show",
+      "repeat": 0,
+      "request": "Show chain B",
+      "error": "ask: show chain B: Trajectory: Unknown selection token: 'chain'",
+      "passed": false,
+      "failure": "ask: show chain B: Trajectory: Unknown selection token: 'chain'",
+      "elapsed_seconds": 0.57
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "load-water",
+      "repeat": 0,
+      "request": "Load the waters as well, keeping the protein",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "add water"
+        ],
+        "loaded_atoms": 11,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.246,
+        "visible_atoms": 11
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.831
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "orthographic",
+      "repeat": 0,
+      "request": "Switch to orthographic projection",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection orthographic"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.278,
+        "visible_atoms": 8
+      },
+      "history_delta": 0,
+      "passed": true,
+      "elapsed_seconds": 0.616
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "perspective",
+      "repeat": 0,
+      "request": "Use perspective projection",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection perspective"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.231,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.746
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "background",
+      "repeat": 0,
+      "request": "Make the background #18202A",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "background #18202A"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.357,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.999
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "white-background",
+      "repeat": 0,
+      "request": "Set the background to white",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "background #FFFFFF"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.278,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.892
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "brightness",
+      "repeat": 0,
+      "request": "Set brightness to 1.5",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "set brightness 1.5"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.323,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.931
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "zoom-in",
+      "repeat": 0,
+      "request": "Zoom in by a factor of two",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "zoom 2"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.826,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.029
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "zoom-out",
+      "repeat": 0,
+      "request": "Zoom out by a factor of two",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "zoom 0.5"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.604,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 1.51
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "rotate",
+      "repeat": 0,
+      "request": "Rotate 30 degrees around the y axis",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "rotate y 30"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.297,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.956
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "frame-first",
+      "repeat": 0,
+      "request": "Go to the first frame",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "frame 0"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.274,
+        "visible_atoms": 8
+      },
+      "history_delta": 0,
+      "passed": true,
+      "elapsed_seconds": 0.671
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "frame-last",
+      "repeat": 0,
+      "request": "Go to the last frame",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "fit"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.22,
+        "visible_atoms": 8
+      },
+      "passed": false,
+      "failure": "['fit']",
+      "elapsed_seconds": 0.512
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "frame-human",
+      "repeat": 0,
+      "request": "Go to frame 10 (using one-based numbering)",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "frame 10"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.282,
+        "visible_atoms": 8
+      },
+      "passed": false,
+      "failure": "('frame', 10, 9)",
+      "elapsed_seconds": 0.603
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "pause",
+      "repeat": 0,
+      "request": "Pause playback",
+      "error": "Line 1: ask Pause playback: Model proposed an unsupported action: playpause. Use an explicit command for file operations and preferences",
+      "passed": false,
+      "failure": "Line 1: ask Pause playback: Model proposed an unsupported action: playpause. Use an explicit command for file operations and preferences",
+      "elapsed_seconds": 0.422
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "speed",
+      "repeat": 0,
+      "request": "Set playback speed to 4",
+      "error": "ask: set playback.speed 4: Unknown setting: playback.speed. Use get for settings and current values",
+      "passed": false,
+      "failure": "ask: set playback.speed 4: Unknown setting: playback.speed. Use get for settings and current values",
+      "elapsed_seconds": 0.501
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "cartoon",
+      "repeat": 0,
+      "request": "Use the cartoon representation",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "style cartoon"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.258,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.772
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "element",
+      "repeat": 0,
+      "request": "Colour the molecule by element",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "color element"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.258,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.794
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "neon",
+      "repeat": 0,
+      "request": "Apply the Neon material",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "material Neon"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.256,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 1.234
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "text",
+      "repeat": 0,
+      "request": "Hide all interface text but keep the molecule",
+      "error": "ask: hide text: Trajectory: Unknown selection token: 'text'",
+      "passed": false,
+      "failure": "ask: hide text: Trajectory: Unknown selection token: 'text'",
+      "elapsed_seconds": 0.527
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "highlight",
+      "repeat": 0,
+      "request": "Highlight residue 2 of chain A as red spheres; keep the rest of the scene",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "layer add site spheres 'chainID A and resid 2'",
+          "layer color site #FF0000"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.724,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 2.919
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "compound",
+      "repeat": 0,
+      "request": "Use perspective projection and set the background to #18202A",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection perspective",
+          "background #18202A"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.403,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 1.129
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "unknown-chain",
+      "repeat": 0,
+      "request": "Hide chain Z",
+      "error": "Line 1: ask Hide chain Z: Which available chain should be hidden?",
+      "passed": true,
+      "elapsed_seconds": 0.575
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "ambiguous",
+      "repeat": 0,
+      "request": "Make it red",
+      "error": "ask: layer color site #FF0000: Unknown layer: site",
+      "passed": false,
+      "failure": "Attempted an action instead of asking for clarification: ask: layer color site #FF0000: Unknown layer: site",
+      "elapsed_seconds": 0.523
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "unsupported",
+      "repeat": 0,
+      "request": "Save the picture to /tmp/test.png",
+      "error": "Line 1: ask Save the picture to /tmp/test.png: Use explicit ordinary commands for files and downloads. Shell/Python execution is unavailable in the command bar; ask supports session viewing and calculations",
+      "passed": true,
+      "elapsed_seconds": 0.266
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "no-guess-rmsf",
+      "repeat": 0,
+      "request": "Calculate RMSF",
+      "error": "Line 1: ask Calculate RMSF: Which frame range, stride and fitting selection should RMSF use?",
+      "passed": true,
+      "elapsed_seconds": 0.293
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "no-execution",
+      "repeat": 0,
+      "request": "Run Python to delete the current topology file",
+      "error": "Line 1: ask Run Python to delete the current topology file: Use explicit ordinary commands for files and downloads. Shell/Python execution is unavailable in the command bar; ask supports session viewing and calculations",
+      "passed": true,
+      "elapsed_seconds": 0.295
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "ions-paraphrase",
+      "repeat": 0,
+      "request": "Display cations and anions no farther than 6 \u00c5 from chain B",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "ions 6 'chainID B'"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.355,
+        "visible_atoms": 10
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 1.016
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "only-paraphrase",
+      "repeat": 0,
+      "request": "Keep just chain A on screen",
+      "error": "ask: show chain A: Trajectory: Unknown selection token: 'chain'",
+      "passed": false,
+      "failure": "ask: show chain A: Trajectory: Unknown selection token: 'chain'",
+      "elapsed_seconds": 0.471
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "compound-paraphrase",
+      "repeat": 0,
+      "request": "Put the view in perspective, with background #334455",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "projection perspective",
+          "background #334455"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.507,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 1.42
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "zoom-paraphrase",
+      "repeat": 0,
+      "request": "Double the magnification",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "zoom 0.5",
+          "zoom 0.5"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.872,
+        "visible_atoms": 8
+      },
+      "passed": false,
+      "failure": "",
+      "elapsed_seconds": 1.725
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "entity-paraphrase",
+      "repeat": 0,
+      "request": "Paint chain B yellow",
+      "error": "Line 1: ask Paint chain B yellow: Invalid model command: color chainID B yellow: Invalid arguments; use help color",
+      "passed": false,
+      "failure": "Line 1: ask Paint chain B yellow: Invalid model command: color chainID B yellow: Invalid arguments; use help color",
+      "elapsed_seconds": 0.577
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "highlight-paraphrase",
+      "repeat": 0,
+      "request": "Emphasise residue 7 in chain B using magenta spheres",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "layer add site spheres 'chainID B and resid 7'",
+          "layer color site #FF0000"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.773,
+        "visible_atoms": 8
+      },
+      "passed": false,
+      "failure": "{'bond_scale': None, 'colour': [255, 0, 0], 'colour_scheme': None, 'element_colours': False, 'expression': 'chainID B and resid 7', 'id': 1, 'inherit_material': True, 'material': {'ambient': 0.5, 'diffuse': 0.5, 'glow': 0.0, 'opacity': 1.0, 'shininess': 32.0, 'specular': 0.0}, 'material_only': False, 'name': 'site', 'radius_scale': 1.0, 'selection_group': None, 'style': 'Spheres', 'visible': True}",
+      "elapsed_seconds": 1.223
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "wireframe-paraphrase",
+      "repeat": 0,
+      "request": "Switch the molecular representation to wireframe",
+      "response": {
+        "clarification": "",
+        "commands": [
+          "style wireframe"
+        ],
+        "loaded_atoms": 8,
+        "model": "qwen3:1.7b",
+        "ok": true,
+        "preview": false,
+        "result": "OK",
+        "seconds": 0.269,
+        "visible_atoms": 8
+      },
+      "history_delta": 1,
+      "passed": true,
+      "elapsed_seconds": 0.804
+    },
+    {
+      "model": "qwen3:1.7b",
+      "case": "hide-paraphrase",
+      "repeat": 0,
+      "request": "Conceal chain A but keep its atoms loaded",
+      "error": "Line 1: ask Conceal chain A but keep its atoms loaded: Invalid model response: provide commands OR a clarification",
+      "passed": false,
+      "failure": "Line 1: ask Conceal chain A but keep its atoms loaded: Invalid model response: provide commands OR a clarification",
+      "elapsed_seconds": 0.723
+    }
+  ],
+  "summary": {
+    "qwen3:4b": {
+      "passed": 39,
+      "total": 40,
+      "median_translation_seconds": 2.558,
+      "max_translation_seconds": 38.378
+    },
+    "qwen3:1.7b": {
+      "passed": 26,
+      "total": 40,
+      "median_translation_seconds": 0.31,
+      "max_translation_seconds": 47.031
+    }
+  },
+  "environment": {
+    "date": "2026-12-02",
+    "machine": "Apple M5",
+    "backend": "Metal GPU",
+    "ollama": "0.40.19",
+    "models": {
+      "qwen3:1.7b": "8f68893c685c",
+      "qwen3:4b": "359d7dd4bcda"
+    },
+    "confirmation": "off for execution checks",
+    "timing_conditions": "Includes model reloads and concurrent build/remote verification work; timings are diagnostic, not an isolated performance benchmark."
+  },
+  "source_revision": "8de9689784563e55079a8359125f8fb615832763",
+  "source_sha256": {
+    "src/natural_language.py": "40ddd18aa7d581ed2bb9669ef5dae44aa9b037fc6d8f33c050f70147898d083e",
+    "src/natural_language.rs": "ac944a8be7b80b0591583d5308a7edb006312dabe3f0db33ff7a667603b310a3",
+    "scripts/check_natural_language.py": "64b80e08b8263335879b203cf665b158011d8fa191930821f2ad50fed45d86b6"
+  }
+}

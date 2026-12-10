@@ -1,0 +1,156 @@
+{
+  "baseline": {
+    "model": "trajcli-baseline-20261202-2124",
+    "passed": 21,
+    "total": 60,
+    "accuracy": 0.35,
+    "median_model_seconds": 1.1794842915001027,
+    "median_end_to_end_seconds": 1.355055812500268,
+    "repairs": 0,
+    "model_calls": 60,
+    "no_model_response": []
+  },
+  "tuned": {
+    "model": "trajcli-qwen3-4b:trial-20261202-2124",
+    "passed": 31,
+    "total": 60,
+    "accuracy": 0.5166666666666667,
+    "median_model_seconds": 0.8081477710002218,
+    "median_end_to_end_seconds": 1.041822103999948,
+    "repairs": 0,
+    "model_calls": 60,
+    "no_model_response": []
+  },
+  "families": {
+    "ions-style-box": {
+      "total": 6,
+      "baseline": 4,
+      "tuned": 1
+    },
+    "projection-rotation-zoom": {
+      "total": 6,
+      "baseline": 6,
+      "tuned": 6
+    },
+    "style-colour-background": {
+      "total": 6,
+      "baseline": 1,
+      "tuned": 4
+    },
+    "visibility-frame-pause": {
+      "total": 6,
+      "baseline": 5,
+      "tuned": 6
+    },
+    "highlight-frame-pause": {
+      "total": 6,
+      "baseline": 0,
+      "tuned": 3
+    },
+    "speed-direction-loop": {
+      "total": 6,
+      "baseline": 0,
+      "tuned": 0
+    },
+    "box-projection-text": {
+      "total": 6,
+      "baseline": 5,
+      "tuned": 5
+    },
+    "ions-style-playback": {
+      "total": 6,
+      "baseline": 0,
+      "tuned": 0
+    },
+    "chain-colour-background-projection": {
+      "total": 6,
+      "baseline": 0,
+      "tuned": 6
+    },
+    "unknown-compound": {
+      "total": 6,
+      "baseline": 0,
+      "tuned": 0
+    }
+  },
+  "improvement_percentage_points": 16.666666666666664,
+  "family_bootstrap_95_percentile_interval_percentage_points": [
+    -6.666666666666667,
+    41.66666666666667
+  ],
+  "newly_correct": [
+    "test-02-00",
+    "test-02-01",
+    "test-02-04",
+    "test-03-03",
+    "test-04-00",
+    "test-04-02",
+    "test-04-04",
+    "test-08-00",
+    "test-08-01",
+    "test-08-02",
+    "test-08-03",
+    "test-08-04",
+    "test-08-05"
+  ],
+  "regressions": [
+    "test-00-02",
+    "test-00-03",
+    "test-00-05"
+  ],
+  "both_wrong": [
+    "test-00-01",
+    "test-00-04",
+    "test-02-02",
+    "test-02-05",
+    "test-04-01",
+    "test-04-03",
+    "test-04-05",
+    "test-05-00",
+    "test-05-01",
+    "test-05-02",
+    "test-05-03",
+    "test-05-04",
+    "test-05-05",
+    "test-06-00",
+    "test-07-00",
+    "test-07-01",
+    "test-07-02",
+    "test-07-03",
+    "test-07-04",
+    "test-07-05",
+    "test-09-00",
+    "test-09-01",
+    "test-09-02",
+    "test-09-03",
+    "test-09-04",
+    "test-09-05"
+  ],
+  "protocol": "60 frozen requests, 10 composition families; paired family bootstrap with 10000 resamples, seed 1776; one training seed",
+  "data_sha256": "436cd46065ff61f18c1ac78626eea6c8c29d58eec3429972a5f5bd5d61c55c43",
+  "binary_sha256": "96b05c06d5ca629b3594ddf76aa78839426bd5643f5bf54ddf57b4e742c19651",
+  "training": {
+    "base_model": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "train_rows": 488,
+    "dev_rows": 64,
+    "trainable_parameters": 33030144,
+    "seed": 6729,
+    "epochs_run": 2,
+    "selected_epoch": 1,
+    "selected_step": 61,
+    "selected_dev_loss": 0.01798485405743122,
+    "adapter_sha256": {
+      "adapter_model.safetensors": "86bd57438268da81af6a7e25341b003dba979dfe9be92c500013626e2dd70bc9"
+    }
+  },
+  "export": {
+    "quantization": "Q4_K_M",
+    "bytes": 2497280448,
+    "sha256": "61ad8867d2b54ea544f85e5029a2a35c6a5c69abfd1fcc1a80754c5213a4bb94",
+    "quantizer_release": "b12939",
+    "quantizer_sha256": "e57604bb18b88534bb62efff97002a0c56112dbd5ed7f92e980a4902baa0d9d0",
+    "converter_revision": "ee4671584cbb7da8a281e7ee846c61083fb63f58"
+  },
+  "default_changed": false
+}

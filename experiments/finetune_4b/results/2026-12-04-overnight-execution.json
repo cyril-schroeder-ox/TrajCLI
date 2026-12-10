@@ -1,0 +1,58 @@
+{
+  "utc": "2026-12-04T10:43:26.245244+00:00",
+  "reason": "Multiprocessing AF_UNIX socket exceeded system path length under the nested TMPDIR",
+  "old_jobs": {
+    "continued_training": 922450,
+    "fresh_training": 922451,
+    "continued_export": 922452,
+    "fresh_export": 922453,
+    "finalizer": 922454
+  },
+  "optimizer_steps_before_restart": 0,
+  "change": "Only TMPDIR in training/export shell wrappers; short scratch paths /mnt/lustre/users/cyril-schroeder/tc4c and tc4f",
+  "scratch_IPC_checks": "passed, socket addresses 70 bytes each",
+  "training_code_changed": false,
+  "data_changed": false,
+  "inference_or_scoring_changed": false,
+  "fresh_test_predictions_seen": false,
+  "replacement_jobs": {
+    "continued_training": 922455,
+    "fresh_training": 922456,
+    "continued_export": 922457,
+    "fresh_export": 922458,
+    "finalizer": 922459
+  },
+  "parallel_execution": {
+    "requested_by_user": true,
+    "utc": "2026-12-04T10:51:21.828875+00:00",
+    "change": "Removed afterany:922455 dependency from fresh training job 922456; both retain one GPU each and unchanged resources, data, training code and evaluation protocol."
+  },
+  "tokyo_evaluation": {
+    "requested_by_user": true,
+    "utc": "2026-12-04T12:07:03.408787+00:00",
+    "remote_root": "/mnt/lustre/users/cyril-schroeder/trajcli-eval-20261204",
+    "setup_job": 922525,
+    "calibration_job": 922526,
+    "jobs": {
+      "current_dev": 922527,
+      "continued_dev": 922528,
+      "fresh_dev": 922529,
+      "selection": 922530,
+      "current_test": 922531,
+      "selected_test": 922532,
+      "report": 922533
+    },
+    "backend": "Linux/H100/CUDA, Ollama 0.40.19, four independent evaluator partitions per model",
+    "all_models_rerun_on_same_backend": true,
+    "training_data_or_code_changed": false,
+    "prompt_guard_or_scoring_changed": false,
+    "fresh_test_used_for_selection": false,
+    "calibration": {
+      "correct": "36/36",
+      "wrong": "0/36"
+    },
+    "source_manifest_sha256": "aa36c8b526fb6cf730cdf400361ff646bd7afab4882662ffbc564ac06f7704f0",
+    "transport_sha256": "5607a24416f8221a019adbec42161ac5f0b3c1d4bb21782b210ec11e287decd4",
+    "setup_recovery": "Missing optional installer entry point replaced with existing uv; disposable Zig cache moved from shared Lustre to node-local temporary storage after proving shared-storage lock stalls. No application source or test labels changed."
+  }
+}

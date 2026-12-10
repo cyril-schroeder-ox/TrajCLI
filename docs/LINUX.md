@@ -140,7 +140,10 @@ On a Mac it installs the optional Terminal companion. Allow Terminal automation
 when macOS asks. In both cases keep running `trajcli` directly in the existing HPC
 SSH session. No local Rust build or trajectory environment is needed.
 
-`--with-terminal-font` includes the same setup with a full local installation.
+A full Mac installation switches its Terminal tab font per session and installs
+`~/Applications/TrajCLI.command`; it does not start a login companion. See the
+[Mac launcher](MAC.md) for local and SSH inputs. On Linux, `--with-terminal-font`
+includes the companion setup with the full installation.
 `trajcli-terminal -- COMMAND` wraps a local command with terminal font setup.
 See [setup and troubleshooting](TERMINAL_FONT.md).
 

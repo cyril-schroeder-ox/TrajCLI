@@ -1,0 +1,122 @@
+{
+  "frozen_utc": "2026-12-02T21:49:11.945513+00:00",
+  "splits": {
+    "train": {
+      "rows": 488,
+      "families": [
+        "ambiguous",
+        "background",
+        "box",
+        "chain-colour",
+        "colour",
+        "direction",
+        "frame",
+        "hide",
+        "highlight",
+        "ion-colour",
+        "ion-material",
+        "ion-style",
+        "ions",
+        "ions-background",
+        "loop",
+        "material",
+        "only",
+        "pan",
+        "pause-frame",
+        "playback",
+        "projection",
+        "projection-background",
+        "rotate",
+        "rotate-pan",
+        "show",
+        "speed",
+        "style",
+        "style-colour",
+        "text",
+        "unknown",
+        "visibility-box",
+        "zoom"
+      ],
+      "sha256": "5844e7e00ad4de332744d1799a883e509b72b3326a2194a30e280cc7d324017a"
+    },
+    "dev": {
+      "rows": 64,
+      "families": [
+        "ambiguous",
+        "background",
+        "box",
+        "chain-colour",
+        "colour",
+        "direction",
+        "frame",
+        "hide",
+        "highlight",
+        "ion-colour",
+        "ion-material",
+        "ion-style",
+        "ions",
+        "ions-background",
+        "loop",
+        "material",
+        "only",
+        "pan",
+        "pause-frame",
+        "playback",
+        "projection",
+        "projection-background",
+        "rotate",
+        "rotate-pan",
+        "show",
+        "speed",
+        "style",
+        "style-colour",
+        "text",
+        "unknown",
+        "visibility-box",
+        "zoom"
+      ],
+      "sha256": "8251cfc2b648a340e44238f61b228e760906700b13faf18a1941fbb7a91b828b"
+    },
+    "test": {
+      "rows": 60,
+      "families": [
+        "box-projection-text",
+        "chain-colour-background-projection",
+        "highlight-frame-pause",
+        "ions-style-box",
+        "ions-style-playback",
+        "projection-rotation-zoom",
+        "speed-direction-loop",
+        "style-colour-background",
+        "unknown-compound",
+        "visibility-frame-pause"
+      ],
+      "sha256": "436cd46065ff61f18c1ac78626eea6c8c29d58eec3429972a5f5bd5d61c55c43"
+    }
+  },
+  "training": {
+    "base_model": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "epochs": 2,
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "learning_rate": 0.0001,
+    "seed": 6729,
+    "selection": "lowest development loss across epoch checkpoints"
+  },
+  "evaluation": {
+    "baseline": "trajcli-baseline-20261202-2124",
+    "temperature": 0,
+    "seed": 42,
+    "context": 8192,
+    "model_thinking": false,
+    "schema": "same production JSON schema",
+    "workflow": "same installed viewer, prompt, guards and one corrective attempt",
+    "test_use": "final comparison only; never provided to training job"
+  },
+  "calibration": {
+    "reference_labels": "all execute",
+    "oracle": "10/10",
+    "deliberate_noop": "0/10"
+  }
+}

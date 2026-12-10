@@ -5,6 +5,27 @@ camera/mouse controls, representations and colours, selections and layers,
 trajectory playback/PBC, contacts and spin, exports, saved views/backups and help.
 Shortcuts use the active keyboard layout and custom bindings.
 
+On Mac, run `trajcli` to choose **Files on this Mac** or **Files over SSH**.
+SSH mode draws locally and reads selected atoms and requested frames remotely;
+the full trajectory stays remote. See the [Mac launcher guide](MAC.md).
+
+Before the viewer opens, launcher prompts support **Left/Right** and
+**Backspace** for editing. **Up** recalls the suggested value or earlier input;
+**Down** moves forward through session history. **Enter** accepts the bracketed
+default without editing it. These controls also work in initial-group prompts.
+Within the tutorial itself, the arrow keys navigate pages as described below.
+
+In the viewer, press `/` for the command bar. Enter an ordinary command such as
+`box off`, or use `ask hide the periodic box` with the request on the same line
+as `ask`. Natural-language requests require local Ollama. Review the proposed
+commands, then Enter applies them; Esc discards them. One `undo` reverts a request.
+**Ctrl+R** in the command bar retries the last language request and presents a new
+review. To undo an applied request, enter `undo`, or close text entry with Esc
+and press **Ctrl+Z**; **Ctrl+Y** redoes it.
+`ask mode on` keeps the bar in natural-language mode with an **Ask >** prompt.
+Requests then need no prefix. Esc or `ask mode off` returns to ordinary commands;
+reviewed commands remain literal and Enter applies them.
+
 - **Enter / Right**: next page; Enter on the final page starts viewing.
 - **Left**: previous page. **Up/Down**, **PageUp/PageDown**: scroll.
 - **Space**: toggle **Don't show again** and remember it immediately.
@@ -30,7 +51,8 @@ Choice and checkbox rows accept Left/Right; Space remains a checkbox shortcut.
 Menu opening shortcuts also return from their menus. Printable shortcut letters
 remain ordinary text when a filename, expression or search field has focus;
 use Esc there. Ctrl+F opens/closes list search. FineDots/Octant fonts ship in the
-package; the optional font setup installs them on the local terminal computer.
+package. The full Mac installation switches the Terminal tab font per session
+and restores it on exit; other terminal apps use their configured font.
 
 **Ctrl+T** opens/closes this tour from any window. **Ctrl+K** sets the playback
 stride. Old exported default key maps are migrated on reading; their files are

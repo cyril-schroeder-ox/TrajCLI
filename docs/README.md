@@ -13,11 +13,13 @@ and **All functionalities** on one scrollable page each.
 | I want to… | Start here |
 | --- | --- |
 | Install on my laptop or HPC | [Installation](LINUX.md) |
+| Open local or SSH files from a Mac | [Mac launcher](MAC.md) |
 | Open my first structure or trajectory | [Getting started](GETTING_STARTED.md) |
 | Rotate, pan and frame a molecule | [Camera controls](KEYBOARD.md#camera-and-orientation) |
 | Play, seek, align or reconstruct periodic trajectories | [Trajectory guide](../TRAJECTORY.md) |
 | Add trajectories / use recursive wildcards | [Loading inputs](INPUTS.md) |
 | Control the viewer with commands or Python | [Commands and scripting](SCRIPTING.md) |
+| Describe a view in natural language | [Local Ollama support](NATURAL_LANGUAGE.md) |
 | Download a model from AlphaFold DB / RCSB PDB | [Public structures](DOWNLOADS.md) |
 | Understand pLDDT colouring | [Public structures](DOWNLOADS.md#confidence-colours) |
 | Use dense dots or native pixel graphics | [Terminal font and graphics](TERMINAL_FONT.md) |

@@ -296,6 +296,7 @@ class ShellPathTests(unittest.TestCase):
             with (
                 patch.object(installer.Path, "home", return_value=home),
                 patch.object(installer.shutil, "which", return_value=None),
+                patch.object(installer, "setup_mac_viewer"),
                 patch.dict(installer.os.environ, {"SHELL": "/bin/bash"}),
             ):
                 installer.main(["--binary", str(binary)])

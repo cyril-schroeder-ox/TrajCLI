@@ -43,7 +43,10 @@ impl EntityColors {
                 .first()
                 .map(|a| a.element.trim())
                 .unwrap_or(&ligand.name);
-            self.ions.get(element).copied()
+            self.ions
+                .get(element)
+                .or_else(|| self.ions.get("*"))
+                .copied()
         } else {
             self.ligands.get(&ligand.name).copied()
         }
@@ -546,6 +549,24 @@ impl Menu {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ion_fallback_colours_current_and_future_nearby_ions_only() {
+        let mut colors = EntityColors::default();
+        Arc::make_mut(&mut colors.ions).insert("*".into(), [255, 192, 203]);
+        let mut ion = Ligand {
+            name: "Na".into(),
+            chain_id: "I".into(),
+            seq_num: 1,
+            atoms: Vec::new(),
+            ligand_type: LigandType::NearbyIon,
+            bonds: None,
+        };
+        assert_eq!(colors.ligand(&ion), Some([255, 192, 203]));
+        Arc::make_mut(&mut colors.ions).insert("Na".into(), [1, 2, 3]);
+        assert_eq!(colors.ligand(&ion), Some([1, 2, 3]));
+        ion.ligand_type = LigandType::Ligand;
+        assert_eq!(colors.ligand(&ion), None);
+    }
     fn app() -> App {
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
         App::new(

@@ -268,6 +268,9 @@ fn choices(
     let fixed: &[&str] = match w.as_slice() {
         [] => &[],
         ["help"] => &[],
+        ["ask"] => &["confirm", "apply", "cancel", "retry", "mode"],
+        ["ask", "mode"] => &["on", "off"],
+        ["ask", "confirm"] => &["on", "off"],
         ["get" | "set"] => crate::command_settings::KEYS,
         ["set", key] => crate::command_settings::values(key),
         ["pbc"] => &["none", "whole", "continuous"],

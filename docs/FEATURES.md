@@ -159,8 +159,8 @@ below links to a task guide with instructions and limitations.
 | Text editing | Underlined caret, character/word navigation, punctuation-aware deletion, whole-field clearing and UTF-8-safe edits. |
 | Keyboard layouts | English and Swiss German profiles, with the user's remembered preference taking priority. |
 | Custom bindings | Edit keys in D; import/review/share JSON maps; apply live with collision checks and persist across sessions. CLI --keys/--bind remain available. |
-| Portable installation | Prebuilt macOS/Linux bundles and a private Python environment; optional source toolchain, fonts and video support. |
-| Terminal fonts | Optional local font companion restores the original shell font; macOS Terminal has fitted even sizes from 6–20 pt. GNOME Console has an optional app-wide font helper. |
+| Portable installation | Prebuilt macOS/Linux bundles and private Python. On Mac, Applications/TrajCLI.command chooses local files or SSH, with local drawing and Ollama. |
+| Terminal fonts | The Mac launcher selects a fitted Terminal font per session and restores the original font on exit. No login monitor is needed. GNOME Console has an optional app-wide font helper. |
 | Remote execution | Read trajectories beside their storage, use Slurm CPU allocation where appropriate, or explicitly choose permitted local execution. |
 | Documentation gallery | Browse curated rendered/terminal comparisons and movies on one page, with reproducible input/settings provenance. |
 
@@ -172,4 +172,5 @@ below links to a task guide with instructions and limitations.
 | --- | --- |
 | Command bar | Press / for commands. help lists commands; help NAME gives syntax; help all shows the full reference. Settings, selections, visibility, materials, playback, inputs and exports share the same API. Long results scroll with Page Up/Down (Mac: Fn+Up/Down). |
 | Command files | Run command files with --script PATH or source PATH. Commands execute in order and stop on the first error. |
+| Natural-language commands | ask REQUEST uses local Ollama. ask mode on keeps input in natural language until Esc or ask mode off. Edit the interpreted commands, then Enter to run or Esc to discard. Ctrl+R or ask retry produces another proposal for review. ask confirm off enables direct execution; ask confirm on restores review. Undo reverts one applied request. See docs/NATURAL_LANGUAGE.md. |
 | Python API | The optional --control-socket PATH accepts commands from the Python client through a private Unix socket. See docs/SCRIPTING.md for setup and examples. |

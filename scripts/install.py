@@ -43,6 +43,26 @@ def copy_python_command(source, destination, python):
         staging.unlink(missing_ok=True)
 
 
+def setup_mac_viewer(source, install, python, applications=None):
+    """One launcher; font changes are confined to the viewer's Terminal tab."""
+    install_terminal_fonts(source)
+    (install / "use-terminal-font").touch()
+    applications = Path(applications) if applications else Path.home() / "Applications"
+    applications.mkdir(parents=True, exist_ok=True)
+    launcher = applications / "TrajCLI.command"
+    marker = "#!/bin/sh\n# TrajCLI Mac launcher\n"
+    if launcher.exists() and not launcher.read_text().startswith(marker):
+        raise RuntimeError(str(launcher) + " belongs to another file; it was not replaced")
+    text = marker + "exec " + shlex.join([str(python), str(install / "bin/trajcli-md.py")]) + ' "$@"\n'
+    with tempfile.NamedTemporaryFile(mode="w", dir=applications, delete=False) as handle:
+        temporary = Path(handle.name)
+        handle.write(text)
+    temporary.chmod(0o755)
+    temporary.replace(launcher)
+    print("Mac launcher: " + str(launcher))
+    return launcher
+
+
 def validate_terminal_setup(environ=None):
     environ = os.environ if environ is None else environ
     if sys.platform not in ("darwin", "linux"):
@@ -317,6 +337,7 @@ def main(argv=None):
     for module in (
         "trajcli_inputs.py",
         "trajcli_compat.py",
+        "mac_launcher.py",
         "terminal_font.py",
         "macos_terminal.py",
         "font_companion.py",
@@ -333,7 +354,9 @@ def main(argv=None):
         )
     for filename in FONT_FILES:
         copy_atomic(source / "assets/fonts" / filename, install / "assets/fonts" / filename)
-    if args.with_terminal_font:
+    for module in (source / "scripts/remote").glob("*.py"):
+        copy_atomic(module, install / "bin/remote" / module.name)
+    if sys.platform != "darwin" and args.with_terminal_font:
         setup_terminal(source, terminal_app=args.terminal_app)
         # The companion handles both local and remote viewers. Retire the older
         # local-only wrapper hook after successful setup so there is one owner.
@@ -365,12 +388,18 @@ def main(argv=None):
                 ],
                 check=True,
             )
+    private_python = install / ".venv/bin/python"
+    launch_python = private_python if private_python.is_file() else args.python
+    for command in ("trajcli-md", "trajcli-terminal"):
+        copy_python_command(source / "scripts" / command, install / "bin" / command, launch_python)
+    if sys.platform == "darwin":
+        setup_mac_viewer(source, install, launch_python)
     (prefix / "bin").mkdir(parents=True, exist_ok=True)
     for name, target in names.items():
         link = prefix / "bin" / name
         if not link.is_symlink():
             link.symlink_to(target)
-    setup_sync(source, prefix, False, python=args.python)
+    setup_sync(source, prefix, False, python=launch_python)
     if not args.no_path_update:
         files = setup_shell_path(prefix / "bin")
         print("Command path configured in " + ", ".join(map(str, files)))
@@ -379,7 +408,7 @@ def main(argv=None):
         f"Installed in {install}\nOpen a new terminal, then run: {command} structure.pdb"
     )
     print(
-        "GIF recording is built in. MP4 uses FFmpeg on PATH or --with-video. Terminal font setup is optional; --terminal-only needs no local viewer."
+        "GIF recording is built in. MP4 uses FFmpeg on PATH or --with-video. Mac Terminal fonts switch per session; --terminal-only installs the separate SSH-tab companion."
     )
 
 

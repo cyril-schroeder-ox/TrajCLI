@@ -73,6 +73,18 @@ class Viewer:
     def state(self) -> dict:
         return self.command("state")
 
+    def ask(self, request: str) -> dict:
+        """Interpret a request with local Ollama; return commands/model/timing.
+
+        Confirmation is on by default: result['preview'] is True and the scene is
+        unchanged until command('ask apply') or Enter in the viewer. Use
+        command('ask confirm off') for direct execution. Clarification or invalid
+        output raises CommandError. Runtime failures can retain changes; use undo.
+        """
+        if not isinstance(request, str) or not request.strip() or "\n" in request or "\r" in request:
+            raise ValueError("Supply a nonempty, single-line language request")
+        return self.command("ask " + request)
+
     def get(self, setting: str | None = None) -> Any:
         return self.command("get" if setting is None else f"get {_quote(setting)}")
 

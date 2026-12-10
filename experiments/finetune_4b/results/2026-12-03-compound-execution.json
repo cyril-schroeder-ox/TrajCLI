@@ -1,0 +1,10 @@
+{
+  "reason": "Codex Desktop update stopped local evaluation; remote training continued",
+  "time_utc": "2026-12-03T15:09:47.347155+00:00",
+  "saved_original_rows": 271,
+  "action": "Resume only unrecorded cases; preserve recorded successes and failures verbatim",
+  "model_settings_changed": false,
+  "inference_and_scoring_logic_changed": false,
+  "original_evaluator_sha256": "0416f5c370a41493ec0e72a016fd04ba273c4d3f991ff81f97a3c743155636f0",
+  "resumable_evaluator_sha256": "0cc7582cbaf85e6d748b310ef3b93623f937fb95204e65379bb29763943c2742"
+}

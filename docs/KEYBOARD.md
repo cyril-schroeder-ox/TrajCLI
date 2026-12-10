@@ -38,6 +38,7 @@ and text editing follow; guide navigation and quitting are at the end.
 | p | Start selecting at the size shown; press again while selecting to cycle Chain → Residue → Side chain → Atom. Current mode stays in the bottom bar; Esc in the main view clears all picks and returns to rotation. Menus close first and preserve picks. |
 | k | Keep accumulated picks and return to rotation; press again to resume adding picks at the same selection size. Esc in the main view clears all picks. Menus and text editors retain their own controls. |
 | / | Open the command bar; Enter runs a command, Up/Down recalls history, Esc closes it. |
+| Ctrl+R | In the command bar, retry the last natural-language request. A new interpretation is always shown for review; the scene stays unchanged. |
 | Ctrl+Z | Undo the last view or selection change. History retains up to 50 actions; each mouse drag counts once. Text editors keep their own controls. |
 | Ctrl+Y | Redo an undone change. In the H menu, Ctrl+Y retains coordinate export. |
 | Ctrl+Shift+Z | Redo when the terminal reports Shift separately; Ctrl+Y is the portable alternative. |

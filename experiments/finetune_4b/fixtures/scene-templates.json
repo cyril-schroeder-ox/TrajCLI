@@ -1,0 +1,3652 @@
+{
+  "C/D": {
+    "atoms": 8,
+    "chains": [
+      "C:0",
+      "D:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID C",
+        "label": "Chain C",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID D",
+        "label": "Chain D",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid C",
+        "label": "Segment C",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid D",
+        "label": "Segment D",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "C",
+        "D",
+        "I",
+        "L",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "C",
+        "D",
+        "I",
+        "L",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "E/F": {
+    "atoms": 8,
+    "chains": [
+      "E:0",
+      "F:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID E",
+        "label": "Chain E",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID F",
+        "label": "Chain F",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid E",
+        "label": "Segment E",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid F",
+        "label": "Segment F",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "E",
+        "F",
+        "I",
+        "L",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "E",
+        "F",
+        "I",
+        "L",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "G/H": {
+    "atoms": 8,
+    "chains": [
+      "G:0",
+      "H:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID G",
+        "label": "Chain G",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID H",
+        "label": "Chain H",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid G",
+        "label": "Segment G",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid H",
+        "label": "Segment H",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "G",
+        "H",
+        "I",
+        "L",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "G",
+        "H",
+        "I",
+        "L",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "J/K": {
+    "atoms": 8,
+    "chains": [
+      "J:0",
+      "K:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID J",
+        "label": "Chain J",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID K",
+        "label": "Chain K",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid J",
+        "label": "Segment J",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid K",
+        "label": "Segment K",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "I",
+        "J",
+        "K",
+        "L",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "I",
+        "J",
+        "K",
+        "L",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "M/N": {
+    "atoms": 8,
+    "chains": [
+      "M:0",
+      "N:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID M",
+        "label": "Chain M",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID N",
+        "label": "Chain N",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid M",
+        "label": "Segment M",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid N",
+        "label": "Segment N",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "I",
+        "L",
+        "M",
+        "N",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "I",
+        "L",
+        "M",
+        "N",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "O/P": {
+    "atoms": 8,
+    "chains": [
+      "O:0",
+      "P:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID O",
+        "label": "Chain O",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID P",
+        "label": "Chain P",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid O",
+        "label": "Segment O",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid P",
+        "label": "Segment P",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "I",
+        "L",
+        "O",
+        "P",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "I",
+        "L",
+        "O",
+        "P",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "R/S": {
+    "atoms": 8,
+    "chains": [
+      "R:0",
+      "S:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID R",
+        "label": "Chain R",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID S",
+        "label": "Chain S",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid R",
+        "label": "Segment R",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid S",
+        "label": "Segment S",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "I",
+        "L",
+        "R",
+        "S",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "I",
+        "L",
+        "R",
+        "S",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "T/U": {
+    "atoms": 8,
+    "chains": [
+      "T:0",
+      "U:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID T",
+        "label": "Chain T",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID U",
+        "label": "Chain U",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid T",
+        "label": "Segment T",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid U",
+        "label": "Segment U",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "I",
+        "L",
+        "T",
+        "U",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "I",
+        "L",
+        "T",
+        "U",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "V/X": {
+    "atoms": 8,
+    "chains": [
+      "V:0",
+      "X:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID V",
+        "label": "Chain V",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID X",
+        "label": "Chain X",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid V",
+        "label": "Segment V",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid X",
+        "label": "Segment X",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "I",
+        "L",
+        "V",
+        "W",
+        "X"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "I",
+        "L",
+        "V",
+        "W",
+        "X"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  },
+  "A/B": {
+    "atoms": 8,
+    "chains": [
+      "A:0",
+      "B:1"
+    ],
+    "color": "Chain",
+    "computed_properties": [],
+    "frame": 0,
+    "frames": 16,
+    "groups": [
+      {
+        "count": 8,
+        "expression": "protein",
+        "label": "Protein",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 16,
+        "expression": "all",
+        "label": "System",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and not (not all)",
+        "label": "Protein-H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "C-alpha",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "Backbone",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+Cb",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "protein and (name CA)",
+        "label": "MainChain+H",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 8,
+        "expression": "not protein",
+        "label": "Non-Protein",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 13,
+        "expression": "not water",
+        "label": "non-Water",
+        "loaded": 8,
+        "visible": 8
+      },
+      {
+        "count": 3,
+        "label": "Ion",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 6,
+        "label": "Water_and_Ions",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 8,
+        "expression": "not (protein or nucleic or (resname DA DC DG DT DI T DA5 DC5 DG5 DT5 DA3 DC3 DG3 DT3 DAN DCN DGN DTN))",
+        "label": "Other",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "water",
+        "label": "Water",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "chainID A",
+        "label": "Chain A",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "chainID B",
+        "label": "Chain B",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "chainID I",
+        "label": "Chain I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "chainID L",
+        "label": "Chain L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "chainID W",
+        "label": "Chain W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 4,
+        "expression": "segid A",
+        "label": "Segment A",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 4,
+        "expression": "segid B",
+        "label": "Segment B",
+        "loaded": 4,
+        "visible": 4
+      },
+      {
+        "count": 3,
+        "expression": "segid I",
+        "label": "Segment I",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "segid L",
+        "label": "Segment L",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "segid W",
+        "label": "Segment W",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "Species CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname CL",
+        "label": "CL",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "Species HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 3,
+        "expression": "resname HOH",
+        "label": "HOH",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "Species LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 2,
+        "expression": "resname LIG",
+        "label": "LIG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "Species MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname MG",
+        "label": "MG",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "Species NA",
+        "loaded": 0,
+        "visible": 0
+      },
+      {
+        "count": 1,
+        "expression": "resname NA",
+        "label": "NA",
+        "loaded": 0,
+        "visible": 0
+      }
+    ],
+    "groups_truncated": false,
+    "layers": [],
+    "loaded_atoms": 8,
+    "materials": [
+      "Matte",
+      "Translucent matte",
+      "Soft matte",
+      "Satin",
+      "Glossy",
+      "Neon",
+      "Unlit"
+    ],
+    "playback": {
+      "playing": false,
+      "speed": 3,
+      "stride": 1
+    },
+    "selection_values": {
+      "chainID": [
+        "A",
+        "B",
+        "I",
+        "L",
+        "W"
+      ],
+      "element": [
+        "C",
+        "Cl",
+        "Mg",
+        "Na",
+        "O"
+      ],
+      "name": [
+        "C1",
+        "C2",
+        "CA",
+        "CL",
+        "MG",
+        "NA",
+        "OW"
+      ],
+      "resid": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resname": [
+        "ALA",
+        "CL",
+        "HOH",
+        "LIG",
+        "MG",
+        "NA"
+      ],
+      "resnr": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "resnum": [
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "segid": [
+        "A",
+        "B",
+        "I",
+        "L",
+        "W"
+      ],
+      "type": [
+        "C",
+        "CL",
+        "MG",
+        "NA",
+        "O"
+      ]
+    },
+    "style": "NewCartoon"
+  }
+}

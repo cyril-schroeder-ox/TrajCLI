@@ -1,4 +1,10 @@
-# Local drawing, remote trajectory reading (experimental)
+# Local drawing, remote trajectory reading
+
+The installed Mac launcher provides this backend through
+`trajcli --remote SSH_HOST /remote/simulation_directory`. See the
+[Mac guide](../../docs/MAC.md) for normal use. The entrypoints in this directory
+remain compatibility wrappers for development scripts; runtime code lives in
+`scripts/remote/`.
 
 Run the Rust viewer on your own computer, with the Python reader in a
 Slurm allocation beside the trajectory. Camera motion and menus are local.

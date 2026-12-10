@@ -197,7 +197,8 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
     match index {
         0 => ("A quick tour",vec![
             "Use Enter to explore nine short pages, or Esc to start immediately. These shortcuts reflect your active keyboard layout and any custom bindings.".into(),
-            "The viewer runs beside your data, including over SSH. Your trajectory stays on that machine.".into(),
+            "On Mac, run trajcli to choose Files on this Mac or Files over SSH. SSH mode draws locally while selected atoms and requested frames come from the remote trajectory; the full trajectory stays remote.".into(),
+            "Launcher prompts: Enter accepts the bracketed default. Up recalls that value or earlier input; Down moves forward through history. Left/Right and Backspace edit the input.".into(),
             "Ctrl+O opens structures, trajectories and saved views. Supported inputs include PDB, mmCIF, GRO and simulation topologies with XTC, TRR or DCD trajectories.".into(),
             key("help","open the searchable guide from any window; Ctrl+F searches its shortcuts and features"),
             "You can choose Don't show again on any page. Reopen this tour with Ctrl+T from any window.".into()]),
@@ -253,9 +254,11 @@ fn page(index: usize, b: &KeyBindings) -> (&'static str, Vec<String>) {
             key("settings","configure keyboard layout/bindings, mouse, axes, backup and local download setup"),
             "Rolling autosave keeps one latest backup at your chosen interval. Saved views refer to original files; they do not contain the trajectory.".into(),
             key("quit","save/discard/cancel before quitting"),key("quit_immediate","exit immediately"),
-            "Font or terminal setup is optional. This tutorial never installs software or changes your font, bindings or autosave interval.".into()]),
+            "The Mac launcher switches the Terminal tab font for the session and restores it on exit. Other terminal apps use their configured font. This tutorial does not install software or change settings.".into()]),
         _ => ("Ready to explore",vec![
             "Start with a structure, centre/fit it, choose a representation, then add groups or a trajectory as needed.".into(),
+            key("command_bar","enter ordinary commands, or ask followed by a natural-language request on the same line, such as ask hide the periodic box; local Ollama is required for ask"),
+            "Language requests show proposed commands for review. Edit them, then Enter applies them; Esc discards them. ask mode on keeps later input in natural language until Esc or ask mode off. Ctrl+R in the command bar retries the request. Enter undo, or close the bar and press Ctrl+Z, to revert an applied request.".into(),
             key("render","cycle text renderers; Braille is the SSH-safe default"),key("fullhd","use native pixel graphics when your terminal supports them"),
             "FineDots and Octant fonts are bundled with the tool. The optional terminal-font setup installs them on your local computer, including when viewing over SSH. Braille needs no extra font.".into(),
             key("help","return to the guide at any time; Ctrl+F finds shortcuts and complete feature references"),

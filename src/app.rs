@@ -757,7 +757,7 @@ impl App {
             );
             if layers_changed {
                 // Release the previous allocation before constructing its replacement.
-                self.layers.mesh_into(
+                if let Err(error) = self.layers.mesh_into(
                     &self.protein,
                     &self.color_scheme,
                     self.render_options,
@@ -765,7 +765,12 @@ impl App {
                     share * active,
                     if detailed { None } else { Some(lod) },
                     &mut self.layer_mesh_cache,
-                )?;
+                ) {
+                    self.layer_mesh_cache.clear();
+                    self.geometry_error = Some(format!(
+                        "{error}. Layer overlays omitted; base view retained. Ctrl+Z or undo reverts the change."
+                    ));
+                }
             }
             if base_changed {
                 self.mesh_cache.clear();
@@ -1027,6 +1032,65 @@ impl App {
 #[cfg(test)]
 mod camera_preservation_tests {
     use super::*;
+    #[test]
+    fn oversized_overlay_keeps_base_molecule_visible() {
+        let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();
+        let mut app = App::new(
+            protein,
+            AppConfig {
+                analysis_box: None,
+                render_mode: RenderMode::Braille,
+                viz_mode: VizMode::VmdCartoon,
+                user_explicit_mode: true,
+                color_override: None,
+                residue_colors: Default::default(),
+            },
+            120,
+            40,
+            ratatui_image::picker::Picker::halfblocks(),
+            true,
+        );
+        assert!(!app.ribbon_mesh().is_empty());
+        for id in 1..=16 {
+            app.layers.items.push(crate::layers::Layer {
+                id,
+                name: format!("oversized-{id}"),
+                expression: "all".into(),
+                style: crate::layers::Style::Spheres,
+                additional_representations: Vec::new(),
+                material: Default::default(),
+                inherit_material: false,
+                colour_scheme: None,
+                colour: None,
+                element_colours: false,
+                visible: true,
+                material_only: false,
+                selection_group: None,
+                radius_scale: 1.,
+                bond_scale: None,
+            });
+            app.layers.masks.push(crate::layers::Mask {
+                id,
+                indices: (0..app.protein.atom_count()).collect(),
+            });
+        }
+        app.layers.revision += 1;
+        assert!(
+            !app.ribbon_mesh().is_empty(),
+            "A rejected overlay blanked the base molecule"
+        );
+        assert!(
+            app.geometry_error
+                .as_ref()
+                .is_some_and(|s| s.contains("budget"))
+        );
+        app.layers.items.clear();
+        app.layers.masks.clear();
+        app.layers.revision += 1;
+        assert!(!app.ribbon_mesh().is_empty());
+        assert!(app.geometry_error.is_none());
+    }
+
     #[test]
     fn cartoon_overlay_requires_secondary_even_on_a_backbone_base() {
         let protein = crate::parser::pdb::load_structure("examples/1UBQ.pdb").unwrap();

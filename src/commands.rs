@@ -32,6 +32,10 @@ pub const HELP: &[(&str, &str)] = &[
         "hide GROUP_OR_SELECTION (hide atoms without changing loaded atoms or group definitions)",
     ),
     ("help", "help [COMMAND|all]"),
+    (
+        "ask",
+        "ask REQUEST (local Ollama; preview by default); ask mode on|off (persistent natural-language input; Esc leaves); ask retry (new proposal, always reviewed); ask confirm [on|off]; ask apply; ask cancel. TRAJCLI_OLLAMA_MODEL selects the installed model; see docs/NATURAL_LANGUAGE.md",
+    ),
     ("state", "state"),
     ("undo", "undo"),
     ("redo", "redo"),
@@ -72,7 +76,10 @@ pub const HELP: &[(&str, &str)] = &[
     ("reset", "reset"),
     ("projection", "projection orthographic|perspective"),
     ("spin", "spin on|off; spin x|y|z forward|reverse|off"),
-    ("box", "box on|off"),
+    (
+        "box",
+        "box on|off (show/hide the unit-cell outline; preserves PBC processing)",
+    ),
     ("text", "text on|off"),
     ("ligands", "ligands on|off"),
     ("play", "play"),
@@ -97,7 +104,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("background", "background COLOR|default|random"),
     (
         "entity",
-        "entity chain|ligand|ion|element NAME COLOR|default|random; entity get KIND NAME",
+        "entity chain|ligand|ion|element NAME COLOR|default|random; entity ion '*' COLOR sets the fallback for ion elements without overrides; entity get KIND NAME",
     ),
     (
         "residue",
@@ -169,7 +176,7 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "pbc",
-        "pbc none|whole|continuous (rebuild reader transactionally)",
+        "pbc none|whole|continuous (coordinate reconstruction, not box visibility; rebuilds reader)",
     ),
     (
         "fit-selection",
@@ -218,6 +225,13 @@ pub fn help_text(topic: &str) -> Result<String> {
 pub(crate) enum Command {
     Extra(Vec<String>),
     Help(String),
+    Ask(String),
+    LanguageRetry,
+    LanguageMode(bool),
+    LanguageEnd(Value),
+    LanguageApply(Value),
+    LanguageConfirm(bool),
+    LanguageStatus,
     State,
     Undo,
     Redo,
@@ -263,6 +277,11 @@ fn words(line: &str) -> Result<Vec<String>> {
         !line.chars().any(|c| c.is_control() && c != '\t'),
         "Commands must be single lines without control characters"
     );
+    if let Some(prompt) = line.trim_start().strip_prefix("ask")
+        && prompt.starts_with(char::is_whitespace)
+    {
+        return Ok(vec!["ask".into(), prompt.trim().into()]);
+    }
     let mut out = Vec::new();
     let mut word = String::new();
     let mut quote = None;
@@ -370,6 +389,25 @@ fn parse(w: &[String]) -> Result<Command> {
             Command::Help((*topic).into())
         }
         ["state"] => Command::State,
+        ["ask"] => {
+            bail!("Write ask and your request on the same line, e.g. ask hide the periodic box")
+        }
+        ["ask", prompt] => {
+            ensure!(
+                !prompt.is_empty() && prompt.chars().count() <= 4096,
+                "Use ask REQUEST (1..4096 characters)"
+            );
+            match *prompt {
+                "confirm on" => Command::LanguageConfirm(true),
+                "confirm off" => Command::LanguageConfirm(false),
+                "confirm" => Command::LanguageStatus,
+                "apply" => Command::LanguageApply(Value::Null),
+                "retry" => Command::LanguageRetry,
+                "mode on" => Command::LanguageMode(true),
+                "mode off" => Command::LanguageMode(false),
+                _ => Command::Ask((*prompt).into()),
+            }
+        }
         ["undo"] => Command::Undo,
         ["redo"] => Command::Redo,
         ["history"] => Command::History,
@@ -532,6 +570,7 @@ fn layer<'a>(app: &'a mut App, name: &str) -> Result<&'a mut layers::Layer> {
 }
 
 pub(crate) enum Wait {
+    Language(crate::natural_language::Job),
     Backend(Command),
     Input(Option<PathBuf>),
     Recording,
@@ -547,8 +586,10 @@ pub(crate) enum Step {
     Wait(Wait),
 }
 fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
-    let needs_backend = matches!(command, Command::Select { .. } | Command::LayerAdd(..))
-        || matches!(&command, Command::Extra(w) if matches!(w[0].as_str(),"show"|"hide"|"group-edit"|"group-copy"|"group-toggle"|"configure"|"align"|"coordinates"|"property"|"pbc"|"fit-selection"|"image-reference"|"contacts"|"ions"|"load-stride"|"water-cache"|"info") || (w[0]=="layer" && w.get(1).is_some_and(|v| v=="set"||v=="copy")) || (w[0]=="material"&&w.get(1).is_some_and(|v|v=="assign")));
+    let needs_backend = matches!(
+        command,
+        Command::Ask(_) | Command::Select { .. } | Command::LayerAdd(..)
+    ) || matches!(&command, Command::Extra(w) if matches!(w[0].as_str(),"show"|"hide"|"group-edit"|"group-copy"|"group-toggle"|"configure"|"align"|"coordinates"|"property"|"pbc"|"fit-selection"|"image-reference"|"contacts"|"ions"|"load-stride"|"water-cache"|"info") || (w[0]=="layer" && w.get(1).is_some_and(|v| v=="set"||v=="copy")) || (w[0]=="material"&&w.get(1).is_some_and(|v|v=="assign")));
     if needs_backend
         && !matches!(&command,Command::Extra(w) if w[0]=="property"&&w.get(1).is_some_and(|s|s=="values"))
         && c.trajectory.is_none()
@@ -560,6 +601,20 @@ fn execute(command: Command, c: &mut ContextData<'_>) -> Result<Step> {
     match command {
         Command::Extra(w) => return crate::command_extra::execute(&w, c),
         Command::Help(topic) => return Ok(Step::Done(json!(help_text(&topic)?))),
+        Command::Ask(prompt) => {
+            return Ok(Step::Wait(Wait::Language(
+                crate::natural_language::Job::start(
+                    c.python,
+                    crate::natural_language::request(&prompt, c),
+                )?,
+            )));
+        }
+        Command::LanguageEnd(_)
+        | Command::LanguageRetry
+        | Command::LanguageMode(_)
+        | Command::LanguageApply(_)
+        | Command::LanguageConfirm(_)
+        | Command::LanguageStatus => bail!("Internal language boundary"),
         Command::Undo | Command::Redo => {
             c.history.request(
                 matches!(command, Command::Redo),
@@ -820,6 +875,8 @@ struct Work {
     wait: Option<Wait>,
     label: String,
     result: Value,
+    language: Option<Value>,
+    retry_language: bool,
 }
 #[derive(Default)]
 pub struct Engine {
@@ -832,8 +889,127 @@ pub struct Engine {
     backend_error: Option<String>,
     pub show_error: bool,
     help_visible: bool,
+    auto_language: bool,
+    preview: Option<Value>,
+    pub language_input: Option<String>,
+    pub language_clear: bool,
+    pub language_mode: Option<bool>,
+    last_language_prompt: Option<String>,
+    last_language_plan: Option<Value>,
+    language_attempt: u32,
+}
+
+fn language_commands(plan: &Value) -> Result<VecDeque<(String, Command)>> {
+    let lines = crate::natural_language::lines(plan)?;
+    let mut translated = VecDeque::new();
+    for line in &lines {
+        let words = words(line)?;
+        ensure!(
+            crate::natural_language::allowed(&words),
+            "Model proposed an unsupported action: {line}. Use an explicit command for file operations and preferences"
+        );
+        let command = parse(&words).with_context(|| format!("Invalid model command: {line}"))?;
+        ensure!(
+            lines.len() == 1 || !matches!(command, Command::Undo | Command::Redo),
+            "Undo/redo must be the only action in a language request"
+        );
+        translated.push_back((format!("ask: {line}"), command));
+    }
+    Ok(translated)
+}
+
+fn apply_language(plan: Value, work: &mut Work, c: &mut ContextData<'_>) -> Result<()> {
+    let mut translated = language_commands(&plan)?;
+    translated.push_back((String::new(), Command::LanguageEnd(plan.clone())));
+    translated.append(&mut work.commands);
+    work.commands = translated;
+    if !matches!(
+        work.commands.front(),
+        Some((_, Command::Undo | Command::Redo))
+    ) {
+        c.history.begin(
+            c.app,
+            c.library,
+            c.trajectory.as_ref(),
+            c.source,
+            c.viewport,
+            &work.label,
+            false,
+            false,
+        );
+    }
+    work.language = Some(plan);
+    Ok(())
+}
+
+/// The review editor uses semicolons outside quotes to separate commands.
+fn review_lines(text: &str) -> Result<Vec<String>> {
+    let mut lines = Vec::new();
+    let (mut quote, mut escape, mut start) = (None, false, 0);
+    for (i, ch) in text.char_indices() {
+        if escape {
+            escape = false;
+            continue;
+        }
+        if ch == '\\' && quote != Some('\'') {
+            escape = true;
+            continue;
+        }
+        if let Some(q) = quote {
+            if ch == q {
+                quote = None;
+            }
+        } else if ch == '\'' || ch == '"' {
+            quote = Some(ch);
+        } else if ch == ';' {
+            lines.push(text[start..i].trim().to_owned());
+            start = i + 1;
+        }
+    }
+    ensure!(
+        quote.is_none() && !escape,
+        "Unclosed quote or trailing escape in reviewed commands"
+    );
+    lines.push(text[start..].trim().to_owned());
+    ensure!(
+        lines.len() <= 12 && lines.iter().all(|s| !s.is_empty()),
+        "Review 1..12 nonempty commands"
+    );
+    Ok(lines)
 }
 impl Engine {
+    pub fn discard_language(&mut self) {
+        self.preview = None;
+        self.language_input = None;
+        self.language_clear = true;
+    }
+    pub fn submit_reviewed(&mut self, text: &str) -> Result<()> {
+        ensure!(self.queue.len() < 16, "Command queue is full");
+        let mut plan = self
+            .preview
+            .clone()
+            .context("No interpreted commands to review")?;
+        let lines = review_lines(text)?;
+        plan["edited"] = json!(plan["commands"] != json!(lines));
+        plan["commands"] = json!(lines);
+        plan["preview"] = json!(false);
+        language_commands(&plan)?;
+        self.discard_language();
+        self.help_visible = false;
+        self.queue.push_back(Work {
+            commands: VecDeque::from([(
+                "Reviewed language request".into(),
+                Command::LanguageApply(plan),
+            )]),
+            reply: None,
+            wait: None,
+            label: String::new(),
+            result: Value::Null,
+            language: None,
+            retry_language: false,
+        });
+        Ok(())
+    }
     pub fn backend_failed(&mut self, error: &str) {
         if self
             .current
@@ -866,10 +1042,40 @@ impl Engine {
     pub fn waiting(&self) -> bool {
         self.current.as_ref().is_some_and(|w| w.wait.is_some())
     }
+    pub fn grouping_history(&self) -> bool {
+        self.current.as_ref().is_some_and(|w| w.language.is_some())
+    }
     pub fn busy(&self) -> bool {
         self.current.is_some() || !self.queue.is_empty()
     }
     pub fn submit(&mut self, lines: Vec<String>, reply: Option<SyncSender<Value>>) -> Result<()> {
+        if lines.len() == 1 && lines[0].trim() == "ask cancel" {
+            ensure!(
+                self.preview.is_some()
+                    || self.current.as_ref().is_some_and(|w| matches!(
+                        w.wait,
+                        Some(Wait::Language(_)) | Some(Wait::Backend(Command::Ask(_)))
+                    )),
+                "No language translation or review is pending"
+            );
+            if self.current.as_ref().is_some_and(|w| {
+                matches!(
+                    w.wait,
+                    Some(Wait::Language(_)) | Some(Wait::Backend(Command::Ask(_)))
+                )
+            }) && let Some(mut work) = self.current.take()
+                && let Some(reply) = work.reply.take()
+            {
+                let _ = reply.send(json!({"ok":false,"error":"Language translation cancelled"}));
+            }
+            self.discard_language();
+            self.message = "Language translation cancelled".into();
+            self.failed = false;
+            if let Some(reply) = reply {
+                let _ = reply.send(json!({"ok":true,"result":self.message}));
+            }
+            return Ok(());
+        }
         if reply.is_none() {
             self.help_visible = false;
         }
@@ -953,6 +1159,8 @@ impl Engine {
             wait: None,
             label: String::new(),
             result: Value::Null,
+            language: None,
+            retry_language: false,
         });
         Ok(())
     }
@@ -967,6 +1175,27 @@ impl Engine {
             let had_wait = work.wait.is_some();
             if let Some(wait) = work.wait.take() {
                 match wait {
+                    Wait::Language(mut job) => match job.poll() {
+                        None => {
+                            work.wait = Some(Wait::Language(job));
+                            return Ok(false);
+                        }
+                        Some(result) => {
+                            let mut plan = result?;
+                            language_commands(&plan)?;
+                            self.last_language_plan = Some(plan.clone());
+                            if self.auto_language && !work.retry_language {
+                                plan["preview"] = json!(false);
+                                apply_language(plan, &mut work, c)?;
+                            } else {
+                                plan["preview"] = json!(true);
+                                self.language_input =
+                                    Some(crate::natural_language::lines(&plan)?.join("; "));
+                                self.preview = Some(plan.clone());
+                                work.result = plan;
+                            }
+                        }
+                    },
                     Wait::Backend(command) => {
                         if let Some(error) = self
                             .backend_error
@@ -1066,6 +1295,12 @@ impl Engine {
                             work.wait = Some(Wait::Reader);
                             return Ok(false);
                         }
+                        if work.language.is_some() {
+                            c.app.ribbon_mesh();
+                            if let Some(error) = &c.app.geometry_error {
+                                bail!("{error}");
+                            }
+                        }
                         work.result = json!("OK");
                     }
                     Wait::Saved => {
@@ -1105,11 +1340,87 @@ impl Engine {
                 return Ok(true);
             }
             if let Some((label, command)) = work.commands.pop_front() {
+                match command {
+                    Command::LanguageMode(enabled) => {
+                        self.discard_language();
+                        self.language_mode = Some(enabled);
+                        work.result = json!(if enabled {
+                            "Natural-language mode on. Enter requests directly; Esc or ask mode off leaves."
+                        } else {
+                            "Natural-language mode off. Enter ordinary commands or ask followed by a request."
+                        });
+                        return Ok(true);
+                    }
+                    Command::Ask(ref prompt) => {
+                        self.last_language_prompt = Some(prompt.clone());
+                        self.last_language_plan = None;
+                        self.language_attempt = 0;
+                    }
+                    Command::LanguageRetry => {
+                        let prompt = self.last_language_prompt.as_ref().context(
+                            "No language request to retry; enter ask followed by a request first",
+                        )?;
+                        let mut request = crate::natural_language::request(prompt, c);
+                        self.language_attempt = self.language_attempt.saturating_add(1);
+                        request["attempt"] = json!(self.language_attempt);
+                        request["previous_commands"] = self
+                            .last_language_plan
+                            .as_ref()
+                            .map(|p| p["commands"].clone())
+                            .unwrap_or(json!([]));
+                        self.discard_language();
+                        work.retry_language = true;
+                        work.label = "Retrying language request".into();
+                        work.wait = Some(Wait::Language(crate::natural_language::Job::start(
+                            c.python, request,
+                        )?));
+                        return Ok(true);
+                    }
+                    Command::LanguageConfirm(enabled) => {
+                        self.auto_language = !enabled;
+                        work.result = json!(if enabled {
+                            "Language confirmation on: review commands, then Enter to run"
+                        } else {
+                            "Language confirmation off: interpreted commands execute directly"
+                        });
+                        return Ok(true);
+                    }
+                    Command::LanguageStatus => {
+                        work.result = json!({"confirmation": !self.auto_language, "preview_pending": self.preview.is_some()});
+                        return Ok(true);
+                    }
+                    Command::LanguageApply(mut plan) => {
+                        if plan.is_null() {
+                            plan = self
+                                .preview
+                                .take()
+                                .context("No interpreted commands to apply")?;
+                        }
+                        plan["preview"] = json!(false);
+                        self.discard_language();
+                        apply_language(plan, &mut work, c)?;
+                        return Ok(true);
+                    }
+                    _ => {}
+                }
+                if let Command::LanguageEnd(mut plan) = command {
+                    plan["result"] = std::mem::take(&mut work.result);
+                    plan["visible_atoms"] = json!(c.app.protein.atom_count());
+                    plan["loaded_atoms"] = json!(
+                        c.trajectory
+                            .as_ref()
+                            .map_or(c.app.protein.atom_count(), |r| r.topology.loaded_atoms)
+                    );
+                    work.result = plan;
+                    work.language = None;
+                    return Ok(true);
+                }
                 work.label = label;
                 if !matches!(&command, Command::Extra(w) if crate::command_extra::read_only(w))
                     && !matches!(
                         command,
                         Command::Help(_)
+                            | Command::Ask(_)
                             | Command::State
                             | Command::History
                             | Command::Undo
@@ -1158,10 +1469,7 @@ impl Engine {
                 if work.wait.is_none() && work.commands.is_empty() {
                     if !self.help_visible {
                         self.failed = false;
-                        self.message = match &work.result {
-                            Value::String(s) => s.clone(),
-                            v => serde_json::to_string_pretty(v).unwrap_or_default(),
-                        };
+                        self.message = result_message(&work.result);
                     }
                     if let Some(reply) = work.reply {
                         let _ = reply.send(json!({"ok":true,"result":work.result}));
@@ -1178,6 +1486,51 @@ impl Engine {
         true
     }
 }
+fn result_message(value: &Value) -> String {
+    if let (Some(commands), Some(preview)) =
+        (value["commands"].as_array(), value["preview"].as_bool())
+    {
+        let heading = if preview {
+            "Proposed commands (not applied):"
+        } else {
+            "Applied commands:"
+        };
+        let mut lines = vec![heading.to_owned()];
+        lines.extend(
+            commands
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|s| format!("  {s}")),
+        );
+        if let (Some(model), Some(seconds)) = (value["model"].as_str(), value["seconds"].as_f64()) {
+            lines.push(format!("{model} · {seconds:.2} s"));
+        }
+        if !preview
+            && let Some(result) = value.get("result")
+            && !result.is_null()
+            && result.as_str() != Some("OK")
+        {
+            lines.push(format!("Result:\n{}", result_message(result)));
+        }
+        return lines.join("\n");
+    }
+    if let Some(confirmation) = value["confirmation"].as_bool() {
+        return format!(
+            "Command review: {}\nPending proposal: {}",
+            if confirmation { "on" } else { "off" },
+            if value["preview_pending"].as_bool().unwrap_or(false) {
+                "yes"
+            } else {
+                "no"
+            }
+        );
+    }
+    match value {
+        Value::String(s) => s.clone(),
+        v => serde_json::to_string_pretty(v).unwrap_or_default(),
+    }
+}
+
 pub fn read_script(path: &Path) -> Result<Vec<String>> {
     let mut file = std::fs::File::open(path)
         .with_context(|| format!("Open {}", path.display()))?
@@ -1200,6 +1553,47 @@ pub(crate) fn scheme(name: &str) -> Result<ColorSchemeType> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn language_results_are_readable_without_changing_api_values() {
+        let mut plan = json!({"commands":["box off"],"clarification":"","model":"qwen3:4b","seconds":1.25,"preview":true});
+        let text = result_message(&plan);
+        assert!(text.contains("Proposed commands") && text.contains("box off"));
+        assert!(!text.contains("\"commands\"") && !text.contains("\"preview\""));
+        assert_eq!(plan["preview"], true);
+        plan["preview"] = json!(false);
+        assert!(result_message(&plan).contains("Applied commands"));
+        plan["result"] = json!({"atoms":602});
+        assert!(result_message(&plan).contains("602"));
+        assert!(
+            result_message(&json!({"confirmation":true,"preview_pending":false}))
+                .contains("Command review: on")
+        );
+        assert_eq!(result_message(&json!("OK")), "OK");
+        assert!(result_message(&json!({"atoms":602})).contains("\"atoms\""));
+        assert!(
+            parse(&words("ask").unwrap())
+                .unwrap_err()
+                .to_string()
+                .contains("same line")
+        );
+    }
+    #[test]
+    fn reviewed_commands_preserve_quoted_semicolons_and_reject_empty_fragments() {
+        assert_eq!(
+            review_lines("layer color 'site; one' #FF0000; projection perspective").unwrap(),
+            ["layer color 'site; one' #FF0000", "projection perspective"]
+        );
+        assert!(review_lines("pause; ; play").is_err());
+        assert!(review_lines("layer color 'oops").is_err());
+        assert!(matches!(
+            parse(&words("ask confirm off").unwrap()).unwrap(),
+            Command::LanguageConfirm(false)
+        ));
+        assert!(matches!(
+            parse(&words("ask apply").unwrap()).unwrap(),
+            Command::LanguageApply(_)
+        ));
+    }
     #[test]
     fn quoting_preserves_molecular_expressions_and_paths() {
         assert_eq!(
