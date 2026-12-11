@@ -9,6 +9,7 @@ and that both layout defaults match. Regenerate/check the Markdown with:
 ```sh
 python3 scripts/build_guide_references.py --check
 python3 scripts/check_docs.py
+python3 scripts/check_public_install.py
 ```
 
 Build the viewer and use a developer Python environment with MDAnalysis, NumPy,
